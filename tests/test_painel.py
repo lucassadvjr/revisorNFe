@@ -99,9 +99,12 @@ def test_exemplo_e_upload_usam_mesma_revisao(conexao: HTTPConnection) -> None:
 
 def test_historico_reabre_banco(tmp_path: Path) -> None:
     caminho = tmp_path / "revisoes.sqlite3"
+    # Registros antigos não têm achados; a reabertura deve preservar o JSON original.
     dados = {"parecer": "Parecer", "tabela_cbenef": {"versao": "20260901"}}
     identificador = Historico(caminho).salvar(dados, "2026-11-27", "SP")
-    assert Historico(caminho).obter(identificador) == {**dados, "id_historico": identificador}
+    reaberta = Historico(caminho).obter(identificador)
+    assert reaberta == {**dados, "id_historico": identificador}
+    assert "achados" not in reaberta
 
 
 def test_configuracao_gemini_e_recuperacao(conexao, monkeypatch) -> None:

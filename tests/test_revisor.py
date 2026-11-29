@@ -9,6 +9,7 @@ from main import main
 from revisor_fiscal.catalogs import carregar_ncm_cest
 from revisor_fiscal.models import Regime
 from revisor_fiscal.parser import XMLInvalido, ler_nfe
+from revisor_fiscal.regras import codigo_de
 from revisor_fiscal.reviewer import revisar
 from revisor_fiscal.validators import (
     alertas_item, validar_cbenef, validar_crt, validar_ncm_cest, validar_regime, validar_st,
@@ -154,6 +155,10 @@ def test_cli(capsys):
     assert len(resultado["itens"]) == 2
     assert len(resultado["erros"]) == 2
     assert "Parecer simulado" in resultado["parecer"]
+    assert [a["mensagem"] for a in resultado["achados"] if a["severidade"] == "erro"] == resultado["erros"]
+    assert [a["mensagem"] for a in resultado["achados"] if a["severidade"] == "alerta"] == resultado["alertas"]
+    assert all(a["codigo"] == codigo_de(a["mensagem"]) for a in resultado["achados"])
+    assert all({"regra", "item", "fonte", "vigencia"} <= a.keys() for a in resultado["achados"])
 
 def test_modo_real_detecta_cfop_malformado():
     nota = ler_nfe(EXEMPLO)

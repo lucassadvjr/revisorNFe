@@ -85,7 +85,7 @@ pytest -v
 python main.py --xml exemplo.xml --regime-emitente lucro_presumido --regime-destinatario simples_nacional
 ```
 
-Regimes aceitos: `simples_nacional`, `lucro_presumido`, `lucro_real` e `mei`. O exemplo fictício aponta falta de cBenef e de CEST no item 2. O código de saída é `0` para uma análise concluída ou nota ignorada e `2` para falha de leitura ou configuração. Para integrações, use `status`, `erros` e `alertas` do JSON.
+Regimes aceitos: `simples_nacional`, `lucro_presumido`, `lucro_real` e `mei`. O exemplo fictício aponta falta de cBenef e de CEST no item 2. O código de saída é `0` para uma análise concluída ou nota ignorada e `2` para falha de leitura ou configuração. Para integrações, use `status`, `erros` e `alertas` do JSON. O campo `achados` acrescenta a rastreabilidade de cada mensagem: `codigo`, `regra`, `item`, `severidade`, `mensagem`, `fonte` e `vigencia`. Revisões antigas podem não conter esse campo; consumidores devem tratá-lo como lista vazia.
 
 ## Regras e fontes
 
