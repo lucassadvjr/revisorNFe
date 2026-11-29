@@ -270,8 +270,23 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
             partes.append("Conclusão: " + " ".join(conclusao.split()))
             linhas.append("\n".join(partes))
         faltantes = sorted({i for i, item in itens.items() if item.get("cobertura")} - cobertos)
-        if faltantes or tratados != achados.keys():
+        if faltantes:
             raise ParecerInconsistente(f"Cobertura incompleta. Itens pendentes: {faltantes}. Apontamentos pendentes: {sorted(achados.keys() - tratados)}.")
+        # Preserve no relatório cada ocorrência omitida, com sua origem e estado.
+        for identificador, (numero, mensagem) in achados.items():
+            if identificador in tratados:
+                continue
+            chave = f"Item {numero}: {mensagem}"
+            decisao = dados.get("decisoes_alertas", {}).get(chave)
+            registro = dados.get("respostas_conferencia", {}).get(chave)
+            estado = (f"Decisão registrada pelo revisor: {decisao}." if decisao
+                      else "Pendente de conferência.")
+            linhas.append(
+                f"Item {numero} · {identificador} · apontamento do motor.\n"
+                f"Evidência: {mensagem}\nConclusão: {estado} "
+                "A IA não apresentou fundamento para este apontamento."
+                + (f" Informação do revisor: {registro}" if registro else "")
+            )
         if usadas != set(citacoes):
             raise ParecerInconsistente("As fontes citadas não coincidem com os fundamentos por item.")
         texto = "\n".join(linhas)
