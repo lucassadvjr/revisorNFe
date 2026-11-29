@@ -196,3 +196,6 @@ Ao confirmar um alerta classificado, o painel pode sugerir uma decisão anterior
 ## XMLs sintéticos de homologação
 
 `tests/fixtures/xml_sinteticos/` contém amostras sem dados reais para os 12 CSTs e 10 CSOSNs cobertos, além de um XML com ICMS-ST, desoneração, importação, FCP e diferimento. Esses arquivos testam a leitura do parser e não substituem validação de XSD. Os campos de FCP e diferimento estão no XML de referência, mas ainda não são interpretados pelo motor; dependem da etapa E e de fundamento oficial.
+
+
+A bateria também testa as janelas de emissão em 31/12/2026, 01/01/2027 e 01/06/2027; quando a janela termina, a regra deve emitir aviso explícito.

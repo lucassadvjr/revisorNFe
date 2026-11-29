@@ -39,6 +39,24 @@ def test_dentro_da_janela_avalia_normalmente():
     assert any("Hipótese SP020390" in m for m in art39)
 
 
+@pytest.mark.parametrize(("emissao", "coberta"), [
+    (date(2026, 12, 31), True),
+    (date(2027, 1, 1), False),
+    (date(2027, 6, 1), False),
+])
+def test_datas_de_virada_mantem_aviso_ou_avaliacao_explicita(emissao, coberta):
+    nota = _nota(emissao)
+    hipotese = conferir_art39(nota, replace(ITEM, cbenef=None), Regime.LUCRO_REAL,
+                              Contexto(atividade="atacadista"))
+    cesta = conferir_cesta(nota, ITEM, Regime.LUCRO_REAL)
+    if coberta:
+        assert any("Hipótese SP020390" in mensagem for mensagem in hipotese)
+        assert not any("Sem vigência carregada" in mensagem for mensagem in (*hipotese, *cesta))
+    else:
+        assert any("Sem vigência carregada" in mensagem for mensagem in hipotese)
+        assert any("Sem vigência carregada" in mensagem for mensagem in cesta)
+
+
 def test_item_sem_inciso_nao_gera_alerta_de_vigencia():
     item = replace(ITEM, ncm="99999999")
     assert conferir_art39(_nota(date(2027, 1, 1)), item, Regime.LUCRO_REAL, Contexto()) == []
