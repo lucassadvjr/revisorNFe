@@ -1048,6 +1048,17 @@ async function revisar(exemplo) {
       body: exemplo ? "" : xml,
     });
     const dados = await resposta.json();
+    if (resposta.status === 409 && dados.revisao_existente) {
+      estado.textContent = "Revisão já registrada";
+      const abrir = document.createElement("button");
+      abrir.type = "button";
+      abrir.textContent = "Abrir revisão anterior";
+      abrir.onclick = () => abrirRevisao({id: dados.revisao_existente});
+      erro.replaceChildren(dados.mensagem + " ", abrir);
+      erro.hidden = false;
+      abrir.focus();
+      return;
+    }
     if (!resposta.ok) throw new Error(dados.mensagem ?? "Falha na revisão.");
     exibirResultado(dados, exemplo ? "exemplo.xml" : xml.name);
     if (dados.gerar_parecer_apos_revisao) tentarParecer.click();

@@ -214,3 +214,7 @@ Ao alterar o XML, recalcule o hash e revise as expectativas do gabarito. A homol
 Na revisão real, o painel e o CLI avisam quando faltam menos de 60 dias para o fim de uma janela local e quando ela já venceu. A data de emissão continua determinando quais regras podem ser avaliadas.
 
 O painel aceita apenas `127.0.0.1:<porta>`. A busca de CNAE usa o CNPJ do emitente do XML e o envia à BrasilAPI ou ao CNPJ.ws, conforme o serviço consultado. Consultas bem-sucedidas ficam no SQLite por fornecedor e serviço e podem ser reutilizadas por 30 dias.
+
+### Retenção do histórico local
+
+O banco contém CNPJs, dados da NF-e, decisões e resultados de análises. Liste revisões antigas com `python -m revisor_fiscal.retencao --dias 90` e use `--banco` para apontar para o arquivo escolhido no painel. Acrescente `--aplicar` para remover as revisões listadas e seus registros vinculados. A operação exclui trabalhos ativos da fila e gera um backup verificado antes da remoção. Proteja o backup, pois ele ainda contém os dados removidos do banco ativo.

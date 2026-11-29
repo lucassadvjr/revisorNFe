@@ -6,6 +6,7 @@ import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
+from .banco import conectar
 
 from .models import Nota, Regime
 from .embeddings import cosseno_denso
@@ -14,10 +15,18 @@ from .regras import REGRAS, NAO_CLASSIFICADO, classificar, codigo_de, separar_it
 from .similaridade import similaridade, vetor_descricao
 
 
+class RevisaoDuplicada(Exception):
+    """Identifica a revisão existente para a mesma chave."""
+
+    def __init__(self, identificador: int) -> None:
+        super().__init__("Já existe uma revisão para esta chave de acesso.")
+        self.identificador = identificador
+
+
 class Historico:
     def __init__(self, caminho: Path) -> None:
         self.caminho = caminho
-        with closing(sqlite3.connect(caminho)) as banco, banco:
+        with closing(conectar(caminho)) as banco, banco:
             banco.execute("""
                 CREATE TABLE IF NOT EXISTS revisoes (
                     id INTEGER PRIMARY KEY,
@@ -86,7 +95,7 @@ class Historico:
     def cadastro_cache(self, cnpj: str, fonte: str, *, ttl_dias: int = 30) -> dict | None:
         """Carrega uma consulta cadastral ainda dentro do prazo."""
         agora = datetime.now(timezone.utc).timestamp()
-        with closing(sqlite3.connect(self.caminho)) as banco:
+        with closing(conectar(self.caminho)) as banco:
             linha = banco.execute(
                 "SELECT dados FROM cadastro_cache WHERE cnpj=? AND fonte=? AND consultado>=?",
                 (cnpj, fonte, agora - ttl_dias * 86400),
@@ -95,7 +104,7 @@ class Historico:
 
     def salvar_cadastro_cache(self, cnpj: str, fonte: str, dados: dict) -> None:
         """Atualiza o cadastro de um fornecedor após consulta bem-sucedida."""
-        with closing(sqlite3.connect(self.caminho)) as banco, banco:
+        with closing(conectar(self.caminho)) as banco, banco:
             banco.execute(
                 "INSERT OR REPLACE INTO cadastro_cache VALUES (?,?,?,?)",
                 (cnpj, fonte, datetime.now(timezone.utc).timestamp(), json.dumps(dados)),
@@ -108,7 +117,15 @@ class Historico:
     ) -> int:
         """Grava uma revisão completa em uma transação."""
         criada_em = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        with closing(sqlite3.connect(self.caminho)) as banco, banco:
+        with closing(conectar(self.caminho)) as banco, banco:
+            if nota and nota.chave and len(nota.chave) == 44 and nota.chave.isascii() and nota.chave.isdecimal():
+                banco.execute("BEGIN IMMEDIATE")
+                anterior = banco.execute(
+                    "SELECT id FROM revisoes WHERE json_extract(resultado, '$.documento.chave')=? "
+                    "ORDER BY id DESC LIMIT 1", (nota.chave,),
+                ).fetchone()
+                if anterior:
+                    raise RevisaoDuplicada(anterior[0])
             cursor = banco.execute(
                 "INSERT INTO revisoes (criada_em, emissao, uf_emitente, resultado) VALUES (?, ?, ?, ?)",
                 (criada_em, emissao, uf_emitente, json.dumps(resultado, ensure_ascii=False)),
@@ -132,7 +149,7 @@ class Historico:
     ) -> list[dict[str, object]]:
         """Recupera até três itens anteriores por item, com contexto fiscal compatível e descrição semelhante."""
         achados = []
-        with closing(sqlite3.connect(self.caminho)) as banco:
+        with closing(conectar(self.caminho)) as banco:
             for item in nota.itens:
                 vetor = vetor_descricao(item.descricao)
                 subposicao = item.ncm[:6] if len(item.ncm) == 8 and item.ncm.isascii() and item.ncm.isdigit() else None
@@ -185,7 +202,7 @@ class Historico:
 
     def recentes(self) -> list[dict[str, object]]:
         """Lista os 50 registros mais recentes do histórico."""
-        with closing(sqlite3.connect(self.caminho)) as banco:
+        with closing(conectar(self.caminho)) as banco:
             banco.row_factory = sqlite3.Row
             linhas = banco.execute("""
                 SELECT id, criada_em, emissao, uf_emitente
@@ -195,7 +212,7 @@ class Historico:
 
     def obter(self, id_revisao: int) -> dict[str, object] | None:
         """Recupera o resultado original sem rodar a validação novamente."""
-        with closing(sqlite3.connect(self.caminho)) as banco:
+        with closing(conectar(self.caminho)) as banco:
             linha = banco.execute(
                 "SELECT resultado FROM revisoes WHERE id = ?", (id_revisao,),
             ).fetchone()
@@ -242,7 +259,7 @@ class Historico:
         confirmados = set(resultado.get("alertas_confirmados", []))
         pendentes = [alerta for alerta in resultado.get("alertas", []) if alerta not in confirmados]
         sugestoes = []
-        with closing(sqlite3.connect(self.caminho)) as banco:
+        with closing(conectar(self.caminho)) as banco:
             for alerta in pendentes:
                 chave = self._chave_memoria(resultado, alerta)
                 if chave is None:
@@ -264,7 +281,7 @@ class Historico:
 
     def conferir(self, revisao: int, alertas: list[str], confirmar: bool, decisao: str = "anterior", resposta: str = "") -> None:
         """Registra ou reabre alertas existentes da mesma revisão em uma transação."""
-        with closing(sqlite3.connect(self.caminho)) as banco, banco:
+        with closing(conectar(self.caminho)) as banco, banco:
             banco.execute("BEGIN IMMEDIATE")
             linha = banco.execute("SELECT resultado FROM revisoes WHERE id=?", (revisao,)).fetchone()
             if not linha:
@@ -301,20 +318,20 @@ class Historico:
         """Atualiza o JSON de uma revisão existente, preservando seus índices."""
         dados = {campo: valor for campo, valor in resultado.items() if campo not in (
             "id_historico", "alertas_confirmados", "decisoes_alertas", "respostas_conferencia", "sugestoes_memoria")}
-        with closing(sqlite3.connect(self.caminho)) as banco, banco:
+        with closing(conectar(self.caminho)) as banco, banco:
             banco.execute("UPDATE revisoes SET resultado = ? WHERE id = ?",
                           (json.dumps(dados, ensure_ascii=False), id_revisao))
 
     def reenfileirar(self, numero: int, pedido: dict) -> None:
         """Reabre apenas trabalhos interrompidos, sem alterar as conferências."""
-        with closing(sqlite3.connect(self.caminho)) as banco, banco:
+        with closing(conectar(self.caminho)) as banco, banco:
             banco.execute("""UPDATE revisoes SET resultado=json_set(resultado,'$.fila_ia',json(?))
                 WHERE id=? AND json_extract(resultado,'$.fila_ia.estado')='interrompido'""",
                 (json.dumps(pedido), numero))
 
     def solicitar_conclusao(self, numero: int, respostas: dict[str, str], pedido: dict) -> None:
         """Salva a complementação e agenda o novo parecer em uma transação."""
-        with closing(sqlite3.connect(self.caminho)) as banco, banco:
+        with closing(conectar(self.caminho)) as banco, banco:
             banco.execute("BEGIN IMMEDIATE")
             linha = banco.execute("SELECT resultado FROM revisoes WHERE id=?", (numero,)).fetchone()
             if not linha:

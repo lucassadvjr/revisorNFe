@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
+from .banco import conectar
 
 from .models import Nota
 
@@ -26,7 +27,7 @@ class FonteLegal:
 class BaseLegal:
     def __init__(self, caminho: Path) -> None:
         self.caminho = caminho
-        with closing(sqlite3.connect(caminho)) as banco, banco:
+        with closing(conectar(caminho)) as banco, banco:
             banco.execute("""
                 CREATE TABLE IF NOT EXISTS fontes_legais (
                     codigo TEXT PRIMARY KEY, dispositivo TEXT NOT NULL,
@@ -66,7 +67,7 @@ class BaseLegal:
                 raise ValueError("códigos duplicados no lote")
         except (TypeError, ValueError) as exc:
             raise ValueError(f"Base legal inválida: {exc}") from exc
-        with closing(sqlite3.connect(self.caminho)) as banco, banco:
+        with closing(conectar(self.caminho)) as banco, banco:
             banco.executemany("""
                 INSERT INTO fontes_legais VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(codigo) DO UPDATE SET
@@ -83,7 +84,7 @@ class BaseLegal:
         if not nota.em_escopo or nota.emissao is None:
             return []
         emissao = nota.emissao.isoformat()
-        with closing(sqlite3.connect(self.caminho)) as banco:
+        with closing(conectar(self.caminho)) as banco:
             banco.row_factory = sqlite3.Row
             fontes = banco.execute("""
                 SELECT * FROM fontes_legais

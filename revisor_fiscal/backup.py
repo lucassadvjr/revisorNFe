@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
+from .banco import conectar
 
 
 def copiar(origem: Path, destino: Path) -> None:
@@ -13,9 +14,9 @@ def copiar(origem: Path, destino: Path) -> None:
         raise FileExistsError(f"O destino já existe: {destino}")
     with TemporaryDirectory(dir=destino.parent) as pasta:
         parcial = Path(pasta) / "copia.db"
-        with closing(sqlite3.connect(origem.resolve().as_uri() + "?mode=ro", uri=True)) as fonte:
+        with closing(conectar(origem, somente_leitura=True)) as fonte:
             fonte.execute("SELECT id FROM revisoes LIMIT 1")
-            with closing(sqlite3.connect(parcial)) as copia:
+            with closing(conectar(parcial)) as copia:
                 fonte.backup(copia)
                 if copia.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
                     raise ValueError("Falha na verificação de integridade.")

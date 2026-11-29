@@ -8,6 +8,7 @@ import sqlite3
 from threading import Event
 from time import time, perf_counter
 from uuid import uuid4
+from .banco import conectar
 
 from .llm_analyzer import AnalisadorContextual, ParecerIndisponivel
 from .lotes_parecer import gerar_por_grupos
@@ -38,7 +39,7 @@ def aviso_configuracao(fila: dict, analisador: AnalisadorContextual | None) -> s
 def reservar(caminho: Path, analisador: AnalisadorContextual) -> tuple[int, dict] | None:
     """Reserva atomicamente um trabalho compatível, inclusive após expiração."""
     agora = time()
-    with closing(sqlite3.connect(caminho)) as banco, banco:
+    with closing(conectar(caminho)) as banco, banco:
         banco.execute("BEGIN IMMEDIATE")
         linha = banco.execute("""
             SELECT id, resultado FROM revisoes
@@ -66,7 +67,7 @@ def processar(caminho: Path, numero: int, dados: dict, analisador: AnalisadorCon
     def salvar() -> None:
         if fila["estado"] == "executando":
             fila["disponivel"] = time() + LIMITE_SEM_PROGRESSO
-        with closing(sqlite3.connect(caminho)) as banco, banco:
+        with closing(conectar(caminho)) as banco, banco:
             mudou = banco.execute("""UPDATE revisoes SET resultado=? WHERE id=?
                 AND json_extract(resultado,'$.fila_ia.reserva')=?""",
                 (json.dumps(dados, ensure_ascii=False), numero, token)).rowcount
@@ -100,7 +101,7 @@ def processar(caminho: Path, numero: int, dados: dict, analisador: AnalisadorCon
 
 def _recuperar_processo(caminho: Path, numero: int, token: str, *, expirou: bool) -> None:
     """Reagenda a reserva abandonada usando o último progresso salvo."""
-    with closing(sqlite3.connect(caminho)) as banco, banco:
+    with closing(conectar(caminho)) as banco, banco:
         banco.execute("BEGIN IMMEDIATE")
         linha = banco.execute("SELECT resultado FROM revisoes WHERE id=?", (numero,)).fetchone()
         if linha is None:
@@ -119,7 +120,7 @@ def _recuperar_processo(caminho: Path, numero: int, token: str, *, expirou: bool
 
 
 def _reserva_expirada(caminho: Path, numero: int, token: str) -> bool:
-    with closing(sqlite3.connect(caminho)) as banco:
+    with closing(conectar(caminho)) as banco:
         return banco.execute("""SELECT 1 FROM revisoes WHERE id=?
             AND json_extract(resultado,'$.fila_ia.reserva')=?
             AND json_extract(resultado,'$.fila_ia.estado')='executando'

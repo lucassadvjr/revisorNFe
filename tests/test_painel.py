@@ -376,3 +376,17 @@ def test_configuracao_nao_expoe_chave(conexao, capsys):
     conexao.request("GET", "/api/configuracao-ia")
     assert segredo.encode() not in conexao.getresponse().read()
     assert segredo not in capsys.readouterr().err
+
+def test_importacao_com_mesma_chave_oferece_revisao_anterior(conexao):
+    chave = "35261112345678000195550010000000011000000010"
+    xml = (RAIZ / "exemplo.xml").read_bytes().replace(
+        b'<infNFe versao=', f'<infNFe Id="NFe{chave}" versao='.encode(), 1)
+    for status in (200, 409):
+        conexao.request("POST", "/api/revisar" + PARAMETROS, xml, XML)
+        resposta = conexao.getresponse()
+        assert resposta.status == status
+        dados = json.loads(resposta.read())
+        if status == 200:
+            anterior = dados["id_historico"]
+        else:
+            assert dados["revisao_existente"] == anterior

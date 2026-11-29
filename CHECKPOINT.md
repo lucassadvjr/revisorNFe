@@ -34,3 +34,6 @@
 
 - Etapa 2 concluída: Host/Origin centralizados, políticas HTTP, cache cadastral de 30 dias, logs sem URL, teste de chave e Chromium sem violação no exemplo. 241 testes passaram.
 - Próxima etapa: conexões SQLite, retenção e duplicidade.
+
+- Etapa 3 concluída: conexões SQLite com WAL, espera de 10 s e foreign_keys; retenção com modo de listagem, backup e exclusão transacional; duplicidade por chave com retorno da revisão existente. 244 testes passaram e CLI revisada.
+- Etapa 4 em curso: consultar documentação oficial antes das validações de FCP, diferimento e demais campos.

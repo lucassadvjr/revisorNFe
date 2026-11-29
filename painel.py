@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from revisor_fiscal.cadastro import Contexto, consultar_cadastro
 from revisor_fiscal import credenciais
 from revisor_fiscal.models import Regime
-from revisor_fiscal.historico import Historico
+from revisor_fiscal.historico import Historico, RevisaoDuplicada
 from revisor_fiscal.embeddings import EmbeddingsIndisponiveis, EmbeddingsOllama
 from revisor_fiscal.llm_analyzer import (
     MODELO_GEMINI_PADRAO, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, ParecerIndisponivel, ParecerInconsistente,
@@ -510,6 +510,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
                     dados, nota.emissao.isoformat(), nota.uf_emitente, nota=nota,
                     modelo_embeddings=modelo_embeddings, embeddings=embeddings,
                 )
+            except RevisaoDuplicada as exc:
+                self._json(HTTPStatus.CONFLICT, {"mensagem": str(exc), "revisao_existente": exc.identificador})
+                return
             except sqlite3.Error:
                 dados["aviso_historico"] = "Revisão concluída. O histórico está indisponível para gravação."
         if self.configuracao.analisador and resultado.status == "revisada":
