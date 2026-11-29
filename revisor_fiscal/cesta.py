@@ -1,6 +1,9 @@
 """Triagem documental da cesta básica paulista na edição de setembro de 2026."""
 from decimal import Decimal
+import json
 import re
+from pathlib import Path
+from typing import Any
 
 from .cadastro import Contexto
 from .models import Item, Nota, Regime
@@ -10,6 +13,43 @@ ART3 = "https://legislacao.fazenda.sp.gov.br/Paginas/an2art003.aspx"
 ART39 = "https://legislacao.fazenda.sp.gov.br/Paginas/an2art039.aspx"
 RC_ALHO = "https://legislacao.fazenda.sp.gov.br/Paginas/RC6411_2015.aspx"
 RC_CEBOLA = "https://legislacao.fazenda.sp.gov.br/Paginas/RC32896_2025.aspx"
+CAMINHO_MAPA_ART39 = Path(__file__).resolve().parents[1] / "mapa-art39.json"
+
+
+def _carregar_mapa_art39() -> dict[str, Any]:
+    """Carrega o mapa de triagem versionado sem criar novos enquadramentos."""
+    dados = json.loads(CAMINHO_MAPA_ART39.read_text(encoding="utf-8"))
+    if (dados.get("versao") != 1 or not str(dados.get("fonte", "")).startswith("https://")
+            or set(dados.get("incisos", {})) != set(("I", "II", "III", "IV", "V", "VI", "VII", "VIII",
+                                                        "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI"))):
+        raise ValueError("Mapa do art. 39 ausente ou inválido.")
+    return dados
+
+
+MAPA_ART39: dict[str, Any] = _carregar_mapa_art39()
+
+
+def classificar_inciso_art39(ncm: str) -> str | None:
+    """Aplica literalmente o mapa de capítulos legado e suas exclusões declaradas."""
+    if not re.fullmatch(r"[0-9]{8}", ncm):
+        return None
+    for exclusao in MAPA_ART39.get("exclusoes_gerais", []):
+        if exclusao.get("ncm") == ncm or ncm.startswith(exclusao.get("prefixo_ncm", "!")):
+            return None
+    for inciso, regra in MAPA_ART39["incisos"].items():
+        if ncm in regra.get("ncm_exatos", ()):
+            return inciso
+        if any(ncm.startswith(prefixo) for prefixo in regra.get("prefixos_ncm", ())):
+            if any(ncm == excluido for excluido in regra.get("exclusoes_ncm", ())):
+                return None
+            if any(ncm.startswith(prefixo) for prefixo in regra.get("exclusoes_prefixo_ncm", ())):
+                return None
+            return inciso
+        posicao = ncm[:4]
+        if any(intervalo["inicio"] <= posicao <= intervalo["fim"]
+               for intervalo in regra.get("posicoes_ncm", ())):
+            return inciso
+    return None
 
 
 def carga_xml(item: Item) -> Decimal | None:
@@ -65,14 +105,8 @@ def conferir_art39(nota: Nota, item: Item, destinatario: Regime, contexto: Conte
     if (item.cst in {"40", "41", "60"} or nota.uf_emitente != "SP" or nota.uf_destinatario != "SP" or not nota.emissao
             or not item.cfop.startswith("5") or not re.fullmatch(r"[0-9]{8}", item.ncm)):
         return []
-    incisos = {"03":"I", "04":"II", "07":"III", "08":"IV", "11":"VI", "12":"VII",
-               "15":"VIII", "16":"IX", "17":"X", "18":"XI", "19":"XII", "20":"XIII", "21":"XIV"}
-    inciso = incisos.get(item.ncm[:2])
-    if "0902" <= item.ncm[:4] <= "0910":
-        inciso = "V"
-    elif item.ncm in ("22090000", "22029900"):
-        inciso = "XV" if item.ncm == "22090000" else "XVI"
-    if not inciso or item.ncm.startswith("20091") or item.ncm in ("04011010", "04012010", "04031000", "04039000", "04032000"):
+    inciso = classificar_inciso_art39(item.ncm)
+    if not inciso:
         return []
     if not vigencia_cobre("art39", nota.emissao):
         # Fora da janela carregada, o item não pode desaparecer da triagem sem aviso.

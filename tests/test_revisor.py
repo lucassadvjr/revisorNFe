@@ -7,6 +7,7 @@ import pytest
 
 from main import main
 from revisor_fiscal.catalogs import carregar_ncm_cest
+from revisor_fiscal.cesta import MAPA_ART39
 from revisor_fiscal.models import Regime
 from revisor_fiscal.parser import XMLInvalido, ler_nfe
 from revisor_fiscal.regras import codigo_de
@@ -197,5 +198,7 @@ def test_cli_real_usa_crt_catalogos_e_motor(capsys):
     assert dados["regime_emitente"] == "regime_normal"
     assert dados["regime_destinatario"] == "a_confirmar"
     assert dados["tabela_cbenef"] and dados["tabela_cest"]
+    assert dados["mapa_art39"]["versao"] == 1
+    assert dados["mapa_art39"]["pendente"] == MAPA_ART39["pendente"]
     assert "cobertura" in dados["itens"][0]
     assert dados["parecer"] is None

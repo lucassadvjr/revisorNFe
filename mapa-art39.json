@@ -1,0 +1,33 @@
+{
+  "versao": 1,
+  "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/an2art039.aspx",
+  "consultado_em": "2026-11-29",
+  "vigencia_legal_fim": "2026-12-31",
+  "pendente": "Validar com contador a associação entre capítulo NCM e inciso, as exclusões e a vigência aplicável a cada emissão.",
+  "incisos": {
+    "I": {"descricao": "peixes e crustáceos, moluscos e outros invertebrados aquáticos", "prefixos_ncm": ["03"]},
+    "II": {"descricao": "laticínios, mel natural e outros produtos comestíveis de origem animal", "prefixos_ncm": ["04"], "exclusoes_ncm": ["04011010", "04012010", "04031000", "04039000", "04032000"], "pendente": "Validar com contador a exclusão 04032000, mantida do mapeamento legado do motor."},
+    "III": {"descricao": "produtos hortícolas, plantas, raízes e tubérculos comestíveis", "prefixos_ncm": ["07"]},
+    "IV": {"descricao": "frutas", "prefixos_ncm": ["08"]},
+    "V": {"descricao": "chá, mate e especiarias", "posicoes_ncm": [{"inicio": "0902", "fim": "0910"}]},
+    "VI": {"descricao": "produtos da indústria de moagem, amidos, féculas e glúten de trigo", "prefixos_ncm": ["11"]},
+    "VII": {"descricao": "sementes e frutos oleaginosos", "prefixos_ncm": ["12"]},
+    "VIII": {"descricao": "óleos vegetais comestíveis", "prefixos_ncm": ["15"]},
+    "IX": {"descricao": "preparações de carne, peixes e produtos aquáticos", "prefixos_ncm": ["16"]},
+    "X": {"descricao": "açúcares e produtos de confeitaria", "prefixos_ncm": ["17"]},
+    "XI": {"descricao": "cacau e suas preparações comestíveis", "prefixos_ncm": ["18"]},
+    "XII": {"descricao": "preparações à base de cereais, farinhas, amidos, féculas ou leite; produtos de pastelaria", "prefixos_ncm": ["19"]},
+    "XIII": {"descricao": "preparações de produtos hortícolas, frutas ou outras partes de plantas", "prefixos_ncm": ["20"], "exclusoes_prefixo_ncm": ["20091"]},
+    "XIV": {"descricao": "preparações alimentícias diversas", "prefixos_ncm": ["21"]},
+    "XV": {"descricao": "vinagre e sucedâneos para usos alimentícios", "ncm_exatos": ["22090000"]},
+    "XVI": {"descricao": "bebidas alimentares especificadas", "ncm_exatos": ["22029900"]}
+  },
+  "exclusoes_gerais": [
+    {"prefixo_ncm": "20091", "motivo": "suco de laranja, conforme exceção do inciso XIII"},
+    {"ncm": "04011010", "motivo": "exclusão do inciso II no mapeamento legado; confirmar redação e classificação"},
+    {"ncm": "04012010", "motivo": "exclusão do inciso II no mapeamento legado; confirmar redação e classificação"},
+    {"ncm": "04031000", "motivo": "exclusão do inciso II no mapeamento legado; confirmar redação e classificação"},
+    {"ncm": "04039000", "motivo": "exclusão do inciso II no mapeamento legado; confirmar redação e classificação"},
+    {"ncm": "04032000", "motivo": "exclusão do inciso II no mapeamento legado; validar com contador"}
+  ]
+}

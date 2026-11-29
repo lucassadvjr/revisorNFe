@@ -7,7 +7,7 @@ from .cbenef import Edicao
 from .cest import CatalogoCEST
 from .llm_analyzer import Analisador, AnalisadorSimulado
 from .cadastro import Contexto
-from .cesta import conferir_cesta, conferir_art39, carga_xml
+from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml
 from .validators import GRUPOS_CST, GRUPOS_CSOSN, validar_grupo_icms
 from .fichas import aplicar_ficha, validar_fichas
 from .regras import codigo_de, montar_achados
@@ -37,6 +37,7 @@ class Resultado:
     parecer: str | None = None
     tabela_cbenef: dict[str, str | None] | None = None
     tabela_cest: dict[str, object] | None = None
+    mapa_art39: dict[str, object] | None = None
     premissa_alimentacao_humana: bool = False
     itens_art39_compativeis: list[int] = field(default_factory=list)
 
@@ -80,6 +81,11 @@ def revisar(
 
     catalogo = beneficios if demonstracao else {}
     if not demonstracao:
+        resultado.mapa_art39 = {
+            "versao": MAPA_ART39["versao"], "consultado_em": MAPA_ART39["consultado_em"],
+            "fonte": MAPA_ART39["fonte"], "vigencia_legal_fim": MAPA_ART39["vigencia_legal_fim"],
+            "pendente": MAPA_ART39["pendente"],
+        }
         if catalogo_cest:
             idade = catalogo_cest.idade_dias()
             resultado.tabela_cest = {
