@@ -49,6 +49,7 @@ class Item:
     aliquota_st: str | None = None
     base_st_retido: str | None = None
     aliquota_st_retido: str | None = None
+    fcp: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

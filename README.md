@@ -218,3 +218,5 @@ O painel aceita apenas `127.0.0.1:<porta>`. A busca de CNAE usa o CNPJ do emiten
 ### Retenção do histórico local
 
 O banco contém CNPJs, dados da NF-e, decisões e resultados de análises. Liste revisões antigas com `python -m revisor_fiscal.retencao --dias 90` e use `--banco` para apontar para o arquivo escolhido no painel. Acrescente `--aplicar` para remover as revisões listadas e seus registros vinculados. A operação exclui trabalhos ativos da fila e gera um backup verificado antes da remoção. Proteja o backup, pois ele ainda contém os dados removidos do banco ativo.
+
+O modo real confere a aritmética de FCP próprio, FCP-ST e FCP-ST retido quando declarados. Usa tolerância local de R$ 0,01. No CST 00 usa vBC e no FCP-ST desconta o FCP próprio, conforme MOC Anexo I. A incidência e a alíquota legal seguem para conferência. FCP diferido fica inconclusivo.

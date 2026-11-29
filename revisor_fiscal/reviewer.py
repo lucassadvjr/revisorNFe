@@ -1,5 +1,6 @@
 """Orquestra a revisão sem depender da interface de linha de comando."""
 from datetime import date
+from .fcp import conferir_fcp
 from .vigencias import avisos_janelas
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
@@ -276,6 +277,18 @@ def revisar(
                          "referências candidatas" if dados.get("referencias_cest") else
                          "sem correspondência no recorte" if "referencias_cest" in dados else "consulta não realizada"),
             }
+            if item.fcp:
+                dados["conferencia_fcp"] = conferir_fcp(item.fcp, item.cst, item.base_icms)
+                for nome, evidencia_fcp in dados["conferencia_fcp"].items():
+                    estado = evidencia_fcp["estado"]
+                    dados["cobertura"][nome] = estado
+                    if evidencia_fcp.get("invalidos"):
+                        erros.append("Formato inválido no FCP: " + ", ".join(evidencia_fcp["invalidos"]))
+                    if estado == "divergente":
+                        alertas.append(f"Cálculo de {nome} diverge do XML: esperado {evidencia_fcp['calculado']}.")
+                    elif estado == "inconclusivo" and not evidencia_fcp.get("invalidos"):
+                        motivo = evidencia_fcp.get("motivo") or "Campos ausentes: " + ", ".join(evidencia_fcp["ausentes"])
+                        alertas.append(f"Cálculo de {nome} inconclusivo. {motivo}")
         resultado.erros.extend(f"Item {item.numero}: {erro}" for erro in erros)
         resultado.alertas.extend(f"Item {item.numero}: {alerta}" for alerta in alertas)
 

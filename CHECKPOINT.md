@@ -37,3 +37,5 @@
 
 - Etapa 3 concluída: conexões SQLite com WAL, espera de 10 s e foreign_keys; retenção com modo de listagem, backup e exclusão transacional; duplicidade por chave com retorno da revisão existente. 244 testes passaram e CLI revisada.
 - Etapa 4 em curso: consultar documentação oficial antes das validações de FCP, diferimento e demais campos.
+
+- Etapa 4.1 concluída: leitura, evidência e códigos de FCP próprio, FCP-ST e FCP-ST retido. 249 testes passaram. Pendentes: diferimento CST 51 e demais campos da etapa 4; FCP diferido e incidência a validar com contador.
