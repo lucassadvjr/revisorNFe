@@ -7,7 +7,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from revisor_fiscal.catalogs import NCM_CEST, carregar_ncm_cest
+from revisor_fiscal.catalogs import carregar_ncm_cest
 from revisor_fiscal.cadastro import Contexto
 from revisor_fiscal.fichas import validar_fichas
 from revisor_fiscal.cest import CatalogoCEST
@@ -24,9 +24,9 @@ def main(argv: list[str] | None = None) -> int:
     cli.add_argument("--xml", type=Path, required=True)
     cli.add_argument("--regime-emitente", type=Regime, choices=[r for r in Regime if r != Regime.A_CONFIRMAR])
     cli.add_argument("--regime-destinatario", type=Regime, choices=list(Regime))
-    modos = cli.add_mutually_exclusive_group()
-    modos.add_argument("--real", action="store_true", help="Usa os catálogos do painel e as verificações reais.")
-    modos.add_argument("--ncm-cest-csv", type=Path, help="CSV UTF-8 com cabeçalho ncm,cest.")
+    cli.add_argument("--real", action="store_true", help="Usa os catálogos do painel e as verificações reais.")
+    cli.add_argument("--ncm-cest-csv", type=Path,
+                     help="Substitui a amostra demonstrativa por um CSV UTF-8 com cabeçalho ncm,cest.")
     cli.add_argument("--cbenef-json", type=Path, help="Catálogo local de edições cBenef SP.")
     cli.add_argument("--validade-cest-dias", type=int, default=90,
                      help="Idade máxima do snapshot CEST em dias (padrão: 90).")
@@ -63,10 +63,7 @@ def main(argv: list[str] | None = None) -> int:
                     raise ValueError(f"{nome} diverge do regime registrado no gabarito.")
                 escolhido = registrado
             regimes[nome] = escolhido
-        catalogo = (
-            carregar_ncm_cest(args.ncm_cest_csv)
-            if args.ncm_cest_csv and nota.em_escopo else NCM_CEST
-        )
+        catalogo = carregar_ncm_cest(args.ncm_cest_csv) if args.ncm_cest_csv and nota.em_escopo else None
         raiz = Path(__file__).resolve().parent
         caminho_cbenef = args.cbenef_json or (raiz / "cbenef-sp-20260901.json" if args.real else None)
         edicoes = carregar_edicoes(caminho_cbenef) if caminho_cbenef and nota.em_escopo else ()

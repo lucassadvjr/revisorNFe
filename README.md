@@ -89,7 +89,7 @@ Regimes aceitos: `simples_nacional`, `lucro_presumido`, `lucro_real` e `mei`. O 
 
 ## Regras e fontes
 
-- **NCM/CEST.** A amostra cobre o NCM 16010000. Valida pares de códigos. A classificação também depende da descrição oficial da mercadoria. [Convênio ICMS 142/18](https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18)
+- **NCM/CEST.** A amostra de pares cobre apenas o NCM 16010000 e é usada somente na demonstração. A revisão real não usa essa amostra; para validar pares, informe um catálogo do usuário com `--ncm-cest-csv` junto de `--real`. Sem o CSV, o motor real não afirma compatibilidade/incompatibilidade por esse recorte; ainda apresenta as referências do snapshot CEST local e suas limitações. A classificação também depende da descrição oficial da mercadoria. [Convênio ICMS 142/18](https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18)
 - **cBenef.** A checagem paulista roda para emitente de SP a partir de 06/04/2026. Usa uma amostra da tabela de 01/09/2026 e indica casos fora de cobertura. Para CSOSN 103 e 400, a ausência vira alerta para confirmar a natureza da operação. A tabela indica aplicabilidade ao Simples de forma geral. A confirmação do direito ao benefício depende do dispositivo e das condições aplicáveis. A amostra também carece de histórico de vigência por código. [Portaria SRE 70/2025](https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-70-de-2025.aspx) · [Tabela de cBenef SP](https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cBenef.aspx)
 - **Regime.** Confere a coerência do CRT com o regime informado e o uso de CST ou CSOSN. Para Simples com CRT 2, espera CST. [NT 2024.001](https://www.nfe.fazenda.gov.br/Portal/exibirArquivo.aspx?conteudo=6luq3tpmg08%3D)
 - **ST.** Confere a presença de CEST em CFOPs selecionados. A revisão de incidência, MVA, bases, valores e protocolos exige regras adicionais.
@@ -105,7 +105,7 @@ O parser lê os campos usados pela revisão. A validação do XML contra XSD, a 
 ## Como trocar as tabelas e o parecer
 
 1. Extraia dos anexos vigentes do Convênio ICMS 142/18 os pares aplicáveis ao seu recorte. Transforme a fonte em CSV UTF-8 com cabeçalho `ncm,cest`, uma linha por par e códigos com oito e sete dígitos, respectivamente. Preserve zeros à esquerda e expanda prefixos dos anexos para NCMs completos.
-2. Passe `--ncm-cest-csv caminho.csv` ao comando para substituir a amostra. Um adaptador de API pode fornecer o mesmo mapeamento de NCM para conjunto de CESTs em `revisar(..., ncm_cest=...)`. Para substituir a amostra do cBenef, use o argumento `beneficios`.
+2. Passe `--ncm-cest-csv caminho.csv` ao comando para fornecer pares explícitos. Na revisão real, combine com `--real`; essa amostra não é carregada por padrão. Um adaptador pode fornecer o mapeamento em `revisar(..., ncm_cest=...)`. Para substituir a amostra do cBenef, use o argumento `beneficios`.
 3. Implemente `Analisador.gerar(erros, alertas)` para OpenAI, Gemini ou modelo local e passe a instância em `revisar(..., analisador=...)`. O adaptador recebe os achados da validação. Configure credenciais por variáveis de ambiente ao implementar a integração.
 
 `main.py` chama `parser.py` e `reviewer.py`. O orquestrador usa `validators.py`, `catalogs.py` e `llm_analyzer.py`.

@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-# TODO: importar os anexos vigentes do Convênio ICMS 142/18, com descrição e vigência.
+# Amostra estritamente demonstrativa. A revisão real não a usa por padrão.
 NCM_CEST: Mapping[str, frozenset[str]] = {
     "16010000": frozenset({"1707600", "1707700", "1707701", "1707800"}),
 }

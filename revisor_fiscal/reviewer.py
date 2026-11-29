@@ -38,13 +38,14 @@ class Resultado:
     tabela_cbenef: dict[str, str | None] | None = None
     tabela_cest: dict[str, object] | None = None
     mapa_art39: dict[str, object] | None = None
+    catalogo_ncm_cest: dict[str, object] | None = None
     premissa_alimentacao_humana: bool = False
     itens_art39_compativeis: list[int] = field(default_factory=list)
 
 
 def revisar(
     nota: Nota, regime_emitente: Regime, regime_destinatario: Regime,
-    *, ncm_cest: Mapping[str, frozenset[str]] = NCM_CEST,
+    *, ncm_cest: Mapping[str, frozenset[str]] | None = None,
     beneficios: Mapping[str, Beneficio] = BENEFICIOS_SP,
     edicoes_cbenef: tuple[Edicao, ...] = (),
     analisador: Analisador | None = None,
@@ -55,6 +56,12 @@ def revisar(
 ) -> Resultado:
     """Filtra o escopo, agrega os achados por item e solicita o parecer."""
     resultado = Resultado(regime_emitente, regime_destinatario, nota.uf_destinatario)
+    catalogo_ncm_cest = ncm_cest if ncm_cest is not None else (NCM_CEST if demonstracao else {})
+    resultado.catalogo_ncm_cest = {
+        "modo": ("catalogo_explicito" if ncm_cest is not None else
+                 "amostra_demonstrativa" if demonstracao else "sem_catalogo_de_pares"),
+        "registros": len(catalogo_ncm_cest),
+    }
     if nota.modelo != "55":
         resultado.mensagem = f"Nota ignorada. Modelo {nota.modelo} fora do escopo (modelo 55)."
         return resultado
@@ -160,12 +167,12 @@ def revisar(
             resultado.alertas.append(aplicar_ficha(dados, ficha))
         resultado.itens.append(dados)
         erros = (
-            validar_ncm_cest(item, ncm_cest if demonstracao else {})
+            validar_ncm_cest(item, catalogo_ncm_cest)
             + validar_regime(item, regime_emitente, nota.crt)
             + validar_cbenef(item, nota.uf_emitente, nota.emissao, catalogo)
             + (validar_st(item) if demonstracao else validar_cfop(item))
         )
-        alertas = alertas_item(item, nota.uf_emitente, nota.emissao, ncm_cest, catalogo)
+        alertas = alertas_item(item, nota.uf_emitente, nota.emissao, catalogo_ncm_cest, catalogo)
         if not demonstracao:
             erros_grupo = validar_grupo_icms(item)
             erros.extend(erros_grupo)
