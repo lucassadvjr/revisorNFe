@@ -111,13 +111,34 @@ class PainelHTTP(BaseHTTPRequestHandler):
         self.vetorizador = vetorizador
         super().__init__(*args)
 
+    def parse_request(self) -> bool:
+        """Restringe a autoridade HTTP antes de despachar qualquer método."""
+        if not super().parse_request():
+            return False
+        endereco = f"127.0.0.1:{self.server.server_port}"
+        if (self.headers.get_all("Host") != [endereco]
+                or self.headers.get_all("Origin") not in (None, [f"http://{endereco}"])):
+            self.close_connection = True
+            self._json(HTTPStatus.FORBIDDEN, {"mensagem": "Abra o painel pelo endereço 127.0.0.1."})
+            return False
+        return True
+
+    def end_headers(self) -> None:
+        """Aplica as políticas de isolamento inclusive a respostas de erro."""
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; "
+                         "base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+        super().end_headers()
+
     def _responder(self, status: HTTPStatus, dados: bytes, tipo: str) -> None:
         self.send_response(status)
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(dados)))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(dados)
 
@@ -125,12 +146,32 @@ class PainelHTTP(BaseHTTPRequestHandler):
         corpo = json.dumps(dados, ensure_ascii=False).encode("utf-8")
         self._responder(status, corpo, "application/json; charset=utf-8")
 
+    def log_request(self, code: int | str = "-", size: int | str = "-") -> None:
+        """Registra apenas o status e o tamanho da resposta HTTP."""
+        self.log_message("HTTP %s (%s bytes)", code, size)
+
+    def _cadastro_com_cache(self, cnpj: str, fonte: str) -> dict:
+        if self.historico is None:
+            return consultar_cadastro(cnpj, fonte)
+        try:
+            cadastro = self.historico.cadastro_cache(cnpj, fonte)
+        except sqlite3.Error:
+            cadastro = None
+        if cadastro is not None:
+            return cadastro
+        cadastro = consultar_cadastro(cnpj, fonte)
+        try:
+            self.historico.salvar_cadastro_cache(cnpj, fonte, cadastro)
+        except sqlite3.Error:
+            pass
+        return cadastro
+
     def do_GET(self) -> None:
         """Entrega os arquivos estáticos do painel."""
         if consulta := re.fullmatch(r"/api/cnpj/([0-9]{14})(/alternativa)?", self.path):
             fonte = "CNPJ.ws" if consulta[2] else "BrasilAPI"
             try:
-                dados = consultar_cadastro(consulta[1], fonte)
+                dados = self._cadastro_com_cache(consulta[1], fonte)
             except HTTPError as exc:
                 with exc:
                     status, motivo = {
@@ -363,10 +404,6 @@ class PainelHTTP(BaseHTTPRequestHandler):
         tentativa = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/parecer", destino.path)
         conferencia = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/conferencia", destino.path)
         if destino.path in {"/api/configuracao-ia", "/api/testar-ia"} or tentativa or conferencia:
-            endereco = f"127.0.0.1:{self.server.server_port}"
-            if self.headers.get("Host") != endereco or self.headers.get("Origin") not in (None, f"http://{endereco}"):
-                self._json(HTTPStatus.FORBIDDEN, {"mensagem": "Abra o painel pelo endereço 127.0.0.1."})
-                return
             if destino.path == "/api/testar-ia":
                 self._testar_ia()
             elif conferencia:

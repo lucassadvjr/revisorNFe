@@ -37,6 +37,10 @@ class Historico:
                     PRIMARY KEY (revisao_id, numero)
                 )
             """)
+            banco.execute("""CREATE TABLE IF NOT EXISTS cadastro_cache (
+                cnpj TEXT NOT NULL, fonte TEXT NOT NULL, consultado REAL NOT NULL,
+                dados TEXT NOT NULL, PRIMARY KEY (cnpj, fonte)
+            )""")
             banco.execute("CREATE TABLE IF NOT EXISTS conferencias (revisao INTEGER, alerta TEXT, PRIMARY KEY(revisao, alerta))")
             if "decisao" not in {r[1] for r in banco.execute("PRAGMA table_info(conferencias)")} :
                 banco.execute("ALTER TABLE conferencias ADD COLUMN decisao TEXT DEFAULT 'anterior'")
@@ -78,6 +82,24 @@ class Historico:
                     PRIMARY KEY (revisao_id, numero, modelo)
                 )
             """)
+
+    def cadastro_cache(self, cnpj: str, fonte: str, *, ttl_dias: int = 30) -> dict | None:
+        """Carrega uma consulta cadastral ainda dentro do prazo."""
+        agora = datetime.now(timezone.utc).timestamp()
+        with closing(sqlite3.connect(self.caminho)) as banco:
+            linha = banco.execute(
+                "SELECT dados FROM cadastro_cache WHERE cnpj=? AND fonte=? AND consultado>=?",
+                (cnpj, fonte, agora - ttl_dias * 86400),
+            ).fetchone()
+        return json.loads(linha[0]) if linha else None
+
+    def salvar_cadastro_cache(self, cnpj: str, fonte: str, dados: dict) -> None:
+        """Atualiza o cadastro de um fornecedor após consulta bem-sucedida."""
+        with closing(sqlite3.connect(self.caminho)) as banco, banco:
+            banco.execute(
+                "INSERT OR REPLACE INTO cadastro_cache VALUES (?,?,?,?)",
+                (cnpj, fonte, datetime.now(timezone.utc).timestamp(), json.dumps(dados)),
+            )
 
     def salvar(
         self, resultado: dict[str, object], emissao: str, uf_emitente: str,

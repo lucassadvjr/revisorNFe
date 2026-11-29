@@ -334,3 +334,45 @@ def test_freellm_le_env_do_projeto(tmp_path, monkeypatch):
     assert painel._chave_freellm() == "teste-terminal"
     (tmp_path / ".env").write_text('FREELLM_API_KEY="teste-projeto"', encoding="utf-8-sig")
     assert painel._chave_freellm() == "teste-projeto"
+
+@pytest.mark.parametrize("metodo,rota,cabecalho", [
+    ("GET", "/api/historico", "Host"),
+    ("GET", "/estilo.css", "Host"),
+    ("GET", "/", "Origin"),
+    ("POST", "/api/exemplo", "Origin"),
+    ("OPTIONS", "/", "Host"),
+])
+def test_painel_rejeita_origem_externa(conexao, metodo, rota, cabecalho):
+    host = f"evil.example:{conexao.port}"
+    valor = host if cabecalho == "Host" else f"http://{host}"
+    conexao.request(metodo, rota, headers={cabecalho: valor})
+    resposta = conexao.getresponse()
+    resposta.read()
+    assert resposta.status == 403
+
+def test_cadastro_cache_e_log_privado(conexao, monkeypatch, capsys):
+    chamadas = []
+    def consultar(cnpj, fonte):
+        chamadas.append((cnpj, fonte))
+        return {"cnae_fiscal": 4633801}
+    monkeypatch.setattr("painel.consultar_cadastro", consultar)
+    for sufixo in ("", "", "/alternativa"):
+        conexao.request("GET", "/api/cnpj/12345678000195" + sufixo)
+        resposta = conexao.getresponse()
+        assert resposta.status == 200
+        assert json.loads(resposta.read())["cnae_fiscal"] == 4633801
+    assert len(chamadas) == 2
+    assert "12345678000195" not in capsys.readouterr().err
+
+
+def test_configuracao_nao_expoe_chave(conexao, capsys):
+    segredo = "segredo-sintetico-para-teste"
+    conexao.request("POST", "/api/configuracao-ia",
+                    json.dumps({"provedor": "gemini", "chave": segredo}),
+                    {"Content-Type": "application/json"})
+    resposta = conexao.getresponse()
+    assert resposta.status == 200
+    assert segredo.encode() not in resposta.read()
+    conexao.request("GET", "/api/configuracao-ia")
+    assert segredo.encode() not in conexao.getresponse().read()
+    assert segredo not in capsys.readouterr().err

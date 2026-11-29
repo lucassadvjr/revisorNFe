@@ -251,3 +251,5 @@ select, .item-tools input, #form-ia input, .subtle { border-color: var(--linha-c
 .subtle[aria-pressed="true"] { color: var(--papel); }
 :focus-visible, .file-box:has(+ input:focus-visible) { outline-color: var(--foco); }
 .masthead :focus-visible { outline-color: #f5d38c; }
+
+#conteudo-premissas { white-space: pre-wrap; overflow-wrap: anywhere; }

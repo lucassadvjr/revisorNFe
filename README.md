@@ -212,3 +212,5 @@ python main.py --xml exemplo.xml --real --gabarito tests/gabaritos/gabarito-exem
 Ao alterar o XML, recalcule o hash e revise as expectativas do gabarito. A homologação compara apenas os critérios declarados; ela não substitui a validação fiscal do caso.
 
 Na revisão real, o painel e o CLI avisam quando faltam menos de 60 dias para o fim de uma janela local e quando ela já venceu. A data de emissão continua determinando quais regras podem ser avaliadas.
+
+O painel aceita apenas `127.0.0.1:<porta>`. A busca de CNAE usa o CNPJ do emitente do XML e o envia à BrasilAPI ou ao CNPJ.ws, conforme o serviço consultado. Consultas bem-sucedidas ficam no SQLite por fornecedor e serviço e podem ser reutilizadas por 30 dias.

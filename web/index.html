@@ -74,7 +74,7 @@
           </label>
           <fieldset><legend>Enquadramento do emitente na emissão</legend>
             <button class="example" type="button" id="consulta-cnpj" disabled>Consultar CNAE novamente</button>
-            <small>Ao selecionar uma NF-e para empresa de SP, o painel consulta o CNPJ do emitente na BrasilAPI.</small>
+            <small>Para buscar o CNAE, o CNPJ do emitente é enviado à BrasilAPI quando necessário. A consulta alternativa envia o CNPJ ao CNPJ.ws.</small>
             <button type="button" class="example" id="alternativa-cnpj" hidden>Consultar este CNPJ no CNPJ.ws</button>
             <div id="cadastro-status" role="status"></div>
             <label>CNAE principal <input id="cnae" pattern="[0-9]{7}" maxlength="7" placeholder="7 dígitos"></label>
@@ -165,7 +165,7 @@
             <details id="premissas-parecer" hidden>
               <summary>Premissas usadas neste parecer</summary>
               <p id="versao-premissas" class="hint"></p>
-              <pre id="conteudo-premissas" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+              <pre id="conteudo-premissas"></pre>
             </details>
             <button id="tentar-parecer" class="subtle" type="button" hidden>Tentar parecer novamente</button>
             <p id="tentativa-estado" class="hint" role="status"></p>
