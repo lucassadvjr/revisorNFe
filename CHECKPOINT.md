@@ -39,3 +39,5 @@
 - Etapa 4 em curso: consultar documentação oficial antes das validações de FCP, diferimento e demais campos.
 
 - Etapa 4.1 concluída: leitura, evidência e códigos de FCP próprio, FCP-ST e FCP-ST retido. 249 testes passaram. Pendentes: diferimento CST 51 e demais campos da etapa 4; FCP diferido e incidência a validar com contador.
+
+- Etapa 4.2 concluída: ICMS diferido CST 51 com evidência, classificação de divergência e distinção entre ausência e formato inválido. Próximo ponto: unidade tributável e GTIN.

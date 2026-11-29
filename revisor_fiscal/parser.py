@@ -55,6 +55,9 @@ def _item(det: ET.Element) -> Item:
         _texto(grupo, "vBCST"), _texto(grupo, "pMVAST"), _texto(grupo, "pRedBCST"), _texto(grupo, "pICMSST"),
         _texto(grupo, "vBCSTRet"), _texto(grupo, "pST"),
         {tag: (grupo.findtext(tag) or "").strip() for tag in TAGS if grupo.find(tag) is not None},
+        {tag: (grupo.findtext(tag) or "").strip() if grupo.find(tag) is not None else None
+         for tag in ("vICMSOp", "pDif", "vICMSDif", "vICMS")}
+        if _texto(grupo, "CST") == "51" else {},
     )
 
 

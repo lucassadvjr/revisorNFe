@@ -1,5 +1,6 @@
 """Orquestra a revisão sem depender da interface de linha de comando."""
 from datetime import date
+from .diferimento import conferir_diferimento
 from .fcp import conferir_fcp
 from .vigencias import avisos_janelas
 from collections.abc import Mapping
@@ -277,6 +278,15 @@ def revisar(
                          "referências candidatas" if dados.get("referencias_cest") else
                          "sem correspondência no recorte" if "referencias_cest" in dados else "consulta não realizada"),
             }
+            if item.diferimento:
+                dif = dados["conferencia_diferimento"] = conferir_diferimento(item.diferimento)
+                dados["cobertura"]["Diferimento ICMS"] = dif["estado"]
+                if dif.get("invalidos"):
+                    erros.append("Formato inválido no diferimento do ICMS: " + ", ".join(dif["invalidos"]))
+                if dif.get("ausentes"):
+                    alertas.append("Diferimento do ICMS inconclusivo. Campos ausentes: " + ", ".join(dif["ausentes"]))
+                if dif["estado"] == "divergente":
+                    alertas.append(f"Cálculo do diferimento do ICMS diverge: esperado vICMSDif={dif['vICMSDif_calculado']} e vICMS={dif['vICMS_calculado']}.")
             if item.fcp:
                 dados["conferencia_fcp"] = conferir_fcp(item.fcp, item.cst, item.base_icms)
                 for nome, evidencia_fcp in dados["conferencia_fcp"].items():
