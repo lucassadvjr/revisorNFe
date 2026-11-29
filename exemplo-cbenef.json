@@ -1,0 +1,15 @@
+[
+  {
+    "versao": "20260901 (recorte de exemplo)",
+    "inicio": "2026-09-01",
+    "fim": null,
+    "fonte": "https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cBenef.aspx",
+    "codigos": {
+      "SP040200": {
+        "csts": ["90"],
+        "simples": false,
+        "dispositivo": "Decreto 62.647/2017"
+      }
+    }
+  }
+]

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe versao="4.00">
+      <ide><mod>55</mod><dhEmi>2026-11-27T10:00:00-03:00</dhEmi></ide>
+      <emit><enderEmit><UF>SP</UF></enderEmit><CRT>3</CRT></emit>
+      <dest><CNPJ>00000000000000</CNPJ><enderDest><UF>SP</UF></enderDest></dest>
+      <det nItem="1">
+        <prod>
+          <xProd>Linguiça suína fictícia</xProd>
+          <NCM>16010000</NCM><CEST>1707700</CEST>
+          <cBenef>SP020030</cBenef><CFOP>5102</CFOP>
+        </prod>
+        <imposto><ICMS><ICMS20><orig>0</orig><CST>20</CST></ICMS20></ICMS></imposto>
+      </det>
+      <det nItem="2">
+        <prod><xProd>Salsicha fictícia</xProd><NCM>16010000</NCM><CFOP>5405</CFOP></prod>
+        <imposto><ICMS><ICMS40><orig>0</orig><CST>40</CST></ICMS40></ICMS></imposto>
+      </det>
+    </infNFe>
+  </NFe>
+</nfeProc>

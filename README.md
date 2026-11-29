@@ -1,0 +1,175 @@
+# Revisor fiscal de NF-e para SP
+
+Revisa NF-e modelo 55 destinada a empresa paulista. O painel e o CLI compartilham o motor fiscal. O painel acrescenta histórico, conferência manual, consultas cadastrais e parecer por IA.
+
+
+## Instalação e execução
+
+Requer Python 3.11 ou superior. O CLI usa a biblioteca padrão. A instalação abaixo adiciona o pytest.
+
+### Painel local
+
+Execute `python painel.py` e abra [http://127.0.0.1:8771](http://127.0.0.1:8771). Escolha um XML de até 5 MiB e informe os regimes, ou use **Testar com XML de exemplo**. O painel mostra os itens e permite baixar o JSON da revisão. O XML enviado é analisado em memória pelo servidor local. Para usar outra porta, execute `python painel.py --porta 8772`. Encerre com Ctrl+C.
+
+Na tabela do painel, busque por descrição sem precisar digitar os acentos, ou informe um código fiscal. Os links de item nas divergências e nos alertas levam à linha correspondente. Se a busca esconder essa linha, o painel limpa o filtro ao navegar.
+
+### Organização do projeto
+
+| Componente | Responsabilidade |
+|---|---|
+| `main.py`, `painel.py`, `web/` | CLI, servidor HTTP local e interface do navegador |
+| `revisor_fiscal/models.py`, `parser.py` | Modelo da nota e leitura do XML |
+| `reviewer.py`, `validators.py`, `icms.py`, `cesta.py`, `fichas.py` no pacote | Orquestração, regras por item e declarações de composição |
+| `cbenef.py`, `cest.py`, `base_legal.py` no pacote | Catálogos e consulta de fundamentos |
+| `historico.py`, `similaridade.py`, `embeddings.py`, `llm_analyzer.py` no pacote | Persistência, recuperação de casos e geração de parecer |
+| `tests/` | Testes de regras, leitura de documentos e integração |
+
+### Linha de comando e testes
+
+Use `python main.py --real --xml exemplo.xml` para executar o motor com os catálogos do painel. O emitente vem do CRT e o destinatário fica a confirmar quando omitido. O JSON identifica o modo de análise. O modo real do CLI funciona também sem conexão e deixa o parecer de IA para o painel. Sem `--real`, o CLI mantém a demonstração.
+
+Para um piloto com XML real, inicie o painel com `python painel.py --banco piloto.sqlite3 --base-legal-json exemplo-base-legal.json`. Se houver catálogos preparados para as datas do piloto, acrescente `--cbenef-json caminho.json`. Selecione o XML modelo 55, informe os regimes efetivos e compare as pendências com a legislação e com a tabela correspondente. Os catálogos incluídos têm cobertura parcial.
+
+### Consulta NCM × CEST
+
+Na coluna NCM, clique em **Pesquisar base legal** para abrir uma busca no Google restrita aos domínios da legislação paulista e do CONFAZ. A consulta inclui NCM e, quando disponível, CEST, com e sem pontuação. Confira a descrição e a vigência do dispositivo em relação à emissão da nota. A abertura da busca é manual.
+
+O painel usa `cest-confaz.json`, um recorte com 1.043 registros numéricos dos Anexos II a XXVI do Convênio ICMS 142/18 consultados em 27/11/2026. Ele pesquisa pelo CEST informado ou pelo prefixo de NCM quando o CEST está ausente. A tabela mostra o anexo e o item. Linhas com intervalos ou formatos não normalizados podem ficar fora da extração, que também carece de histórico de vigência por registro. Confira a descrição oficial, o segmento e a redação aplicável à data da nota. A incidência de ST segue para conferência. [Convênio ICMS 142/18](https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18)
+
+### Parecer com Gemini
+
+Ao enviar um XML pelo formulário, o painel roda a revisão real. Por padrão, usa o catálogo cBenef da SEFAZ-SP, edição 20260901, com 315 códigos convertidos da planilha oficial, e a referência inicial à Portaria SRE 70/2025. A versão do catálogo cobre notas a partir de setembro de 2026 neste projeto. Para datas anteriores, importe a edição correspondente com `--cbenef-json`. A compatibilidade de códigos é uma parte da revisão. O enquadramento do produto e da operação requer conferência. [Tabela oficial cBenef SP](https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cBenef.aspx)
+
+No painel, abra **Configuração de IA**, selecione **Google Gemini**, digite a chave no campo **Chave da API Gemini** e clique em **Aplicar configuração**. Deixe o modelo em branco para usar o padrão. A escolha vale para as próximas revisões e fica em memória até encerrar o servidor. Se quiser usar o Ollama, selecione **Ollama local** e informe o nome do modelo e a porta.
+
+Se o parecer falhar por tempo de espera ou limite de chamadas, a revisão real fica salva com o parecer pendente e o motivo da falha. Depois de aguardar a liberação da cota ou trocar de provedor, abra a revisão e clique em **Tentar parecer novamente**. A tentativa reaproveita o contexto salvo e atualiza a mesma revisão. Para aproveitar a base atualizada em uma revisão antiga, reenvie o XML. O botão de XML de exemplo usa dados de demonstração e fica fora do histórico.
+
+Crie uma chave no [Google AI Studio](https://aistudio.google.com/apikey). No PowerShell, use os comandos abaixo. O primeiro solicita a chave com entrada oculta e a disponibiliza somente nesta sessão e nos processos que ela iniciar.
+
+```powershell
+$env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "Chave Gemini" -AsSecureString)).Password
+python painel.py --banco piloto.sqlite3 --base-legal-json exemplo-base-legal.json
+```
+
+Com a variável definida, o painel seleciona `gemini-3.5-flash-lite`. Use `--modelo-gemini` para informar outro modelo compatível ou `--modelo-ollama` para priorizar o modelo local. O Gemini recebe o contexto fiscal estruturado, os achados e as referências. O contexto inclui as descrições dos produtos. O XML bruto permanece local. A chave vai no cabeçalho HTTPS e fica fora do histórico. Se a API recusar a chamada, atingir seu limite ou devolver uma resposta inválida, o painel preserva o parecer simulado e mostra o motivo.
+
+### Parecer com IA local
+
+Para habilitar embeddings no histórico, acrescente `--modelo-embeddings nome-do-modelo`, usando um modelo de embeddings listado por `ollama list`. A opção funciona com ou sem parecer por IA. O painel envia ao Ollama local somente as descrições dos itens para vetorização e grava os vetores por modelo no SQLite. A busca compara candidatos com os mesmos filtros fiscais. Para itens sem candidatos vetorizados no mesmo modelo, ou se o serviço falhar, usa o índice lexical. As revisões já salvas mantêm seus índices existentes. Para obter vetores semânticos para um XML antigo, faça uma nova revisão com o modelo habilitado.
+
+Os limiares iniciais de cosseno são 0,65 para embeddings e 0,35 na busca lexical. Cada candidato usa embeddings do mesmo modelo e dimensão quando disponíveis, ou comparação lexical. Essa opção indexa casos do histórico. A busca de referências legais continua pelos filtros estruturados de vigência, UF, NCM e CFOP.
+
+Com um modelo de texto instalado no Ollama, use o modo local. No PowerShell, inicie o servidor com `$env:OLLAMA_NO_CLOUD = "1"` e depois `ollama serve`. Se o Ollama já estiver em execução, reinicie o servidor com essa configuração. Consulte os modelos com `ollama list`. [Configuração local do Ollama](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)
+
+Em outro terminal, execute o comando abaixo, ajustando o nome conforme o modelo instalado.
+
+```powershell
+python painel.py --banco piloto.sqlite3 --base-legal-json exemplo-base-legal.json --modelo-ollama qwen3.5:4b
+```
+
+O painel encaminha ao Ollama em loopback os códigos fiscais, os achados e as referências recuperadas. A solicitação inclui as descrições dos produtos. O XML bruto permanece local. O histórico registra o texto, a origem do parecer, o modelo e os identificadores de fontes aceitos. As referências citadas devem constar da base recuperada, e a interpretação e a aplicabilidade exigem conferência. Se o serviço estiver indisponível ou devolver um parecer incompleto ou inválido, o painel preserva o parecer simulado e exibe o motivo.
+
+O piloto registra a revisão no SQLite e indexa descrições por item. A busca exige mesmo modo de análise, UF do emitente, regimes e CFOP, e exclui o mesmo hash do XML. Seleciona até 100 candidatos, priorizando NCM idêntico e depois os mais recentes. Para códigos distintos com os mesmos seis primeiros dígitos, exige cosseno mínimo de 0,80. Exibe até três casos por item, priorizando NCM exato. O parecer recebe as referências às revisões e as decisões de conferência por alerta do item anterior. Registros sem modo identificado ficam fora da recuperação. Os limites são heurísticas iniciais. Casos anteriores precisam ser reavaliados para a operação e a data atuais.
+
+Para povoar a base legal local, inicie com `python painel.py --base-legal-json exemplo-base-legal.json`. O exemplo contém uma referência à Portaria SRE 70/2025, com aplicação à NF-e a partir de 06/04/2026. Use códigos distintos por edição do dispositivo. A reimportação atualiza o registro com o mesmo código. Opcionalmente, informe `ncm` ou `cfop` para limitar a recuperação a itens correspondentes. O painel filtra referências pela UF do emitente e pelo intervalo inclusivo de aplicação. Os resultados indicam dispositivos candidatos à conferência e são registrados no histórico junto da revisão. A consulta atual usa filtros exatos em SQLite.
+
+O painel salva cada revisão concluída por envio de XML em `historico.sqlite3`, com data de emissão, UF do emitente, itens, achados, parecer e referência ao catálogo usado quando disponível. O **Histórico de revisões** lista as 50 mais recentes e permite reabrir o resultado original. O banco guarda os dados extraídos da revisão. O XML bruto, o botão de exemplo e as notas ignoradas ficam fora do histórico. Use `python painel.py --banco caminho.sqlite3` para escolher outro banco.
+
+Para usar um catálogo de cBenef versionado, acrescente `--cbenef-json arquivo.json` ao comando do painel ou do terminal. O [exemplo-cbenef.json](exemplo-cbenef.json) demonstra o formato com um código da tabela de SP. Faça a transcrição das linhas da edição oficial para `codigos`, preservando o CST com dois dígitos, o indicador do Simples e o dispositivo. Mantenha os intervalos de aplicação inclusivos, sem sobreposição, com `fim: null` para um intervalo em aberto. As datas são definidas por quem prepara o catálogo a partir dos atos aplicáveis. A versão publicada e a data de início são campos independentes.
+
+Se nenhuma edição importada cobrir a data de emissão, o painel indica a lacuna. As checagens gerais continuam e os códigos ficam sem confronto com uma edição. O exemplo é um recorte para demonstrar a importação. A tabela completa pode ser obtida no [portal da SEFAZ-SP](https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cBenef.aspx).
+
+```powershell
+python -m pip install -r requirements.txt
+pytest -v
+python main.py --xml exemplo.xml --regime-emitente lucro_presumido --regime-destinatario simples_nacional
+```
+
+Regimes aceitos: `simples_nacional`, `lucro_presumido`, `lucro_real` e `mei`. O exemplo fictício aponta falta de cBenef e de CEST no item 2. O código de saída é `0` para uma análise concluída ou nota ignorada e `2` para falha de leitura ou configuração. Para integrações, use `status`, `erros` e `alertas` do JSON.
+
+## Regras e fontes
+
+- **NCM/CEST.** A amostra cobre o NCM 16010000. Valida pares de códigos. A classificação também depende da descrição oficial da mercadoria. [Convênio ICMS 142/18](https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18)
+- **cBenef.** A checagem paulista roda para emitente de SP a partir de 06/04/2026. Usa uma amostra da tabela de 01/09/2026 e indica casos fora de cobertura. Para CSOSN 103 e 400, a ausência vira alerta para confirmar a natureza da operação. A tabela indica aplicabilidade ao Simples de forma geral. A confirmação do direito ao benefício depende do dispositivo e das condições aplicáveis. A amostra também carece de histórico de vigência por código. [Portaria SRE 70/2025](https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-70-de-2025.aspx) · [Tabela de cBenef SP](https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cBenef.aspx)
+- **Regime.** Confere a coerência do CRT com o regime informado e o uso de CST ou CSOSN. Para Simples com CRT 2, espera CST. [NT 2024.001](https://www.nfe.fazenda.gov.br/Portal/exibirArquivo.aspx?conteudo=6luq3tpmg08%3D)
+- **ST.** Confere a presença de CEST em CFOPs selecionados. A revisão de incidência, MVA, bases, valores e protocolos exige regras adicionais.
+
+O parser lê os campos usados pela revisão. A validação do XML contra XSD, a assinatura digital e a autorização ficam fora do escopo.
+
+## Como trocar as tabelas e o parecer
+
+1. Extraia dos anexos vigentes do Convênio ICMS 142/18 os pares aplicáveis ao seu recorte. Transforme a fonte em CSV UTF-8 com cabeçalho `ncm,cest`, uma linha por par e códigos com oito e sete dígitos, respectivamente. Preserve zeros à esquerda e expanda prefixos dos anexos para NCMs completos.
+2. Passe `--ncm-cest-csv caminho.csv` ao comando para substituir a amostra. Um adaptador de API pode fornecer o mesmo mapeamento de NCM para conjunto de CESTs em `revisar(..., ncm_cest=...)`. Para substituir a amostra do cBenef, use o argumento `beneficios`.
+3. Implemente `Analisador.gerar(erros, alertas)` para OpenAI, Gemini ou modelo local e passe a instância em `revisar(..., analisador=...)`. O adaptador recebe os achados da validação. Configure credenciais por variáveis de ambiente ao implementar a integração.
+
+`main.py` chama `parser.py` e `reviewer.py`. O orquestrador usa `validators.py`, `catalogs.py` e `llm_analyzer.py`.
+
+No painel, selecione o XML e abra **Enquadramento do emitente na emissão**. A consulta automática à BrasilAPI envia apenas o CNPJ numérico do emitente e preenche o CNAE principal atual. Confirme os dados históricos e informe atividade efetiva, finalidade da compra, exercício e participação ajustada do varejo. Para os NCMs de alho e cebola cobertos pelo recorte, abra Análise aprofundada dos produtos para incluir as fichas individuais. A revisão inicial dispensa o preenchimento dessas fichas. O resultado e o histórico registram os dados declarados.
+
+Na lista de alertas pendentes, use **Conferir**, marque os itens verificados e confirme. Alertas confirmados podem ser reabertos. Com histórico SQLite, a conferência acompanha a revisão salva. A tabela agrupa itens com os mesmos dados extraídos e mantém os números originais da NF-e.
+
+Na conferência, escolha **Os dados do XML estão corretos neste ponto** ou **Há divergência no XML neste ponto**. Sair sem alterar conserva a pendência. As decisões ficam em grupos separados e podem ser reabertas. Registros anteriores sem decisão explícita têm seu próprio grupo. Na triagem real de operações internas, o art. 39 pode ser pesquisado por NCM mesmo com cBenef ausente ou divergente, considerando a atividade informada e as condições da operação. A comparação usa a carga calculada após redução da base.
+
+Se a consulta cadastral falhar, o painel mostra o erro e oferece **Consultar este CNPJ no CNPJ.ws**. Ao clicar, apenas o CNPJ do emitente é enviado ao provedor alternativo. O resultado identifica a fonte do CNAE.
+
+Ao selecionar a NF-e, o painel usa o CRT do emitente quando disponível. CRT 3 aparece como regime normal. Selecione o regime do destinatário conforme a situação na emissão ou mantenha **A confirmar** para revisar os demais dados e registrar essa pendência. Para manter o painel disponível, deixe aberta a janela do PowerShell que executa painel.py.
+
+Em Configuração de IA, marque **Salvar chave e modelo no meu perfil Windows** ao cadastrar a chave. A proteção usa a DPAPI do Windows. A variável GEMINI_API_KEY tem prioridade sobre a chave salva.
+
+No Windows, abra **Iniciar-Revisor.cmd** com dois cliques e mantenha a janela aberta. Acesse http://127.0.0.1:8771/. O iniciador usa o banco piloto.sqlite3 ao lado de painel.py e reutiliza o painel caso já esteja ativo.
+
+Na tabela de produtos, **Mostrar apenas itens com alertas pendentes** pode ser combinado com a busca. Os números exibidos acompanham as conferências e reaberturas. Alertas da nota inteira continuam na seção de alertas.
+
+Em revisões reais, abra **Conferências e evidências** na descrição do item. O cálculo do ICMS próprio cobre CST 00, 10, 20 e 70 em NF-e normal (finNFe 1). Ele multiplica vBC por pICMS/100, arredonda para centavos e compara com vICMS com tolerância de R$ 0,01. O campo diferença é o destacado menos o calculado. A tabela detalha a cobertura dos catálogos e do cálculo por item. Pareceres de revisões com cobertura exigem fundamentos com número do item, regra e referências associadas, quando citadas. A verificação de vínculos não comprova a interpretação jurídica do texto gerado.
+
+Em notas com tributação mista, o revisor verifica por item o grupo XML e o CST ou CSOSN. A conferência reconhece os dez CSOSN, grupos compartilhados, CST monofásicos e os grupos ICMSPart e ICMSST. Em Conferências e evidências, o painel apresenta os valores declarados de crédito do Simples, ST atual e ST retida separadamente. A validação da estrutura não atesta direito ao crédito nem recalcula ST.
+
+Antes do primeiro parecer real, em Configuração de IA, aplique o modelo e clique em **Testar modelo aplicado com item fictício**. Esse teste faz uma geração no provedor ativo e valida o formato do parecer por item. A revisão de uma NF-e real envia o contexto fiscal ao provedor configurado.
+
+Quando o catálogo não encontra correspondência para o CEST, o modo real pesquisa pelo NCM no catálogo e na publicação consolidada do CONFAZ. Apenas a página pública é baixada, uma vez por revisão que precise da busca. Sem conexão, o painel identifica a limitação. Os candidatos podem incluir redações históricas e dependem da descrição, do segmento e da vigência na emissão.
+
+O CEST preenchido no XML é o único código considerado na pesquisa daquele item. Candidatos por NCM aparecem apenas quando o emitente omite o CEST.
+Após revisar um XML ou abrir uma revisão no histórico, clique em **Imprimir conferência**. Na janela de impressão, escolha a impressora ou Salvar como PDF. O espelho inclui todos os itens, inclusive os ocultos por filtros no painel, e as decisões registradas até a impressão.
+O painel exibe a revisão salva e solicita o parecer em outra requisição. A IA recebe grupos de até três itens, reduzidos conforme o tamanho do contexto. Os grupos concluídos ficam no SQLite durante a recuperação. A publicação do CONFAZ é reutilizada por uma hora em memória, com data da consulta e hash no resultado. Casos semelhantes exibem as diferenças entre campos fiscais disponíveis.
+Quando a IA interrompe uma revisão, a seção Parecer informa o modelo, quantos itens foram concluídos e os números pendentes. Reabra a revisão pelo histórico para retomar com os grupos já gravados.
+Nos pareceres com cobertura por item, o texto exibido é composto pelos fundamentos validados. Para as regras de CEST e correspondência de cBenef, a falta de citação vinculada ao item produz uma pendência documental. A pertinência jurídica de uma fonte citada ainda exige conferência.
+O parecer executa até dois grupos simultaneamente no provedor configurado. Cada grupo concluído é gravado individualmente. Ao detectar falha ou limite da API, o painel suspende novos envios e aguarda os grupos já iniciados. O parecer final segue a ordem original dos grupos no XML.
+Em uma interrupção, o painel identifica os grupos que receberam erro do provedor e o motivo. Os demais itens podem estar pendentes porque ainda aguardavam envio. A retomada consulta os resultados parciais da revisão.
+
+### Homologar uma revisão por item
+
+No PowerShell, execute o piloto aritmético da NF-e 8973:
+
+```powershell
+$nota = (Get-ChildItem .\xml -Filter '*8973*.xml' | Select-Object -First 1).FullName
+python main.py --real --xml "$nota" --gabarito gabarito-8973.json
+```
+
+O bloco `homologacao` compara apenas os critérios declarados. O código de saída é 0 quando todos coincidem, 1 quando há diferenças e 2 em caso de entrada inválida. Para outra nota, registre o SHA-256 do arquivo (PowerShell: `(Get-FileHash $nota).Hash.ToLowerInvariant()`) e os resultados esperados pelo conferente. Além de `carga_nominal_xml`, use `cobertura.<nome da regra>` para um estado textual ou `alerta` / `erro` com `trecho` e `esperado` booleano para verificar presença ou ausência de um apontamento no item. Mudanças de redação exigem revisar os trechos. O gabarito de exemplo verifica somente três cálculos de carga.
+No painel, registre a decisão para ao menos um alerta de item em uma revisão real salva. Abra **Preparar gabarito de conferência** e escolha explicitamente se a próxima versão deve emitir cada alerta. Mesmo um XML correto pode justificar um alerta documental. O arquivo baixado é aceito por --real --gabarito ao processar o mesmo XML e contexto de revisão.
+Os novos gabaritos exportados pelo painel incluem os regimes usados, o contexto declarado da operação e as fichas por item. O CLI reproduz esses parâmetros com --real --gabarito e informa erro se um regime fornecido manualmente divergir. Gabaritos antigos continuam aceitando os parâmetros usuais.
+
+### Fila local e recuperação
+
+Ao revisar pelo painel com histórico e IA configurados, o pedido de parecer é salvo com a revisão. O painel inicia um processo Python para consumir o pedido, mesmo com o navegador fechado. Após reiniciar o painel, use o mesmo banco, provedor e modelo. Uma reserva abandonada pode levar cinco minutos para expirar. Cada grupo salvo é reutilizado. Se o computador cair entre a resposta da API e a gravação, aquele grupo pode consumir cota novamente.
+
+A fila processa até dois grupos de itens simultaneamente por revisão. Use `--concorrencia-ia 1` para limitar o uso a uma chamada por vez. A fila faz até quatro tentativas por ciclo para timeout, HTTP 429, 408, 500, 502, 503 e 504. A espera inicial é de dois minutos para HTTP 429 e de trinta segundos para as demais falhas temporárias, dobrando a cada tentativa. Credencial recusada ou resposta inválida interrompe o pedido para conferência. Após corrigir a configuração, retome a revisão pelo histórico.
+
+Para criar uma cópia íntegra no Windows em volume NTFS, execute `python -m revisor_fiscal.backup piloto.sqlite3 piloto-backup.sqlite3`. Para restaurar em outro arquivo, use `python -m revisor_fiscal.backup piloto-backup.sqlite3 piloto-restaurado.sqlite3`. Inicie o painel com `--banco piloto-restaurado.sqlite3` e confira uma revisão conhecida. O destino deve ser novo. Feche a instância original antes de retomar pedidos no banco restaurado. A credencial do provedor deve estar disponível na máquina de recuperação.
+Ao reabrir um pedido com outro modelo ativo, consulte o aviso na seção Parecer e reaplique o provedor e o modelo indicados. Para um pedido interrompido, clique em Retomar após corrigir a configuração.
+
+### Parecer com FreeLLMAPI
+
+O arquivo `freellmapi-main.zip` contém o serviço FreeLLMAPI. Execute o serviço conforme o README do ZIP e abra `http://127.0.0.1:31415`. Em **Keys**, configure um provedor e obtenha a chave unificada do roteador. Os dados selecionados para o parecer serão enviados ao provedor escolhido pelo roteador.
+
+Na raiz do projeto, crie um arquivo `.env` em UTF-8 com a linha abaixo e substitua o exemplo pela chave unificada:
+
+```dotenv
+FREELLM_API_KEY=sua-chave-unificada
+```
+
+O painel procura o arquivo ao lado de `painel.py`, inclusive quando iniciado de outra pasta. A entrada no arquivo tem prioridade sobre a variável de ambiente. Reinicie o painel e use **Testar IA** com dados sintéticos. O modelo padrão é `auto`. Para instalações em outra porta, defina a variável de ambiente `FREELLM_PORT` antes de iniciar o painel. O adaptador usa a biblioteca padrão Python.
+
+### Premissas do parecer
+
+Edite `PARAMETROS_PARECER.md` na raiz do projeto e reinicie o painel para aplicar as alterações. Na seção **Parecer**, abra **Premissas usadas neste parecer** para consultar o texto enviado e sua identificação SHA-256. O registro acompanha o resultado no histórico e no JSON exportado. Pareceres anteriores à inclusão desse registro não possuem versão identificada.

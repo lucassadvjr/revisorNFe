@@ -1,0 +1,88 @@
+"""Interface de linha de comando do revisor fiscal."""
+import argparse
+import csv
+import hashlib
+from io import BytesIO
+import json
+from dataclasses import asdict
+from pathlib import Path
+
+from revisor_fiscal.catalogs import NCM_CEST, carregar_ncm_cest
+from revisor_fiscal.cadastro import Contexto
+from revisor_fiscal.fichas import validar_fichas
+from revisor_fiscal.cest import CatalogoCEST
+from revisor_fiscal.cbenef import carregar_edicoes
+from revisor_fiscal.homologacao import comparar
+from revisor_fiscal.models import Regime
+from revisor_fiscal.parser import ler_nfe
+from revisor_fiscal.reviewer import revisar
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Lê os argumentos, imprime um JSON e retorna o código de saída."""
+    cli = argparse.ArgumentParser(description="Revisa NF-e modelo 55 destinada a empresa de SP.")
+    cli.add_argument("--xml", type=Path, required=True)
+    cli.add_argument("--regime-emitente", type=Regime, choices=[r for r in Regime if r != Regime.A_CONFIRMAR])
+    cli.add_argument("--regime-destinatario", type=Regime, choices=list(Regime))
+    modos = cli.add_mutually_exclusive_group()
+    modos.add_argument("--real", action="store_true", help="Usa os catálogos do painel e as verificações reais.")
+    modos.add_argument("--ncm-cest-csv", type=Path, help="CSV UTF-8 com cabeçalho ncm,cest.")
+    cli.add_argument("--cbenef-json", type=Path, help="Catálogo local de edições cBenef SP.")
+    cli.add_argument("--gabarito", type=Path, help="Compara a revisão real com critérios por item em JSON.")
+    args = cli.parse_args(argv)
+
+    try:
+        if args.gabarito and not args.real:
+            raise ValueError("Use --real para homologar uma revisão.")
+        xml = args.xml.read_bytes() if args.gabarito else None
+        nota = ler_nfe(BytesIO(xml) if xml is not None else args.xml)
+        parametros = {}
+        if args.gabarito:
+            gabarito = json.loads(args.gabarito.read_text(encoding="utf-8-sig"))
+            hash_xml = hashlib.sha256(xml).hexdigest()
+            if not isinstance(gabarito, dict) or gabarito.get("sha256_xml") != hash_xml:
+                raise ValueError("Gabarito incompatível com o XML.")
+            parametros = gabarito.get("parametros", {})
+            if not isinstance(parametros, dict) or parametros.keys() - {"regime_emitente", "regime_destinatario", "contexto", "fichas"}:
+                raise ValueError("Parâmetros inválidos no gabarito.")
+        declaracoes = parametros.get("contexto", {})
+        if (not isinstance(declaracoes, dict) or declaracoes.keys() - Contexto.__dataclass_fields__.keys()
+                or any(not isinstance(v, str) for v in declaracoes.values())):
+            raise ValueError("Contexto de operação inválido no gabarito.")
+        contexto = Contexto(**declaracoes)
+        fichas = parametros.get("fichas", {})
+        validar_fichas(nota, fichas)
+        regimes = {}
+        for nome in ("regime_emitente", "regime_destinatario"):
+            escolhido = getattr(args, nome)
+            if nome in parametros:
+                registrado = Regime(parametros[nome])
+                if escolhido and escolhido != registrado:
+                    raise ValueError(f"{nome} diverge do regime registrado no gabarito.")
+                escolhido = registrado
+            regimes[nome] = escolhido
+        catalogo = (
+            carregar_ncm_cest(args.ncm_cest_csv)
+            if args.ncm_cest_csv and nota.em_escopo else NCM_CEST
+        )
+        raiz = Path(__file__).resolve().parent
+        caminho_cbenef = args.cbenef_json or (raiz / "cbenef-sp-20260901.json" if args.real else None)
+        edicoes = carregar_edicoes(caminho_cbenef) if caminho_cbenef and nota.em_escopo else ()
+        cest = CatalogoCEST.carregar(raiz / "cest-confaz.json") if args.real and nota.em_escopo else None
+        emitente = regimes["regime_emitente"] or (nota.regime_emitente_xml() if nota.em_escopo else Regime.A_CONFIRMAR)
+        resultado = revisar(
+            nota, emitente, regimes["regime_destinatario"] or Regime.A_CONFIRMAR, contexto=contexto, fichas=fichas,
+            ncm_cest=catalogo, edicoes_cbenef=edicoes, demonstracao=not args.real, catalogo_cest=cest,
+        )
+        saida = {**asdict(resultado), "modo_analise": "real" if args.real else "demonstracao"}
+        if args.gabarito:
+            saida["homologacao"] = comparar(resultado, gabarito, hash_xml)
+    except (ValueError, OSError, csv.Error) as exc:
+        print(json.dumps({"status": "erro", "erros": [str(exc)], "parecer": None}, indent=2))
+        return 2
+    print(json.dumps(saida, indent=2))
+    return 1 if args.gabarito and saida["homologacao"]["divergencias"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,19 @@
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+*.py[cod]
+*.sqlite3
+*.sqlite3-*
+/xml/
+
+# Artefatos locais de conferência e downloads
+/NF-e-*-conferencia.*
+/gabarito-*.json
+/pedido.json
+/*.zip
+/*.exe
+/*.tar.gz
+/install.ps1
+.env.*
+!.env.example

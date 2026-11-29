@@ -1,0 +1,94 @@
+"""Leitura da estrutura relevante da NF-e com ElementTree."""
+from datetime import date, datetime
+from typing import BinaryIO
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+from .models import Item, Nota
+
+NS = "{http://www.portalfiscal.inf.br/nfe}"
+
+
+class XMLInvalido(ValueError):
+    """XML ilegível ou sem a estrutura utilizada na revisão."""
+
+
+class _SemDTD(ET.TreeBuilder):
+    def doctype(self, name: str, pubid: str | None, system: str | None) -> None:
+        raise XMLInvalido("XML com declaração DOCTYPE.")
+
+
+def _texto(elemento: ET.Element, caminho: str) -> str | None:
+    return (elemento.findtext(caminho) or "").strip() or None
+
+
+def _obrigatorio(elemento: ET.Element, caminho: str) -> str:
+    valor = _texto(elemento, caminho)
+    if valor is None:
+        raise XMLInvalido(f"Campo obrigatório ausente no XML: {caminho}.")
+    return valor
+
+
+def _item(det: ET.Element) -> Item:
+    numero = det.get("nItem", "")
+    if not numero.isascii() or not numero.isdecimal() or int(numero) < 1:
+        raise XMLInvalido(f"nItem inválido: {numero!r}.")
+    prod = det.find("prod")
+    if prod is None:
+        raise XMLInvalido(f"Produto ausente no item {numero}.")
+    grupos = det.findall("imposto/ICMS/*")
+    if len(grupos) > 1:
+        raise XMLInvalido(f"Mais de um grupo de ICMS no item {numero}.")
+    grupo = grupos[0] if grupos else ET.Element("ICMS")
+    return Item(
+        int(numero), _obrigatorio(prod, "xProd"), _obrigatorio(prod, "NCM"),
+        _texto(prod, "CEST"), _texto(grupo, "CST"), _texto(grupo, "CSOSN"),
+        _texto(prod, "cBenef"), _obrigatorio(prod, "CFOP"),
+        _texto(grupo, "pICMS"), _texto(grupo, "pRedBC"), _texto(grupo, "vBC"), _texto(grupo, "vICMS"),
+        grupo.tag if grupos else None, _texto(grupo, "vCredICMSSN"), _texto(grupo, "pCredSN"),
+        _texto(grupo, "vICMSST"), _texto(grupo, "vICMSSTRet"),
+    )
+
+
+def ler_nfe(caminho: Path | BinaryIO) -> Nota:
+    """Lê uma NFe avulsa ou nfeProc a partir de um caminho ou fluxo binário."""
+    try:
+        raiz = ET.parse(caminho, parser=ET.XMLParser(target=_SemDTD())).getroot()
+    except (OSError, ET.ParseError) as exc:
+        raise XMLInvalido(f"Falha na leitura do XML: {exc}") from exc
+
+    for elemento in raiz.iter():
+        elemento.tag = elemento.tag.removeprefix(NS)
+
+    notas = [raiz] if raiz.tag == "NFe" else raiz.findall("NFe") if raiz.tag == "nfeProc" else []
+    if len(notas) != 1:
+        raise XMLInvalido("Esperada uma única NFe em NFe ou nfeProc.")
+    inf = notas[0].find("infNFe")
+    if inf is None:
+        raise XMLInvalido("Grupo infNFe ausente.")
+
+    modelo = _obrigatorio(inf, "ide/mod")
+    uf_destino = (_texto(inf, "dest/enderDest/UF") or "").upper()
+    if modelo == "55" and not uf_destino:
+        raise XMLInvalido("UF do destinatário ausente; não é possível determinar o escopo.")
+    cnpj = _texto(inf, "dest/CNPJ") is not None
+    crt = _texto(inf, "emit/CRT")
+    uf_origem = (_texto(inf, "emit/enderEmit/UF") or "").upper()
+    itens = ()
+    emissao = None
+    if modelo == "55" and uf_destino == "SP" and cnpj:
+        emissao = _data(inf)
+        uf_origem = _obrigatorio(inf, "emit/enderEmit/UF").upper()
+        itens = tuple(_item(det) for det in inf.findall("det"))
+        if not itens or len({item.numero for item in itens}) != len(itens):
+            raise XMLInvalido("A NF-e precisa de itens com numeração única.")
+    return Nota(modelo, uf_origem, uf_destino, cnpj, emissao, crt, itens, _texto(inf, "ide/indFinal"), _texto(inf, "ide/finNFe"),
+                _texto(inf, "ide/nNF"), _texto(inf, "ide/serie"), (inf.get("Id") or "").removeprefix("NFe") or None)
+
+
+def _data(inf: ET.Element) -> date:
+    valor = _texto(inf, "ide/dhEmi") or _obrigatorio(inf, "ide/dEmi")
+    try:
+        return datetime.fromisoformat(valor).date()
+    except ValueError as exc:
+        raise XMLInvalido(f"Data de emissão inválida: {valor!r}.") from exc

@@ -1,0 +1,103 @@
+"""Catálogo local e busca exata de referências legais por item."""
+import json
+import sqlite3
+from contextlib import closing
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from .models import Nota
+
+
+@dataclass(frozen=True)
+class FonteLegal:
+    codigo: str
+    dispositivo: str
+    url: str
+    resumo: str
+    inicio: str
+    fim: str | None
+    uf_emitente: str
+    ncm: str | None = None
+    cfop: str | None = None
+
+
+class BaseLegal:
+    def __init__(self, caminho: Path) -> None:
+        self.caminho = caminho
+        with closing(sqlite3.connect(caminho)) as banco, banco:
+            banco.execute("""
+                CREATE TABLE IF NOT EXISTS fontes_legais (
+                    codigo TEXT PRIMARY KEY, dispositivo TEXT NOT NULL,
+                    url TEXT NOT NULL, resumo TEXT NOT NULL,
+                    inicio TEXT NOT NULL, fim TEXT, uf_emitente TEXT NOT NULL,
+                    ncm TEXT, cfop TEXT
+                )
+            """)
+
+    def importar(self, arquivo: Path) -> None:
+        """Importa um lote curado sem duplicar registros com o mesmo código."""
+        try:
+            dados = json.loads(arquivo.read_text(encoding="utf-8-sig"))
+            if not isinstance(dados, list):
+                raise ValueError("esperada uma lista de fontes")
+            fontes = [FonteLegal(**registro) for registro in dados]
+            for fonte in fontes:
+                for campo in (fonte.codigo, fonte.dispositivo, fonte.resumo, fonte.uf_emitente):
+                    if not isinstance(campo, str) or not campo.strip():
+                        raise ValueError("código, dispositivo, resumo e UF são obrigatórios")
+                if not isinstance(fonte.url, str):
+                    raise ValueError("URL inválida")
+                url = urlsplit(fonte.url)
+                if url.scheme != "https" or not url.hostname or url.username is not None:
+                    raise ValueError("a URL da fonte precisa usar HTTPS")
+                inicio = date.fromisoformat(fonte.inicio)
+                fim = date.fromisoformat(fonte.fim) if fonte.fim is not None else None
+                if fim is not None and fim < inicio:
+                    raise ValueError("intervalo de aplicação invertido")
+                if inicio.isoformat() != fonte.inicio or (fim and fim.isoformat() != fonte.fim):
+                    raise ValueError("use datas no formato AAAA-MM-DD")
+                for codigo, tamanho in ((fonte.ncm, 8), (fonte.cfop, 4)):
+                    if codigo is not None and (not isinstance(codigo, str) or
+                            len(codigo) != tamanho or not codigo.isascii() or not codigo.isdecimal()):
+                        raise ValueError("NCM ou CFOP inválido")
+            if len({fonte.codigo for fonte in fontes}) != len(fontes):
+                raise ValueError("códigos duplicados no lote")
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Base legal inválida: {exc}") from exc
+        with closing(sqlite3.connect(self.caminho)) as banco, banco:
+            banco.executemany("""
+                INSERT INTO fontes_legais VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(codigo) DO UPDATE SET
+                    dispositivo=excluded.dispositivo, url=excluded.url, resumo=excluded.resumo,
+                    inicio=excluded.inicio, fim=excluded.fim, uf_emitente=excluded.uf_emitente,
+                    ncm=excluded.ncm, cfop=excluded.cfop
+            """, [
+                (f.codigo, f.dispositivo, f.url, f.resumo, f.inicio, f.fim, f.uf_emitente, f.ncm, f.cfop)
+                for f in fontes
+            ])
+
+    def buscar(self, nota: Nota) -> list[dict[str, object]]:
+        """Recupera referências candidatas por data, UF do emitente, NCM e CFOP."""
+        if not nota.em_escopo or nota.emissao is None:
+            return []
+        emissao = nota.emissao.isoformat()
+        with closing(sqlite3.connect(self.caminho)) as banco:
+            banco.row_factory = sqlite3.Row
+            fontes = banco.execute("""
+                SELECT * FROM fontes_legais
+                WHERE uf_emitente = ? AND inicio <= ? AND (fim IS NULL OR fim >= ?)
+                ORDER BY codigo
+            """, (nota.uf_emitente, emissao, emissao)).fetchall()
+
+        referencias = []
+        for fonte in fontes:
+            itens = [
+                item.numero for item in nota.itens
+                if (fonte["ncm"] is None or fonte["ncm"] == item.ncm)
+                and (fonte["cfop"] is None or fonte["cfop"] == item.cfop)
+            ]
+            if itens:
+                referencias.append({**dict(fonte), "itens": itens})
+        return referencias

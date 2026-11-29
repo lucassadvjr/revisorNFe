@@ -1,0 +1,2412 @@
+[
+  {
+    "versao": "20260901",
+    "inicio": "2026-09-01",
+    "fim": null,
+    "fonte": "https://portal.fazenda.sp.gov.br/servicos/nfe/Downloads/Tabela-cBenef-SP-v20260901.xlsx",
+    "codigos": {
+      "SP099090": {
+        "csts": [
+          "20",
+          "30",
+          "40",
+          "41",
+          "50",
+          "51",
+          "53",
+          "70",
+          "90"
+        ],
+        "simples": true,
+        "dispositivo": "Tabela cBenef SP, linha SP099090"
+      },
+      "SP099000": {
+        "csts": [
+          "90"
+        ],
+        "simples": true,
+        "dispositivo": "Tabela cBenef SP, linha SP099000"
+      },
+      "SP099009": {
+        "csts": [
+          "20",
+          "30",
+          "40",
+          "41",
+          "50",
+          "51",
+          "53",
+          "70",
+          "90"
+        ],
+        "simples": true,
+        "dispositivo": "Tabela cBenef SP, linha SP099009"
+      },
+      "SP099999": {
+        "csts": [
+          "41",
+          "90"
+        ],
+        "simples": true,
+        "dispositivo": "Tabela cBenef SP, linha SP099999"
+      },
+      "SP010010": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 001 do Anexo I do RICMS"
+      },
+      "SP010020": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 002 do Anexo I do RICMS"
+      },
+      "SP010030": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 003 do Anexo I do RICMS"
+      },
+      "SP010040": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 004 do Anexo I do RICMS"
+      },
+      "SP010070": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 007 do Anexo I do RICMS"
+      },
+      "SP010080": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 008 do Anexo I do RICMS"
+      },
+      "SP010090": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 009 do Anexo I do RICMS"
+      },
+      "SP010140": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 014 do Anexo I do RICMS"
+      },
+      "SP010160": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 016 do Anexo I do RICMS"
+      },
+      "SP010170": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 017 do Anexo I do RICMS"
+      },
+      "SP010180": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 018 do Anexo I do RICMS"
+      },
+      "SP010190": {
+        "csts": [
+          "20",
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 019 do Anexo I do RICMS"
+      },
+      "SP010220": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 022 do Anexo I do RICMS"
+      },
+      "SP010230": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 023 do Anexo I do RICMS"
+      },
+      "SP010260": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 026 do Anexo I do RICMS"
+      },
+      "SP010270": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 027 do Anexo I do RICMS"
+      },
+      "SP010280": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 028 do Anexo I do RICMS"
+      },
+      "SP010290": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 029 do Anexo I do RICMS"
+      },
+      "SP010300": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 030 do Anexo I do RICMS"
+      },
+      "SP010310": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 031 do Anexo I do RICMS"
+      },
+      "SP010330": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 033 do Anexo I do RICMS"
+      },
+      "SP010340": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 034 do Anexo I do RICMS"
+      },
+      "SP010360": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 036 do Anexo I do RICMS"
+      },
+      "SP010370": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 037 do Anexo I do RICMS"
+      },
+      "SP010380": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 038 do Anexo I do RICMS"
+      },
+      "SP010390": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 039 do Anexo I do RICMS"
+      },
+      "SP010400": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 040 do Anexo I do RICMS"
+      },
+      "SP010410": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 041 do Anexo I do RICMS"
+      },
+      "SP010420": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 042 do Anexo I do RICMS"
+      },
+      "SP010440": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 044 do Anexo I do RICMS"
+      },
+      "SP010510": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 051 do Anexo I do RICMS"
+      },
+      "SP010520": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 052 do Anexo I do RICMS"
+      },
+      "SP010530": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 053 do Anexo I do RICMS"
+      },
+      "SP010540": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 054 do Anexo I do RICMS"
+      },
+      "SP010550": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 055 do Anexo I do RICMS"
+      },
+      "SP010560": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 056 do Anexo I do RICMS"
+      },
+      "SP010590": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 059 do Anexo I do RICMS"
+      },
+      "SP010600": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 060 do Anexo I do RICMS"
+      },
+      "SP010630": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 063 do Anexo I do RICMS"
+      },
+      "SP010640": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 064 do Anexo I do RICMS"
+      },
+      "SP010680": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 068 do Anexo I do RICMS"
+      },
+      "SP010710": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 071 do Anexo I do RICMS"
+      },
+      "SP010730": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 073 do Anexo I do RICMS"
+      },
+      "SP010750": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 075 do Anexo I do RICMS"
+      },
+      "SP010760": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 076 do Anexo I do RICMS"
+      },
+      "SP010770": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 077 do Anexo I do RICMS"
+      },
+      "SP010780": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 078 do Anexo I do RICMS"
+      },
+      "SP010800": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 080 do Anexo I do RICMS"
+      },
+      "SP010820": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 082 do Anexo I do RICMS"
+      },
+      "SP010830": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 083 do Anexo I do RICMS"
+      },
+      "SP010840": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 084 do Anexo I do RICMS"
+      },
+      "SP010880": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 088 do Anexo I do RICMS"
+      },
+      "SP010890": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 089 do Anexo I do RICMS"
+      },
+      "SP010910": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 091 do Anexo I do RICMS"
+      },
+      "SP010920": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 092 do Anexo I do RICMS"
+      },
+      "SP010940": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 094 do Anexo I do RICMS"
+      },
+      "SP010970": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 097 do Anexo I do RICMS"
+      },
+      "SP010980": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 098 do Anexo I do RICMS"
+      },
+      "SP010990": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 099 do Anexo I do RICMS"
+      },
+      "SP011010": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 101 do Anexo I do RICMS"
+      },
+      "SP011020": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 102 do Anexo I do RICMS"
+      },
+      "SP011030": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 103 do Anexo I do RICMS"
+      },
+      "SP011040": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 104 do Anexo I do RICMS"
+      },
+      "SP011050": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 105 do Anexo I do RICMS"
+      },
+      "SP011070": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 107 do Anexo I do RICMS"
+      },
+      "SP011090": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 109 do Anexo I do RICMS"
+      },
+      "SP011120": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 112 do Anexo I do RICMS"
+      },
+      "SP011130": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 113 do Anexo I do RICMS"
+      },
+      "SP011150": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 115 do Anexo I do RICMS"
+      },
+      "SP011160": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 116 do Anexo I do RICMS"
+      },
+      "SP011170": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 117 do Anexo I do RICMS"
+      },
+      "SP011190": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 119 do Anexo I do RICMS"
+      },
+      "SP011200": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 120 do Anexo I do RICMS"
+      },
+      "SP011230": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 123 do Anexo I do RICMS"
+      },
+      "SP011270": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 127 do Anexo I do RICMS"
+      },
+      "SP011290": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 129 do Anexo I do RICMS"
+      },
+      "SP011300": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 130 do Anexo I do RICMS"
+      },
+      "SP011320": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 132 do Anexo I do RICMS"
+      },
+      "SP011330": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 133 do Anexo I do RICMS"
+      },
+      "SP011340": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 134 do Anexo I do RICMS"
+      },
+      "SP011350": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 135 do Anexo I do RICMS"
+      },
+      "SP011360": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 136 do Anexo I do RICMS"
+      },
+      "SP011370": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 137 do Anexo I do RICMS"
+      },
+      "SP011400": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 140 do Anexo I do RICMS"
+      },
+      "SP011420": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 142 do Anexo I do RICMS"
+      },
+      "SP011430": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 143 do Anexo I do RICMS"
+      },
+      "SP011470": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 147 do Anexo I do RICMS"
+      },
+      "SP011480": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 148 do Anexo I do RICMS"
+      },
+      "SP011490": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 149 do Anexo I do RICMS"
+      },
+      "SP011500": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 150 do Anexo I do RICMS"
+      },
+      "SP011510": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 151 do Anexo I do RICMS"
+      },
+      "SP011520": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 152 do Anexo I do RICMS"
+      },
+      "SP011530": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 153 do Anexo I do RICMS"
+      },
+      "SP011540": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 154 do Anexo I do RICMS"
+      },
+      "SP011550": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 155 do Anexo I do RICMS"
+      },
+      "SP011560": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 156 do Anexo I do RICMS"
+      },
+      "SP011570": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 157 do Anexo I do RICMS"
+      },
+      "SP011580": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 158 do Anexo I do RICMS"
+      },
+      "SP011590": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 159 do Anexo I do RICMS"
+      },
+      "SP011600": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 160 do Anexo I do RICMS"
+      },
+      "SP011610": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 161 do Anexo I do RICMS"
+      },
+      "SP011620": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 162 do Anexo I do RICMS"
+      },
+      "SP011660": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 166 do Anexo I do RICMS"
+      },
+      "SP011680": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 168 do Anexo I do RICMS"
+      },
+      "SP011690": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 169 do Anexo I do RICMS"
+      },
+      "SP011700": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 170 do Anexo I do RICMS"
+      },
+      "SP011710": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 171 do Anexo I do RICMS"
+      },
+      "SP011730": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 173 do Anexo I do RICMS"
+      },
+      "SP011740": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 174 do Anexo I do RICMS"
+      },
+      "SP011760": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 176 do Anexo I do RICMS"
+      },
+      "SP011770": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 177 do Anexo I do RICMS"
+      },
+      "SP011780": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 178 do Anexo I do RICMS"
+      },
+      "SP011790": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 179 do Anexo I do RICMS"
+      },
+      "SP011810": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 181 do Anexo I do RICMS"
+      },
+      "SP011820": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 182 do Anexo I do RICMS"
+      },
+      "SP011830": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 183 do Anexo I do RICMS"
+      },
+      "SP011840": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 184 do Anexo I do RICMS"
+      },
+      "SP011850": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 185 do Anexo I do RICMS"
+      },
+      "SP020010": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 001 do Anexo II do RICMS"
+      },
+      "SP020030": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 003 do Anexo II do RICMS"
+      },
+      "SP020080": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 008 do Anexo II do RICMS"
+      },
+      "SP020090": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 009 do Anexo II do RICMS"
+      },
+      "SP020100": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 010 do Anexo II do RICMS"
+      },
+      "SP020110": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 011 do Anexo II do RICMS"
+      },
+      "SP020120": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 012 do Anexo II do RICMS"
+      },
+      "SP020150": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 015 do Anexo II do RICMS"
+      },
+      "SP020190": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 019 do Anexo II do RICMS"
+      },
+      "SP020260": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 026 do Anexo II do RICMS"
+      },
+      "SP020290": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 029 do Anexo II do RICMS"
+      },
+      "SP020300": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 030 do Anexo II do RICMS"
+      },
+      "SP020320": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 032 do Anexo II do RICMS"
+      },
+      "SP020330": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 033 do Anexo II do RICMS"
+      },
+      "SP020340": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 034 do Anexo II do RICMS"
+      },
+      "SP020350": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 035 do Anexo II do RICMS"
+      },
+      "SP020370": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 037 do Anexo II do RICMS"
+      },
+      "SP020380": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 038 do Anexo II do RICMS"
+      },
+      "SP020390": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 039 do Anexo II do RICMS"
+      },
+      "SP020450": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 045 do Anexo II do RICMS"
+      },
+      "SP020520": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 052 do Anexo II do RICMS"
+      },
+      "SP020530": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 053 do Anexo II do RICMS"
+      },
+      "SP020550": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 055 do Anexo II do RICMS"
+      },
+      "SP020560": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 056 do Anexo II do RICMS"
+      },
+      "SP020580": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 058 do Anexo II do RICMS"
+      },
+      "SP020590": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 059 do Anexo II do RICMS"
+      },
+      "SP020610": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 061 do Anexo II do RICMS"
+      },
+      "SP020620": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 062 do Anexo II do RICMS"
+      },
+      "SP020630": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 063 do Anexo II do RICMS"
+      },
+      "SP020650": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 065 do Anexo II do RICMS"
+      },
+      "SP020660": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 066 do Anexo II do RICMS"
+      },
+      "SP020690": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 069 do Anexo II do RICMS"
+      },
+      "SP020710": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 071 do Anexo II do RICMS"
+      },
+      "SP050710": {
+        "csts": [
+          "51"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 071 do Anexo II do RICMS, § 1º"
+      },
+      "SP020740": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 074 do Anexo II do RICMS"
+      },
+      "SP020750": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 075 do Anexo II do RICMS"
+      },
+      "SP020770": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 077 do Anexo II do RICMS"
+      },
+      "SP020780": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 078 do Anexo II do RICMS"
+      },
+      "SP020800": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Artigo 080 do Anexo II do RICMS"
+      },
+      "SP040100": {
+        "csts": [
+          "90"
+        ],
+        "simples": false,
+        "dispositivo": "Decreto 51.597/07"
+      },
+      "SP040200": {
+        "csts": [
+          "90"
+        ],
+        "simples": false,
+        "dispositivo": "Decreto 62.647/17"
+      },
+      "SP018000": {
+        "csts": [
+          "30",
+          "40"
+        ],
+        "simples": false,
+        "dispositivo": "Decreto 63.208/18"
+      },
+      "SP028000": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Decreto 63.208/18"
+      },
+      "SP029000": {
+        "csts": [
+          "20",
+          "70"
+        ],
+        "simples": false,
+        "dispositivo": "Decreto 51.624/07"
+      },
+      "SP070010": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, I do RICMS"
+      },
+      "SP070020": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, II do RICMS"
+      },
+      "SP070030": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, III do RICMS"
+      },
+      "SP070040": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, IV do RICMS"
+      },
+      "SP070050": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, V do RICMS"
+      },
+      "SP070051": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigos 447 e 448 do RICMS"
+      },
+      "SP070060": {
+        "csts": [
+          "30",
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, VI do RICMS"
+      },
+      "SP070070": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, VII do RICMS"
+      },
+      "SP070080": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, VIII  do RICMS"
+      },
+      "SP070090": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, IX do RICMS"
+      },
+      "SP070100": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, X do RICMS"
+      },
+      "SP070110": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, XI do RICMS"
+      },
+      "SP070120": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, XII do RICMS"
+      },
+      "SP070130": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, XIII do RICMS"
+      },
+      "SP070140": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, XIV do RICMS"
+      },
+      "SP070150": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, XV do RICMS"
+      },
+      "SP070160": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, XVI do RICMS"
+      },
+      "SP070170": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, XVII do RICMS"
+      },
+      "SP070180": {
+        "csts": [
+          "41"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º, XVIII do RICMS"
+      },
+      "SP052600": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 260 do RICMS"
+      },
+      "SP053160": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 316 do RICMS"
+      },
+      "SP053190": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 319 do RICMS"
+      },
+      "SP053191": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 319-A do RICMS"
+      },
+      "SP053260": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 326 do RICMS"
+      },
+      "SP053270": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 327 do RICMS"
+      },
+      "SP053271": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 327-A do RICMS"
+      },
+      "SP053272": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 327-D do RICMS"
+      },
+      "SP053273": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 327-H do RICMS"
+      },
+      "SP053274": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 327-I do RICMS"
+      },
+      "SP053275": {
+        "csts": [
+          "50",
+          "51",
+          "90"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 327-J do RICMS"
+      },
+      "SP053276": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 327-K do RICMS"
+      },
+      "SP053280": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 328 do RICMS"
+      },
+      "SP053290": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 329 do RICMS"
+      },
+      "SP053300": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 330 do RICMS"
+      },
+      "SP053330": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 333 do RICMS"
+      },
+      "SP053450": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 345 do RICMS"
+      },
+      "SP053460": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 346 do RICMS"
+      },
+      "SP053461": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 346-A do RICMS"
+      },
+      "SP053462": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 346-B do RICMS"
+      },
+      "SP053480": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 348 do RICMS"
+      },
+      "SP053500": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 3​50 do RICMS"
+      },
+      "SP053512": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 351-B do RICMS"
+      },
+      "SP053520": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 352 do RICMS"
+      },
+      "SP053521": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 352-A do RICMS"
+      },
+      "SP053522": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 352-B do RICMS"
+      },
+      "SP053530": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 353 do RICMS"
+      },
+      "SP053540": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 354 do RICMS"
+      },
+      "SP053550": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 355 do RICMS"
+      },
+      "SP053560": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 356 do RICMS"
+      },
+      "SP053570": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 357 do RICMS"
+      },
+      "SP053580": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 358 do RICMS"
+      },
+      "SP053590": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 359 do RICMS"
+      },
+      "SP053600": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 360 do RICMS"
+      },
+      "SP053610": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 361 do RICMS"
+      },
+      "SP053611": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 361-A do RICMS"
+      },
+      "SP053620": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 362 do RICMS"
+      },
+      "SP053630": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 363 do RICMS"
+      },
+      "SP053640": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 364 do RICMS"
+      },
+      "SP053650": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 365 do RICMS"
+      },
+      "SP053830": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 383 do RICMS"
+      },
+      "SP053880": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 388, § 13  do RICMS"
+      },
+      "SP053890": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 389 do RICMS"
+      },
+      "SP053910": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 391 do RICMS"
+      },
+      "SP053920": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 392 do RICMS"
+      },
+      "SP053941": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 394-A do RICMS"
+      },
+      "SP053942": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 394-B do RICMS"
+      },
+      "SP053951": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 395-A do RICMS"
+      },
+      "SP053952": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 395-B do RICMS"
+      },
+      "SP053953": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 395-C do RICMS"
+      },
+      "SP053954": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 395-C1 do RICMS"
+      },
+      "SP053955": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 395-D do RICMS"
+      },
+      "SP053956": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 395-F do RICMS"
+      },
+      "SP053957": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 395-G do RICMS"
+      },
+      "SP053958": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 395-I do RICMS"
+      },
+      "SP053959": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 395-J do RICMS"
+      },
+      "SP053960": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 395-L do RICMS"
+      },
+      "SP059900": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 395-M do RICMS"
+      },
+      "SP059901": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 395-N do RICMS"
+      },
+      "SP059902": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 395-P do RICMS"
+      },
+      "SP059903": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 395-Q do RICMS"
+      },
+      "SP059904": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 395-V do RICMS"
+      },
+      "SP059905": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 395-W do RICMS"
+      },
+      "SP053961": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 396-A do RICMS"
+      },
+      "SP054001": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-D do RICMS"
+      },
+      "SP054002": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-E1 do RICMS"
+      },
+      "SP054003": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-F do RICMS"
+      },
+      "SP054004": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-G do RICMS"
+      },
+      "SP054005": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-G1 do RICMS"
+      },
+      "SP054006": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-H do RICMS"
+      },
+      "SP054007": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-I do RICMS"
+      },
+      "SP054008": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-J do RICMS"
+      },
+      "SP054009": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-K do RICMS"
+      },
+      "SP054010": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-L do RICMS"
+      },
+      "SP054011": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-M do RICMS"
+      },
+      "SP054012": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-N do RICMS"
+      },
+      "SP054013": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-O do RICMS"
+      },
+      "SP054014": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-P do RICMS"
+      },
+      "SP054015": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-S do RICMS"
+      },
+      "SP054016": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-T do RICMS"
+      },
+      "SP054017": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-U do RICMS"
+      },
+      "SP054018": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-V do RICMS"
+      },
+      "SP054019": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-W do RICMS"
+      },
+      "SP054021": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-X do RICMS"
+      },
+      "SP054023": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-Y do RICMS"
+      },
+      "SP054024": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-Z do RICMS"
+      },
+      "SP054022": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-Z1 do RICMS"
+      },
+      "SP054025": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-Z2 do RICMS"
+      },
+      "SP054026": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-Z3 do RICMS"
+      },
+      "SP054027": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-Z4 do RICMS"
+      },
+      "SP054028": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 400-Z5 do RICMS"
+      },
+      "SP054020": {
+        "csts": [
+          "50",
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 402 do RICMS e Portaria CAT 22/2007"
+      },
+      "SP054110": {
+        "csts": [
+          "51",
+          "53"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 411 do RICMS"
+      },
+      "SP054111": {
+        "csts": [
+          "51",
+          "53"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 411-A do RICMS"
+      },
+      "SP054112": {
+        "csts": [
+          "51",
+          "53"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 411-B do RICMS"
+      },
+      "SP054113": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 411-C do RICMS"
+      },
+      "SP054114": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 411-D do RICMS"
+      },
+      "SP054115": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 411-E do RICMS"
+      },
+      "SP054181": {
+        "csts": [
+          "51",
+          "53"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 418-B, II do RICMS"
+      },
+      "SP054182": {
+        "csts": [
+          "51",
+          "53"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 418-F do RICMS"
+      },
+      "SP054190": {
+        "csts": [
+          "51",
+          "53"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 419 do RICMS"
+      },
+      "SP054191": {
+        "csts": [
+          "51",
+          "53"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 419-B do RICMS"
+      },
+      "SP054201": {
+        "csts": [
+          "51",
+          "53"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 420-A do RICMS"
+      },
+      "SP054210": {
+        "csts": [
+          "51",
+          "53"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 421 do RICMS"
+      },
+      "SP054220": {
+        "csts": [
+          "51",
+          "53"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 422 do RICMS"
+      },
+      "SP054221": {
+        "csts": [
+          "51",
+          "53"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 422-B do RICMS"
+      },
+      "SP054250": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 425 do RICMS"
+      },
+      "SP054251": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 425-C do RICMS"
+      },
+      "SP054501": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 450-B do RICMS"
+      },
+      "SP054502": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 450-C do RICMS"
+      },
+      "SP054890": {
+        "csts": [
+          "50",
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 489 do RICMS"
+      },
+      "SP058270": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 27 DDTT do RICMS"
+      },
+      "SP058290": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 29 DDTT do RICMS"
+      },
+      "SP058810": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Decreto 46.082/01"
+      },
+      "SP058811": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Decreto 51.608/07"
+      },
+      "SP058820": {
+        "csts": [
+          "50",
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 11 do Decreto 53.051/08"
+      },
+      "SP058821": {
+        "csts": [
+          "50",
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 11 do Decreto 54.904/09"
+      },
+      "SP058822": {
+        "csts": [
+          "50",
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Decreto 55.901/10"
+      },
+      "SP058823": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Decreto 58.977/13"
+      },
+      "SP058824": {
+        "csts": [
+          "50"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 6º do Decreto 59.302/13"
+      },
+      "SP058825": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Convênio ICMS 36/2016"
+      },
+      "SP058826": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Protocolo ICMS 35/2018"
+      },
+      "SP058830": {
+        "csts": [
+          "50",
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 1º-A do Decreto 63.208/18"
+      },
+      "SP059001": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 8º do Anexo XVII do RICMS"
+      },
+      "SP059002": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 9º do Anexo XVII do RICMS"
+      },
+      "SP059003": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 7º do Anexo XIX do RICMS"
+      },
+      "SP059004": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 1º do Anexo VIII do RICMS"
+      },
+      "SP019010": {
+        "csts": [
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 2º do Anexo XXI do RICMS"
+      },
+      "SP059010": {
+        "csts": [
+          "51"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 3º do Anexo XXI do RICMS"
+      },
+      "SP019090": {
+        "csts": [
+          "40"
+        ],
+        "simples": true,
+        "dispositivo": "Artigo 37, § 4º-A do RICMS ou item 3 do § 2º do Decreto 51.597/2007"
+      }
+    }
+  }
+]
