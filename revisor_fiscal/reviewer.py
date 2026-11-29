@@ -1,4 +1,6 @@
 """Orquestra a revisão sem depender da interface de linha de comando."""
+from datetime import date
+from .vigencias import avisos_janelas
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 
@@ -53,6 +55,7 @@ def revisar(
     contexto: Contexto = Contexto(),
     fichas: dict[str, str] | None = None,
     catalogo_cest: CatalogoCEST | None = None,
+    hoje: date | None = None,
 ) -> Resultado:
     """Filtra o escopo, agrega os achados por item e solicita o parecer."""
     resultado = Resultado(regime_emitente, regime_destinatario, nota.uf_destinatario)
@@ -88,13 +91,15 @@ def revisar(
 
     catalogo = beneficios if demonstracao else {}
     if not demonstracao:
+        hoje = hoje or date.today()
+        resultado.alertas.extend(avisos_janelas(hoje))
         resultado.mapa_art39 = {
             "versao": MAPA_ART39["versao"], "consultado_em": MAPA_ART39["consultado_em"],
             "fonte": MAPA_ART39["fonte"], "vigencia_legal_fim": MAPA_ART39["vigencia_legal_fim"],
             "pendente": MAPA_ART39["pendente"],
         }
         if catalogo_cest:
-            idade = catalogo_cest.idade_dias()
+            idade = catalogo_cest.idade_dias(hoje)
             resultado.tabela_cest = {
                 "fonte": catalogo_cest.fonte, "consulta": catalogo_cest.consulta,
                 "snapshot_sha256": catalogo_cest.snapshot_sha256,

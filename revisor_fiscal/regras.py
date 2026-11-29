@@ -122,6 +122,8 @@ PADROES: tuple[_Padrao, ...] = (
     _p("CFOP_ST_SUBSTITUIDO_CST", "CFOP_CST", r"^CFOP \d+ indica mercadoria sujeita a ST na condição de substituído"),
     _p("CFOP_ST_SUBSTITUTO_CST", "CFOP_CST", r"^CFOP \d+ indica ST na condição de substituto"),
     _p("CESTA_VIGENCIA", "CESTA_ART3", r"^Revisar a vigência do rol da cesta"),
+    _p("VIGENCIA_A_VENCER", "VIGENCIA", r"^Janela local a vencer"),
+    _p("VIGENCIA_VENCIDA", "VIGENCIA", r"^Janela local vencida"),
     _p("VIGENCIA_AUSENTE", "VIGENCIA", r"^Sem vigência carregada"),
     _p("CESTA_CEBOLA_ROL", "CESTA_ART3", r"^Cebola não consta como tal"),
     _p("CESTA_CEBOLA_SECAGEM", "CESTA_ART3", r"^Conferir secagem e ingredientes"),

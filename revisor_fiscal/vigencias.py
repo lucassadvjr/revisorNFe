@@ -57,3 +57,20 @@ def aviso_sem_vigencia(regra: str, emissao: date, vigencias: dict[str, Vigencia]
     detalhe = tabela[regra].pendente if regra in tabela else ""
     return (f"Sem vigência carregada para a emissão {emissao:%d/%m/%Y} ({regra}). "
             f"A regra não foi avaliada. Confira o dispositivo vigente e atualize vigencias.json. {detalhe}").strip()
+
+
+def avisos_janelas(hoje: date, vigencias: dict[str, Vigencia] | None = None) -> list[str]:
+    """Avisa sobre janelas locais próximas do fim ou sem cobertura no dia da revisão."""
+    tabela = _padrao() if vigencias is None else vigencias
+    avisos = []
+    for nome, janela in sorted(tabela.items()):
+        if janela.fim is None:
+            continue
+        dias = (janela.fim - hoje).days
+        if dias < 0:
+            avisos.append(f"Janela local vencida ({nome}): terminou em {janela.fim:%d/%m/%Y}. "
+                          "Conferir a edição oficial e validar com contador.")
+        elif dias < 60 and janela.cobre(hoje):
+            avisos.append(f"Janela local a vencer ({nome}): termina em {janela.fim:%d/%m/%Y} "
+                          f"({dias} dia(s)). Conferir a próxima edição oficial.")
+    return avisos

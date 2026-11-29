@@ -90,3 +90,18 @@ def test_cst00_12_por_cento_coincide_com_art39():
     mensagens = " ".join(conferir_art39(_nota(date(2026, 11, 24)), item, Regime.LUCRO_REAL, Contexto()))
     assert "coincide com 12%" in mensagens
     assert "dados insuficientes" not in mensagens
+
+@pytest.mark.parametrize("hoje,codigo", [
+    (date(2026, 11, 1), None),
+    (date(2026, 11, 2), "VIGENCIA_A_VENCER"),
+    (date(2026, 12, 31), "VIGENCIA_A_VENCER"),
+    (date(2027, 1, 1), "VIGENCIA_VENCIDA"),
+    (date(2027, 6, 1), "VIGENCIA_VENCIDA"),
+])
+def test_aviso_janela_local_no_resultado(hoje, codigo):
+    from revisor_fiscal.reviewer import revisar
+
+    resultado = revisar(_nota(date(2026, 12, 31)), Regime.NORMAL, Regime.LUCRO_REAL,
+                        demonstracao=False, hoje=hoje)
+    codigos = [a["codigo"] for a in resultado.achados if a["mensagem"].startswith("Janela local")]
+    assert codigos == ([codigo, codigo] if codigo else [])

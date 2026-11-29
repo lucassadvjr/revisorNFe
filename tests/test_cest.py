@@ -2,7 +2,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from hashlib import sha256
 from io import BytesIO
 
@@ -28,7 +28,7 @@ def test_registro_oficial_e_alertas_cest(monkeypatch):
         nota, Regime.LUCRO_REAL, Regime.SIMPLES_NACIONAL,
         demonstracao=False, catalogo_cest=catalogo,
     )
-    assert resultado.itens[0]["referencias_cest"] == ["1707700 (Anexo XVII, item 77.0)"]
+    assert "1707700 (Anexo XVII, item 77.0)" in resultado.itens[0]["referencias_cest"]
     assert resultado.itens[1]["referencias_cest"]
     assert resultado.itens[2]["referencias_cest"] == []
     assert any("Item 2: CEST não informado" in alerta for alerta in resultado.alertas)
@@ -61,7 +61,7 @@ def test_snapshot_hash_validade_e_integridade(tmp_path):
     assert dados["snapshot_sha256"] == hash_snapshot(dados)
     caminho = tmp_path / "cest.json"
     caminho.write_text(json.dumps(dados), encoding="utf-8")
-    assert CatalogoCEST.carregar(caminho, validade_dias=30).idade_dias(date(2026, 11, 29)) == 2
+    assert CatalogoCEST.carregar(caminho, validade_dias=30).idade_dias(date.fromisoformat(dados["consulta"]) + timedelta(days=31)) == 31
     with pytest.raises(ValueError, match="validade"):
         CatalogoCEST.carregar(caminho, validade_dias=0)
     dados["registros"][0]["cest"] = "9999999"

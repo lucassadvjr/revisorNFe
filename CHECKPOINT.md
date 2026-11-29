@@ -26,3 +26,8 @@
 - E1: decompor `revisar()` e provar equivalência da saída do exemplo.
 - E2: FCP/diferimento/desoneração com fontes oficiais; grupos IBS/CBS/IS vigentes; limites do cálculo ST.
 - Validar com contador simplificações tributárias ainda pendentes.
+
+## Endurecimento
+- Etapa 1 concluída: fontes oficiais consultadas em 29/11/2026; sem edição de 2027 confirmada. Avisos das janelas locais no resultado real. Snapshot CEST atualizado, 1.475 registros e 123 fora da extração; parte sem anexo identificado. 234 testes passaram; CLI revisada.
+- Etapa 2 em curso: reproduzir Host inválido, proteger todas as rotas e verificar segurança no navegador.
+- Pendentes: etapas 3 a 6 e escolha de licença.
