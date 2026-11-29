@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .models import Nota, Regime
 from .embeddings import cosseno_denso
+from .regras import codigo_de
 from .similaridade import similaridade, vetor_descricao
 
 
@@ -38,6 +39,13 @@ class Historico:
                 banco.execute("ALTER TABLE conferencias ADD COLUMN decisao TEXT DEFAULT 'anterior'")
             if "resposta" not in {r[1] for r in banco.execute("PRAGMA table_info(conferencias)")}:
                 banco.execute("ALTER TABLE conferencias ADD COLUMN resposta TEXT")
+            # Código estável do achado (regras.py). Migração aditiva: registros antigos são
+            # preenchidos pelo texto, que continua sendo a chave primária.
+            if "codigo" not in {r[1] for r in banco.execute("PRAGMA table_info(conferencias)")}:
+                banco.execute("ALTER TABLE conferencias ADD COLUMN codigo TEXT")
+            banco.executemany("UPDATE conferencias SET codigo=? WHERE revisao=? AND alerta=?",
+                              [(codigo_de(alerta), revisao, alerta) for revisao, alerta in
+                               banco.execute("SELECT revisao, alerta FROM conferencias WHERE codigo IS NULL").fetchall()])
             banco.execute("CREATE INDEX IF NOT EXISTS idx_vetores_fiscais ON vetores_itens (ncm, cfop)")
             banco.execute("""
                 CREATE TABLE IF NOT EXISTS embeddings_itens (
@@ -110,7 +118,7 @@ class Historico:
                 for exato, score, rid, numero, emissao, ncm, sem in sorted(ranking, reverse=True)[:3]:
                     prefixo = f"Item {numero}: "
                     decisoes = banco.execute(
-                        "SELECT alerta, decisao FROM conferencias WHERE revisao=? AND alerta LIKE ? ORDER BY alerta",
+                        "SELECT alerta, decisao, codigo FROM conferencias WHERE revisao=? AND alerta LIKE ? ORDER BY alerta",
                         (rid, prefixo + "%"),
                     )
                     anterior = banco.execute("""
@@ -126,8 +134,8 @@ class Historico:
                         "emissao": emissao, "similaridade": round(score, 3),
                         "metodo": "semantico" if sem else "lexical", "ncm_historico": ncm,
                         "correspondencia": "mesmo NCM" if exato else "mesma subposição (6 dígitos)",
-                        "conferencias": [{"alerta": alerta[len(prefixo):], "decisao": decisao}
-                                         for alerta, decisao in decisoes if decisao in ("correto", "divergente")],
+                        "conferencias": [{"alerta": alerta[len(prefixo):], "decisao": decisao, "codigo": codigo or codigo_de(alerta)}
+                                         for alerta, decisao, codigo in decisoes if decisao in ("correto", "divergente")],
                     })
         return achados
 
@@ -178,8 +186,8 @@ class Historico:
                 banco.execute("UPDATE revisoes SET resultado=? WHERE id=?",
                               (json.dumps(resultado, ensure_ascii=False), revisao))
             if confirmar:
-                banco.executemany("INSERT OR REPLACE INTO conferencias(revisao, alerta, decisao, resposta) VALUES (?,?,?,?)",
-                                  [(revisao, alerta, decisao, resposta or None) for alerta in alertas])
+                banco.executemany("INSERT OR REPLACE INTO conferencias(revisao, alerta, decisao, resposta, codigo) VALUES (?,?,?,?,?)",
+                                  [(revisao, alerta, decisao, resposta or None, codigo_de(alerta)) for alerta in alertas])
             else:
                 banco.executemany("DELETE FROM conferencias WHERE revisao=? AND alerta=?",
                                   [(revisao, alerta) for alerta in alertas])

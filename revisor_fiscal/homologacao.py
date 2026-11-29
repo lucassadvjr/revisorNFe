@@ -1,6 +1,7 @@
 """Homologação por item contra expectativas explícitas e vinculadas ao XML."""
 import re
 
+from .regras import codigo_de
 from .reviewer import Resultado
 
 
@@ -24,14 +25,21 @@ def comparar(resultado: Resultado, gabarito: dict, hash_xml: str) -> dict:
             raise ValueError("Item ou campo de homologação inválido.")
         item = itens[numero]
         trecho = criterio.get("trecho")
+        codigo = criterio.get("codigo")
         if campo in ("alerta", "erro"):
-            if type(esperado) is not bool or not isinstance(trecho, str) or not trecho.strip():
-                raise ValueError("Alerta e erro exigem trecho e valor esperado booleano.")
+            # O código estável é preferível: sobrevive a mudanças de redação. O trecho continua aceito.
+            if type(esperado) is not bool or (trecho is None) == (codigo is None):
+                raise ValueError("Alerta e erro exigem valor esperado booleano e exatamente um entre código e trecho.")
+            if not isinstance(trecho or codigo, str) or not (trecho or codigo).strip():
+                raise ValueError("Informe um código ou trecho não vazio.")
             prefixo = f"Item {numero}: "
             mensagens = resultado.alertas if campo == "alerta" else resultado.erros
-            observado = any(m.startswith(prefixo) and trecho in m[len(prefixo):] for m in mensagens)
+            if codigo is not None:
+                observado = any(m.startswith(prefixo) and codigo_de(m) == codigo for m in mensagens)
+            else:
+                observado = any(m.startswith(prefixo) and trecho in m[len(prefixo):] for m in mensagens)
         else:
-            if not isinstance(esperado, str) or not esperado or trecho is not None:
+            if not isinstance(esperado, str) or not esperado or trecho is not None or codigo is not None:
                 raise ValueError("Informe o valor textual esperado para o campo.")
             if campo == "carga_nominal_xml":
                 if not re.fullmatch(r"[0-9]{1,3}\.\d{2}", esperado):
@@ -41,7 +49,7 @@ def comparar(resultado: Resultado, gabarito: dict, hash_xml: str) -> dict:
                 observado = item["cobertura"][campo[10:]]
             else:
                 raise ValueError(f"Campo de homologação desconhecido: {campo}")
-        identificador = (numero, campo, trecho)
+        identificador = (numero, campo, trecho, codigo)
         if identificador in vistos:
             raise ValueError("Critério duplicado no gabarito.")
         vistos.add(identificador)

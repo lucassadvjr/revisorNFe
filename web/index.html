@@ -137,6 +137,10 @@
           <label id="escolha-decisao">Resultado da conferência<select id="decisao"><option value="">Selecione o resultado</option><option value="correto">Os dados do XML estão corretos neste ponto</option><option value="divergente">Há divergência no XML neste ponto</option></select></label>
           <p id="status-conferencia" role="status"></p><button type="button" id="salvar-conferencia" class="primary">Confirmar</button>
           <button type="button" id="cancelar-conferencia">Sair sem alterar</button></dialog></section>
+          <details id="secao-achados" hidden><summary>Rastreabilidade das regras aplicadas</summary>
+            <p class="hint">Códigos estáveis, regra associada e fonte registrada para cada divergência ou alerta.</p>
+            <ul id="lista-achados"></ul>
+          </details>
           <section id="secao-itens" hidden>
             <h3 id="titulo-itens">Itens da NF-e</h3>
             <div class="item-tools">

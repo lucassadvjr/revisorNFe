@@ -79,7 +79,7 @@ def test_subposicao_e_decisao_do_item(tmp_path):
         return banco.semelhantes(consulta, regime, regime, "outro")
     caso, = buscar("07122099", "cebola seca")
     assert caso["ncm_historico"] == "07122000" and "subposição" in caso["correspondencia"]
-    assert caso["conferencias"] == [{"alerta": "conferir benefício", "decisao": "divergente"}]
+    assert caso["conferencias"] == [{"alerta": "conferir benefício", "decisao": "divergente", "codigo": "NAO_CLASSIFICADO"}]
     assert not buscar("07122099", "alho fresco")
     assert not buscar("07123000", "cebola seca")
     banco.conferir(rid, [alerta], False)

@@ -12,6 +12,7 @@ from .cadastro import Contexto
 from .cesta import conferir_cesta, conferir_art39, carga_xml
 from .validators import GRUPOS_CST, GRUPOS_CSOSN, validar_grupo_icms
 from .fichas import aplicar_ficha, validar_fichas
+from .regras import codigo_de, montar_achados
 from .icms import conferir_base_icms, conferir_icms, conferir_icms_st
 from .integridade import (
     alertas_cfop_cst, conferir_produto, conferir_totais, validar_autorizacao,
@@ -33,6 +34,7 @@ class Resultado:
     mensagem: str | None = None
     erros: list[str] = field(default_factory=list)
     alertas: list[str] = field(default_factory=list)
+    achados: list[dict[str, object]] = field(default_factory=list)
     itens: list[dict[str, object]] = field(default_factory=list)
     parecer: str | None = None
     tabela_cbenef: dict[str, str | None] | None = None
@@ -154,7 +156,7 @@ def revisar(
                              f"diferença R$ {icms_st['diferenca']}. Conferido só o passo vBCST × pICMSST − ICMS próprio.")
             elif icms_st["estado"] == "inconclusivo":
                 alertas.append("ICMS-ST inconclusivo. " + icms_st["motivo"])
-            alertas = [alerta for alerta in alertas if not alerta.startswith("NCM ")]
+            alertas = [alerta for alerta in alertas if codigo_de(alerta) not in {"NCM_FORMATO", "NCM_SEM_COBERTURA"}]
             if beneficio and item.cbenef == "SP020030":
                 alertas.extend(conferir_cesta(nota, item, regime_destinatario, contexto))
             elif (contexto.atividade in ("atacadista", "fabricante") or contexto.cnae.startswith("46")
@@ -162,7 +164,7 @@ def revisar(
                 alertas.extend(conferir_art39(nota, item, regime_destinatario, contexto))
             # A premissa comercial vale para a nota. A evidência do art. 39 é por item.
             # Fonte: RICMS/SP, Anexo II, art. 39. A descrição legal exige conferência própria.
-            hipotese = next((a for a in alertas if a.startswith("Hipótese SP020390")), None)
+            hipotese = next((a for a in alertas if codigo_de(a) == "ART39_HIPOTESE"), None)
             if (hipotese and contexto.atividade == "atacadista" and nota.ind_final == "0"
                     and regime_destinatario not in (Regime.A_CONFIRMAR, Regime.SIMPLES_NACIONAL, Regime.MEI)
                     and not item.csosn and item.cst in {"00", "20"}):
@@ -170,8 +172,7 @@ def revisar(
                 alertas = [a for a in alertas if a != hipotese and a not in contexto.avaliar()]
                 if not item.cbenef:
                     alertas.append("Art. 39 presumido na triagem: XML sem cBenef. Verifique a divergência com o tratamento esperado antes da entrada.")
-            coincidencia = next((a for a in alertas if a.startswith("Art. 39: a carga calculada")
-                                 and " coincide com " in a), None)
+            coincidencia = next((a for a in alertas if codigo_de(a) == "ART39_CARGA_COINCIDE"), None)
             if coincidencia:
                 alertas.remove(coincidencia)
                 dados["comparacao_art39"] = coincidencia
@@ -179,7 +180,7 @@ def revisar(
                         and beneficio and nota.ind_final == "0" and regime_destinatario != Regime.A_CONFIRMAR
                         and contexto.atividade in {"atacadista", "fabricante"}):
                     resultado.itens_art39_compativeis.append(item.numero)
-                    alertas = [a for a in alertas if not a.startswith("Hipótese SP020390")
+                    alertas = [a for a in alertas if codigo_de(a) != "ART39_HIPOTESE"
                                and a not in contexto.avaliar()]
             if catalogo_cest and len(item.ncm) == 8 and item.ncm.isascii() and item.ncm.isdecimal():
                 registros = catalogo_cest.buscar(item.ncm, item.cest)
@@ -244,6 +245,7 @@ def revisar(
 
     resultado.premissa_alimentacao_humana = not demonstracao
     resultado.status = "revisada"
+    resultado.achados = [asdict(achado) for achado in montar_achados(resultado.erros, resultado.alertas)]
     motor = analisador if analisador is not None else (AnalisadorSimulado() if demonstracao else None)
     if motor:
         resultado.parecer = motor.gerar(tuple(resultado.erros), tuple(resultado.alertas))

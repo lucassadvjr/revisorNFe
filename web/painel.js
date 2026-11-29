@@ -490,6 +490,25 @@ function mostrarAlertas(resultado) {
   el("secao-alertas").hidden = !resultado.alertas.length;
 }
 
+function exibirAchados(resultado) {
+  const achados = resultado.achados ?? [];
+  const lista = el("lista-achados");
+  lista.replaceChildren();
+  for (const achado of achados) {
+    const linha = document.createElement("li");
+    const titulo = document.createElement("strong");
+    titulo.textContent = [achado.codigo, achado.regra, achado.item ? `Item ${achado.item}` : "Nota", achado.severidade]
+      .join(" · ");
+    const mensagem = document.createElement("p");
+    mensagem.textContent = achado.mensagem;
+    const fonte = document.createElement("small");
+    fonte.textContent = `Fonte: ${achado.fonte} · Vigência: ${achado.vigencia}`;
+    linha.append(titulo, mensagem, fonte);
+    lista.append(linha);
+  }
+  el("secao-achados").hidden = achados.length === 0;
+}
+
 function exibirFontesLegais(resultado) {
   const fontes = resultado.fontes_legais ?? [];
   const lista = el("fontes-legais");
@@ -939,6 +958,7 @@ function exibirResultado(resultado, nome) {
   filtrarItens();
   preencherLista("erros", resultado.erros);
   el("secao-erros").hidden = !resultado.erros.length;
+  exibirAchados(resultado);
   mostrarAlertas(resultado);
   el("secao-itens").hidden = !resultado.itens.length;
   exibirParecer(resultado);
