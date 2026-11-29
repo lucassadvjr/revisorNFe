@@ -340,6 +340,17 @@ function conferirGrupo(grupo, confirmar) {
     label.append(check, grupo.lote ? valor : numero ? " Item " + numero + " · " + (produto?.descricao ?? "") : " Nota inteira");
     opcoes.append(label);
   }
+  const sugestoesMemoria = grupo.ocorrencias.map(o => resultado.sugestoes_memoria?.find(s => s.alerta === o.valor));
+  const completas = sugestoesMemoria.length && sugestoesMemoria.every(Boolean);
+  if (confirmar && completas && sugestoesMemoria.every(s => s.decisao === sugestoesMemoria[0].decisao)) {
+    el("decisao").value = sugestoesMemoria[0].decisao;
+  }
+  const detalhesMemoria = sugestoesMemoria.filter(Boolean).map(s => {
+    const data = s.criada_em ? new Date(s.criada_em).toLocaleDateString("pt-BR") : "data não informada";
+    return `Sugestão anterior: ${s.decisao === "correto" ? "considerado correto" : "divergência confirmada"}; ` +
+      `revisão #${s.origem.revisao}, item ${s.origem.item}, em ${data}. Confira a nota atual e confirme ou altere a decisão.`;
+  });
+  if (detalhesMemoria.length) el("status-conferencia").textContent = detalhesMemoria.join(" ");
   const fundamento = el("resposta-conferencia");
   el("escolha-resposta").hidden = !confirmar;
   function atualizarFundamentos() {
@@ -384,6 +395,7 @@ function conferirGrupo(grupo, confirmar) {
         else delete resultado.decisoes_alertas[a];
       }
       resultado.alertas_confirmados = [...feitos];
+      if (confirmar) resultado.sugestoes_memoria = (resultado.sugestoes_memoria ?? []).filter(s => !alertas.includes(s.alerta));
       if (resultado.parecer) resultado.estado_validacao_parecer = "desatualizado";
       if (resultadoAtual === resultado) {
         mostrarAlertas(resultado);
@@ -431,7 +443,7 @@ el("conferir-lote").onclick = () => {
   if (ocorrencias.length) conferirGrupo({texto: "Conferência em lote", ocorrencias, lote: true}, true);
 };
 
-function preencherLista(id, valores) {
+function preencherLista(id, valores, resultado = resultadoAtual) {
   const lista = document.createDocumentFragment();
   for (const grupo of agruparMensagens(valores)) {
     const item = document.createElement("li");
@@ -454,6 +466,15 @@ function preencherLista(id, valores) {
       link.onclick = () => { if (linha.hidden || el("somente-pendentes").checked) { buscaItens.value = ""; el("somente-pendentes").checked = false; filtrarItens(); } };
       item.append(link, " ");
     }
+    if (id === "alertas") {
+      const sugestoes = grupo.ocorrencias.map(o => resultado?.sugestoes_memoria?.find(s => s.alerta === o.valor)).filter(Boolean);
+      for (const sugestao of sugestoes) {
+        const memoria = document.createElement("small");
+        const data = sugestao.criada_em ? new Date(sugestao.criada_em).toLocaleDateString("pt-BR") : "data desconhecida";
+        memoria.textContent = `Sugestão anterior: ${sugestao.decisao} na revisão #${sugestao.origem.revisao}, item ${sugestao.origem.item} (${data}). Confirme manualmente.`;
+        item.append(memoria, " ");
+      }
+    }
     if (id !== "erros") {
       const botao = document.createElement("button");
       botao.type = "button";
@@ -472,7 +493,7 @@ function mostrarAlertas(resultado) {
   el("abrir-gabarito").hidden = resultado.modo_analise !== "real" || !resultado.hash_xml ||
     !alertasParaGabarito(resultado).length;
   const pendentes = [...new Set(resultado.alertas)].filter(a => !feitos.has(a));
-  preencherLista("alertas", pendentes);
+  preencherLista("alertas", pendentes, resultado);
   atualizarSelecaoAlertas();
   const decisoes = resultado.decisoes_alertas ?? {};
   for (const [id, tipo] of [["lista-confirmados", "correto"], ["lista-divergentes", "divergente"], ["lista-anteriores", "anterior"]]) {

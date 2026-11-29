@@ -34,3 +34,10 @@ As conferências aritméticas e estruturais registradas pelo motor são descrita
 Esses testes demonstram apenas o resultado mecânico dentro do recorte descrito em `regras.py`. Uma conta correta não confirma, por si, o enquadramento em benefício fiscal; um campo ausente fora do escopo permanece inconclusivo. A IA recebe apenas as coberturas e apontamentos interpretativos/documentais restantes, como cBenef versus produto, art. 39, CEST e respostas de conferência. O parecer preserva erros e alertas originais para o painel e o histórico.
 
 O contexto interpretativo é dividido em grupos de até dois itens, com redução adicional se o limite de contexto exigir. Grupos concluídos continuam retomáveis. Quando não restarem itens interpretativos, o parecer é emitido pelo motor sem chamar o provedor de IA.
+
+
+## Memória de conferências
+
+Uma decisão só pode ser sugerida quando a combinação coincide exatamente: CNPJ válido do emitente, NCM, CFOP, CST, CSOSN, cBenef, código estável do achado e SHA-256 da definição da regra. A sugestão mostra decisão, resposta registrada, revisão/item de origem e data. O Revisor nunca grava a decisão na NF-e atual sozinho: o usuário deve conferir a operação atual e confirmar no painel.
+
+A memória guarda histórico em tabela nova e aditiva (`memorias_decisoes`); as tabelas e revisões anteriores não são regravadas. Mudança em descrição, fonte, vigência, limites ou pendência da regra altera a versão SHA-256 e impede sugerir a decisão antiga. Só alertas classificados por regra e associados a item e CNPJ válido alimentam a memória; apontamentos sem chave completa permanecem apenas no histórico da revisão.

@@ -1,25 +1,26 @@
 # Checkpoint do Revisor Fiscal
 
 ## Etapas concluídas
-- Etapa A — `achados` no JSON e no SQLite, painel com rastreabilidade recolhível, compatibilidade para revisões antigas sem esse campo. `erros` e `alertas` preservados.
-- Etapa B — CEST offline por snapshot local com hashes, atualização explícita e validade configurável; campos de vigência por registro e contagens de extração; mapa art. 39 versionado; amostra NCM/CEST limitada à demonstração. Revisão real não carrega a amostra por padrão, pode receber CSV explícito.
+- Etapa A: achados no JSON/histórico e painel com fonte/vigência; abertura de revisões legadas preservada.
+- Etapa B: snapshot CEST local com hash e atualização explícita; cobertura e vigência por registro; mapa do art. 39 versionado; amostra NCM/CEST isolada da revisão real.
+- Etapa C1: fundamentos aritméticos/estruturais gerados pelo motor; IA limitada às pendências interpretativas/documentais; grupos de até dois itens; fundamento mecânico permanece visível quando a IA falha. Commit `24c1b32`.
+- Etapa C2: memória por fornecedor em tabela SQLite aditiva, chave fiscal exata e versão SHA-256 da regra; sugestão apresenta origem/data e exige confirmação humana. Commit pendente.
 - Fase 3 já aplicada; não reaplicar `revisornfe-melhori1.patch`.
-- Commits: `ca42c40`, `2071869`, `8abc261`, `d88aeaa`, `2515d19`, `4d537f5`; commit C1 será registrado antes de iniciar C2.
-- Testes após B4: `pytest -v` — 189 passed em Python 3.13.2. Exemplo README — `revisada`, 2 itens, 2 erros, 0 alertas, 2 achados (`CBENEF_AUSENTE`, `CEST_AUSENTE_CFOP_ST`), catálogo marcado `amostra_demonstrativa`.
+- Commits anteriores: `ca42c40`, `2071869`, `8abc261`, `d88aeaa`, `2515d19`, `4d537f5`, `24c1b32`.
+- Testes: C1 `pytest -v` 192 passed; C2 `pytest -v` 201 passed (Python 3.13.2). Exemplo README: `revisada`, 2 itens, 2 erros, 0 alertas, 2 achados.
 
 ## Etapa em curso
-- Etapa C1 — fundamentos determinísticos para checagens aritméticas/estruturais do parecer; reduzir chamadas de IA para interpretação tributária e documental.
+- Etapa D: XMLs sintéticos para CST/CSOSN e situações especiais, casos de vigência 2026/2027 e gabarito ampliado por código.
 
-## Decisões tomadas
-- A revisão nunca acessa o CONFAZ. Atualização manual via `python -m revisor_fiscal.atualizar_cest`.
-- `snapshot_sha256` cobre metadados e registros normalizados; `fonte_sha256` cobre HTML baixado. Snapshot legado com data 2026-11-27, sem hash de origem nem contagem de perdas gera alerta.
-- A página consolidada não fornece datas estruturadas por linha. Campos de vigência ficam nulos; não inferir datas.
-- Mapa art. 39 preserva o mapeamento existente, a triagem por capítulo/posição não prova enquadramento, e a fonte consultada indica fim em 31/12/2026. Validar com contador e revalidar antes de 2027.
-- Sem novas dependências de runtime ou mudanças de schema SQLite nesta parte.
+## Decisões
+- Revisão não acessa o CONFAZ; atualizar snapshot com `python -m revisor_fiscal.atualizar_cest`.
+- Sem vigência por registro estruturada na fonte, manter nulo; não inferir datas. Snapshot legado sem hash de origem/perdas gera alerta.
+- Mapa do art. 39 preserva o mapeamento existente; triagem por capítulo/posição não prova enquadramento. Validar com contador e revalidar vigência antes de 2027.
+- C1: as contas mecânicas não concluem enquadramento tributário; IA recebe somente conteúdo interpretativo/documental remanescente.
+- C2: decisão só é sugerida com CNPJ válido, NCM, CFOP, CST, CSOSN, cBenef, código e hash da regra coincidentes. Sem decisão automática; banco antigo preservado por migração aditiva.
+- Nenhuma dependência de runtime adicionada.
 
 ## Pendências
-- C1: concluída; conferir em piloto a clareza das evidências geradas para cada família de CST/CSOSN.
-- C2: memória por fornecedor com migração aditiva, proposta de reaplicação apenas após confirmação.
-- D: XMLs sintéticos para cada CST/CSOSN e condições especiais, relógio 2026/2027, gabaritos por códigos.
-- E: decompor `revisar()` com equivalência de saída; FCP/diferimento/desoneração com fonte; grupos IBS/CBS/IS vigentes; limite de cálculo ST.
-- Validar com contador simplificações tributárias pendentes antes de apresentar conclusão como definitiva.
+- D: famílias CST/CSOSN, ICMS-ST, desoneração, FCP, diferimento, importação, testes de relógio e gabarito.
+- E: decompor `revisar()` com equivalência; FCP/diferimento/desoneração fundamentados; grupos IBS/CBS/IS vigentes; limite de cálculo ST.
+- Validar com contador as simplificações tributárias ainda pendentes antes de tratar conclusões como definitivas.

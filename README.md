@@ -187,3 +187,7 @@ Gemini e FreeLLM usam `temperature` 0, como o Ollama. Nos pareceres com cobertur
 ### Premissas do parecer
 
 Edite `PARAMETROS_PARECER.md` na raiz do projeto e reinicie o painel para aplicar as alterações. Na seção **Parecer**, abra **Premissas usadas neste parecer** para consultar o texto enviado e sua identificação SHA-256. O registro acompanha o resultado no histórico e no JSON exportado. Pareceres anteriores à inclusão desse registro não possuem versão identificada.
+
+## Memória de conferências
+
+Ao confirmar um alerta classificado, o painel pode sugerir uma decisão anterior somente para a mesma combinação de fornecedor e dados fiscais do item, com a mesma versão SHA-256 da regra. A sugestão exibe a revisão e a data de origem; ela não é aplicada sem confirmação explícita. A tabela `memorias_decisoes` é criada de forma aditiva, sem apagar ou reescrever o histórico anterior.

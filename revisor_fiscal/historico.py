@@ -1,5 +1,7 @@
 """Persistência do resultado e dos dados de contexto da revisão."""
 import json
+import hashlib
+import re
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
@@ -7,7 +9,8 @@ from pathlib import Path
 
 from .models import Nota, Regime
 from .embeddings import cosseno_denso
-from .regras import codigo_de
+from .integridade import dv_cnpj_valido
+from .regras import REGRAS, NAO_CLASSIFICADO, classificar, codigo_de, separar_item
 from .similaridade import similaridade, vetor_descricao
 
 
@@ -47,6 +50,25 @@ class Historico:
                               [(codigo_de(alerta), revisao, alerta) for revisao, alerta in
                                banco.execute("SELECT revisao, alerta FROM conferencias WHERE codigo IS NULL").fetchall()])
             banco.execute("CREATE INDEX IF NOT EXISTS idx_vetores_fiscais ON vetores_itens (ncm, cfop)")
+            banco.execute("""CREATE TABLE IF NOT EXISTS memorias_decisoes (
+                id INTEGER PRIMARY KEY,
+                cnpj_emitente TEXT NOT NULL,
+                ncm TEXT NOT NULL,
+                cfop TEXT NOT NULL,
+                cst TEXT NOT NULL,
+                csosn TEXT NOT NULL,
+                cbenef TEXT NOT NULL,
+                codigo_achado TEXT NOT NULL,
+                versao_regra TEXT NOT NULL,
+                decisao TEXT NOT NULL,
+                resposta TEXT,
+                revisao_origem INTEGER NOT NULL,
+                item_origem INTEGER NOT NULL,
+                alerta_origem TEXT NOT NULL,
+                criada_em TEXT NOT NULL
+            )""")
+            banco.execute("""CREATE INDEX IF NOT EXISTS idx_memorias_decisao_chave ON memorias_decisoes
+                (cnpj_emitente, ncm, cfop, cst, csosn, cbenef, codigo_achado, versao_regra, id DESC)""")
             banco.execute("""
                 CREATE TABLE IF NOT EXISTS embeddings_itens (
                     revisao_id INTEGER NOT NULL,
@@ -168,8 +190,55 @@ class Historico:
         if decisoes:
             resultado["alertas_confirmados"] = list(decisoes)
             resultado["decisoes_alertas"] = decisoes
+        if sugestoes := self._sugestoes_memoria(resultado, id_revisao):
+            resultado["sugestoes_memoria"] = sugestoes
         resultado["id_historico"] = id_revisao
         return resultado
+
+    @staticmethod
+    def _versao_regra(regra_id: str) -> str:
+        regra = REGRAS[regra_id]
+        definicao = json.dumps(regra.__dict__, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(definicao.encode("utf-8")).hexdigest()
+
+    @staticmethod
+    def _chave_memoria(resultado: dict, alerta: str) -> tuple | None:
+        cnpj = re.sub(r"\D", "", str(resultado.get("cnpj_emitente") or ""))
+        numero, _ = separar_item(alerta)
+        if not dv_cnpj_valido(cnpj) or numero is None:
+            return None
+        item = next((i for i in resultado.get("itens", []) if i.get("numero") == numero), None)
+        if not item:
+            return None
+        codigo, regra_id = classificar(alerta)
+        if codigo == NAO_CLASSIFICADO:
+            return None
+        campos = tuple(str(item.get(campo) or "") for campo in ("ncm", "cfop", "cst", "csosn", "cbenef"))
+        return (cnpj, *campos, codigo, regra_id, Historico._versao_regra(regra_id), numero)
+
+    def _sugestoes_memoria(self, resultado: dict, revisao_atual: int) -> list[dict]:
+        confirmados = set(resultado.get("alertas_confirmados", []))
+        pendentes = [alerta for alerta in resultado.get("alertas", []) if alerta not in confirmados]
+        sugestoes = []
+        with closing(sqlite3.connect(self.caminho)) as banco:
+            for alerta in pendentes:
+                chave = self._chave_memoria(resultado, alerta)
+                if chave is None:
+                    continue
+                cnpj, ncm, cfop, cst, csosn, cbenef, codigo, regra_id, versao, item = chave
+                anterior = banco.execute("""SELECT decisao, resposta, revisao_origem, item_origem,
+                    alerta_origem, criada_em FROM memorias_decisoes
+                    WHERE cnpj_emitente=? AND ncm=? AND cfop=? AND cst=? AND csosn=? AND cbenef=?
+                    AND codigo_achado=? AND versao_regra=? AND revisao_origem<>? AND decisao IN ('correto','divergente')
+                    ORDER BY id DESC LIMIT 1""",
+                    (cnpj, ncm, cfop, cst, csosn, cbenef, codigo, versao, revisao_atual)).fetchone()
+                if anterior:
+                    decisao, resposta, origem, item_origem, alerta_origem, criada_em = anterior
+                    sugestoes.append({"alerta": alerta, "codigo": codigo, "regra": regra_id,
+                        "versao_regra": versao, "decisao": decisao, "resposta": resposta,
+                        "criada_em": criada_em, "origem": {"revisao": origem, "item": item_origem,
+                        "alerta": alerta_origem}})
+        return sugestoes
 
     def conferir(self, revisao: int, alertas: list[str], confirmar: bool, decisao: str = "anterior", resposta: str = "") -> None:
         """Registra ou reabre alertas existentes da mesma revisão em uma transação."""
@@ -188,13 +257,28 @@ class Historico:
             if confirmar:
                 banco.executemany("INSERT OR REPLACE INTO conferencias(revisao, alerta, decisao, resposta, codigo) VALUES (?,?,?,?,?)",
                                   [(revisao, alerta, decisao, resposta or None, codigo_de(alerta)) for alerta in alertas])
+                if decisao in ("correto", "divergente"):
+                    criada_em = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                    memorias = []
+                    for alerta in alertas:
+                        chave = self._chave_memoria(resultado, alerta)
+                        if chave is None:
+                            continue
+                        cnpj, ncm, cfop, cst, csosn, cbenef, codigo, _regra_id, versao, item = chave
+                        memorias.append((cnpj, ncm, cfop, cst, csosn, cbenef, codigo, versao,
+                            decisao, resposta or None, revisao, item, alerta, criada_em))
+                    banco.executemany("""INSERT INTO memorias_decisoes
+                        (cnpj_emitente,ncm,cfop,cst,csosn,cbenef,codigo_achado,versao_regra,decisao,
+                         resposta,revisao_origem,item_origem,alerta_origem,criada_em)
+                        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", memorias)
             else:
                 banco.executemany("DELETE FROM conferencias WHERE revisao=? AND alerta=?",
                                   [(revisao, alerta) for alerta in alertas])
 
     def atualizar(self, id_revisao: int, resultado: dict[str, object]) -> None:
         """Atualiza o JSON de uma revisão existente, preservando seus índices."""
-        dados = {campo: valor for campo, valor in resultado.items() if campo not in ("id_historico", "alertas_confirmados", "decisoes_alertas", "respostas_conferencia")}
+        dados = {campo: valor for campo, valor in resultado.items() if campo not in (
+            "id_historico", "alertas_confirmados", "decisoes_alertas", "respostas_conferencia", "sugestoes_memoria")}
         with closing(sqlite3.connect(self.caminho)) as banco, banco:
             banco.execute("UPDATE revisoes SET resultado = ? WHERE id = ?",
                           (json.dumps(dados, ensure_ascii=False), id_revisao))

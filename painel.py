@@ -422,6 +422,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
             return
         dados = asdict(resultado)
         if not demonstracao:
+            dados["cnpj_emitente"] = nota.cnpj_emitente
+        if not demonstracao:
             dados["tempos_segundos"] = {"motor": round(perf_counter() - inicio_motor, 3)}
         if resultado.status == "revisada" and contexto != Contexto():
             dados["contexto_declarado"] = asdict(contexto)
