@@ -13,6 +13,10 @@ from .llm_analyzer import AnalisadorContextual, ParecerIndisponivel
 from .lotes_parecer import gerar_por_grupos
 
 
+LIMITE_SEM_PROGRESSO = 300
+MAX_TENTATIVAS = 4
+
+
 def novo(analisador: AnalisadorContextual) -> dict:
     """Cria o pedido que acompanha a transação de inserção da revisão."""
     return dict(estado="pendente", provedor=analisador.provedor, modelo=analisador.modelo,
@@ -49,7 +53,7 @@ def reservar(caminho: Path, analisador: AnalisadorContextual) -> tuple[int, dict
         numero, bruto = linha
         dados = json.loads(bruto)
         fila = dados["fila_ia"]
-        fila.update(estado="executando", reserva=uuid4().hex, disponivel=agora + 300,
+        fila.update(estado="executando", reserva=uuid4().hex, disponivel=agora + LIMITE_SEM_PROGRESSO,
                     tentativas=fila["tentativas"] + 1)
         banco.execute("UPDATE revisoes SET resultado=? WHERE id=?", (json.dumps(dados), numero))
         return numero, dados
@@ -61,7 +65,7 @@ def processar(caminho: Path, numero: int, dados: dict, analisador: AnalisadorCon
     token = fila["reserva"]
     def salvar() -> None:
         if fila["estado"] == "executando":
-            fila["disponivel"] = time() + 300
+            fila["disponivel"] = time() + LIMITE_SEM_PROGRESSO
         with closing(sqlite3.connect(caminho)) as banco, banco:
             mudou = banco.execute("""UPDATE revisoes SET resultado=? WHERE id=?
                 AND json_extract(resultado,'$.fila_ia.reserva')=?""",
@@ -78,7 +82,7 @@ def processar(caminho: Path, numero: int, dados: dict, analisador: AnalisadorCon
                          origem_parecer="pendente", modelo_parecer="regras determinísticas; interpretação pendente",
                          estado_validacao_parecer="inconsistente")
         atraso = getattr(exc, "espera", None)
-        if atraso is not None and fila["tentativas"] < 4:
+        if atraso is not None and fila["tentativas"] < MAX_TENTATIVAS:
             fila.update(estado="aguardando", disponivel=time() + atraso * 2 ** (fila["tentativas"] - 1))
         else:
             fila.update(estado="interrompido", disponivel=0)
@@ -94,6 +98,35 @@ def processar(caminho: Path, numero: int, dados: dict, analisador: AnalisadorCon
     salvar()
 
 
+def _recuperar_processo(caminho: Path, numero: int, token: str, *, expirou: bool) -> None:
+    """Reagenda a reserva abandonada usando o último progresso salvo."""
+    with closing(sqlite3.connect(caminho)) as banco, banco:
+        banco.execute("BEGIN IMMEDIATE")
+        linha = banco.execute("SELECT resultado FROM revisoes WHERE id=?", (numero,)).fetchone()
+        if linha is None:
+            return
+        dados = json.loads(linha[0])
+        fila = dados.get("fila_ia", {})
+        if fila.get("reserva") != token or fila.get("estado") != "executando":
+            return
+        fila.pop("reserva")
+        tentar = fila["tentativas"] < MAX_TENTATIVAS
+        fila.update(estado="aguardando" if tentar else "interrompido",
+                    disponivel=time() + 15 * 2 ** (fila["tentativas"] - 1) if tentar else 0)
+        motivo = "O parecer excedeu o tempo sem progresso." if expirou else "O processo do parecer foi encerrado."
+        dados["aviso_parecer"] = motivo + (" A fila retomará os grupos pendentes." if tentar else " Limite de tentativas atingido.")
+        banco.execute("UPDATE revisoes SET resultado=? WHERE id=?", (json.dumps(dados), numero))
+
+
+def _reserva_expirada(caminho: Path, numero: int, token: str) -> bool:
+    with closing(sqlite3.connect(caminho)) as banco:
+        return banco.execute("""SELECT 1 FROM revisoes WHERE id=?
+            AND json_extract(resultado,'$.fila_ia.reserva')=?
+            AND json_extract(resultado,'$.fila_ia.estado')='executando'
+            AND json_extract(resultado,'$.fila_ia.disponivel')<=?""",
+            (numero, token, time())).fetchone() is not None
+
+
 def despachar(caminho: Path, configuracao, parar: Event, concorrencia: int = 1) -> None:
     """Executa um processo por revisão, compartilhando a configuração atual do painel."""
     while not parar.wait(1):
@@ -106,8 +139,21 @@ def despachar(caminho: Path, configuracao, parar: Event, concorrencia: int = 1) 
                 processo = get_context("spawn").Process(target=processar,
                     args=(caminho, *trabalho, analisador, concorrencia), daemon=True)
                 processo.start()
-                processo.join()
-                processo.close()
+                numero, dados = trabalho
+                token = dados["fila_ia"]["reserva"]
+                expirou = False
+                try:
+                    while processo.is_alive() and not parar.is_set():
+                        processo.join(timeout=1)
+                        if processo.is_alive() and _reserva_expirada(caminho, numero, token):
+                            expirou = True
+                            break
+                finally:
+                    if processo.is_alive():
+                        processo.kill()
+                    processo.join()
+                    processo.close()
+                    _recuperar_processo(caminho, numero, token, expirou=expirou)
         except (sqlite3.Error, OSError):
             logging.exception("Falha ao despachar parecer")
         finally:

@@ -68,3 +68,30 @@ def test_pedido_aguarda_modelo_original_apos_reinicio(tmp_path):
         assert "teste / teste" in aviso_configuracao(pedido, ativo)
     assert aviso_configuracao(pedido, modelo) is None
     assert reservar(caminho, modelo)[0] == numero
+
+def test_recuperacao_preserva_parciais_e_respeita_limite(tmp_path, monkeypatch):
+    from revisor_fiscal import fila_ia
+
+    banco = tmp_path / "fila.db"
+    historico = Historico(banco)
+    modelo = Modelo()
+    parcial = {"grupo": ["Conferido", []]}
+    numero = historico.salvar({"fila_ia": novo(modelo), "pareceres_parciais": parcial},
+                             "2026-11-01", "SP")
+    agora = 1000
+    monkeypatch.setattr(fila_ia, "time", lambda: agora)
+    for tentativa in range(1, fila_ia.MAX_TENTATIVAS + 1):
+        _, dados = reservar(banco, modelo)
+        token = dados["fila_ia"]["reserva"]
+        assert not fila_ia._reserva_expirada(banco, numero, token)
+        agora += fila_ia.LIMITE_SEM_PROGRESSO
+        assert fila_ia._reserva_expirada(banco, numero, token)
+        fila_ia._recuperar_processo(banco, numero, "reserva-antiga", expirou=True)
+        assert historico.obter(numero)["fila_ia"]["estado"] == "executando"
+        fila_ia._recuperar_processo(banco, numero, token, expirou=True)
+        resultado = historico.obter(numero)
+        assert resultado["pareceres_parciais"] == parcial
+        assert reservar(banco, modelo) is None
+        agora += 120
+    assert resultado["fila_ia"]["estado"] == "interrompido"
+    assert reservar(banco, modelo) is None
