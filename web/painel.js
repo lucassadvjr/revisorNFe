@@ -444,6 +444,10 @@ el("conferir-lote").onclick = () => {
 };
 
 function preencherLista(id, valores, resultado = resultadoAtual) {
+  const selecionados = id === "alertas"
+    ? new Set([...el(id).querySelectorAll("input:checked")]
+        .flatMap(caixa => caixa.grupo.ocorrencias.map(o => o.valor)))
+    : new Set();
   const lista = document.createDocumentFragment();
   for (const grupo of agruparMensagens(valores)) {
     const item = document.createElement("li");
@@ -451,6 +455,7 @@ function preencherLista(id, valores, resultado = resultadoAtual) {
       const caixa = document.createElement("input");
       caixa.type = "checkbox";
       caixa.grupo = grupo;
+      caixa.checked = grupo.ocorrencias.every(o => selecionados.has(o.valor));
       caixa.setAttribute("aria-label", "Selecionar: " + grupo.texto);
       caixa.onchange = atualizarSelecaoAlertas;
       item.append(caixa, " ");
@@ -573,7 +578,14 @@ function acompanharFila(resultado, nome) {
       const dados = await resposta.json();
       if (atual !== operacao) return;
       if (["pendente", "executando", "aguardando"].includes(dados.fila_ia?.estado)) acompanharFila(dados, nome);
-      else exibirResultado(dados, nome);
+      else {
+        const aberto = resultadoAtual;
+        // O painel pode terminar o parecer enquanto o diálogo edita esta revisão.
+        for (const campo of ["alertas_confirmados", "decisoes_alertas", "respostas_conferencia"]) {
+          if (campo in aberto) dados[campo] = aberto[campo];
+        }
+        exibirResultado(Object.assign(aberto, dados), nome);
+      }
     } catch {
       if (atual === operacao) acompanharFila(resultado, nome);
     }
@@ -785,6 +797,10 @@ function exibirParecer(resultado) {
 }
 
 function exibirResultado(resultado, nome) {
+  if (resultadoAtual !== resultado && (!resultado.id_historico ||
+      resultadoAtual?.id_historico !== resultado.id_historico)) {
+    el("alertas").replaceChildren();
+  }
   resultadoAtual = resultado;
   nomeRevisao = nome;
   tentarParecer.disabled = false;
@@ -983,7 +999,7 @@ function exibirResultado(resultado, nome) {
   mostrarAlertas(resultado);
   el("secao-itens").hidden = !resultado.itens.length;
   exibirParecer(resultado);
-  const rotulo = {ollama: "Ollama local", gemini: "Google Gemini", motor: "Motor determinístico"}[resultado.origem_parecer];
+  const rotulo = {ollama: "Ollama local", gemini: "Google Gemini", freellm: "FreeLLMAPI", motor: "Motor determinístico"}[resultado.origem_parecer];
   if (rotulo) {
     el("parecer-origem").textContent = rotulo + " · " + resultado.modelo_parecer;
   } else if (resultado.origem_parecer === "pendente") {
@@ -1007,7 +1023,8 @@ function exibirResultado(resultado, nome) {
   }
   if (resultado.aviso_configuracao_fila) el("tentativa-estado").textContent = resultado.aviso_configuracao_fila;
   acompanharFila(resultado, nome);
-  el("secao-parecer").hidden = !resultado.parecer && resultado.origem_parecer !== "pendente";
+  el("secao-parecer").hidden = !resultado.parecer && resultado.origem_parecer !== "pendente"
+    && !resultado.fila_ia && !resultado.aviso_parecer;
 }
 
 async function revisar(exemplo) {

@@ -64,13 +64,21 @@ def processar(caminho: Path, numero: int, dados: dict, analisador: AnalisadorCon
     """Grava grupos e resultado somente enquanto a reserva pertence ao processo."""
     fila = dados["fila_ia"]
     token = fila["reserva"]
+    versao_inicial = dados.get("versao_conferencias", 0)
     def salvar() -> None:
         if fila["estado"] == "executando":
             fila["disponivel"] = time() + LIMITE_SEM_PROGRESSO
         with closing(conectar(caminho)) as banco, banco:
-            mudou = banco.execute("""UPDATE revisoes SET resultado=? WHERE id=?
-                AND json_extract(resultado,'$.fila_ia.reserva')=?""",
-                (json.dumps(dados, ensure_ascii=False), numero, token)).rowcount
+            payload = json.dumps(dados, ensure_ascii=False)
+            mudou = banco.execute("""UPDATE revisoes
+                SET resultado=CASE
+                    WHEN COALESCE(json_extract(resultado,'$.versao_conferencias'),0) <> ?
+                    THEN json_set(?, '$.versao_conferencias',
+                         json_extract(resultado,'$.versao_conferencias'),
+                         '$.estado_validacao_parecer','desatualizado')
+                    ELSE ? END
+                WHERE id=? AND json_extract(resultado,'$.fila_ia.reserva')=?""",
+                (versao_inicial, payload, payload, numero, token)).rowcount
             if not mudou:
                 raise RuntimeError("Reserva do parecer expirada.")
     inicio = perf_counter()

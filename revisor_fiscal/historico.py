@@ -291,8 +291,9 @@ class Historico:
                 raise ValueError("Alerta ausente nesta revisão.")
             if resultado.get("parecer"):
                 resultado["estado_validacao_parecer"] = "desatualizado"
-                banco.execute("UPDATE revisoes SET resultado=? WHERE id=?",
-                              (json.dumps(resultado, ensure_ascii=False), revisao))
+            resultado["versao_conferencias"] = resultado.get("versao_conferencias", 0) + 1
+            banco.execute("UPDATE revisoes SET resultado=? WHERE id=?",
+                          (json.dumps(resultado, ensure_ascii=False), revisao))
             if confirmar:
                 banco.executemany("INSERT OR REPLACE INTO conferencias(revisao, alerta, decisao, resposta, codigo) VALUES (?,?,?,?,?)",
                                   [(revisao, alerta, decisao, resposta or None, codigo_de(alerta)) for alerta in alertas])
