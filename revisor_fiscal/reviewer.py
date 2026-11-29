@@ -4,8 +4,6 @@ from dataclasses import asdict, dataclass, field
 
 from .catalogs import BENEFICIOS_SP, NCM_CEST, Beneficio
 from .cbenef import Edicao
-from .pesquisa_cest import consultar_publicacao
-from http.client import HTTPException
 from .cest import CatalogoCEST
 from .llm_analyzer import Analisador, AnalisadorSimulado
 from .cadastro import Contexto
@@ -38,7 +36,7 @@ class Resultado:
     itens: list[dict[str, object]] = field(default_factory=list)
     parecer: str | None = None
     tabela_cbenef: dict[str, str | None] | None = None
-    tabela_cest: dict[str, str] | None = None
+    tabela_cest: dict[str, object] | None = None
     premissa_alimentacao_humana: bool = False
     itens_art39_compativeis: list[int] = field(default_factory=list)
 
@@ -80,11 +78,42 @@ def revisar(
     elif nota.emissao < INICIO_CBENEF_SP:
         resultado.alertas.append("Tabela cBenef SP fora da análise para emissão anterior a 06/04/2026.")
 
-    publicacao = None
-    consulta_indisponivel = False
     catalogo = beneficios if demonstracao else {}
-    if not demonstracao and catalogo_cest:
-        resultado.tabela_cest = {"fonte": catalogo_cest.fonte, "consulta": catalogo_cest.consulta}
+    if not demonstracao:
+        if catalogo_cest:
+            idade = catalogo_cest.idade_dias()
+            resultado.tabela_cest = {
+                "fonte": catalogo_cest.fonte, "consulta": catalogo_cest.consulta,
+                "snapshot_sha256": catalogo_cest.snapshot_sha256,
+                "fonte_sha256": catalogo_cest.fonte_sha256,
+                "registros_extraidos": sum(map(len, catalogo_cest.por_cest.values())),
+                "registros_lidos": catalogo_cest.registros_lidos,
+                "registros_fora_extracao": catalogo_cest.registros_fora_extracao,
+                "validade_dias": catalogo_cest.validade_dias,
+                "idade_dias": idade,
+                "vigencia_por_registro": catalogo_cest.vigencia_por_registro,
+            }
+            pendencias_snapshot = []
+            if idade is None:
+                pendencias_snapshot.append("data da consulta ausente ou inválida")
+            elif idade < 0 or idade > catalogo_cest.validade_dias:
+                pendencias_snapshot.append(
+                    f"snapshot com {idade} dias, limite configurado de {catalogo_cest.validade_dias} dias"
+                )
+            if not catalogo_cest.fonte_sha256:
+                pendencias_snapshot.append("hash do conteúdo original da fonte não registrado")
+            if catalogo_cest.registros_fora_extracao is None:
+                pendencias_snapshot.append("quantidade de registros não extraídos não contabilizada")
+            elif catalogo_cest.registros_fora_extracao:
+                pendencias_snapshot.append(
+                    f"{catalogo_cest.registros_fora_extracao} registro(s) fora da extração normalizada"
+                )
+            if pendencias_snapshot:
+                resultado.alertas.append("Snapshot CEST: " + "; ".join(pendencias_snapshot) + ".")
+        else:
+            resultado.alertas.append(
+                "Snapshot CEST ausente. Atualize com python -m revisor_fiscal.atualizar_cest."
+            )
     if not demonstracao:
         resultado.alertas.append(
             "O catálogo NCM × CEST é um recorte da publicação consolidada. Confira a descrição, "
@@ -196,33 +225,18 @@ def revisar(
                 elif not item.cest and correspondencias:
                     alertas.append("CEST não informado. Há registros candidatos para este NCM.")
                 if not correspondencias:
-                    if publicacao is None and not consulta_indisponivel:
-                        try:
-                            publicacao = consultar_publicacao()
-                        except (OSError, HTTPException, ValueError):
-                            consulta_indisponivel = True
-                    if publicacao is not None and hasattr(publicacao, "versao"):
-                        resultado.tabela_cest.update(publicacao_sha256=publicacao.versao, publicacao_consultada_em=publicacao.consultada_em)
-                    referencias = list(dict.fromkeys(
-                        f"{codigo} — {descricao}"
-                        for codigo, prefixos, descricao in (publicacao.linhas if publicacao else ())
-                        if item.ncm.startswith(prefixos) and (not item.cest or codigo == item.cest)
-                    ))
+                    dados["pesquisa_cest"] = "Consulta restrita ao snapshot CEST local; nenhuma correspondência confirmada."
                     if item.cest:
-                        dados["referencias_cest"] = referencias
+                        alertas.append(
+                            "O NCM não coincide com as linhas locais recuperadas para o CEST informado; "
+                            "confira descrição e vigência na fonte oficial."
+                        )
                     else:
-                        dados["candidatos_cest"] = referencias
-                    dados["pesquisa_cest"] = (
-                        "CONFAZ indisponível. Pesquisa limitada ao catálogo local."
-                        if consulta_indisponivel else "Publicação do CONFAZ consultada."
-                    )
-                    if item.cest:
-                        conclusao = ("CEST do XML localizado para este NCM. Confira descrição e vigência."
-                                     if referencias else "Correspondência do CEST do XML não confirmada.")
-                    else:
-                        conclusao = ("Confira descrição, segmento e vigência dos candidatos."
-                                     if referencias else "Nenhum candidato localizado para este NCM.")
-                    alertas.append(f"{dados['pesquisa_cest']} {conclusao}")
+                        dados["candidatos_cest"] = []
+                        alertas.append(
+                            "Nenhum candidato CEST localizado no snapshot local para este NCM; "
+                            "confira a fonte oficial."
+                        )
         if not demonstracao:
             dados["cobertura"] = {
                 "Grupo e código ICMS": "divergente" if erros_grupo else "verificado" if reconhecido else "sem cobertura",

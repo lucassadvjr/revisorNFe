@@ -21,6 +21,9 @@ def test_registro_consistente():
     assert len(codigos) == len(set(codigos)), "código duplicado"
     for regra in REGRAS.values():
         assert regra.id and regra.descricao and regra.fonte and regra.vigencia
+    assert codigo_de("Snapshot CEST: hash da fonte ausente.") == "CEST_SNAPSHOT_PENDENTE"
+    assert codigo_de("Snapshot CEST ausente. Atualize com comando.") == "CEST_SNAPSHOT_AUSENTE"
+    assert codigo_de("Nenhum candidato CEST localizado no snapshot local para este NCM.") == "CEST_SEM_CANDIDATOS_LOCAL"
 
 
 @pytest.mark.parametrize("modo", [False, True])

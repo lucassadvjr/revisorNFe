@@ -28,8 +28,9 @@ class Regra:
 
 
 REGRAS: dict[str, Regra] = {r.id: r for r in (
-    Regra("NCM_CEST", "Formato de NCM e CEST e pares do catálogo", CV142, "Catálogo consultado em 27/11/2026",
-          "Recorte de 1.043 registros; sem vigência por registro.", "Importar vigência por registro."),
+    Regra("NCM_CEST", "Formato de NCM e CEST e pares do snapshot local", CV142, "Snapshot datado e identificado por SHA-256",
+          "Recorte local; hash de origem e vigência por registro podem estar ausentes.",
+          "Atualizar snapshot e importar vigências por registro quando publicadas."),
     Regra("CBENEF", "Presença, formato e compatibilidade do cBenef com o CST", CBENEF,
           "Emitente de SP desde 06/04/2026; edição 20260901",
           "Compatibilidade de códigos, não enquadramento do produto.", "Edições anteriores a 09/2026."),
@@ -86,8 +87,10 @@ PADROES: tuple[_Padrao, ...] = (
     _p("CEST_CATALOGO_PARCIAL", "NCM_CEST", r"^O catálogo NCM × CEST é um recorte"),
     _p("CEST_AUSENTE_CFOP_ST", "NCM_CEST", r"^CEST ausente para o CFOP de ST"),
     _p("CEST_AUSENTE_CANDIDATOS", "NCM_CEST", r"^CEST não informado\. Há registros"),
+    _p("CEST_SEM_CANDIDATOS_LOCAL", "NCM_CEST", r"^Nenhum candidato CEST localizado no snapshot local"),
     _p("CEST_SEM_CORRESPONDENCIA", "NCM_CEST", r"^(O NCM não coincide com as linhas|CEST ausente do recorte)"),
-    _p("CEST_PESQUISA_CONFAZ", "NCM_CEST", r"^(CONFAZ indisponível|Publicação do CONFAZ consultada)"),
+    _p("CEST_SNAPSHOT_PENDENTE", "NCM_CEST", r"^Snapshot CEST:"),
+    _p("CEST_SNAPSHOT_AUSENTE", "NCM_CEST", r"^Snapshot CEST ausente"),
     _p("CRT_INCOMPATIVEL", "REGIME", r"^CRT \S+ incompatível com o regime"),
     _p("REGIME_CODIGO_ICMS", "REGIME", r"^O regime informado exige somente"),
     _p("REGIME_DESTINATARIO_PENDENTE", "REGIME", r"^Regime do destinatário pendente"),

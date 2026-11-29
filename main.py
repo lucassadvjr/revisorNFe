@@ -28,6 +28,8 @@ def main(argv: list[str] | None = None) -> int:
     modos.add_argument("--real", action="store_true", help="Usa os catálogos do painel e as verificações reais.")
     modos.add_argument("--ncm-cest-csv", type=Path, help="CSV UTF-8 com cabeçalho ncm,cest.")
     cli.add_argument("--cbenef-json", type=Path, help="Catálogo local de edições cBenef SP.")
+    cli.add_argument("--validade-cest-dias", type=int, default=90,
+                     help="Idade máxima do snapshot CEST em dias (padrão: 90).")
     cli.add_argument("--gabarito", type=Path, help="Compara a revisão real com critérios por item em JSON.")
     args = cli.parse_args(argv)
 
@@ -68,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
         raiz = Path(__file__).resolve().parent
         caminho_cbenef = args.cbenef_json or (raiz / "cbenef-sp-20260901.json" if args.real else None)
         edicoes = carregar_edicoes(caminho_cbenef) if caminho_cbenef and nota.em_escopo else ()
-        cest = CatalogoCEST.carregar(raiz / "cest-confaz.json") if args.real and nota.em_escopo else None
+        cest = CatalogoCEST.carregar(raiz / "cest-confaz.json", args.validade_cest_dias) if args.real and nota.em_escopo else None
         emitente = regimes["regime_emitente"] or (nota.regime_emitente_xml() if nota.em_escopo else Regime.A_CONFIRMAR)
         resultado = revisar(
             nota, emitente, regimes["regime_destinatario"] or Regime.A_CONFIRMAR, contexto=contexto, fichas=fichas,

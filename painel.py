@@ -506,11 +506,13 @@ def main() -> None:
                      help="Importa fontes legais para o banco local (padrão: Portaria SRE 70/2025).")
     cli.add_argument("--cbenef-json", type=Path, default=CATALOGO_OFICIAL,
                      help="Catálogo de edições cBenef SP (padrão: edição oficial 20260901).")
+    cli.add_argument("--validade-cest-dias", type=int, default=90,
+                     help="Idade máxima do snapshot CEST em dias (padrão: 90).")
     cli.add_argument("--concorrencia-ia", type=int, choices=(1, 2), default=2, help="Chamadas simultâneas por parecer na fila.")
     args = cli.parse_args()
     try:
         edicoes = carregar_edicoes(args.cbenef_json) if args.cbenef_json else ()
-        catalogo_cest = CatalogoCEST.carregar(RAIZ / "cest-confaz.json")
+        catalogo_cest = CatalogoCEST.carregar(RAIZ / "cest-confaz.json", args.validade_cest_dias)
         historico = Historico(args.banco)
         base_legal = BaseLegal(args.banco)
         vetorizador = EmbeddingsOllama(args.modelo_embeddings, args.porta_ollama) if args.modelo_embeddings else None

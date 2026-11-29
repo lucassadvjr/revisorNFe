@@ -1,24 +1,26 @@
 # Checkpoint do Revisor Fiscal
 
-## Etapa concluída
-- Etapa A — rastreabilidade dos achados no JSON, histórico salvo e painel. Cada achado contém código, regra, item, severidade, mensagem, fonte e vigência.
-- Compatibilidade mantida: `erros` e `alertas` continuam no formato anterior; registros SQLite antigos sem `achados` reabrem sem alteração.
-- Fase 3 já aplicada. O patch disponível chama-se `revisornfe-melhori1.patch` e falha em `git apply --check` porque seus arquivos já estão incorporados; não reaplicar por `git am`.
-- Verificação: `pytest -v` — 184 passed em Python 3.13.2. Exemplo README — status `revisada`, 2 itens, 2 erros, 0 alertas, 2 achados, todos classificados.
-- Commit da fase 3/exposição: `ca42c40`. Commit complementar de testes/documentação da Etapa A ainda será criado.
+## Etapas concluídas
+- Etapa A — `achados` no JSON e no SQLite, painel com rastreabilidade recolhível, compatibilidade para revisões antigas sem esse campo. `erros` e `alertas` preservados.
+- Etapa B1 — revisão CEST offline via snapshot local, hash SHA-256 verificável, comando explícito de atualização, data e validade configurável com `--validade-cest-dias` (padrão 90), e alerta de snapshot ausente, vencido, sem hash da fonte ou com perdas não contabilizadas.
+- Fase 3 já aplicada no commit `ca42c40`; `revisornfe-melhori1.patch` não reaplicar. Etapa A completada no commit `2071869`.
+- Testes após B1: `pytest -v` — 186 passed em Python 3.13.2. Comando de exemplo do README — status revisada, 2 itens, 2 erros, 0 alertas, 2 achados classificados (`CBENEF_AUSENTE`, `CEST_AUSENTE_CFOP_ST`).
 
 ## Etapa em curso
-- Etapa B — catálogos versionados e revisão sem dependência de rede. Começar removendo a consulta ao CONFAZ dentro de `reviewer.py` e implementando snapshot local CEST com hash e atualização explícita.
+- Etapa B2 — vigência por registro no catálogo CEST quando a fonte permitir, e contagem/exposição de registros não normalizados. O snapshot legado ainda não conserva HTML de origem, hash original ou quantidade de linhas descartadas; alerta isso até atualização explícita.
 
 ## Decisões tomadas
-- Não alterar nem inferir regra legal sem fonte oficial. Regras simplificadas devem declarar vigência, limites e pendência; itens sem validação legal permanecem alertas para conferência com contador.
-- Migrações SQLite somente aditivas. Achados antigos ausentes são aceitos pelo painel como lista vazia, sem reescrever registros.
-- Dependências do produto permanecem inalteradas. `pytest` foi instalado somente em pasta temporária para executar a suíte.
-- A revisão real deverá funcionar offline; a atualização de dados será comando explícito.
+- A revisão nunca faz chamada ao CONFAZ. Somente `python -m revisor_fiscal.atualizar_cest` baixa a página oficial do Convênio ICMS 142/18 e substitui o snapshot atomicamente.
+- `snapshot_sha256` cobre todos os metadados e registros normalizados, sem se incluir no próprio cálculo. `fonte_sha256` cobre o HTML baixado na atualização. No snapshot legado, a data conhecida é 2026-11-27, mas `fonte_sha256` e a contagem de perdas permanecem nulos.
+- O limite de idade é configurável por `--validade-cest-dias`, entre 1 e 3650 dias. Fora da validade o motor alerta e não silencia a pendência.
+- A extração só normaliza padrão CEST/NCM explícito. Linhas que não normalizam são contadas como não extraídas pelo comando; esse contador não comprova cobertura total do documento.
+- Nenhuma dependência de runtime foi adicionada. `pytest` continua como dependência de desenvolvimento já declarada; foi instalado em pasta local temporária/de apoio para execução.
 
 ## Pendências
-- B: snapshot CEST, hash/data, idade configurável, perdas da extração, vigência por registro, mapa art. 39 versionado e separar amostra demonstrativa.
-- C: fundamentos determinísticos no parecer, reduzir grupos de IA, memória proposta por fornecedor sem aplicação automática e atualizar premissas/hash.
-- D: XMLs sintéticos CST/CSOSN e cenários complementares, relógio 2026/2027, gabaritos por código e documentação.
-- E: decompor `revisar()` preservando saída, FCP/diferimento/desoneração com fonte, apurar grupos IBS/CBS/IS vigentes e documentar limites de ST.
-- Confirmar fontes oficiais e vigências antes de tornar qualquer validação fiscal conclusiva.
+- B2: propagar período de vigência por registro se publicado e exibir perdas da extração na cobertura. Não inferir vigência.
+- B3: versionar mapa do art. 39 com fonte, exclusões e marca de validação contábil; não mudar o mapeamento sem fonte.
+- B4: separar amostra `NCM_CEST` da revisão real.
+- C: fundamentos determinísticos no parecer, grupos menores e memória de decisão proposta por fornecedor, sem reaplicar automaticamente.
+- D: XMLs sintéticos CST/CSOSN e cenários complementares, relógio de vigência, gabaritos por código e README completo.
+- E: decompor `revisar()` preservando saída; FCP/diferimento/desoneração com fonte; apurar grupos IBS/CBS/IS vigentes; documentar limite do cálculo de base ST.
+- Validação com contador continua necessária para simplificações e regras legais sem confirmação oficial.
