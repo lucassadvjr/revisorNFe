@@ -1,28 +1,28 @@
 # Checkpoint do Revisor Fiscal
 
 ## Etapas concluídas
-- Etapa A: achados no JSON/histórico e painel com fonte/vigência; compatibilidade com revisões legadas.
-- Etapa B: snapshot CEST local e atualização explícita; cobertura/vigência por registro; mapa art. 39 versionado; amostra separada da revisão real.
+- Etapa A: achados no JSON/histórico e painel com fonte/vigência; revisões legadas preservadas.
+- Etapa B: snapshot CEST offline e atualização explícita; cobertura/vigência por registro; mapa art. 39 versionado; amostra isolada da revisão real.
 - Etapa C1: fundamentos mecânicos no motor, IA somente interpretativa/documental, grupos de até dois e parcial mecânico em falha. Commit `24c1b32`.
 - Etapa C2: memória por fornecedor com chave fiscal exata e SHA-256 da regra; sugestão com origem/data e confirmação manual. Commit `d51aaf7`.
-- Etapa D1: 22 XMLs sintéticos por CST/CSOSN e um cenário tributário especial. Commit `ad35553`.
-- Etapa D2: teste de janela em 31/12/2026, 01/01/2027 e 01/06/2027; regras expiradas geram aviso. Commit pendente.
-- Fase 3 já aplicada; não reaplicar `revisornfe-melhori1.patch`.
-- Histórico de commits: `ca42c40`, `2071869`, `8abc261`, `d88aeaa`, `2515d19`, `4d537f5`, `24c1b32`, `d51aaf7`, `ad35553`.
-- Testes D1: 224 passed. Após D2: `pytest -v` 227 passed em 4.31s (Python 3.13.2). Exemplo README: revisada, 2 erros, 0 alertas, 2 achados.
+- Etapa D1: XMLs sintéticos para os 12 CSTs, 10 CSOSNs e campos especiais. Commit `ad35553`.
+- Etapa D2: teste de limites em 31/12/2026, 01/01/2027 e 01/06/2027; expiração gera aviso. Commit `6b43531`.
+- Etapa D3: gabarito `gabarito-exemplo.json` com nove critérios por código/cobertura, vinculado ao hash do XML. Commit pendente.
+- Histórico de commits anteriores: `ca42c40`, `2071869`, `8abc261`, `d88aeaa`, `2515d19`, `4d537f5`, `24c1b32`, `d51aaf7`, `ad35553`, `6b43531`.
+- Testes etapa D: `pytest -v` 228 passed em 4.87s (Python 3.13.2). Exemplo README: `revisada`; homologação com 9 critérios e 0 divergências.
 
 ## Etapa em curso
-- Etapa D3: ampliar gabaritos de homologação com códigos de achado.
+- Etapa E1: dividir `revisar()` em pipeline de regras pequenas, preservando a saída do exemplo.
 
 ## Decisões
-- A revisão não acessa CONFAZ; atualização por `python -m revisor_fiscal.atualizar_cest`.
-- Vigências por registro não fornecidas estruturadamente ficam nulas; não inferir datas.
+- Revisão não acessa CONFAZ; atualização por `python -m revisor_fiscal.atualizar_cest`.
+- Vigências por registro que não existem estruturadas na fonte ficam nulas; não inferir datas.
 - Mapa art. 39 é triagem, não prova enquadramento; validar com contador e revalidar antes de 2027.
-- Memória sugere somente com chave fiscal exata e versão da regra idêntica; nunca aplica automaticamente.
-- O fixture especial registra FCP e diferimento; parser/validação desses campos aguardam fonte oficial na etapa E.
+- Memória sugere somente com chave exata e versão da regra idêntica; nunca aplica automaticamente.
+- Fixture registra FCP/diferimento sem interpretar; aguarda fonte oficial.
 - Nenhuma dependência de runtime adicionada.
 
 ## Pendências
-- D3: gabaritos ampliados por códigos e cenários sintéticos ligados a hashes XML.
-- E: decompor `revisar()` com equivalência; FCP/diferimento/desoneração com fontes; grupos IBS/CBS/IS; limites de cálculo de ST.
-- Validar com contador as simplificações tributárias pendentes.
+- E1: decompor `revisar()` e provar equivalência da saída do exemplo.
+- E2: FCP/diferimento/desoneração com fontes oficiais; grupos IBS/CBS/IS vigentes; limites do cálculo ST.
+- Validar com contador simplificações tributárias ainda pendentes.

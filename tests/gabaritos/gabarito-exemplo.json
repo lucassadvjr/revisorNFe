@@ -1,0 +1,59 @@
+{
+  "sha256_xml": "a6d8d4e51f89957f70c0df1368602d4ec40a0bc47502eba5e0f4f75862daae4c",
+  "parametros": {
+    "regime_emitente": "regime_normal",
+    "regime_destinatario": "lucro_real"
+  },
+  "criterios": [
+    {
+      "item": 2,
+      "campo": "erro",
+      "codigo": "CBENEF_AUSENTE",
+      "esperado": true
+    },
+    {
+      "item": 1,
+      "campo": "alerta",
+      "codigo": "ICMS_INCONCLUSIVO",
+      "esperado": true
+    },
+    {
+      "item": 1,
+      "campo": "alerta",
+      "codigo": "CARGA_DADOS_INSUFICIENTES",
+      "esperado": true
+    },
+    {
+      "item": 1,
+      "campo": "alerta",
+      "codigo": "ART39_HIPOTESE",
+      "esperado": true
+    },
+    {
+      "item": 2,
+      "campo": "alerta",
+      "codigo": "CFOP_ST_SUBSTITUIDO_CST",
+      "esperado": true
+    },
+    {
+      "item": 1,
+      "campo": "cobertura.Grupo e código ICMS",
+      "esperado": "verificado"
+    },
+    {
+      "item": 1,
+      "campo": "cobertura.ICMS em reais",
+      "esperado": "inconclusivo"
+    },
+    {
+      "item": 2,
+      "campo": "cobertura.CEST",
+      "esperado": "referências candidatas"
+    },
+    {
+      "item": 2,
+      "campo": "cobertura.Correspondência cBenef na edição",
+      "esperado": "sem código no item"
+    }
+  ]
+}

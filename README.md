@@ -199,3 +199,14 @@ Ao confirmar um alerta classificado, o painel pode sugerir uma decisão anterior
 
 
 A bateria também testa as janelas de emissão em 31/12/2026, 01/01/2027 e 01/06/2027; quando a janela termina, a regra deve emitir aviso explícito.
+
+
+## Homologação por códigos
+
+O exemplo de homologação confere nove critérios por código estável do achado e estado da cobertura, vinculado ao SHA-256 exato do `exemplo.xml`:
+
+```powershell
+python main.py --xml exemplo.xml --real --gabarito tests/gabaritos/gabarito-exemplo.json
+```
+
+Ao alterar o XML, recalcule o hash e revise as expectativas do gabarito. A homologação compara apenas os critérios declarados; ela não substitui a validação fiscal do caso.
