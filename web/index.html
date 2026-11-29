@@ -8,10 +8,12 @@
   <script src="/painel.js" defer></script>
 </head>
 <body>
+  <a class="pular-resultado" href="#resultado">Pular para o resultado</a>
   <header class="masthead">
     <div class="wrap masthead-content">
       <div class="brand"><span class="monogram" aria-hidden="true">RF</span><span>Revisor Fiscal</span></div>
       <span class="edition">SÃO PAULO <span aria-hidden="true">·</span> NF-e MODELO 55</span>
+      <label class="tema-controle">Tema <select id="tema-painel"><option value="auto">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
     </div>
   </header>
   <main class="wrap">
@@ -50,11 +52,11 @@
         <form id="form">
           <label class="file-box" for="arquivo">
             <span class="file-name" id="nome-arquivo">Selecionar XML</span>
-            <span class="hint">Arquivo .xml de até 5 MiB</span>
+            <span class="hint" id="limite-arquivo">Arquivo .xml de até 5 MiB</span>
           </label>
-          <input id="arquivo" class="visually-hidden" type="file" accept=".xml,application/xml,text/xml">
+          <input id="arquivo" aria-describedby="limite-arquivo" class="visually-hidden" type="file" accept=".xml,application/xml,text/xml">
           <label class="field">Regime do emitente
-            <select id="emitente"><option value="">Selecione se o XML não informar</option><option value="regime_normal">Regime normal</option>
+            <select id="emitente" aria-describedby="regime-xml"><option value="">Selecione se o XML não informar</option><option value="regime_normal">Regime normal</option>
               <option value="lucro_presumido">Lucro Presumido</option>
               <option value="lucro_real">Lucro Real</option>
               <option value="simples_nacional">Simples Nacional</option>
@@ -86,7 +88,7 @@
       </section>
       <section class="sheet report" aria-labelledby="resultado">
         <div class="report-heading">
-          <h2 id="resultado">Resultado da revisão</h2>
+          <h2 id="resultado" tabindex="-1">Resultado da revisão</h2>
           <button class="subtle" id="ampliar-relatorio" type="button" aria-pressed="false">Ampliar relatório</button>
           <button class="subtle" id="imprimir" type="button" hidden>Imprimir conferência</button>
           <button class="subtle" id="baixar" type="button" hidden>Baixar JSON</button>
@@ -111,13 +113,13 @@
             </section>
           </section>
           <button id="abrir-gabarito" class="subtle" type="button" hidden>Preparar gabarito de conferência</button>
-          <dialog id="gabarito-dialogo">
-            <h3>Gabarito por item</h3>
+          <dialog id="gabarito-dialogo" aria-labelledby="titulo-gabarito">
+            <h3 id="titulo-gabarito">Gabarito por item</h3>
             <p>Escolha quais alertas a próxima versão deve emitir para este XML.</p>
             <div id="gabarito-criterios"></div>
             <p id="gabarito-estado" role="status"></p>
             <button id="gabarito-baixar" type="button">Baixar gabarito</button>
-            <button id="gabarito-cancelar" type="button">Fechar</button>
+            <button id="gabarito-cancelar" autofocus type="button">Fechar</button>
           </dialog>
           <p id="tabela-cbenef" class="hint" hidden></p>
           <dl class="summary">
@@ -132,11 +134,11 @@
           <ul id="alertas"></ul>
           <details id="conferidos"><summary>Conferências registradas (<span id="qtd-confirmados">0</span>)</summary><h4>XML considerado correto</h4><ul id="lista-confirmados"></ul><h4>Divergências constatadas pelo revisor</h4><ul id="lista-divergentes"></ul><h4>Conferências anteriores sem decisão explícita</h4><ul id="lista-anteriores"></ul></details>
           <button type="button" id="parecer-conferencias" class="subtle" hidden>Gerar parecer com as conferências</button><p id="estado-conferencias" role="status"></p>
-          <dialog id="conferencia"><h3 id="pergunta"></h3><p id="alerta-texto"></p><div id="opcoes-alerta"></div>
+          <dialog id="conferencia" aria-labelledby="pergunta" aria-describedby="alerta-texto"><h3 id="pergunta"></h3><p id="alerta-texto"></p><div id="opcoes-alerta"></div>
           <label id="escolha-resposta">Fundamento da decisão (opcional)<select id="resposta-conferencia"></select></label>
           <label id="escolha-decisao">Resultado da conferência<select id="decisao"><option value="">Selecione o resultado</option><option value="correto">Os dados do XML estão corretos neste ponto</option><option value="divergente">Há divergência no XML neste ponto</option></select></label>
           <p id="status-conferencia" role="status"></p><button type="button" id="salvar-conferencia" class="primary">Confirmar</button>
-          <button type="button" id="cancelar-conferencia">Sair sem alterar</button></dialog></section>
+          <button type="button" id="cancelar-conferencia" autofocus>Sair sem alterar</button></dialog></section>
           <details id="secao-achados" hidden><summary>Rastreabilidade das regras aplicadas</summary>
             <p class="hint">Códigos estáveis, regra associada e fonte registrada para cada divergência ou alerta.</p>
             <ul id="lista-achados"></ul>
@@ -158,7 +160,7 @@
           </section>
           <section id="secao-parecer" hidden>
             <h3>Parecer</h3>
-            <p id="parecer-origem" class="hint"></p>
+            <p id="parecer-origem" role="status" class="hint"></p>
             <div id="parecer"></div>
             <details id="premissas-parecer" hidden>
               <summary>Premissas usadas neste parecer</summary>

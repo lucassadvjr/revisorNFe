@@ -1200,3 +1200,19 @@ el("imprimir").onclick = () => {
   prepararEspelho();
   window.print();
 };
+
+const temaPainel = document.getElementById("tema-painel");
+function aplicarTema(tema) {
+  if (tema === "dark" || tema === "light") document.documentElement.dataset.theme = tema;
+  else delete document.documentElement.dataset.theme;
+}
+try {
+  const salvo = localStorage.getItem("revisor.tema");
+  if (salvo === "light" || salvo === "dark") temaPainel.value = salvo;
+} catch { /* O painel funciona sem armazenamento. */ }
+aplicarTema(temaPainel.value);
+temaPainel.addEventListener("change", () => {
+  aplicarTema(temaPainel.value);
+  try { localStorage.setItem("revisor.tema", temaPainel.value); }
+  catch { /* Mantém a escolha durante a sessão da página. */ }
+});
