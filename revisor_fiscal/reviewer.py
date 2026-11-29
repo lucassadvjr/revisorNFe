@@ -12,7 +12,11 @@ from .cadastro import Contexto
 from .cesta import conferir_cesta, conferir_art39, carga_xml
 from .validators import GRUPOS_CST, GRUPOS_CSOSN, validar_grupo_icms
 from .fichas import aplicar_ficha, validar_fichas
-from .icms import conferir_icms
+from .icms import conferir_base_icms, conferir_icms, conferir_icms_st
+from .integridade import (
+    alertas_cfop_cst, conferir_produto, conferir_totais, validar_autorizacao,
+    validar_cfop_uf, validar_chave, validar_cnpjs,
+)
 from .models import Nota, Regime
 from .validators import (
     INICIO_CBENEF_SP, alertas_item, validar_cbenef, validar_crt,
@@ -84,6 +88,10 @@ def revisar(
             "O catálogo NCM × CEST é um recorte da publicação consolidada. Confira a descrição, "
             "o segmento, a vigência na emissão e a incidência de ST para a operação."
         )
+    if not demonstracao:
+        erros_chave, alertas_chave = validar_chave(nota)
+        resultado.erros.extend(erros_chave + validar_cnpjs(nota))
+        resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota))
     if nota.uf_emitente == "SP" and nota.emissao >= INICIO_CBENEF_SP:
         edicao = next((edicao for edicao in edicoes_cbenef if edicao.cobre(nota.emissao)), None)
         if edicao:
@@ -132,6 +140,20 @@ def revisar(
                 erros.append(f"ICMS destacado R$ {item.valor_icms}, calculado R$ {evidencia['calculado']}; diferença R$ {evidencia['diferenca']} (MOC N17-20).")
             elif evidencia["estado"] == "inconclusivo":
                 alertas.append("ICMS em reais inconclusivo. " + evidencia["motivo"])
+            erros_cfop_uf = validar_cfop_uf(item, nota.uf_emitente, nota.uf_destinatario)
+            erros.extend(erros_cfop_uf)
+            alertas.extend(alertas_cfop_cst(item) + conferir_produto(item))
+            base_icms = dados["conferencia_base_icms"] = conferir_base_icms(item, nota.finalidade_nfe)
+            if base_icms["estado"] == "divergente":
+                alertas.append(f"vBC R$ {base_icms['vBC']} difere da base integral reduzida R$ {base_icms['calculado']} "
+                               f"(diferença R$ {base_icms['diferenca']}, tolerância R$ {base_icms['tolerancia']}). "
+                               "A conferência não considera IPI nem desoneração. Confira a composição da base.")
+            icms_st = dados["conferencia_icms_st"] = conferir_icms_st(item)
+            if icms_st["estado"] == "divergente":
+                erros.append(f"ICMS-ST destacado R$ {item.icms_st}, calculado R$ {icms_st['calculado']}; "
+                             f"diferença R$ {icms_st['diferenca']}. Conferido só o passo vBCST × pICMSST − ICMS próprio.")
+            elif icms_st["estado"] == "inconclusivo":
+                alertas.append("ICMS-ST inconclusivo. " + icms_st["motivo"])
             alertas = [alerta for alerta in alertas if not alerta.startswith("NCM ")]
             if beneficio and item.cbenef == "SP020030":
                 alertas.extend(conferir_cesta(nota, item, regime_destinatario, contexto))
@@ -204,7 +226,10 @@ def revisar(
             dados["cobertura"] = {
                 "Grupo e código ICMS": "divergente" if erros_grupo else "verificado" if reconhecido else "sem cobertura",
                 "ICMS em reais": evidencia["estado"],
+                "Base do ICMS": base_icms["estado"],
+                "ICMS-ST": icms_st["estado"],
                 "Formato do CFOP": "divergente" if validar_cfop(item) else "verificado",
+                "CFOP × operação": "divergente" if erros_cfop_uf else "verificado",
                 "Correspondência cBenef na edição": (
                     "fora do escopo paulista" if nota.uf_emitente != "SP" else
                     "sem código no item" if not item.cbenef else

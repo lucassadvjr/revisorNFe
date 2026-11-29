@@ -1,0 +1,59 @@
+"""Janelas de cobertura das regras, mantidas em dado versionado (vigencias.json)."""
+import json
+from dataclasses import dataclass
+from datetime import date
+from functools import lru_cache
+from pathlib import Path
+
+CAMINHO_PADRAO = Path(__file__).resolve().parent.parent / "vigencias.json"
+
+
+@dataclass(frozen=True)
+class Vigencia:
+    """Intervalo inclusivo de aplicação de uma regra no recorte local."""
+    regra: str
+    inicio: date
+    fim: date | None
+    fonte: str
+    pendente: str = ""
+
+    def cobre(self, emissao: date) -> bool:
+        """Verifica o intervalo, com limites inclusivos e fim aberto quando None."""
+        return self.inicio <= emissao and (self.fim is None or emissao <= self.fim)
+
+
+def carregar_vigencias(caminho: Path = CAMINHO_PADRAO) -> dict[str, Vigencia]:
+    """Lê e valida o arquivo de vigências."""
+    try:
+        regras = json.loads(caminho.read_text(encoding="utf-8-sig"))["regras"]
+        vigencias = {}
+        for nome, dados in regras.items():
+            inicio = date.fromisoformat(dados["inicio"])
+            fim = date.fromisoformat(dados["fim"]) if dados.get("fim") is not None else None
+            if fim is not None and fim < inicio:
+                raise ValueError(f"intervalo invertido em {nome}")
+            if not isinstance(dados["fonte"], str) or not dados["fonte"].startswith("https://"):
+                raise ValueError(f"fonte HTTPS obrigatória em {nome}")
+            vigencias[nome] = Vigencia(nome, inicio, fim, dados["fonte"], dados.get("pendente", ""))
+    except (OSError, KeyError, TypeError, AttributeError, ValueError) as exc:
+        raise ValueError(f"Arquivo de vigências inválido: {exc}.") from exc
+    return vigencias
+
+
+@lru_cache(maxsize=1)
+def _padrao() -> dict[str, Vigencia]:
+    return carregar_vigencias()
+
+
+def vigencia_cobre(regra: str, emissao: date, vigencias: dict[str, Vigencia] | None = None) -> bool:
+    """Informa se a emissão cai na janela carregada. Regra desconhecida não cobre."""
+    tabela = _padrao() if vigencias is None else vigencias
+    return regra in tabela and tabela[regra].cobre(emissao)
+
+
+def aviso_sem_vigencia(regra: str, emissao: date, vigencias: dict[str, Vigencia] | None = None) -> str:
+    """Texto do alerta emitido quando nenhuma janela cobre a emissão."""
+    tabela = _padrao() if vigencias is None else vigencias
+    detalhe = tabela[regra].pendente if regra in tabela else ""
+    return (f"Sem vigência carregada para a emissão {emissao:%d/%m/%Y} ({regra}). "
+            f"A regra não foi avaliada. Confira o dispositivo vigente e atualize vigencias.json. {detalhe}").strip()

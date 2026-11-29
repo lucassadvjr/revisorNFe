@@ -93,6 +93,11 @@ Regimes aceitos: `simples_nacional`, `lucro_presumido`, `lucro_real` e `mei`. O 
 - **cBenef.** A checagem paulista roda para emitente de SP a partir de 06/04/2026. Usa uma amostra da tabela de 01/09/2026 e indica casos fora de cobertura. Para CSOSN 103 e 400, a ausência vira alerta para confirmar a natureza da operação. A tabela indica aplicabilidade ao Simples de forma geral. A confirmação do direito ao benefício depende do dispositivo e das condições aplicáveis. A amostra também carece de histórico de vigência por código. [Portaria SRE 70/2025](https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-70-de-2025.aspx) · [Tabela de cBenef SP](https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cBenef.aspx)
 - **Regime.** Confere a coerência do CRT com o regime informado e o uso de CST ou CSOSN. Para Simples com CRT 2, espera CST. [NT 2024.001](https://www.nfe.fazenda.gov.br/Portal/exibirArquivo.aspx?conteudo=6luq3tpmg08%3D)
 - **ST.** Confere a presença de CEST em CFOPs selecionados. A revisão de incidência, MVA, bases, valores e protocolos exige regras adicionais.
+- **Integridade da nota (modo real).** Confere o dígito verificador da chave de acesso e sua consistência com cUF, mês de emissão, CNPJ do emitente, modelo, série e número; o dígito verificador dos CNPJs; a presença de protocolo de uso autorizado (cStat 100 ou 150, sem consulta à SEFAZ); a soma dos itens contra `ICMSTot` (vProd, vBC, vICMS, vST); e qCom × vUnCom contra vProd. Campos ausentes do XML não geram erro, só alerta quando o documento autorizado deveria tê-los. Limite: vNF não é recomposta, porque a fórmula depende do leiaute vigente. [MOC, Anexo I](https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf)
+- **CFOP × operação.** Confere o primeiro dígito do CFOP: 5 para emitente e destinatário na mesma UF, 6 para UFs diferentes. CFOP de entrada (1, 2, 3) e de exterior (7) geram apontamento. As combinações CFOP de ST × CST/CSOSN (5405 e 6404 com CST 60 ou CSOSN 500; 5401, 5403, 6401 e 6403 com CST 10, 30, 70 ou CSOSN 201, 202, 203) só geram alerta. Regra simplificada, pendente de validação contra a tabela de CFOP vigente e de parecer contábil sobre exceções.
+- **Base do ICMS.** Para CST 00, 10, 20 e 70, compara vBC com a base integral (vProd + vFrete + vSeg + vOutro − vDesc), reduzida por pRedBC nos CST 20 e 70. A tolerância é R$ 0,01 mais 0,01% da base, porque emitentes arredondam pRedBC. Limite: não considera IPI na base nem desoneração. É conferência aritmética, não enquadramento no benefício.
+- **ICMS-ST.** Para CST 10, 30 e 70, recalcula apenas o passo final: vBCST × pICMSST − ICMS próprio (zero no CST 30), com tolerância de R$ 0,01. A formação da base (MVA, pauta, protocolo ou convênio, FCP-ST) e o CSOSN 201, 202 e 203 ficam fora.
+- **Vigências do recorte.** As janelas do rol da cesta (art. 3º) e do art. 39 ficam em `vigencias.json`, com fonte e pendência por regra. Fora da janela, o painel emite o alerta "Sem vigência carregada para a emissão" e a regra não é avaliada, em vez de silenciar. As janelas atuais cobrem o recorte local e terminam em 31/12/2026: antes de 2027, confira o dispositivo vigente e atualize o arquivo.
 
 O parser lê os campos usados pela revisão. A validação do XML contra XSD, a assinatura digital e a autorização ficam fora do escopo.
 
@@ -160,7 +165,7 @@ Ao reabrir um pedido com outro modelo ativo, consulte o aviso na seção Parecer
 
 ### Parecer com FreeLLMAPI
 
-O arquivo `freellmapi-main.zip` contém o serviço FreeLLMAPI. Execute o serviço conforme o README do ZIP e abra `http://127.0.0.1:31415`. Em **Keys**, configure um provedor e obtenha a chave unificada do roteador. Os dados selecionados para o parecer serão enviados ao provedor escolhido pelo roteador.
+O serviço FreeLLMAPI é externo a este repositório: o arquivo `freellmapi-main.zip` não é versionado. Obtenha o serviço por conta própria (ou mantenha o ZIP ao lado de `painel.py`) e execute-o conforme o README dele e abra `http://127.0.0.1:31415`. Em **Keys**, configure um provedor e obtenha a chave unificada do roteador. Os dados selecionados para o parecer serão enviados ao provedor escolhido pelo roteador.
 
 Na raiz do projeto, crie um arquivo `.env` em UTF-8 com a linha abaixo e substitua o exemplo pela chave unificada:
 
@@ -169,6 +174,10 @@ FREELLM_API_KEY=sua-chave-unificada
 ```
 
 O painel procura o arquivo ao lado de `painel.py`, inclusive quando iniciado de outra pasta. A entrada no arquivo tem prioridade sobre a variável de ambiente. Reinicie o painel e use **Testar IA** com dados sintéticos. O modelo padrão é `auto`. Para instalações em outra porta, defina a variável de ambiente `FREELLM_PORT` antes de iniciar o painel. O adaptador usa a biblioteca padrão Python.
+
+### Consistência do parecer
+
+Gemini e FreeLLM usam `temperature` 0, como o Ollama. Nos pareceres com cobertura por item, todo número com parte decimal citado em `evidencia` precisa constar dos dados do item ou de seus apontamentos. Caso contrário o parecer é recusado como inconsistente e segue o fluxo normal de nova tentativa.
 
 ### Premissas do parecer
 

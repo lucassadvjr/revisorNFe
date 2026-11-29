@@ -1,5 +1,5 @@
 """Dados compartilhados pelo parser, pelas regras e pelo parecer."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from enum import StrEnum
 
@@ -32,6 +32,23 @@ class Item:
     percentual_credito: str | None = None
     icms_st: str | None = None
     icms_st_retido: str | None = None
+    # Campos opcionais lidos do leiaute (MOC 7.0). Ausentes no XML ficam None.
+    origem: str | None = None
+    v_prod: str | None = None
+    v_frete: str | None = None
+    v_seg: str | None = None
+    v_outro: str | None = None
+    v_desc: str | None = None
+    q_com: str | None = None
+    v_un_com: str | None = None
+    v_icms_deson: str | None = None
+    mot_des_icms: str | None = None
+    base_icms_st: str | None = None
+    mva_st: str | None = None
+    reducao_st: str | None = None
+    aliquota_st: str | None = None
+    base_st_retido: str | None = None
+    aliquota_st_retido: str | None = None
 
 
 @dataclass(frozen=True)
@@ -50,6 +67,12 @@ class Nota:
     numero_nota: str | None = None
     serie: str | None = None
     chave: str | None = None
+    cnpj_emitente: str | None = None
+    nome_emitente: str | None = None
+    cnpj_destinatario: str | None = None
+    c_uf: str | None = None
+    c_stat: str | None = None
+    totais: dict[str, str] = field(default_factory=dict)
 
     def regime_emitente_xml(self) -> Regime:
         """Converte o CRT sem presumir o regime federal de apuração do lucro."""

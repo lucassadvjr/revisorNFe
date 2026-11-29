@@ -21,3 +21,7 @@ Fonte oficial para consulta: [MOC da NF-e, Anexo I](https://www.confaz.fazenda.g
 ## Conclusão por item
 
 Explique a evidência, o critério e o resultado de cada conferência. Identifique separadamente os fatos do XML, as premissas da triagem e as respostas do usuário. Se faltar comprovação, indique qual dado mudaria a conclusão. Use os códigos de fontes vinculados ao item para preencher as citações do parecer.
+
+## Síntese para a entrada
+
+Na conclusão, indique primeiro as divergências documentadas e os itens afetados. Uma divergência confirmada pelo revisor continua relevante depois que o alerta sai da fila. Se a decisão depender de uma pendência, indique a evidência específica que falta e como ela mudaria a orientação. Identifique conferências antigas sem decisão explícita. Limite qualquer conclusão favorável às verificações efetivamente executadas.

@@ -184,3 +184,18 @@ dialog::backdrop { background: rgba(30,25,19,.6); }
   #espelho h2 { font-size: 13pt; margin-top: 1em; break-after: avoid; }
   #espelho p { margin: .4em 0; white-space: pre-line; }
 }
+
+#secao-alertas input[type="checkbox"] { width: auto; }
+
+.parecer-consistente { border-left: 5px solid #16834a; background: #f0faf3; padding: 12px; }
+.parecer-inconsistente { border-left: 5px solid #b42318; background: #fff1f0; padding: 12px; }
+.estado-validacao-parecer { font-weight: 700; }
+.parecer-consistente .estado-validacao-parecer { color: #116b3a; }
+.parecer-inconsistente .estado-validacao-parecer { color: #a11913; }
+
+.conclusao-divergente { color: #a11913; border-left: 4px solid #b42318; background: #fff1f0; padding: 10px; }
+.conclusao-pendente { color: #7a4b00; border-left: 4px solid #d18b00; background: #fff8e6; padding: 10px; }
+.conclusao-ok { color: #116b3a; border-left: 4px solid #16834a; background: #f0faf3; padding: 10px; }
+
+.parecer-desatualizado { border-left: 5px solid #d18b00; background: #fff8e6; padding: 12px; }
+.parecer-desatualizado .estado-validacao-parecer { color: #7a4b00; }

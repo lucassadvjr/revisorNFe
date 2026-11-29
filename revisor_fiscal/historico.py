@@ -153,7 +153,10 @@ class Historico:
         if linha is None:
             return None
         resultado = json.loads(linha[0])
-        resultado["respostas_conferencia"] = respostas
+        # A chave só aparece quando há respostas: o painel a lê com `?.` e o resultado
+        # reaberto fica idêntico ao salvo para revisões sem respostas.
+        if respostas:
+            resultado["respostas_conferencia"] = respostas
         if decisoes:
             resultado["alertas_confirmados"] = list(decisoes)
             resultado["decisoes_alertas"] = decisoes
@@ -165,8 +168,15 @@ class Historico:
         with closing(sqlite3.connect(self.caminho)) as banco, banco:
             banco.execute("BEGIN IMMEDIATE")
             linha = banco.execute("SELECT resultado FROM revisoes WHERE id=?", (revisao,)).fetchone()
-            if not linha or not set(alertas).issubset(json.loads(linha[0]).get("alertas", [])):
+            if not linha:
+                raise ValueError("Revisão ausente.")
+            resultado = json.loads(linha[0])
+            if not set(alertas).issubset(resultado.get("alertas", [])):
                 raise ValueError("Alerta ausente nesta revisão.")
+            if resultado.get("parecer"):
+                resultado["estado_validacao_parecer"] = "desatualizado"
+                banco.execute("UPDATE revisoes SET resultado=? WHERE id=?",
+                              (json.dumps(resultado, ensure_ascii=False), revisao))
             if confirmar:
                 banco.executemany("INSERT OR REPLACE INTO conferencias(revisao, alerta, decisao, resposta) VALUES (?,?,?,?)",
                                   [(revisao, alerta, decisao, resposta or None) for alerta in alertas])

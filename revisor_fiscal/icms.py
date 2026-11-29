@@ -30,3 +30,67 @@ def conferir_icms(item: Item, finalidade: str | None) -> dict[str, str]:
     diferenca = Decimal(item.valor_icms) - esperado
     return {**evidencia, **valores, "calculado": str(esperado), "diferenca": f"{diferenca:.2f}",
             "tolerancia": "0.01", "estado": "verificado" if abs(diferenca) <= centavo else "divergente"}
+
+
+_NUMERO = re.compile(r"-?[0-9]+(?:\.[0-9]+)?")
+
+
+def _dec(valor: str | None) -> Decimal | None:
+    return Decimal(valor) if valor is not None and _NUMERO.fullmatch(valor) else None
+
+
+def conferir_base_icms(item: Item, finalidade: str | None) -> dict[str, str]:
+    """Compara vBC com a base integral do item, reduzida por pRedBC nos CST 20 e 70.
+
+    Base integral = vProd + vFrete + vSeg + vOutro − vDesc. Conferência aritmética: não
+    avalia o enquadramento no benefício. Limites: não considera IPI na base, desoneração
+    nem arredondamentos do emitente além da tolerância (R$ 0,01 mais 0,01% da base integral,
+    pois pRedBC costuma vir arredondado). Fonte: MOC Anexo I, grupos ICMS00, 10, 20 e 70.
+    """
+    base = {"regra": "MOC vBC (ICMS00/10/20/70)", "fonte": FONTE}
+    if item.cst not in {"00", "10", "20", "70"} or finalidade not in ("1", None):
+        return {**base, "estado": "fora do recorte",
+                "motivo": "A conferência abrange CST 00, 10, 20 e 70 em NF-e normal (finNFe 1)."}
+    faltas = ["finNFe"] if finalidade is None else []
+    produto, vbc = _dec(item.v_prod), _dec(item.base_icms)
+    reducao = _dec(item.reducao) if item.cst in {"20", "70"} else Decimal(0)
+    if produto is None:
+        faltas.append("vProd")
+    if vbc is None:
+        faltas.append("vBC")
+    if reducao is None:
+        faltas.append("pRedBC")
+    if faltas:
+        return {**base, "estado": "inconclusivo", "motivo": "Ausente ou inválido: " + ", ".join(faltas)}
+    acrescimos = sum((_dec(v) or Decimal(0) for v in (item.v_frete, item.v_seg, item.v_outro)), Decimal(0))
+    integral = produto + acrescimos - (_dec(item.v_desc) or Decimal(0))
+    esperado = (integral * (1 - reducao / 100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    tolerancia = Decimal("0.01") + (integral * Decimal("0.0001")).quantize(Decimal("0.01"))
+    diferenca = vbc - esperado
+    return {**base, "base_integral": f"{integral:.2f}", "calculado": str(esperado), "vBC": item.base_icms,
+            "diferenca": f"{diferenca:.2f}", "tolerancia": f"{tolerancia:.2f}",
+            "estado": "verificado" if abs(diferenca) <= tolerancia else "divergente"}
+
+
+def conferir_icms_st(item: Item) -> dict[str, str]:
+    """Recalcula somente o passo final do ICMS-ST: vBCST × pICMSST − ICMS próprio.
+
+    Abrange CST 10, 30 e 70. No CST 30 o ICMS próprio é zero. Limites: a formação da base
+    (MVA, pauta, protocolo/convênio, FCP-ST) não é verificada, e CSOSN 201/202/203 ficam
+    fora. Fonte: MOC Anexo I, grupos ICMS10, 30 e 70.
+    """
+    base = {"regra": "MOC ICMS-ST (ICMS10/30/70)", "fonte": FONTE}
+    if item.cst not in {"10", "30", "70"}:
+        return {**base, "estado": "fora do recorte", "motivo": "A conferência abrange CST 10, 30 e 70."}
+    valores = {"vBCST": item.base_icms_st, "pICMSST": item.aliquota_st, "vICMSST": item.icms_st}
+    if item.cst != "30":
+        valores["vICMS"] = item.valor_icms
+    faltas = [nome for nome, valor in valores.items() if _dec(valor) is None]
+    if faltas:
+        return {**base, "estado": "inconclusivo", "motivo": "Ausente ou inválido: " + ", ".join(faltas)}
+    proprio = Decimal(0) if item.cst == "30" else Decimal(item.valor_icms)
+    esperado = (Decimal(item.base_icms_st) * Decimal(item.aliquota_st) / 100 - proprio).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP)
+    diferenca = Decimal(item.icms_st) - esperado
+    return {**base, **valores, "calculado": str(esperado), "diferenca": f"{diferenca:.2f}", "tolerancia": "0.01",
+            "estado": "verificado" if abs(diferenca) <= Decimal("0.01") else "divergente"}

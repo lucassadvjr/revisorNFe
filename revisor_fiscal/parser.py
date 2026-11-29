@@ -47,6 +47,12 @@ def _item(det: ET.Element) -> Item:
         _texto(grupo, "pICMS"), _texto(grupo, "pRedBC"), _texto(grupo, "vBC"), _texto(grupo, "vICMS"),
         grupo.tag if grupos else None, _texto(grupo, "vCredICMSSN"), _texto(grupo, "pCredSN"),
         _texto(grupo, "vICMSST"), _texto(grupo, "vICMSSTRet"),
+        _texto(grupo, "orig"),
+        _texto(prod, "vProd"), _texto(prod, "vFrete"), _texto(prod, "vSeg"),
+        _texto(prod, "vOutro"), _texto(prod, "vDesc"), _texto(prod, "qCom"), _texto(prod, "vUnCom"),
+        _texto(grupo, "vICMSDeson"), _texto(grupo, "motDesICMS"),
+        _texto(grupo, "vBCST"), _texto(grupo, "pMVAST"), _texto(grupo, "pRedBCST"), _texto(grupo, "pICMSST"),
+        _texto(grupo, "vBCSTRet"), _texto(grupo, "pST"),
     )
 
 
@@ -82,8 +88,12 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
         itens = tuple(_item(det) for det in inf.findall("det"))
         if not itens or len({item.numero for item in itens}) != len(itens):
             raise XMLInvalido("A NF-e precisa de itens com numeração única.")
+    protocolo = raiz.find("protNFe/infProt") if raiz.tag == "nfeProc" else None
+    totais = {c.tag: (c.text or "").strip() for c in inf.findall("total/ICMSTot/*") if (c.text or "").strip()}
     return Nota(modelo, uf_origem, uf_destino, cnpj, emissao, crt, itens, _texto(inf, "ide/indFinal"), _texto(inf, "ide/finNFe"),
-                _texto(inf, "ide/nNF"), _texto(inf, "ide/serie"), (inf.get("Id") or "").removeprefix("NFe") or None)
+                _texto(inf, "ide/nNF"), _texto(inf, "ide/serie"), (inf.get("Id") or "").removeprefix("NFe") or None,
+                _texto(inf, "emit/CNPJ"), _texto(inf, "emit/xNome"), _texto(inf, "dest/CNPJ"),
+                _texto(inf, "ide/cUF"), _texto(protocolo, "cStat") if protocolo is not None else None, totais)
 
 
 def _data(inf: ET.Element) -> date:

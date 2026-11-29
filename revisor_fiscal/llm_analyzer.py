@@ -1,6 +1,7 @@
 """Contrato do parecer e implementação local simulada."""
 from collections.abc import Sequence
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
+from decimal import Decimal, InvalidOperation
 import json
 import os
 from pathlib import Path
@@ -61,7 +62,9 @@ INSTRUCOES = (
     "Redija cada fundamento como parte de um relatório. Em evidencia descreva o valor, campo XML ou declaração observada; em criterio explique a regra aplicável; em conclusao compare os dois e explique por que conferem, divergem ou são insuficientes. Use números reais do item quando disponíveis. Trate uma questão por fundamento, sem repetir um alerta como justificativa. "
     "Cubra todos os itens e identifique nos fundamentos cada apontamento pelo ID recebido. "
     "Para conclusões legais sem fonte aplicável, declare a questão inconclusiva. "
-    "Separe a aritmética do ICMS do enquadramento no benefício. Casos semelhantes são históricos, sem força legal. Não aprove "
+    "Separe a aritmética do ICMS do enquadramento no benefício. Decisões de conferência do usuário são declarações do revisor, "
+    "não fatos do XML nem fontes legais. Registre-as como informação fornecida e explique seu efeito no apontamento. "
+    "Casos semelhantes são históricos, sem força legal. Não aprove "
     "a nota e não prescreva alterações fiscais. Escreva um parecer breve. Em fontes_citadas, informe somente "
     "os códigos das fontes efetivamente mencionadas no parecer. Nos fundamentos use a chave exata de cobertura "
     "como regra e somente códigos de fontes_legais associados ao item. Para cálculos use fontes vazias."
@@ -88,6 +91,29 @@ def _apontamentos(dados: dict) -> dict[str, tuple[int, str]]:
             if partes:
                 achados[f"{campo}-{indice}"] = (int(partes[1]), partes[2])
     return achados
+
+
+_NUMERO_DECIMAL = re.compile(r"\d+(?:\.\d{3})*,\d+|\d+\.\d+")
+
+
+def _numeros(texto: str) -> set[Decimal]:
+    """Extrai valores com parte decimal, aceitando as grafias 1234.56 e 1.234,56."""
+    valores = set()
+    for token in _NUMERO_DECIMAL.findall(texto):
+        for candidato in (token.replace(",", "."), token.replace(".", "").replace(",", ".")):
+            try:
+                valores.add(Decimal(candidato))
+            except InvalidOperation:
+                continue
+    return valores
+
+
+def _numeros_permitidos(dados: dict, numero: int) -> set[Decimal]:
+    """Valores que o modelo pode citar para um item: os dados do item e seus apontamentos."""
+    item = next(i for i in dados["itens"] if i["numero"] == numero)
+    textos = [json.dumps(item, ensure_ascii=False)]
+    textos += [texto for n, texto in _apontamentos(dados).values() if n == numero]
+    return _numeros(" ".join(textos))
 
 
 def _formato(dados: dict[str, object]) -> dict:
@@ -133,6 +159,17 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
         for item in dados["itens"]
     ]
     achados = _apontamentos(dados)
+    alertas_confirmados = set(dados.get("alertas_confirmados", []))
+    decisoes_alertas = dados.get("decisoes_alertas", {})
+    conferencias = {
+        alerta: {
+            "decisao": decisoes_alertas.get(alerta, "anterior"),
+            "fundamento_informado": dados.get("respostas_conferencia", {}).get(alerta, ""),
+        }
+        for alerta in alertas_confirmados
+    }
+    if conferencias:
+        contexto["conferencias_registradas_pelo_revisor"] = conferencias
     respostas = dados.get("informacoes_usuario", {})
     if respostas:
         respostas_nota = {k: v for k, v in respostas.items()
@@ -184,6 +221,33 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                     or not conclusao.strip() or not isinstance(refs, list)
                     or any(not isinstance(r, str) or f["item"] not in fontes.get(r, []) for r in refs)):
                 raise ParecerInconsistente("Fundamento sem regra ou fonte compatível com o item.")
+            erros_item = [
+                mensagem for mensagem in dados.get("erros", [])
+                if re.match(rf"Item {f['item']}: ", mensagem)
+            ]
+            conclusao_normalizada = conclusao.casefold()
+            conclusao_positiva = re.search(
+                r"\b(item|nota)\s+(est[aá]\s+)?(apto|regular|correto|correta)\b"
+                r"|\bsem\s+diverg[eê]ncia\b"
+                r"|\b(item|nota)\s+aprovad[oa]\b",
+                conclusao_normalizada,
+            )
+            negacao_proxima = conclusao_positiva and re.search(
+                r"\b(n[aã]o|inconclusiv[oa]|pendente)\b",
+                conclusao_normalizada[max(0, conclusao_positiva.start() - 24):conclusao_positiva.start()],
+            )
+            if erros_item and conclusao_positiva and not negacao_proxima:
+                raise ParecerInconsistente(
+                    f"Item {f['item']}: parecer declara conformidade apesar de erro registrado pelo motor."
+                )
+            evidencia = f.get("evidencia")
+            if isinstance(evidencia, str):
+                # Números com parte decimal citados na evidência precisam existir nos dados do item.
+                inventados = _numeros(evidencia) - _numeros_permitidos(dados, f["item"])
+                if inventados:
+                    raise ParecerInconsistente(
+                        f"Item {f['item']}: a evidência cita valores ausentes dos dados do item: "
+                        + ", ".join(str(v) for v in sorted(inventados)) + ".")
             ids = f.get("apontamentos", [])
             if not isinstance(ids, list) or any(not isinstance(k, str) or k not in achados or achados[k][0] != f["item"] for k in ids):
                 raise ParecerInconsistente("Apontamento incompatível com o item.")
@@ -282,6 +346,7 @@ class AnalisadorGemini:
                 "responseMimeType": "application/json",
                 "responseJsonSchema": _formato(dados),
                 "maxOutputTokens": 2048,
+                "temperature": 0,
             },
         }
         conexao = HTTPSConnection("generativelanguage.googleapis.com", timeout=60)
@@ -336,6 +401,7 @@ class AnalisadorFreeLLM:
         requisicao = {
             "model": self.modelo,
             "stream": False,
+            "temperature": 0,
             "messages": [
                 {"role": "system", "content": INSTRUCOES + " Responda em JSON conforme o esquema: "
                  + json.dumps(_formato(dados), ensure_ascii=False)},

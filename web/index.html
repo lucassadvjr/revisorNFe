@@ -74,7 +74,7 @@
             <button class="example" type="button" id="consulta-cnpj" disabled>Consultar CNAE novamente</button>
             <small>Ao selecionar uma NF-e para empresa de SP, o painel consulta o CNPJ do emitente na BrasilAPI.</small>
             <button type="button" class="example" id="alternativa-cnpj" hidden>Consultar este CNPJ no CNPJ.ws</button>
-            <p id="cadastro-status" role="status"></p>
+            <div id="cadastro-status" role="status"></div>
             <label>CNAE principal <input id="cnae" pattern="[0-9]{7}" maxlength="7" placeholder="7 dígitos"></label>
             <label>Atividade efetiva do fornecedor <select id="atividade"><option value="">A confirmar</option><option value="atacadista">Atacadista</option><option value="fabricante">Fabricante</option><option value="varejista">Varejista</option><option value="outra">Outra</option></select></label>
             <details id="aprofundada" hidden><summary>Análise aprofundada dos produtos</summary><div id="fichas"></div></details>
@@ -126,7 +126,10 @@
             <div><dt>Alertas pendentes</dt><dd id="total-alertas"></dd></div>
           </dl>
           <section id="secao-erros" hidden><h3>Divergências</h3><ul id="erros"></ul></section>
-          <section id="secao-alertas" hidden><h3>Alertas pendentes</h3><ul id="alertas"></ul>
+          <section id="secao-alertas" hidden><h3>Alertas pendentes</h3>
+          <div id="acoes-lote" hidden><label><input type="checkbox" id="todos-alertas"> Selecionar todos</label>
+          <button type="button" id="conferir-lote" class="subtle" disabled>Conferir selecionados</button></div>
+          <ul id="alertas"></ul>
           <details id="conferidos"><summary>Conferências registradas (<span id="qtd-confirmados">0</span>)</summary><h4>XML considerado correto</h4><ul id="lista-confirmados"></ul><h4>Divergências constatadas pelo revisor</h4><ul id="lista-divergentes"></ul><h4>Conferências anteriores sem decisão explícita</h4><ul id="lista-anteriores"></ul></details>
           <button type="button" id="parecer-conferencias" class="subtle" hidden>Gerar parecer com as conferências</button><p id="estado-conferencias" role="status"></p>
           <dialog id="conferencia"><h3 id="pergunta"></h3><p id="alerta-texto"></p><div id="opcoes-alerta"></div>

@@ -40,6 +40,12 @@ def test_icms_proprio_desde_xml(cst):
     assert (evidencia["calculado"], evidencia["diferenca"], evidencia["estado"]) == ("12.00", "0.03", "divergente")
 
 
-@pytest.mark.parametrize("cst", ["40", "51", "60", "90"])
+@pytest.mark.parametrize("cst", ["51", "60", "90"])
 def test_cst_fora_do_recorte(cst):
     assert conferir_icms(replace(ITEM, cst=cst), "1")["estado"] == "fora do recorte"
+
+
+@pytest.mark.parametrize("cst", ["40", "41"])
+def test_icms40_nao_aplicavel(cst):
+    """CST 40/41 não prevê pICMS nem pRedBC (MOC N06): a ausência é esperada."""
+    assert conferir_icms(replace(ITEM, cst=cst), "1")["estado"] == "não aplicável"

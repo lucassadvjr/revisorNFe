@@ -23,7 +23,7 @@ from revisor_fiscal.models import Regime
 from revisor_fiscal.historico import Historico
 from revisor_fiscal.embeddings import EmbeddingsIndisponiveis, EmbeddingsOllama
 from revisor_fiscal.llm_analyzer import (
-    MODELO_GEMINI_PADRAO, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, ParecerIndisponivel,
+    MODELO_GEMINI_PADRAO, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, ParecerIndisponivel, ParecerInconsistente,
 )
 from time import perf_counter
 from revisor_fiscal.lotes_parecer import gerar_por_grupos
@@ -273,11 +273,13 @@ class PainelHTTP(BaseHTTPRequestHandler):
             inicio = perf_counter()
             parecer, citacoes = gerar_por_grupos(dados, analisador, salvar_grupo)
             dados.setdefault("tempos_segundos", {})["parecer"] = round(perf_counter() - inicio, 3)
-            dados.update(parecer=parecer, fontes_citadas=citacoes, origem_parecer=analisador.provedor,
+            dados.update(parecer=parecer, fontes_citadas=citacoes, estado_validacao_parecer="consistente", origem_parecer=analisador.provedor,
                          modelo_parecer=analisador.modelo)
             dados.pop("aviso_parecer", None)
         except ParecerIndisponivel as exc:
             dados["aviso_parecer"] = str(exc)
+            if isinstance(exc, ParecerInconsistente):
+                dados["estado_validacao_parecer"] = "inconsistente"
 
     def _recuperar_parecer(self, identificador: int) -> None:
         if not self.configuracao.geracao.acquire(blocking=False):

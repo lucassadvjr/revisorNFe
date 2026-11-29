@@ -1,0 +1,19 @@
+{
+  "_aviso": "Janelas de cobertura do recorte local das regras, não prazos legais. Fora delas o motor emite alerta explícito em vez de silenciar. Atualize ao incorporar nova edição e confira a vigência do dispositivo na fonte oficial.",
+  "regras": {
+    "cesta_art3": {
+      "descricao": "Rol da cesta básica (RICMS/SP, Anexo II, art. 3º) associado ao cBenef SP020030",
+      "inicio": "2026-09-01",
+      "fim": "2026-12-31",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/an2art003.aspx",
+      "pendente": "Confirmar a vigência do rol e carregar a edição seguinte antes de 01/01/2027."
+    },
+    "art39": {
+      "descricao": "Carga de 12% do art. 39 do Anexo II do RICMS/SP (cBenef SP020390)",
+      "inicio": "2026-09-01",
+      "fim": "2026-12-31",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/an2art039.aspx",
+      "pendente": "Confirmar a vigência do artigo e carregar a edição seguinte antes de 01/01/2027."
+    }
+  }
+}

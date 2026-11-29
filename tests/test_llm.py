@@ -61,6 +61,7 @@ def test_gemini_envia_contexto_e_valida_resposta(monkeypatch, status, codigo, er
             assert b"chave-de-teste" not in corpo
             requisicao = json.loads(corpo)
             assert requisicao["generationConfig"]["responseMimeType"] == "application/json"
+            assert requisicao["generationConfig"]["temperature"] == 0
             contexto = json.loads(requisicao["contents"][0]["parts"][0]["text"])
             assert contexto["fontes_legais"] == [{"codigo": "fonte-local"}]
             assert "hash_xml" not in contexto
@@ -245,4 +246,32 @@ def test_freellm_contrato_e_retentar(monkeypatch, status):
     assert (metodo, rota) == ("POST", "/v1/chat/completions")
     assert headers["Authorization"] == "Bearer teste"
     assert json.loads(corpo)["model"] == "auto"
+    assert json.loads(corpo)["temperature"] == 0
     conexao.close.assert_called_once()
+
+
+def _dados_com_valores():
+    return {"itens": [{"numero": 1, "aliquota": "12", "base_icms": "100.00", "valor_icms": "12.00",
+                       "cobertura": {"ICMS em reais": "verificado"}}],
+            "alertas": ["Item 1: Diferença de R$ 0,03 a conferir."], "fontes_legais": []}
+
+
+def _resposta(evidencia):
+    return json.dumps({"parecer": "Conferido.", "fontes_citadas": [], "fundamentos": [
+        {"item": 1, "regra": "ICMS em reais", "evidencia": evidencia, "criterio": "MOC.",
+         "conclusao": "Confere.", "fontes": [], "apontamentos": ["alertas-1"]}]})
+
+
+@pytest.mark.parametrize("evidencia", [
+    "vBC 100.00 × pICMS 12 = 12.00.",            # valores do próprio item
+    "vBC R$ 100,00 e vICMS R$ 12,00.",           # grafia pt-BR
+    "Diferença de R$ 0,03 informada no alerta.", # valor do apontamento do item
+    "Item 1 do XML, emissão em 2026.",           # sem parte decimal: não é checado
+])
+def test_evidencia_com_numeros_do_item_e_aceita(evidencia):
+    assert llm_analyzer._ler_parecer(_resposta(evidencia), _dados_com_valores())[0]
+
+
+def test_evidencia_com_numero_inventado_e_recusada():
+    with pytest.raises(llm_analyzer.ParecerInconsistente, match="99.99"):
+        llm_analyzer._ler_parecer(_resposta("O vICMS é 99.99."), _dados_com_valores())

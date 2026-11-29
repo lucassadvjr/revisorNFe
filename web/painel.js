@@ -184,8 +184,24 @@ async function consultarEmitente(xml, cnpj, alternativa = false) {
     if (arquivo.files[0] !== xml) return;
     if (!resposta.ok) throw new Error(dados.mensagem);
     if (el("cnae").value === valorAnterior) el("cnae").value = dados.codigo;
-    status.textContent = dados.fonte + " · Principal: " + dados.codigo + " " + (dados.descricao || "") +
-      ". Secundárias: " + (dados.secundarios.join(", ") || "nenhuma informada") + ". Confira a atividade na data da emissão.";
+    const codigo = String(dados.codigo);
+    const link = document.createElement("a");
+    link.href = "https://concla.ibge.gov.br/busca-online-cnae.html?view=subclasse&subclasse=" + encodeURIComponent(codigo);
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = codigo.replace(/^(\d{4})(\d)(\d{2})$/, "$1-$2/$3");
+    link.title = "Consultar a descrição completa do CNAE no IBGE (nova aba)";
+    const descricao = dados.descricao ?? "";
+    const resumo = /atacadista|comércio por atacado/i.test(descricao) ? "Atacadista" : descricao;
+    status.replaceChildren(dados.fonte + " · CNAE principal ", link, resumo ? " · " + resumo : "");
+    if (dados.secundarios.length) {
+      const detalhes = document.createElement("details");
+      const titulo = document.createElement("summary");
+      titulo.textContent = "Atividades secundárias (" + dados.secundarios.length + ")";
+      detalhes.append(titulo, dados.secundarios.join(", "));
+      status.append(detalhes);
+    }
+    status.append(" Confira a atividade na data da emissão.");
   } catch (e) {
     if (arquivo.files[0] === xml) {
       status.textContent = e instanceof TypeError
@@ -321,7 +337,7 @@ function conferirGrupo(grupo, confirmar) {
     check.checked = true;
     check.value = valor;
     const produto = resultado.itens.find(i => String(i.numero) === numero);
-    label.append(check, numero ? " Item " + numero + " · " + (produto?.descricao ?? "") : " Nota inteira");
+    label.append(check, grupo.lote ? valor : numero ? " Item " + numero + " · " + (produto?.descricao ?? "") : " Nota inteira");
     opcoes.append(label);
   }
   const fundamento = el("resposta-conferencia");
@@ -329,7 +345,7 @@ function conferirGrupo(grupo, confirmar) {
   function atualizarFundamentos() {
     const selecionados = Array.from(opcoes.querySelectorAll("input:checked"), c => c.value);
     const listas = grupo.ocorrencias.filter(o => selecionados.includes(o.valor)).map(o =>
-      opcoesConferencia(grupo.texto, resultado.itens.find(i => String(i.numero) === o.numero) ?? {}));
+      opcoesConferencia(o.texto ?? grupo.texto, resultado.itens.find(i => String(i.numero) === o.numero) ?? {}));
     const anterior = fundamento.value;
     fundamento.replaceChildren(new Option("Somente registrar a decisão", ""));
     for (const valor of listas[0] ?? []) {
@@ -343,7 +359,7 @@ function conferirGrupo(grupo, confirmar) {
   if (anteriores[0] && anteriores.every(v => v === anteriores[0]) &&
       [...fundamento.options].some(o => o.value === anteriores[0])) fundamento.value = anteriores[0];
   opcoes.onchange = atualizarFundamentos;
-  if (confirmar) el("pergunta").textContent = orientarConferencia(grupo.texto).pergunta;
+  if (confirmar) el("pergunta").textContent = grupo.lote ? "Qual decisão se aplica aos alertas selecionados?" : orientarConferencia(grupo.texto).pergunta;
   const salvar = el("salvar-conferencia");
   salvar.textContent = confirmar ? "Registrar decisão" : "Reabrir";
   salvar.onclick = async () => {
@@ -368,7 +384,11 @@ function conferirGrupo(grupo, confirmar) {
         else delete resultado.decisoes_alertas[a];
       }
       resultado.alertas_confirmados = [...feitos];
-      if (resultadoAtual === resultado) mostrarAlertas(resultado);
+      if (resultado.parecer) resultado.estado_validacao_parecer = "desatualizado";
+      if (resultadoAtual === resultado) {
+        mostrarAlertas(resultado);
+        if (resultado.parecer) exibirParecer(resultado);
+      }
       dialogo.close();
     } catch { el("status-conferencia").textContent = "Falha ao salvar. Tente novamente."; }
     finally { salvar.disabled = false; }
@@ -393,10 +413,36 @@ el("parecer-conferencias").onclick = async function () {
   finally { this.disabled = false; }
 };
 
+function atualizarSelecaoAlertas() {
+  const caixas = [...el("alertas").querySelectorAll("input[type=checkbox]")];
+  const quantidade = caixas.filter(c => c.checked).length;
+  el("acoes-lote").hidden = !caixas.length;
+  el("todos-alertas").checked = caixas.length > 0 && quantidade === caixas.length;
+  el("todos-alertas").indeterminate = quantidade > 0 && quantidade < caixas.length;
+  el("conferir-lote").disabled = !quantidade;
+  el("conferir-lote").textContent = quantidade ? "Conferir selecionados (" + quantidade + ")" : "Conferir selecionados";
+}
+el("todos-alertas").onchange = function () {
+  for (const caixa of el("alertas").querySelectorAll("input[type=checkbox]")) caixa.checked = this.checked;
+  atualizarSelecaoAlertas();
+};
+el("conferir-lote").onclick = () => {
+  const ocorrencias = [...el("alertas").querySelectorAll("input:checked")].flatMap(c => c.grupo.ocorrencias.map(o => ({...o, texto: c.grupo.texto})));
+  if (ocorrencias.length) conferirGrupo({texto: "Conferência em lote", ocorrencias, lote: true}, true);
+};
+
 function preencherLista(id, valores) {
   const lista = document.createDocumentFragment();
   for (const grupo of agruparMensagens(valores)) {
     const item = document.createElement("li");
+    if (id === "alertas") {
+      const caixa = document.createElement("input");
+      caixa.type = "checkbox";
+      caixa.grupo = grupo;
+      caixa.setAttribute("aria-label", "Selecionar: " + grupo.texto);
+      caixa.onchange = atualizarSelecaoAlertas;
+      item.append(caixa, " ");
+    }
     item.append(grupo.texto + " ");
     for (const {numero} of grupo.ocorrencias) {
       if (!numero) continue;
@@ -427,6 +473,7 @@ function mostrarAlertas(resultado) {
     !alertasParaGabarito(resultado).length;
   const pendentes = [...new Set(resultado.alertas)].filter(a => !feitos.has(a));
   preencherLista("alertas", pendentes);
+  atualizarSelecaoAlertas();
   const decisoes = resultado.decisoes_alertas ?? {};
   for (const [id, tipo] of [["lista-confirmados", "correto"], ["lista-divergentes", "divergente"], ["lista-anteriores", "anterior"]]) {
     const valores = [...feitos].filter(a => (decisoes[a] ?? "anterior") === tipo);
@@ -549,15 +596,42 @@ function opcoesConferencia(texto, item) {
     "A documentação consultada diverge do XML.", pendente];
 }
 
+function estadoRevisao(resultado) {
+  const erros = resultado.erros ?? [];
+  const alertas = [...new Set(resultado.alertas ?? [])];
+  const feitos = new Set(resultado.alertas_confirmados ?? []);
+  const decisoes = resultado.decisoes_alertas ?? {};
+  const divergentes = alertas.filter(a => feitos.has(a) && decisoes[a] === "divergente");
+  const pendentes = alertas.filter(a => !feitos.has(a));
+  const anteriores = alertas.filter(a => feitos.has(a) &&
+    (!decisoes[a] || decisoes[a] === "anterior"));
+  if (resultado.status && resultado.status !== "revisada") {
+    return {tipo: "fora-escopo", mensagem: resultado.mensagem || "Nota fora do escopo da revisão."};
+  }
+  if (erros.length || divergentes.length) {
+    return {tipo: "divergente", mensagem: "Revisar antes da entrada. O motor apontou "
+      + erros.length + " erro(s) e a conferência registrou " + divergentes.length
+      + " alerta(s) divergente(s)."};
+  }
+  if (pendentes.length || anteriores.length) {
+    return {tipo: "pendente", mensagem: "Conclusão pendente de comprovação. Alertas pendentes: "
+      + pendentes.length + ". Conferências antigas sem decisão: " + anteriores.length + "."};
+  }
+  return {tipo: "sem-divergencias", mensagem: "Sem divergências nas verificações executadas."};
+}
+
 function exibirEntrada(resultado) {
   const real = resultado.modo_analise === "real";
   el("orientacao-entrada").hidden = !real;
   if (!real) return;
   const lista = el("entrada-grupos");
   lista.replaceChildren();
-  el("entrada-acao").textContent = resultado.erros?.length
-    ? "Resolva as divergências identificadas antes de fechar a entrada."
-    : "Confirme a finalidade da compra no pedido. As indicações abaixo consideram compra para revenda.";
+  const estado = estadoRevisao(resultado);
+  el("entrada-acao").textContent = estado.tipo === "divergente"
+    ? "Resolva as divergências registradas antes de fechar a entrada."
+    : estado.tipo === "pendente"
+      ? "Conclua as conferências pendentes antes de fechar a entrada."
+      : "Confirme a finalidade da compra no pedido. As indicações abaixo consideram compra para revenda.";
   const grupos = new Map();
   for (const item of resultado.itens ?? []) {
     // Recorte de revenda interna. Demais finalidades e o direito a crédito exigem a regra do destinatário.
@@ -599,16 +673,15 @@ function exibirConclusao(resultado) {
     adicionar("Art. 39 — triagem compatível com o benefício declarado e carga de 12% nos itens "
       + resultado.itens_art39_compativeis.join(", ") + ".");
   }
-  for (const erro of erros.filter(e => !/^Item \d+: /.test(e))) adicionar(erro);
-  const feitos = new Set(resultado.alertas_confirmados);
-  pendentes = alertas.filter(a => !feitos.has(a)).length;
-  const divergentes = Object.values(resultado.decisoes_alertas ?? {}).filter(v => v === "divergente").length;
-  if (divergentes) adicionar("Divergências registradas na conferência: " + divergentes + ".");
+  const estado = estadoRevisao(resultado);
   const escopo = resultado.modo_analise === "demonstracao" ? "Demonstração. " : "";
-  el("conclusao-nota").textContent = escopo + (erros.length
-    ? "Revisar a nota. Divergências identificadas: " + erros.length + "."
-    : "Nenhuma divergência identificada pelas validações executadas.")
-    + (pendentes ? " Alertas aguardando conferência: " + pendentes + "." : "");
+  el("conclusao-nota").textContent = escopo + estado.mensagem;
+  el("conclusao-nota").classList.remove("conclusao-divergente", "conclusao-pendente", "conclusao-ok");
+  el("conclusao-nota").classList.add({
+    divergente: "conclusao-divergente",
+    pendente: "conclusao-pendente",
+    "sem-divergencias": "conclusao-ok"
+  }[estado.tipo] || "conclusao-pendente");
 }
 
 function exibirParecer(resultado) {
@@ -618,6 +691,25 @@ function exibirParecer(resultado) {
   el("conteudo-premissas").textContent = parametros?.conteudo ?? "";
   const relatorio = el("parecer");
   relatorio.replaceChildren();
+  relatorio.classList.remove("parecer-consistente", "parecer-inconsistente", "parecer-desatualizado");
+  const provedorConhecido = ["gemini", "ollama", "freellm"].includes(resultado.origem_parecer);
+  const desatualizado = resultado.estado_validacao_parecer === "desatualizado";
+  const valido = Boolean(resultado.parecer) &&
+    (resultado.estado_validacao_parecer === "consistente" ||
+      (!resultado.estado_validacao_parecer && provedorConhecido));
+  relatorio.classList.add(desatualizado ? "parecer-desatualizado"
+    : valido ? "parecer-consistente" : "parecer-inconsistente");
+  const estadoParecer = document.createElement("p");
+  estadoParecer.className = "estado-validacao-parecer";
+  estadoParecer.setAttribute("role", "status");
+  estadoParecer.textContent = desatualizado
+    ? "As conferências mudaram depois deste parecer. Gere novamente para atualizar a análise."
+    : valido
+      ? "Parecer validado quanto à consistência dos dados e referências."
+      : resultado.estado_validacao_parecer === "inconsistente"
+        ? "Parecer inconsistente. Confira os apontamentos antes de usar esta análise."
+        : resultado.aviso_parecer || "Parecer ainda não gerado e validado.";
+  relatorio.append(estadoParecer);
   const itens = new Map((resultado.itens ?? []).map(item => [String(item.numero), item]));
   let secao = relatorio;
   let ultimo = "";
