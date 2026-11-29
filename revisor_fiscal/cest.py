@@ -19,6 +19,8 @@ class RegistroCEST:
     item: str
     cest: str
     prefixos: tuple[str, ...]
+    vigencia_inicio: str | None = None
+    vigencia_fim: str | None = None
 
 
 @dataclass(frozen=True)
@@ -31,6 +33,7 @@ class CatalogoCEST:
     fonte_sha256: str | None
     registros_lidos: int | None
     registros_fora_extracao: int | None
+    registros_sem_vigencia: int
     vigencia_por_registro: str
     validade_dias: int
 
@@ -53,7 +56,10 @@ class CatalogoCEST:
         por_cest: dict[str, list[RegistroCEST]] = {}
         por_prefixo: dict[str, list[RegistroCEST]] = {}
         for linha in dados["registros"]:
-            registro = RegistroCEST(linha["anexo"], linha["item"], linha["cest"], tuple(linha["prefixos"]))
+            registro = RegistroCEST(
+                linha["anexo"], linha["item"], linha["cest"], tuple(linha["prefixos"]),
+                linha.get("vigencia_inicio"), linha.get("vigencia_fim"),
+            )
             por_cest.setdefault(registro.cest, []).append(registro)
             for prefixo in registro.prefixos:
                 por_prefixo.setdefault(prefixo, []).append(registro)
@@ -61,6 +67,8 @@ class CatalogoCEST:
             dados["fonte"], dados["consulta"], por_cest, por_prefixo,
             hash_calculado, dados.get("fonte_sha256"), dados.get("registros_lidos"),
             dados.get("registros_fora_extracao"),
+            sum(registro.vigencia_inicio is None and registro.vigencia_fim is None
+                for grupo in por_cest.values() for registro in grupo),
             dados.get("vigencia_por_registro", "não informada"),
             validade_dias,
         )

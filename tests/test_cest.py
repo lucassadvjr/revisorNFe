@@ -12,6 +12,7 @@ from revisor_fiscal.atualizar_cest import atualizar
 from revisor_fiscal.cest import CatalogoCEST, hash_snapshot
 from revisor_fiscal.models import Regime
 from revisor_fiscal.parser import ler_nfe
+from revisor_fiscal.regras import NAO_CLASSIFICADO, codigo_de
 from revisor_fiscal.reviewer import revisar
 
 
@@ -32,6 +33,8 @@ def test_registro_oficial_e_alertas_cest(monkeypatch):
     assert resultado.itens[2]["referencias_cest"] == []
     assert any("Item 2: CEST não informado" in alerta for alerta in resultado.alertas)
     assert any("Item 3: O NCM não coincide" in alerta for alerta in resultado.alertas)
+    assert all(codigo_de(alerta) != NAO_CLASSIFICADO for alerta in resultado.alertas)
+    assert any("registro(s) sem vigência individual" in alerta for alerta in resultado.alertas)
 
     assert "snapshot CEST local" in resultado.itens[2]["pesquisa_cest"]
 
@@ -90,3 +93,5 @@ def test_atualizador_captura_hash_e_perdas_de_extracao(tmp_path, monkeypatch):
     assert dados["registros_lidos"] == 2
     assert dados["registros_fora_extracao"] == 1
     assert len(recarregado.por_cest["1707700"]) == 1
+    assert recarregado.registros_sem_vigencia == 1
+    assert recarregado.por_cest["1707700"][0].vigencia_inicio is None

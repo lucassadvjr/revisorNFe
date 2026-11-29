@@ -89,6 +89,7 @@ def revisar(
                 "registros_extraidos": sum(map(len, catalogo_cest.por_cest.values())),
                 "registros_lidos": catalogo_cest.registros_lidos,
                 "registros_fora_extracao": catalogo_cest.registros_fora_extracao,
+                "registros_sem_vigencia": catalogo_cest.registros_sem_vigencia,
                 "validade_dias": catalogo_cest.validade_dias,
                 "idade_dias": idade,
                 "vigencia_por_registro": catalogo_cest.vigencia_por_registro,
@@ -104,10 +105,13 @@ def revisar(
                 pendencias_snapshot.append("hash do conteúdo original da fonte não registrado")
             if catalogo_cest.registros_fora_extracao is None:
                 pendencias_snapshot.append("quantidade de registros não extraídos não contabilizada")
-            elif catalogo_cest.registros_fora_extracao:
+            else:
                 pendencias_snapshot.append(
                     f"{catalogo_cest.registros_fora_extracao} registro(s) fora da extração normalizada"
                 )
+            pendencias_snapshot.append(
+                f"{catalogo_cest.registros_sem_vigencia} registro(s) sem vigência individual no snapshot"
+            )
             if pendencias_snapshot:
                 resultado.alertas.append("Snapshot CEST: " + "; ".join(pendencias_snapshot) + ".")
         else:

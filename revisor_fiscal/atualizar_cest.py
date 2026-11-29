@@ -30,7 +30,8 @@ def atualizar(destino: Path = RAIZ / "cest-confaz.json") -> dict[str, object]:
     if destino.is_file():
         anterior = json.loads(destino.read_text(encoding="utf-8"))
         anexos_anteriores = {
-            (registro["cest"], tuple(registro["prefixos"])): registro.get("anexo", "não identificado")
+            (registro["cest"], tuple(registro["prefixos"]), registro["item"].removesuffix(".0")):
+                registro.get("anexo", "não identificado")
             for registro in anterior.get("registros", [])
         }
     dados: dict[str, object] = {
@@ -44,8 +45,9 @@ def atualizar(destino: Path = RAIZ / "cest-confaz.json") -> dict[str, object]:
         "registros_fora_extracao": tabela.registros_fora_extracao,
         "vigencia_por_registro": "não publicada como campo estruturado nesta extração; conferir fonte e data da operação",
         "registros": [
-            {"anexo": anexos_anteriores.get((cest, prefixos), "não identificado"), "item": item,
-             "cest": cest, "prefixos": list(prefixos), "descricao": descricao}
+            {"anexo": anexos_anteriores.get((cest, prefixos, item.removesuffix(".0")), "não identificado"),
+             "item": item, "cest": cest, "prefixos": list(prefixos), "descricao": descricao,
+             "vigencia_inicio": None, "vigencia_fim": None}
             for item, cest, prefixos, descricao in tabela.linhas
         ],
     }
