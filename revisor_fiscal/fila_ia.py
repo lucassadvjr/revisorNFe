@@ -73,14 +73,20 @@ def processar(caminho: Path, numero: int, dados: dict, analisador: AnalisadorCon
         texto, fontes = gerar_por_grupos(dados, analisador, salvar, concorrencia=concorrencia)
     except ParecerIndisponivel as exc:
         dados["aviso_parecer"] = str(exc)
+        if dados.get("parecer_deterministico"):
+            dados.update(parecer=dados["parecer_deterministico"], fontes_citadas=[],
+                         origem_parecer="pendente", modelo_parecer="regras determinísticas; interpretação pendente",
+                         estado_validacao_parecer="inconsistente")
         atraso = getattr(exc, "espera", None)
         if atraso is not None and fila["tentativas"] < 4:
             fila.update(estado="aguardando", disponivel=time() + atraso * 2 ** (fila["tentativas"] - 1))
         else:
             fila.update(estado="interrompido", disponivel=0)
     else:
-        dados.update(parecer=texto, fontes_citadas=fontes, origem_parecer=analisador.provedor,
-                     modelo_parecer=analisador.modelo)
+        dados.update(parecer=texto, fontes_citadas=fontes,
+                     origem_parecer=analisador.provedor if dados.get("parecer_usa_ia") else "motor",
+                     modelo_parecer=analisador.modelo if dados.get("parecer_usa_ia") else "regras determinísticas",
+                     estado_validacao_parecer="consistente")
         dados.setdefault("tempos_segundos", {})["parecer"] = round(perf_counter() - inicio, 3)
         dados.pop("aviso_parecer", None)
         fila.update(estado="concluido", disponivel=0)

@@ -25,3 +25,12 @@ Explique a evidência, o critério e o resultado de cada conferência. Identifiq
 ## Síntese para a entrada
 
 Na conclusão, indique primeiro as divergências documentadas e os itens afetados. Uma divergência confirmada pelo revisor continua relevante depois que o alerta sai da fila. Se a decisão depender de uma pendência, indique a evidência específica que falta e como ela mudaria a orientação. Identifique conferências antigas sem decisão explícita. Limite qualquer conclusão favorável às verificações efetivamente executadas.
+
+
+## Fundamentos determinísticos
+
+As conferências aritméticas e estruturais registradas pelo motor são descritas no parecer por código, usando os valores calculados, mensagens, critérios, limites e fontes do próprio revisor. Isso abrange ICMS próprio, base do ICMS, passo final de ICMS-ST, formato do CFOP, CFOP versus operação, grupo ICMS, totais, quantidade/preço, chave de acesso, CNPJ e protocolo.
+
+Esses testes demonstram apenas o resultado mecânico dentro do recorte descrito em `regras.py`. Uma conta correta não confirma, por si, o enquadramento em benefício fiscal; um campo ausente fora do escopo permanece inconclusivo. A IA recebe apenas as coberturas e apontamentos interpretativos/documentais restantes, como cBenef versus produto, art. 39, CEST e respostas de conferência. O parecer preserva erros e alertas originais para o painel e o histórico.
+
+O contexto interpretativo é dividido em grupos de até dois itens, com redução adicional se o limite de contexto exigir. Grupos concluídos continuam retomáveis. Quando não restarem itens interpretativos, o parecer é emitido pelo motor sem chamar o provedor de IA.

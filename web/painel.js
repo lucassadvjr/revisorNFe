@@ -711,7 +711,7 @@ function exibirParecer(resultado) {
   const relatorio = el("parecer");
   relatorio.replaceChildren();
   relatorio.classList.remove("parecer-consistente", "parecer-inconsistente", "parecer-desatualizado");
-  const provedorConhecido = ["gemini", "ollama", "freellm"].includes(resultado.origem_parecer);
+  const provedorConhecido = ["gemini", "ollama", "freellm", "motor"].includes(resultado.origem_parecer);
   const desatualizado = resultado.estado_validacao_parecer === "desatualizado";
   const valido = Boolean(resultado.parecer) &&
     (resultado.estado_validacao_parecer === "consistente" ||
@@ -767,7 +767,7 @@ function exibirResultado(resultado, nome) {
   resultadoAtual = resultado;
   nomeRevisao = nome;
   tentarParecer.disabled = false;
-  tentarParecer.hidden = !resultado.id_historico || ["gemini", "ollama", "freellm"].includes(resultado.origem_parecer);
+  tentarParecer.hidden = !resultado.id_historico || ["gemini", "ollama", "freellm", "motor"].includes(resultado.origem_parecer);
   el("tentativa-estado").textContent = "";
   baixar.hidden = false;
   const revisada = resultado.status === "revisada";
@@ -962,7 +962,7 @@ function exibirResultado(resultado, nome) {
   mostrarAlertas(resultado);
   el("secao-itens").hidden = !resultado.itens.length;
   exibirParecer(resultado);
-  const rotulo = {ollama: "Ollama local", gemini: "Google Gemini"}[resultado.origem_parecer];
+  const rotulo = {ollama: "Ollama local", gemini: "Google Gemini", motor: "Motor determinístico"}[resultado.origem_parecer];
   if (rotulo) {
     el("parecer-origem").textContent = rotulo + " · " + resultado.modelo_parecer;
   } else if (resultado.origem_parecer === "pendente") {
@@ -971,9 +971,10 @@ function exibirResultado(resultado, nome) {
     el("parecer-origem").textContent = ["Parecer simulado.", resultado.aviso_parecer].filter(Boolean).join(" ");
   }
   const progresso = resultado.progresso_parecer;
-  if (progresso && !["gemini", "ollama", "freellm"].includes(resultado.origem_parecer)) {
+  if (progresso && !["gemini", "ollama", "freellm", "motor"].includes(resultado.origem_parecer)) {
     const feitos = new Set(progresso.itens_concluidos);
-    const faltantes = resultado.itens.filter(i => !feitos.has(i.numero)).map(i => i.numero);
+    const avaliados = new Set(progresso.itens_interpretativos ?? resultado.itens.map(i => i.numero));
+    const faltantes = [...avaliados].filter(numero => !feitos.has(numero));
     el("parecer-origem").textContent += " " + feitos.size + " de " + progresso.total +
       " itens concluídos com " + progresso.modelo + ". Pendentes: " + faltantes.join(", ") + ".";
     for (const grupo of progresso.grupos_com_falha ?? []) {

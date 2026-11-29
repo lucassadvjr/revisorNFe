@@ -263,9 +263,6 @@ class PainelHTTP(BaseHTTPRequestHandler):
 
     def _gerar_parecer(self, dados: dict[str, object]) -> None:
         analisador = self.configuracao.analisador
-        if analisador is None:
-            dados["aviso_parecer"] = "Configure um provedor de IA no painel."
-            return
         try:
             def salvar_grupo() -> None:
                 if self.historico and dados.get("id_historico"):
@@ -273,12 +270,17 @@ class PainelHTTP(BaseHTTPRequestHandler):
             inicio = perf_counter()
             parecer, citacoes = gerar_por_grupos(dados, analisador, salvar_grupo)
             dados.setdefault("tempos_segundos", {})["parecer"] = round(perf_counter() - inicio, 3)
-            dados.update(parecer=parecer, fontes_citadas=citacoes, estado_validacao_parecer="consistente", origem_parecer=analisador.provedor,
-                         modelo_parecer=analisador.modelo)
+            dados.update(parecer=parecer, fontes_citadas=citacoes, estado_validacao_parecer="consistente",
+                         origem_parecer=analisador.provedor if dados.get("parecer_usa_ia") else "motor",
+                         modelo_parecer=analisador.modelo if dados.get("parecer_usa_ia") else "regras determinísticas")
             dados.pop("aviso_parecer", None)
         except ParecerIndisponivel as exc:
             dados["aviso_parecer"] = str(exc)
-            if isinstance(exc, ParecerInconsistente):
+            if dados.get("parecer_deterministico"):
+                dados.update(parecer=dados["parecer_deterministico"], fontes_citadas=[],
+                             origem_parecer="pendente", modelo_parecer="regras determinísticas; interpretação pendente",
+                             estado_validacao_parecer="inconsistente")
+            elif isinstance(exc, ParecerInconsistente):
                 dados["estado_validacao_parecer"] = "inconsistente"
 
     def _recuperar_parecer(self, identificador: int) -> None:

@@ -6,9 +6,10 @@ import hashlib
 import re
 
 from .llm_analyzer import INSTRUCOES, PARAMETROS_PARECER, AnalisadorContextual, ParecerInconsistente, ParecerIndisponivel, _preparar_contexto
+from .fundamentos_deterministicos import contexto_interpretativo, gerar_fundamentos
 
 
-def grupos(dados: dict, limite: int = 3) -> Iterator[dict]:
+def grupos(dados: dict, limite: int = 2) -> Iterator[dict]:
     """Divide contextos grandes preservando fontes, casos e mensagens dos itens."""
     itens = dados["itens"]
     if len(itens) <= limite:
@@ -33,7 +34,7 @@ def grupos(dados: dict, limite: int = 3) -> Iterator[dict]:
         yield from grupos(grupo, limite)
 
 
-def gerar_por_grupos(dados: dict, analisador: AnalisadorContextual, salvar: Callable[[], None], *, concorrencia: int = 2) -> tuple[str, list[str]]:
+def _gerar_por_grupos_ia(dados: dict, analisador: AnalisadorContextual, salvar: Callable[[], None], *, concorrencia: int = 2) -> tuple[str, list[str]]:
     """Reutiliza grupos concluídos com o mesmo contexto, provedor e modelo."""
     ordem = {}
     pendentes = deque()
@@ -44,7 +45,8 @@ def gerar_por_grupos(dados: dict, analisador: AnalisadorContextual, salvar: Call
     parciais = dados.setdefault("pareceres_parciais", {})
     dados["progresso_parecer"] = {
         "provedor": analisador.provedor, "modelo": analisador.modelo,
-        "total": len(dados["itens"]), "itens_concluidos": concluidos, "grupos_com_falha": falhas,
+        "total": len(dados["itens"]), "itens_interpretativos": [i["numero"] for i in dados["itens"]],
+        "itens_concluidos": concluidos, "grupos_com_falha": falhas,
     }
     def agendar(grupo: dict) -> None:
         assinatura = "\n".join(("v2", INSTRUCOES, analisador.provedor, analisador.modelo, _preparar_contexto(grupo)))
@@ -105,3 +107,42 @@ def gerar_por_grupos(dados: dict, analisador: AnalisadorContextual, salvar: Call
     dados.pop("grupos_subdivididos", None)
     dados.pop("pareceres_parciais", None)
     return "\n\n".join(textos), list(dict.fromkeys(referencias))
+
+
+def gerar_por_grupos(dados: dict, analisador: AnalisadorContextual | None, salvar: Callable[[], None], *, concorrencia: int = 2) -> tuple[str, list[str]]:
+    """Combina fundamentos mecânicos locais com análise IA apenas interpretativa."""
+    fundamento = gerar_fundamentos(dados)
+    contexto = contexto_interpretativo(dados)
+    dados["parecer_deterministico"] = fundamento
+    contexto["parecer_deterministico"] = fundamento
+    dados["parecer_usa_ia"] = bool(contexto.get("itens"))
+
+    def salvar_contexto(*, persistir: bool = True) -> None:
+        for chave in ("grupos_subdivididos", "pareceres_parciais", "progresso_parecer", "parametros_parecer"):
+            if chave in contexto:
+                dados[chave] = contexto[chave]
+            else:
+                dados.pop(chave, None)
+        if persistir:
+            salvar()
+
+    if not contexto.get("itens"):
+        dados["parametros_parecer"] = {
+            "sha256": hashlib.sha256(PARAMETROS_PARECER.encode("utf-8")).hexdigest(),
+            "conteudo": PARAMETROS_PARECER,
+        }
+        salvar()
+        return fundamento or "Não há cobertura determinística ou pendência interpretativa para fundamentar.", []
+
+    if analisador is None:
+        raise ParecerIndisponivel("Configure um provedor de IA para concluir os apontamentos interpretativos.")
+
+    try:
+        interpretativo, referencias = _gerar_por_grupos_ia(
+            contexto, analisador, salvar_contexto, concorrencia=concorrencia)
+    except ParecerIndisponivel:
+        salvar_contexto()
+        raise
+    salvar_contexto(persistir=False)
+    combinar = "\n\n".join(parte for parte in (fundamento, interpretativo) if parte)
+    return combinar, referencias

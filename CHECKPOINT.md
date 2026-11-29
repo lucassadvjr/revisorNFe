@@ -4,7 +4,7 @@
 - Etapa A — `achados` no JSON e no SQLite, painel com rastreabilidade recolhível, compatibilidade para revisões antigas sem esse campo. `erros` e `alertas` preservados.
 - Etapa B — CEST offline por snapshot local com hashes, atualização explícita e validade configurável; campos de vigência por registro e contagens de extração; mapa art. 39 versionado; amostra NCM/CEST limitada à demonstração. Revisão real não carrega a amostra por padrão, pode receber CSV explícito.
 - Fase 3 já aplicada; não reaplicar `revisornfe-melhori1.patch`.
-- Commits: `ca42c40`, `2071869`, `8abc261`, `d88aeaa`, `2515d19`; commit B4 será criado agora.
+- Commits: `ca42c40`, `2071869`, `8abc261`, `d88aeaa`, `2515d19`, `4d537f5`; commit C1 será registrado antes de iniciar C2.
 - Testes após B4: `pytest -v` — 189 passed em Python 3.13.2. Exemplo README — `revisada`, 2 itens, 2 erros, 0 alertas, 2 achados (`CBENEF_AUSENTE`, `CEST_AUSENTE_CFOP_ST`), catálogo marcado `amostra_demonstrativa`.
 
 ## Etapa em curso
@@ -18,7 +18,7 @@
 - Sem novas dependências de runtime ou mudanças de schema SQLite nesta parte.
 
 ## Pendências
-- C1: fundamentos determinísticos e agrupamento IA menores.
+- C1: concluída; conferir em piloto a clareza das evidências geradas para cada família de CST/CSOSN.
 - C2: memória por fornecedor com migração aditiva, proposta de reaplicação apenas após confirmação.
 - D: XMLs sintéticos para cada CST/CSOSN e condições especiais, relógio 2026/2027, gabaritos por códigos.
 - E: decompor `revisar()` com equivalência de saída; FCP/diferimento/desoneração com fonte; grupos IBS/CBS/IS vigentes; limite de cálculo ST.

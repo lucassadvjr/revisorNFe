@@ -146,7 +146,7 @@ def _formato(dados: dict[str, object]) -> dict:
 def _preparar_contexto(dados: dict[str, object]) -> str:
     contexto = {campo: dados[campo] for campo in (
         "emissao", "uf_emitente", "regime_emitente", "regime_destinatario",
-        "premissa_alimentacao_humana", "contexto_declarado", "ind_final", "erros", "alertas", "tabela_cbenef", "tabela_cest", "fontes_legais", "casos_semelhantes",
+            "premissa_alimentacao_humana", "contexto_declarado", "ind_final", "erros", "alertas", "tabela_cbenef", "tabela_cest", "fontes_legais", "casos_semelhantes", "itens_art39_compativeis",
     ) if campo in dados}
     if dados.get("modo_analise") == "real":
         contexto["premissa_alimentacao_humana"] = True
@@ -154,7 +154,7 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
         {campo: item[campo] for campo in (
             "numero", "premissa_art39", "descricao", "ncm", "cest", "cst", "csosn", "cbenef", "cfop", "referencias_cest",
             "grupo_icms", "credito_simples", "percentual_credito", "icms_st", "icms_st_retido",
-            "conferencia_icms", "carga_nominal_xml", "cobertura", "aliquota", "reducao", "ficha_declarada", "dispositivo_cbenef",
+            "conferencia_icms", "carga_nominal_xml", "cobertura", "aliquota", "reducao", "ficha_declarada", "dispositivo_cbenef", "comparacao_art39",
         ) if campo in item}
         for item in dados["itens"]
     ]

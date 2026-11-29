@@ -87,6 +87,10 @@ python main.py --xml exemplo.xml --regime-emitente lucro_presumido --regime-dest
 
 Regimes aceitos: `simples_nacional`, `lucro_presumido`, `lucro_real` e `mei`. O exemplo fictício aponta falta de cBenef e de CEST no item 2. O código de saída é `0` para uma análise concluída ou nota ignorada e `2` para falha de leitura ou configuração. Para integrações, use `status`, `erros` e `alertas` do JSON. O campo `achados` acrescenta a rastreabilidade de cada mensagem: `codigo`, `regra`, `item`, `severidade`, `mensagem`, `fonte` e `vigencia`. Revisões antigas podem não conter esse campo; consumidores devem tratá-lo como lista vazia.
 
+## Como o parecer é montado
+
+O motor gera evidências, critérios e conclusões para verificações mecânicas (valores do ICMS, base, ICMS-ST, CFOP, grupo ICMS, totais, quantidade/preço, chave, CNPJ e protocolo). Essas conferências não confirmam sozinhas o enquadramento em benefício fiscal; consulte os limites no parecer e em `regras.py`. A IA recebe somente os itens e apontamentos interpretativos ou documentais restantes, como cBenef, art. 39, CEST e respostas do usuário. Os grupos da IA têm até dois itens e podem ser subdivididos. Sem pendências interpretativas, o parecer é gerado localmente sem chamada ao modelo.
+
 ## Regras e fontes
 
 - **NCM/CEST.** A amostra de pares cobre apenas o NCM 16010000 e é usada somente na demonstração. A revisão real não usa essa amostra; para validar pares, informe um catálogo do usuário com `--ncm-cest-csv` junto de `--real`. Sem o CSV, o motor real não afirma compatibilidade/incompatibilidade por esse recorte; ainda apresenta as referências do snapshot CEST local e suas limitações. A classificação também depende da descrição oficial da mercadoria. [Convênio ICMS 142/18](https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18)
