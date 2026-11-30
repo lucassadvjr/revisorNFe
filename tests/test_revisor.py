@@ -30,6 +30,20 @@ def test_extracao_xml(item):
     assert item.descricao == "Linguiça suína fictícia"
     assert (item.ncm, item.cest, item.cfop) == ("16010000", "1707700", "5102")
     assert (item.cst, item.csosn, item.cbenef) == ("20", None, "SP020030")
+    assert item.modalidade_base_st is None
+
+
+@pytest.mark.parametrize("modalidade", ["0", "4", "5"])
+def test_extracao_modalidade_da_base_st(tmp_path, modalidade):
+    xml = EXEMPLO.read_text(encoding="utf-8").replace(
+        "<ICMS20><orig>0</orig><CST>20</CST></ICMS20>",
+        f"<ICMS10><orig>0</orig><CST>10</CST><modBCST>{modalidade}</modBCST>"
+        "<vBCST>15.00</vBCST></ICMS10>",
+    )
+    arquivo = tmp_path / "modalidade-st.xml"
+    arquivo.write_text(xml, encoding="utf-8")
+    item = ler_nfe(arquivo).itens[0]
+    assert (item.modalidade_base_st, item.base_icms_st) == (modalidade, "15.00")
 
 
 def test_nfe_avulsa_csosn(tmp_path):

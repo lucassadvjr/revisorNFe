@@ -51,6 +51,7 @@ class Item:
     aliquota_st_retido: str | None = None
     fcp: dict[str, str] = field(default_factory=dict)
     diferimento: dict[str, str | None] = field(default_factory=dict)
+    modalidade_base_st: str | None = None
 
 
 @dataclass(frozen=True)

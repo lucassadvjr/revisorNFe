@@ -1,5 +1,6 @@
 // Execute com Node e Playwright. REVISOR_PLAYWRIGHT e REVISOR_CHROMIUM são opcionais.
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
 const {chromium} = require(process.env.REVISOR_PLAYWRIGHT || "playwright");
 
@@ -15,9 +16,21 @@ async function verificar() {
     for (const width of [390, 1024, 1440]) {
       for (const colorScheme of ["light", "dark"]) {
         const page = await browser.newPage({viewport: {width, height: 900}, colorScheme});
+        let xmlRecebido;
         await page.route("**/*", route => {
           const url = new URL(route.request().url());
           if (url.origin !== origem) return route.abort();
+          if (url.pathname === "/api/revisar") {
+            xmlRecebido = route.request().postData();
+            return route.fulfill({json: {
+              status: "revisada", modo_analise: "real", origem_parecer: "pendente",
+              erros: [], alertas: [], emissao: "2026-11-29",
+              itens: [
+                {numero: 1, descricao: "Produto com pauta", ncm: "22021000", cest: "0301000", modalidade_base_st: "5", base_icms_st: "15.00"},
+                {numero: 2, descricao: "Produto com MVA", modalidade_base_st: "4"},
+              ],
+            }});
+          }
           const arquivo = arquivos[url.pathname];
           if (!arquivo) return route.fulfill({json: {revisoes: []}});
           return route.fulfill({
@@ -42,8 +55,25 @@ async function verificar() {
         assert.equal(await page.locator('#parecer [data-situacao="inconclusivo"] .parecer-situacao').textContent(), "Inconclusivo");
         assert.equal(await page.locator('#parecer [data-situacao="fora"] .parecer-situacao').count(), 0);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        const exemplo = path.join(__dirname, "..", "exemplo.xml");
+        const xml = fs.readFileSync(exemplo, "utf8").replace("UTF-8", "ISO-8859-1");
+        const campoXml = page.getByLabel("Ou cole o conteúdo do XML");
+        assert.equal(await campoXml.isVisible(), true);
+        await campoXml.fill(xml);
+        await page.locator("#revisar").click();
+        const pauta = page.locator(".pesquisa-pauta-st").first();
+        await pauta.waitFor();
+        assert.match(xmlRecebido, /encoding="UTF-8"/);
+        assert.match(xmlRecebido, /Linguiça/);
+        assert.equal(await page.locator(".pesquisa-pauta-st").count(), 1);
+        assert.match(await pauta.textContent(), /Conferência documental pendente.*R\$ 15,00.*29\/11\/2026/);
+        const pesquisa = new URL(await pauta.getByRole("link").getAttribute("href"));
+        assert.match(pesquisa.searchParams.get("q"), /site:legislacao\.fazenda\.sp\.gov\.br.*22021000.*0301000/);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        await page.locator("#arquivo").setInputFiles(exemplo);
+        assert.equal(await campoXml.inputValue(), "");
         await page.close();
-        console.log(`${width}px ${colorScheme}: parecer aprovado`);
+        console.log(`${width}px ${colorScheme}: parecer, XML colado e pesquisa de pauta aprovados`);
       }
     }
   } finally {

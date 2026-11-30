@@ -175,13 +175,13 @@ async function consultarEmitente(xml, cnpj, alternativa = false) {
   const valorAnterior = el("cnae").value;
   try {
     if (!/^[0-9]{14}$/.test(cnpj ?? "")) throw new Error("CNPJ numérico do emitente ausente no XML.");
-    if (arquivo.files[0] !== xml) return;
+    if (xmlSelecionado() !== xml) return;
     status.textContent = "Consultando cadastro…";
     el("alternativa-cnpj").hidden = true;
     el("consulta-cnpj").disabled = true;
     const resposta = await fetch("/api/cnpj/" + cnpj + (alternativa ? "/alternativa" : ""));
     const dados = await resposta.json();
-    if (arquivo.files[0] !== xml) return;
+    if (xmlSelecionado() !== xml) return;
     if (!resposta.ok) throw new Error(dados.mensagem);
     if (el("cnae").value === valorAnterior) el("cnae").value = dados.codigo;
     const codigo = String(dados.codigo);
@@ -203,24 +203,42 @@ async function consultarEmitente(xml, cnpj, alternativa = false) {
     }
     status.append(" Confira a atividade na data da emissão.");
   } catch (e) {
-    if (arquivo.files[0] === xml) {
+    if (xmlSelecionado() === xml) {
       status.textContent = e instanceof TypeError
         ? "O navegador perdeu a conexão com o painel local. Reinicie painel.py na mesma porta e recarregue a página."
         : e.message;
       el("alternativa-cnpj").hidden = !/^[0-9]{14}$/.test(cnpj);
     }
   } finally {
-    if (arquivo.files[0] === xml) el("consulta-cnpj").disabled = !cnpj;
+    if (xmlSelecionado() === xml) el("consulta-cnpj").disabled = !cnpj;
 
   }
 }
 el("alternativa-cnpj").addEventListener("click", () => {
-  consultaAtual = consultarEmitente(arquivo.files[0], cnpjSelecionado, true);
+  consultaAtual = consultarEmitente(xmlSelecionado(), cnpjSelecionado, true);
 });
 el("consulta-cnpj").addEventListener("click", () => {
-  consultaAtual = consultarEmitente(arquivo.files[0], cnpjSelecionado);
+  consultaAtual = consultarEmitente(xmlSelecionado(), cnpjSelecionado);
 });
+const campoXmlColado = el("xml-colado");
+let xmlColado = null;
+
+function xmlSelecionado() {
+  return xmlColado ?? arquivo.files[0];
+}
+
+campoXmlColado.addEventListener("input", () => {
+  const texto = campoXmlColado.value.trim();
+  arquivo.value = "";
+  // O navegador codifica a string colada em UTF-8.
+  const utf8 = texto.replace(/^(<\?xml\s+[^?]*?encoding\s*=\s*)(["'])[^"']*\2/i, '$1"UTF-8"');
+  xmlColado = texto ? new File([utf8], "NF-e colada.xml", {type: "application/xml"}) : null;
+  consultaAtual = prepararArquivo();
+});
+
 arquivo.addEventListener("change", () => {
+  campoXmlColado.value = "";
+  xmlColado = null;
   consultaAtual = prepararArquivo();
 });
 async function prepararArquivo() {
@@ -237,12 +255,12 @@ async function prepararArquivo() {
   fichas.replaceChildren();
   for (const campo of camposCadastro) el(campo).value = "";
   el("cadastro-status").textContent = "";
-  const xml = arquivo.files[0];
+  const xml = xmlSelecionado();
   nomeArquivo.textContent = xml?.name ?? "Selecionar XML";
   if (!xml || xml.size > 5 * 1024 * 1024) return;
   try {
     const doc = new DOMParser().parseFromString(await xml.text(), "application/xml");
-    if (arquivo.files[0] !== xml) return;
+    if (xmlSelecionado() !== xml) return;
     const inf = doc.querySelector("NFe > infNFe");
     if (!inf || inf.querySelector("ide > mod")?.textContent.trim() !== "55" ||
         inf.querySelector("dest > enderDest > UF")?.textContent.trim() !== "SP" ||
@@ -277,8 +295,8 @@ async function prepararArquivo() {
     }
     el("aprofundada").hidden = !fichas.childElementCount;
     await consultarEmitente(xml, cnpjSelecionado);
-    if (arquivo.files[0] === xml) el("consulta-cnpj").disabled = false;
-  } catch { if (arquivo.files[0] === xml) fichas.replaceChildren(); }
+    if (xmlSelecionado() === xml) el("consulta-cnpj").disabled = false;
+  } catch { if (xmlSelecionado() === xml) fichas.replaceChildren(); }
 }
 
 function normalizarBusca(valor) {
@@ -901,6 +919,41 @@ function exibirParecer(resultado) {
   }
 }
 
+function pesquisaPrecoSt(item, emissao) {
+  const modalidades = {"0": "Preço tabelado ou máximo sugerido", "5": "Pauta"};
+  if (!Object.hasOwn(modalidades, item.modalidade_base_st)) return null;
+
+  const bloco = document.createElement("div");
+  bloco.className = "pesquisa-pauta-st";
+  const titulo = document.createElement("strong");
+  titulo.textContent = modalidades[item.modalidade_base_st] + " · Conferência documental pendente";
+  const contexto = document.createElement("p");
+  contexto.textContent = [
+    "modBCST " + item.modalidade_base_st,
+    item.base_icms_st != null ? "vBCST do XML: R$ " + String(item.base_icms_st).replace(".", ",") : "vBCST ausente no XML",
+    emissao ? "Emissão: " + emissao.split("T")[0].split("-").reverse().join("/") : null,
+  ].filter(Boolean).join(" · ");
+  const orientacao = document.createElement("p");
+  orientacao.textContent = "Na fonte oficial, confira a vigência na emissão, a descrição do produto, a marca, a embalagem e a unidade do preço, quando aplicáveis.";
+  const fonte = document.createElement("a");
+  const consulta = new URL("https://www.google.com/search");
+  const codigos = [];
+  if (/^[0-9]{8}$/.test(item.ncm)) {
+    codigos.push(item.ncm, item.ncm.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1.$2.$3"));
+  }
+  if (/^[0-9]{7}$/.test(item.cest)) {
+    codigos.push(item.cest, item.cest.replace(/^(\d{2})(\d{3})(\d{2})$/, "$1.$2.$3"));
+  }
+  const termos = codigos.length ? " (" + codigos.map(codigo => '"' + codigo + '"').join(" OR ") + ")" : "";
+  consulta.searchParams.set("q", 'site:legislacao.fazenda.sp.gov.br ("preço final" OR PMPF OR pauta)' + termos);
+  fonte.href = consulta.href;
+  fonte.target = "_blank";
+  fonte.rel = "noopener noreferrer";
+  fonte.textContent = "Pesquisar preço de pauta na legislação de SP";
+  bloco.append(titulo, contexto, orientacao, fonte);
+  return bloco;
+}
+
 function exibirResultado(resultado, nome) {
   if (resultadoAtual !== resultado && (!resultado.id_historico ||
       resultadoAtual?.id_historico !== resultado.id_historico)) {
@@ -1023,6 +1076,8 @@ function exibirResultado(resultado, nome) {
         celula.append(detalhes);
       }
       if (campo === "descricao") {
+        const pauta = pesquisaPrecoSt(item, resultado.emissao);
+        if (pauta) celula.append(pauta);
         const detalhes = document.createElement("details");
         const titulo = document.createElement("summary");
         titulo.textContent = "Detalhes das referências do item";
@@ -1134,16 +1189,16 @@ function exibirResultado(resultado, nome) {
 
 async function revisar(exemplo) {
   erro.hidden = true;
-  const xml = arquivo.files[0];
+  const xml = xmlSelecionado();
   if (!exemplo && (!xml || xml.size > 5 * 1024 * 1024)) {
-    erro.textContent = xml ? "O XML excede 5 MiB." : "Selecione um XML para revisar.";
+    erro.textContent = xml ? "O XML excede 5 MiB." : "Selecione um arquivo XML ou cole o conteúdo para revisar.";
     erro.hidden = false;
-    arquivo.focus();
+    (xmlColado ? campoXmlColado : arquivo).focus();
     return;
   }
   if (!exemplo) {
     await consultaAtual;
-    if (arquivo.files[0] !== xml) return;
+    if (xmlSelecionado() !== xml) return;
   }
   const parametros = new URLSearchParams({
     emitente: exemplo ? "lucro_presumido" : (el("emitente").disabled ? "auto" : el("emitente").value || "auto"),

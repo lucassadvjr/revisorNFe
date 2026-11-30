@@ -52,9 +52,12 @@
         <form id="form">
           <label class="file-box" for="arquivo">
             <span class="file-name" id="nome-arquivo">Selecionar XML</span>
-            <span class="hint" id="limite-arquivo">Arquivo .xml de até 5 MiB</span>
+            <span class="hint" id="limite-arquivo">XML de até 5 MiB</span>
           </label>
           <input id="arquivo" aria-describedby="limite-arquivo" class="visually-hidden" type="file" accept=".xml,application/xml,text/xml">
+          <label class="field" for="xml-colado">Ou cole o conteúdo do XML
+            <textarea id="xml-colado" rows="4" spellcheck="false" autocomplete="off" aria-describedby="limite-arquivo"></textarea>
+          </label>
           <label class="field">Regime do emitente
             <select id="emitente" aria-describedby="regime-xml"><option value="">Selecione se o XML não informar</option><option value="regime_normal">Regime normal</option>
               <option value="lucro_presumido">Lucro Presumido</option>

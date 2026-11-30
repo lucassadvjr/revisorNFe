@@ -58,6 +58,7 @@ def _item(det: ET.Element) -> Item:
         {tag: (grupo.findtext(tag) or "").strip() if grupo.find(tag) is not None else None
          for tag in ("vICMSOp", "pDif", "vICMSDif", "vICMS")}
         if _texto(grupo, "CST") == "51" else {},
+        modalidade_base_st=_texto(grupo, "modBCST"),
     )
 
 

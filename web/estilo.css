@@ -1,4 +1,21 @@
 * { box-sizing: border-box; }
+#xml-colado {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  border: 1px solid var(--tema-linha);
+  border-radius: 6px;
+  padding: .6rem;
+  color: var(--tema-tinta);
+  background: var(--tema-campo);
+  font-family: monospace;
+}
+.pesquisa-pauta-st {
+  border-inline-start: 3px solid var(--tema-linha);
+  margin-block: .6rem;
+  padding-inline-start: .6rem;
+}
+.pesquisa-pauta-st p { margin-block: .35rem; }
 :root {
   color-scheme: light dark;
   --tema-verde: light-dark(#243e36, #b5dbc7);

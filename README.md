@@ -9,7 +9,9 @@ Requer Python 3.11 ou superior. O CLI usa a biblioteca padrão. A instalação a
 
 ### Painel local
 
-Execute `python painel.py` e abra [http://127.0.0.1:8771](http://127.0.0.1:8771). Escolha um XML de até 5 MiB e informe os regimes, ou use **Testar com XML de exemplo**. O painel mostra os itens e permite baixar o JSON da revisão. O XML enviado é analisado em memória pelo servidor local. Para usar outra porta, execute `python painel.py --porta 8772`. Encerre com Ctrl+C.
+Execute `python painel.py` e abra [http://127.0.0.1:8771](http://127.0.0.1:8771). Selecione um arquivo ou cole o conteúdo em **Ou cole o conteúdo do XML**. O limite é de 5 MiB. Informe os regimes e clique em **Revisar NF-e**, ou use **Testar com XML de exemplo**. O painel mostra os itens e permite baixar o JSON da revisão. O XML enviado é analisado em memória pelo servidor local. Para usar outra porta, execute `python painel.py --porta 8772`. Encerre com Ctrl+C.
+
+Quando o XML declara pauta ou preço tabelado como modalidade da base do ICMS-ST (`modBCST` 5 ou 0), a tabela de itens mostra a base declarada e a data da emissão. O link abre uma pesquisa por NCM e CEST, quando disponíveis, restrita ao site de legislação da SEFAZ-SP. A pesquisa usa a internet somente ao abrir o link. Confira o ato vigente e o produto, a marca, a embalagem e a unidade antes de concluir a conferência.
 
 Na tabela do painel, busque por descrição sem precisar digitar os acentos, ou informe um código fiscal. Os links de item nas divergências e nos alertas levam à linha correspondente. Se a busca esconder essa linha, o painel limpa o filtro ao navegar.
 
