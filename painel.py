@@ -33,7 +33,7 @@ from revisor_fiscal.cbenef import Edicao, carregar_edicoes
 from revisor_fiscal.cest import CatalogoCEST
 from revisor_fiscal.parser import XMLInvalido, ler_nfe
 from revisor_fiscal.reviewer import revisar
-from revisor_fiscal.tolerancias import PADRAO, Tolerancias
+from revisor_fiscal.tolerancias import PADRAO, Tolerancias, carregar_tolerancias
 
 RAIZ = Path(__file__).resolve().parent
 CATALOGO_OFICIAL = RAIZ / "cbenef-sp-20260901.json"
@@ -103,7 +103,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
         configuracao: ConfiguracaoIA | None = None,
         demonstracao: bool = False,
         catalogo_cest: CatalogoCEST | None = None,
-        tolerancias: Tolerancias = PADRAO,
+        tolerancias: Tolerancias | None = None,
     ) -> None:
         self.edicoes_cbenef = edicoes_cbenef
         self.historico = historico
@@ -153,6 +153,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
             else:
                 self._json(HTTPStatus.OK, dados)
             return
+        if self.path == "/api/configuracao-tolerancias":
+            self._configuracao_tolerancias()
+            return
         if self.path == "/api/configuracao-ia":
             self._json(HTTPStatus.OK, self.configuracao.publica())
             return
@@ -165,6 +168,51 @@ class PainelHTTP(BaseHTTPRequestHandler):
             return
         nome, tipo = arquivo
         self._responder(HTTPStatus.OK, (RAIZ / "web" / nome).read_bytes(), tipo)
+
+    def _preferencia_tolerancias(self, novo: Tolerancias | None = None) -> dict[str, object]:
+        if self.tolerancias is not None or self.historico is None:
+            valores = (self.tolerancias or PADRAO).valores()
+            return {"valores": valores, "anterior": None, "alterada_em": None, "editavel": False}
+        preferencia = self.historico.preferencia(
+            "tolerancias", novo.valores() if novo is not None else None, padrao=PADRAO.valores(),
+        )
+        return {**preferencia, "editavel": True}
+
+    def _configuracao_tolerancias(self) -> None:
+        novo = None
+        if self.command == "POST":
+            if self.tolerancias is not None or self.historico is None:
+                self._json(HTTPStatus.CONFLICT, {"mensagem": "Tolerâncias fixadas pelo processo ou sem banco de preferências."})
+                return
+            if self.headers.get_content_type() != "application/json":
+                self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"mensagem": "Envie application/json."})
+                return
+            try:
+                tamanho = int(self.headers.get("Content-Length", "0"))
+                if tamanho > 4096:
+                    self._json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"mensagem": "A configuração excede 4 KiB."})
+                    return
+                if tamanho <= 0:
+                    raise ValueError("Informe um corpo JSON com tamanho válido.")
+                bruto = self.rfile.read(tamanho)
+                if len(bruto) != tamanho:
+                    raise ValueError("O corpo da configuração está incompleto.")
+                dados = json.loads(bruto.decode("utf-8"), parse_float=str)
+                restaurar = isinstance(dados, dict) and dados.keys() == {"restaurar"} and dados["restaurar"] is True
+                novo = PADRAO if restaurar else Tolerancias.de_dados(dados)
+            except (UnicodeError, json.JSONDecodeError):
+                self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "JSON de tolerâncias inválido."})
+                return
+            except ValueError as exc:
+                self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc)})
+                return
+        try:
+            preferencia = self._preferencia_tolerancias(novo)
+        except sqlite3.Error:
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Banco de preferências indisponível."})
+            return
+        self._json(HTTPStatus.OK, {**preferencia, "padrao": PADRAO.valores(),
+                                  "personalizada": preferencia["valores"] != PADRAO.valores()})
 
     def _consultar_historico(self) -> None:
         try:
@@ -366,13 +414,15 @@ class PainelHTTP(BaseHTTPRequestHandler):
         destino = urlsplit(self.path)
         tentativa = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/parecer", destino.path)
         conferencia = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/conferencia", destino.path)
-        if destino.path in {"/api/configuracao-ia", "/api/testar-ia"} or tentativa or conferencia:
+        if destino.path in {"/api/configuracao-ia", "/api/testar-ia", "/api/configuracao-tolerancias"} or tentativa or conferencia:
             endereco = f"127.0.0.1:{self.server.server_port}"
             if self.headers.get("Host") != endereco or self.headers.get("Origin") not in (None, f"http://{endereco}"):
                 self._json(HTTPStatus.FORBIDDEN, {"mensagem": "Abra o painel pelo endereço 127.0.0.1."})
                 return
             if destino.path == "/api/testar-ia":
                 self._testar_ia()
+            elif destino.path == "/api/configuracao-tolerancias":
+                self._configuracao_tolerancias()
             elif conferencia:
                 self._conferir_alertas(int(conferencia[1]))
             elif tentativa:
@@ -401,8 +451,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         try:
             xml = (RAIZ / "exemplo.xml").read_bytes() if destino.path == "/api/exemplo" else self.rfile.read(tamanho)
             nota = ler_nfe(BytesIO(xml))
+            tolerancias = Tolerancias.de_dados(self._preferencia_tolerancias()["valores"])
             if not nota.em_escopo:
-                ignorada = revisar(nota, Regime.A_CONFIRMAR, Regime.A_CONFIRMAR, tolerancias=self.tolerancias)
+                ignorada = revisar(nota, Regime.A_CONFIRMAR, Regime.A_CONFIRMAR, tolerancias=tolerancias)
                 self._json(HTTPStatus.OK, asdict(ignorada))
                 return
             try:
@@ -420,8 +471,11 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 edicoes_cbenef=self.edicoes_cbenef if destino.path != "/api/exemplo" else (),
                 demonstracao=demonstracao,
                 catalogo_cest=self.catalogo_cest, contexto=contexto, fichas=fichas,
-                tolerancias=self.tolerancias,
+                tolerancias=tolerancias,
             )
+        except sqlite3.Error:
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Banco de preferências indisponível."})
+            return
         except (XMLInvalido, ValueError) as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc)})
             return
@@ -517,8 +571,10 @@ def main() -> None:
     cli.add_argument("--validade-cest-dias", type=int, default=90,
                      help="Idade máxima do snapshot CEST em dias (padrão: 90).")
     cli.add_argument("--concorrencia-ia", type=int, choices=(1, 2), default=2, help="Chamadas simultâneas por parecer na fila.")
+    cli.add_argument("--tolerancias-json", type=Path, help="Fixa as tolerâncias nesta execução do painel.")
     args = cli.parse_args()
     try:
+        tolerancias = carregar_tolerancias(args.tolerancias_json) if args.tolerancias_json else None
         edicoes = carregar_edicoes(args.cbenef_json) if args.cbenef_json else ()
         catalogo_cest = CatalogoCEST.carregar(RAIZ / "cest-confaz.json", args.validade_cest_dias)
         historico = Historico(args.banco)
@@ -562,7 +618,7 @@ def main() -> None:
     handler = partial(
         PainelHTTP, edicoes_cbenef=edicoes, historico=historico,
         base_legal=base_legal, configuracao=configuracao, vetorizador=vetorizador,
-        catalogo_cest=catalogo_cest,
+        catalogo_cest=catalogo_cest, tolerancias=tolerancias,
     )
     with ThreadingHTTPServer(("127.0.0.1", args.porta), handler) as servidor:
         print(f"Painel disponível em http://127.0.0.1:{servidor.server_port}", flush=True)

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .regras import REGRAS
+from .tolerancias import PADRAO, tolerancias_da_revisao
 
 _RAIZ = Path(__file__).resolve().parent.parent
 
@@ -37,6 +38,9 @@ def versao_dados(resultado: dict[str, Any]) -> str:
         "catalogo_ncm_cest": (resultado.get("catalogo_ncm_cest") or {}).get("modo"),
         "vigencias_sha256": vigencias_hash,
     }
+    limites = tolerancias_da_revisao(resultado)
+    if limites != PADRAO:
+        dados["tolerancias"] = limites.valores()
     return _hash(dados)
 
 

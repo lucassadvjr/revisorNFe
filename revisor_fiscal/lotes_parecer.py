@@ -6,6 +6,7 @@ import hashlib
 import re
 
 from .memoria_parecer import MemoriaParecer
+from .tolerancias import premissa_tolerancias
 from .llm_analyzer import INSTRUCOES, PARAMETROS_PARECER, AnalisadorContextual, ParecerInconsistente, ParecerIndisponivel, _preparar_contexto
 
 
@@ -99,9 +100,12 @@ def gerar_por_grupos(dados: dict, analisador: AnalisadorContextual, salvar: Call
     chaves = sorted(ordem, key=ordem.__getitem__)
     textos = [parciais[chave][0] for chave in chaves]
     referencias = [fonte for chave in chaves for fonte in parciais[chave][1]]
+    premissa = premissa_tolerancias(dados)
+    conteudo = f"{PARAMETROS_PARECER.rstrip()}\n\n{premissa}\n"
     dados["parametros_parecer"] = {
-        "sha256": hashlib.sha256(PARAMETROS_PARECER.encode("utf-8")).hexdigest(),
-        "conteudo": PARAMETROS_PARECER,
+        "sha256": hashlib.sha256(conteudo.encode("utf-8")).hexdigest(),
+        "conteudo": conteudo,
+        "premissa_tolerancias": premissa,
     }
     dados.pop("grupos_subdivididos", None)
     dados.pop("pareceres_parciais", None)

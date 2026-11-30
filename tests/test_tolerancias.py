@@ -3,6 +3,8 @@
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
+import hashlib
+import json
 
 import pytest
 
@@ -10,8 +12,11 @@ from revisor_fiscal.cadastro import Contexto
 from revisor_fiscal.cesta import conferir_art39, conferir_cesta
 from revisor_fiscal.icms import conferir_base_icms, conferir_icms, conferir_icms_st
 from revisor_fiscal.integridade import conferir_produto, conferir_totais
+from revisor_fiscal.llm_analyzer import _preparar_contexto
+from revisor_fiscal.lotes_parecer import gerar_por_grupos
 from revisor_fiscal.models import Item, Nota, Regime
 from revisor_fiscal.reviewer import revisar
+from revisor_fiscal.reuso import versao_dados
 from revisor_fiscal.tolerancias import PADRAO, Tolerancias
 
 
@@ -80,3 +85,26 @@ def test_revisar_encaminha_tolerancias_sem_mudar_formula() -> None:
     assert relaxado.itens[0]["conferencia_icms"]["estado"] == "verificado"
     assert any("ICMS destacado" in erro for erro in padrao.erros)
     assert not any("ICMS destacado" in erro for erro in relaxado.erros)
+
+
+def test_rastreabilidade_distingue_tolerancias_no_parecer_e_na_impressao() -> None:
+    legado = {"itens": [{"numero": 1}]}
+    padrao = {**legado, "tolerancias": PADRAO.registrar()}
+    customizado = {**legado, "tolerancias": FLEXIVEL.registrar()}
+    assert versao_dados(legado) == versao_dados(padrao) != versao_dados(customizado)
+    assert json.loads(_preparar_contexto(legado))["tolerancias"] == PADRAO.registrar()
+    assert json.loads(_preparar_contexto(customizado))["tolerancias"] == FLEXIVEL.registrar()
+
+    class AnalisadorTeste:
+        provedor = "teste"
+        modelo = "teste"
+
+        def gerar_contextual(self, dados: dict) -> tuple[str, list[str]]:
+            return "Parecer de teste", []
+
+    for dados in (padrao, customizado):
+        gerar_por_grupos(dados, AnalisadorTeste(), lambda: None)
+        parametros = dados["parametros_parecer"]
+        assert parametros["premissa_tolerancias"] in parametros["conteudo"]
+        assert parametros["sha256"] == hashlib.sha256(parametros["conteudo"].encode()).hexdigest()
+    assert padrao["parametros_parecer"]["sha256"] != customizado["parametros_parecer"]["sha256"]

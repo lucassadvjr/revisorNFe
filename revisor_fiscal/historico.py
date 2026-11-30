@@ -37,6 +37,12 @@ class Historico:
                 )
             """)
             banco.execute("CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY)")
+            banco.execute("""CREATE TABLE IF NOT EXISTS preferencias (
+                chave TEXT PRIMARY KEY,
+                valor TEXT NOT NULL,
+                valor_anterior TEXT,
+                alterada_em TEXT NOT NULL
+            )""")
             colunas_revisao = {
                 "regime_emitente": "TEXT", "regime_destinatario": "TEXT",
                 "modo_analise": "TEXT", "hash_xml": "TEXT", "chave_acesso": "TEXT",
@@ -444,6 +450,30 @@ class Historico:
                     })
                     n_achados_item += 1
         return achados
+
+    def preferencia(self, chave: str, novo: dict | None = None, *,
+                    padrao: dict) -> dict[str, object]:
+        """Lê ou atualiza a preferência guardando o último valor efetivo."""
+        with closing(sqlite3.connect(self.caminho)) as banco, banco:
+            if novo is not None:
+                banco.execute("BEGIN IMMEDIATE")
+            linha = banco.execute(
+                "SELECT valor, valor_anterior, alterada_em FROM preferencias WHERE chave=?",
+                (chave,),
+            ).fetchone()
+            atual, anterior, quando = padrao, None, None
+            if linha:
+                atual = json.loads(linha[0])
+                anterior = json.loads(linha[1]) if linha[1] is not None else None
+                quando = linha[2]
+            if novo is not None and novo != atual:
+                anterior, atual = atual, novo
+                quando = datetime.now(timezone.utc).isoformat()
+                banco.execute("""INSERT INTO preferencias VALUES (?, ?, ?, ?)
+                    ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor,
+                    valor_anterior=excluded.valor_anterior, alterada_em=excluded.alterada_em""",
+                    (chave, json.dumps(atual), json.dumps(anterior), quando))
+            return {"valores": atual, "anterior": anterior, "alterada_em": quando}
 
     def recentes(self) -> list[dict[str, object]]:
         """Lista os 50 registros mais recentes do histórico."""

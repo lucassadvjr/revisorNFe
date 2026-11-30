@@ -96,7 +96,10 @@ def test_contexto_preserva_ficha_e_declaracao():
     dados = {"ind_final": "0", "contexto_declarado": {"atividade": "atacadista"},
              "itens": [{"numero": 3, "aliquota": "18", "reducao": "66.67",
                         "ficha_declarada": "Secagem natural"}]}
-    assert json.loads(_preparar_contexto(dados)) == dados
+    contexto = json.loads(_preparar_contexto(dados))
+    assert contexto.pop("tolerancias")["personalizada"] is False
+    assert "Tolerância padrão" in contexto.pop("premissa_tolerancias")
+    assert contexto == dados
 
 def test_parecer_recusa_fonte_de_outro_item():
     import json

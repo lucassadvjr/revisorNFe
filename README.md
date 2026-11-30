@@ -28,6 +28,16 @@ Na tabela do painel, busque por descrição sem precisar digitar os acentos, ou 
 
 Use `python main.py --real --xml exemplo.xml` para executar o motor com os catálogos do painel. O emitente vem do CRT e o destinatário fica a confirmar quando omitido. O JSON identifica o modo de análise. O modo real do CLI funciona também sem conexão e deixa o parecer de IA para o painel. Sem `--real`, o CLI mantém a demonstração.
 
+Para repetir uma revisão com margens específicas, salve um arquivo JSON como
+`{"valor_reais":"0.05","base_relativa_pct":"0.01"}` e acrescente
+`--tolerancias-json tolerancias.json` a `main.py` ou `painel.py`.
+Os campos omitidos usam o padrão. No painel, o arquivo fixa os limites da execução.
+Sem o arquivo, a preferência do banco vale para as próximas revisões. Cada revisão
+guarda os limites efetivamente usados em `tolerancias`. Em homologação, declare qualquer
+exceção ao padrão em `parametros.tolerancias` no gabarito.
+
+Tolerância é uma conveniência de triagem. Valores acima do padrão devem ser validados com o contador.
+
 Para um piloto com XML real, inicie o painel com `python painel.py --banco piloto.sqlite3 --base-legal-json exemplo-base-legal.json`. Se houver catálogos preparados para as datas do piloto, acrescente `--cbenef-json caminho.json`. Selecione o XML modelo 55, informe os regimes efetivos e compare as pendências com a legislação e com a tabela correspondente. Os catálogos incluídos têm cobertura parcial.
 
 ### Consulta NCM × CEST

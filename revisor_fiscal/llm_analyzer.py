@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 from typing import Protocol
 
+from .tolerancias import premissa_tolerancias, tolerancias_da_revisao
+
 
 class Analisador(Protocol):
     def gerar(self, erros: Sequence[str], alertas: Sequence[str]) -> str:
@@ -150,6 +152,8 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
     ) if campo in dados}
     if dados.get("modo_analise") == "real":
         contexto["premissa_alimentacao_humana"] = True
+    contexto["tolerancias"] = tolerancias_da_revisao(dados).registrar()
+    contexto["premissa_tolerancias"] = premissa_tolerancias(dados)
     contexto["itens"] = [
         {campo: item[campo] for campo in (
             "numero", "premissa_art39", "descricao", "ncm", "cest", "cst", "csosn", "cbenef", "cfop", "referencias_cest",

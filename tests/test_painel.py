@@ -25,6 +25,50 @@ PARAMETROS = "?emitente=lucro_presumido&destinatario=simples_nacional"
 XML = {"Content-Type": "application/xml"}
 
 
+def test_api_tolerancias_persiste_snapshot_e_restaura_padrao(tmp_path: Path) -> None:
+    """Verifica a API real e SQLite com o handler em memória."""
+    banco = tmp_path / "tolerancias.sqlite3"
+    rota = "/api/configuracao-tolerancias"
+
+    def chamar(metodo: str, url: str, corpo: bytes = b"", *, tipo: str = "application/json",
+               host: str = "127.0.0.1:8771", origem: str = "http://127.0.0.1:8771") -> tuple[int, dict]:
+        entrada = BytesIO(
+            f"{metodo} {url} HTTP/1.0\r\nHost: {host}\r\nOrigin: {origem}\r\n"
+            f"Content-Length: {len(corpo)}\r\nContent-Type: {tipo}\r\n\r\n".encode() + corpo
+        )
+        saida = BytesIO()
+        transporte = SimpleNamespace(makefile=lambda *_: entrada, sendall=saida.write)
+        PainelHTTP(transporte, ("127.0.0.1", 0), SimpleNamespace(server_port=8771),
+                   historico=Historico(banco))
+        cabecalho, dados = saida.getvalue().split(b"\r\n\r\n", 1)
+        return int(cabecalho.splitlines()[0].split()[1]), json.loads(dados)
+
+    assert chamar("POST", rota, b"{}", host="externo")[0] == 403
+    assert chamar("POST", rota, b"{}", origem="http://externo")[0] == 403
+    assert chamar("POST", rota, b"{}", tipo="text/plain")[0] == 415
+    assert chamar("POST", rota, b" " * 4097)[0] == 413
+    assert chamar("POST", rota, b"{")[0] == 400
+    assert chamar("POST", rota, b'{"valor_reais":1.01}')[0] == 400
+    assert chamar("POST", rota, b'{"valor_reais":1e999999999999999999999}')[0] == 400
+    assert chamar("GET", rota)[1]["valores"]["valor_reais"] == "0.01"
+    codigo, configuracao = chamar("POST", rota, b'{"valor_reais":"0,050"}')
+    assert codigo == 200 and configuracao["personalizada"]
+    assert configuracao["valores"]["valor_reais"] == "0.05"
+    assert configuracao["anterior"]["valor_reais"] == "0.01"
+    assert chamar("GET", rota)[1] == configuracao
+
+    xml = (RAIZ / "exemplo.xml").read_bytes()
+    codigo, revisao = chamar("POST", "/api/revisar" + PARAMETROS, xml, tipo="application/xml")
+    assert codigo == 200
+    assert revisao["tolerancias"]["valor_reais"] == "0.05"
+    assert revisao["tolerancias"]["personalizada"]
+
+    codigo, restaurada = chamar("POST", rota, b'{"restaurar":true}')
+    assert codigo == 200 and not restaurada["personalizada"]
+    assert restaurada["anterior"]["valor_reais"] == "0.05"
+    assert Historico(banco).obter(revisao["id_historico"])["tolerancias"] == revisao["tolerancias"]
+
+
 def test_reaproveitamento_importa_e_grava_decisao(tmp_path: Path) -> None:
     """Exercita o handler HTTP e SQLite com transporte em memória."""
     xml = tmp_path / "nota.xml"

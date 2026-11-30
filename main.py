@@ -16,6 +16,7 @@ from revisor_fiscal.homologacao import comparar
 from revisor_fiscal.models import Regime
 from revisor_fiscal.parser import ler_nfe
 from revisor_fiscal.reviewer import revisar
+from revisor_fiscal.tolerancias import PADRAO, Tolerancias, carregar_tolerancias
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -31,6 +32,7 @@ def main(argv: list[str] | None = None) -> int:
     cli.add_argument("--validade-cest-dias", type=int, default=90,
                      help="Idade máxima do snapshot CEST em dias (padrão: 90).")
     cli.add_argument("--gabarito", type=Path, help="Compara a revisão real com critérios por item em JSON.")
+    cli.add_argument("--tolerancias-json", type=Path, help="Arquivo JSON com os limites da revisão.")
     args = cli.parse_args(argv)
 
     try:
@@ -45,8 +47,14 @@ def main(argv: list[str] | None = None) -> int:
             if not isinstance(gabarito, dict) or gabarito.get("sha256_xml") != hash_xml:
                 raise ValueError("Gabarito incompatível com o XML.")
             parametros = gabarito.get("parametros", {})
-            if not isinstance(parametros, dict) or parametros.keys() - {"regime_emitente", "regime_destinatario", "contexto", "fichas"}:
+            if not isinstance(parametros, dict) or parametros.keys() - {"regime_emitente", "regime_destinatario", "contexto", "fichas", "tolerancias"}:
                 raise ValueError("Parâmetros inválidos no gabarito.")
+        if args.gabarito:
+            if args.tolerancias_json:
+                raise ValueError("Declare as tolerâncias da homologação em parametros.tolerancias do gabarito.")
+            tolerancias = Tolerancias.de_dados(parametros.get("tolerancias", {}))
+        else:
+            tolerancias = carregar_tolerancias(args.tolerancias_json) if args.tolerancias_json else PADRAO
         declaracoes = parametros.get("contexto", {})
         if (not isinstance(declaracoes, dict) or declaracoes.keys() - Contexto.__dataclass_fields__.keys()
                 or any(not isinstance(v, str) for v in declaracoes.values())):
@@ -72,6 +80,7 @@ def main(argv: list[str] | None = None) -> int:
         resultado = revisar(
             nota, emitente, regimes["regime_destinatario"] or Regime.A_CONFIRMAR, contexto=contexto, fichas=fichas,
             ncm_cest=catalogo, edicoes_cbenef=edicoes, demonstracao=not args.real, catalogo_cest=cest,
+            tolerancias=tolerancias,
         )
         saida = {**asdict(resultado), "modo_analise": "real" if args.real else "demonstracao"}
         if args.gabarito:

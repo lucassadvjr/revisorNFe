@@ -42,6 +42,7 @@ class Resultado:
     catalogo_ncm_cest: dict[str, object] | None = None
     premissa_alimentacao_humana: bool = False
     itens_art39_compativeis: list[int] = field(default_factory=list)
+    tolerancias: dict[str, str | bool] = field(default_factory=PADRAO.registrar)
 
 
 def revisar(
@@ -57,7 +58,8 @@ def revisar(
     tolerancias: Tolerancias = PADRAO,
 ) -> Resultado:
     """Filtra o escopo, agrega os achados por item e solicita o parecer."""
-    resultado = Resultado(regime_emitente, regime_destinatario, nota.uf_destinatario)
+    resultado = Resultado(regime_emitente, regime_destinatario, nota.uf_destinatario,
+                          tolerancias=tolerancias.registrar())
     catalogo_ncm_cest = ncm_cest if ncm_cest is not None else (NCM_CEST if demonstracao else {})
     resultado.catalogo_ncm_cest = {
         "modo": ("catalogo_explicito" if ncm_cest is not None else
