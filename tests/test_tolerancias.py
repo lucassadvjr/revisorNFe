@@ -108,3 +108,56 @@ def test_rastreabilidade_distingue_tolerancias_no_parecer_e_na_impressao() -> No
         assert parametros["premissa_tolerancias"] in parametros["conteudo"]
         assert parametros["sha256"] == hashlib.sha256(parametros["conteudo"].encode()).hexdigest()
     assert padrao["parametros_parecer"]["sha256"] != customizado["parametros_parecer"]["sha256"]
+
+
+def test_contrato_das_evidencias_de_calculo() -> None:
+    resultado = revisar(NOTA, Regime.NORMAL, Regime.LUCRO_REAL,
+                       demonstracao=False, tolerancias=FLEXIVEL)
+    item = resultado.itens[0]
+    esperadas = (
+        (item["conferencia_icms"], "+0.03"),
+        (item["conferencia_base_icms"], "-0.03"),
+        (item["conferencia_icms_st"], "+0.03"),
+        (item["conferencia_produto"], "+0.03"),
+        (resultado.conferencias_totais["vProd"], "+0.03"),
+    )
+    for conferencia, diferenca in esperadas:
+        evidencia = conferencia["evidencia"]
+        assert evidencia.keys() == {
+            "formula", "operandos", "esperado", "observado", "diferenca", "diferenca_pct_base",
+            "tolerancia", "unidade", "dentro_da_tolerancia", "diferenca_nao_nula",
+        }
+        assert evidencia["formula"] and evidencia["operandos"]
+        assert all(o.keys() == {"campo", "rotulo", "valor", "origem_xml"} for o in evidencia["operandos"])
+        assert Decimal(evidencia["diferenca"]) == Decimal(diferenca)
+        assert evidencia["diferenca"][0] == diferenca[0]
+        assert evidencia["unidade"] == "R$"
+        assert evidencia["dentro_da_tolerancia"] is True
+        assert evidencia["diferenca_nao_nula"] is True
+        assert conferencia["estado"] == "verificado"
+    assert Decimal(item["conferencia_icms"]["evidencia"]["diferenca_pct_base"]) == Decimal("0.03")
+    assert resultado.conferencias_totais["vProd"]["evidencia"]["diferenca_pct_base"] is None
+
+
+def test_evidencia_distingue_exato_divergente_e_inconclusivo() -> None:
+    divergente = conferir_icms(ITEM, "1")
+    assert divergente["estado"] == "divergente"
+    assert divergente["evidencia"]["dentro_da_tolerancia"] is False
+    assert divergente["evidencia"]["diferenca_nao_nula"] is True
+    assert divergente["diferenca"] == "0.03"
+
+    exato = conferir_icms(replace(ITEM, valor_icms="12.00"), "1")["evidencia"]
+    assert exato["dentro_da_tolerancia"] is True
+    assert exato["diferenca_nao_nula"] is False
+
+    invalido = conferir_icms(replace(ITEM, aliquota="x" * 100), None)
+    assert invalido["estado"] == "inconclusivo"
+    assert "finNFe" in invalido["motivo"] and "pICMS" in invalido["motivo"]
+    campos = {o["campo"]: o["valor"] for o in invalido["evidencia"]["operandos"]}
+    assert campos["finNFe"] is None
+    assert campos["pICMS"] == "x" * 80 + "…"
+    assert invalido["evidencia"]["diferenca"] is None
+
+    fora = conferir_icms_st(replace(ITEM, cst="00"))
+    assert fora["estado"] == "fora do recorte"
+    assert fora["evidencia"]["esperado"] is None

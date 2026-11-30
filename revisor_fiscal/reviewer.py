@@ -13,7 +13,7 @@ from .fichas import aplicar_ficha, validar_fichas
 from .regras import codigo_de, montar_achados
 from .icms import conferir_base_icms, conferir_icms, conferir_icms_st
 from .integridade import (
-    alertas_cfop_cst, conferir_produto, conferir_totais, validar_autorizacao,
+    alertas_cfop_cst, avaliar_produto, avaliar_totais, validar_autorizacao,
     validar_cfop_uf, validar_chave, validar_cnpjs,
 )
 from .models import Nota, Regime
@@ -43,6 +43,7 @@ class Resultado:
     premissa_alimentacao_humana: bool = False
     itens_art39_compativeis: list[int] = field(default_factory=list)
     tolerancias: dict[str, str | bool] = field(default_factory=PADRAO.registrar)
+    conferencias_totais: dict[str, dict] = field(default_factory=dict)
 
 
 def revisar(
@@ -143,7 +144,8 @@ def revisar(
     if not demonstracao:
         erros_chave, alertas_chave = validar_chave(nota)
         resultado.erros.extend(erros_chave + validar_cnpjs(nota))
-        resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota, tolerancias=tolerancias))
+        alertas_totais, resultado.conferencias_totais = avaliar_totais(nota, tolerancias=tolerancias)
+        resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + alertas_totais)
     if nota.uf_emitente == "SP" and nota.emissao >= INICIO_CBENEF_SP:
         edicao = next((edicao for edicao in edicoes_cbenef if edicao.cobre(nota.emissao)), None)
         if edicao:
@@ -194,7 +196,8 @@ def revisar(
                 alertas.append("ICMS em reais inconclusivo. " + evidencia["motivo"])
             erros_cfop_uf = validar_cfop_uf(item, nota.uf_emitente, nota.uf_destinatario)
             erros.extend(erros_cfop_uf)
-            alertas.extend(alertas_cfop_cst(item) + conferir_produto(item, tolerancias=tolerancias))
+            alertas_produto, dados["conferencia_produto"] = avaliar_produto(item, tolerancias=tolerancias)
+            alertas.extend(alertas_cfop_cst(item) + alertas_produto)
             base_icms = dados["conferencia_base_icms"] = conferir_base_icms(item, nota.finalidade_nfe, tolerancias=tolerancias)
             if base_icms["estado"] == "divergente":
                 alertas.append(f"vBC R$ {base_icms['vBC']} difere da base integral reduzida R$ {base_icms['calculado']} "

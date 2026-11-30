@@ -5,6 +5,7 @@ geram erro por si: a ausência só vira alerta onde o documento autorizado dever
 """
 import re
 from decimal import Decimal
+from .evidencias import evidencia_calculo, operando
 
 from .models import Item, Nota
 from .tolerancias import PADRAO, Tolerancias
@@ -98,40 +99,75 @@ def validar_autorizacao(nota: Nota) -> list[str]:
 
 
 def conferir_totais(nota: Nota, *, tolerancias: Tolerancias = PADRAO) -> list[str]:
+    """Retorna os alertas de soma dos itens contra ICMSTot."""
+    return avaliar_totais(nota, tolerancias=tolerancias)[0]
+
+
+def avaliar_totais(nota: Nota, *, tolerancias: Tolerancias = PADRAO) -> tuple[list[str], dict[str, dict]]:
     """Compara a soma dos itens com ICMSTot (vProd, vBC, vICMS, vST).
 
     Limite: itens sem o campo entram como zero e vNF não é recomposta, pois a fórmula
     depende do leiaute vigente.
     """
     if not nota.totais:
-        return []
+        return [], {}
     soma_itens = {
         "vProd": [i.v_prod for i in nota.itens], "vBC": [i.base_icms for i in nota.itens],
         "vICMS": [i.valor_icms for i in nota.itens], "vST": [i.icms_st for i in nota.itens],
     }
     alertas = []
+    conferencias = {}
     for campo, valores in soma_itens.items():
-        total = _dec(nota.totais.get(campo))
-        if total is None:
+        if campo not in nota.totais:
             continue
-        if campo == "vProd" and any(_dec(v) is None for v in valores):
-            continue  # soma incompleta: não compara
-        soma = sum((_dec(v) or Decimal(0) for v in valores), Decimal(0))
-        if abs(total - soma) > tolerancias.totais_reais:
+        bruto = nota.totais[campo]
+        total = _dec(bruto)
+        parcelas = [_dec(valor) for valor in valores]
+        soma_incompleta = campo == "vProd" and None in parcelas
+        soma = None if soma_incompleta else sum((p or Decimal(0) for p in parcelas), Decimal(0))
+        campo_item = "vICMSST" if campo == "vST" else campo
+        local = "prod/vProd" if campo == "vProd" else f"imposto/ICMS/{campo_item}"
+        operandos = [operando(f"{campo_item} do item {item.numero}", valor, f"det/{local}")
+                     for item, valor in zip(nota.itens, valores)]
+        if total is None:
+            operandos.append(operando(campo, bruto, f"total/ICMSTot/{campo}"))
+        evidencia = evidencia_calculo(f"Soma de {campo_item} dos itens", operandos,
+                                     esperado=soma, observado=total, tolerancia=tolerancias.totais_reais)
+        conferencia = {"fonte": FONTE_LEIAUTE, "regra": f"ICMSTot/{campo}", "evidencia": evidencia}
+        conferencias[campo] = conferencia
+        if total is None or soma is None:
+            conferencia["estado"] = "inconclusivo"
+            conferencia["motivo"] = (f"ICMSTot/{campo} inválido ou ausente." if total is None
+                                     else "vProd ausente ou inválido em pelo menos um item.")
+            continue
+        conferencia["estado"] = "verificado" if evidencia["dentro_da_tolerancia"] else "divergente"
+        if conferencia["estado"] == "divergente":
             alertas.append(f"ICMSTot/{campo} R$ {total:.2f} difere da soma dos itens R$ {soma:.2f} "
                            f"(diferença R$ {total - soma:.2f}). Itens sem o campo entram como zero.")
-    return alertas
+    return alertas, conferencias
 
 
 def conferir_produto(item: Item, *, tolerancias: Tolerancias = PADRAO) -> list[str]:
     """Confere qCom × vUnCom contra vProd, com a tolerância de triagem informada."""
-    q, unitario, produto = _dec(item.q_com), _dec(item.v_un_com), _dec(item.v_prod)
-    if None in (q, unitario, produto):
-        return []
-    esperado = q * unitario
-    if abs(esperado - produto) > tolerancias.produto_reais:
-        return [f"vProd R$ {produto:.2f} difere de qCom × vUnCom R$ {esperado:.2f}."]
-    return []
+    return avaliar_produto(item, tolerancias=tolerancias)[0]
+
+
+def avaliar_produto(item: Item, *, tolerancias: Tolerancias = PADRAO) -> tuple[list[str], dict]:
+    """Devolve o alerta legado e a evidência da multiplicação comercial."""
+    valores = {"qCom": item.q_com, "vUnCom": item.v_un_com, "vProd": item.v_prod}
+    q, unitario, produto = map(_dec, valores.values())
+    esperado = q * unitario if q is not None and unitario is not None else None
+    operandos = [operando(campo, valor, f"det/prod/{campo}") for campo, valor in valores.items()
+                 if campo != "vProd" or produto is None]
+    evidencia = evidencia_calculo("qCom × vUnCom", operandos, esperado=esperado, observado=produto,
+                                  tolerancia=tolerancias.produto_reais)
+    base = {"fonte": FONTE_LEIAUTE, "regra": "vProd", "evidencia": evidencia}
+    if esperado is None or produto is None:
+        faltas = [campo for campo, valor in zip(valores, (q, unitario, produto)) if valor is None]
+        return [], {**base, "estado": "inconclusivo", "motivo": "Ausente ou inválido: " + ", ".join(faltas)}
+    if evidencia["dentro_da_tolerancia"]:
+        return [], {**base, "estado": "verificado"}
+    return [f"vProd R$ {produto:.2f} difere de qCom × vUnCom R$ {esperado:.2f}."], {**base, "estado": "divergente"}
 
 
 def validar_cfop_uf(item: Item, uf_emitente: str, uf_destinatario: str) -> list[str]:

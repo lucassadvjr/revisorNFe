@@ -23,8 +23,15 @@ Os três validadores de ICMS tiveram a versão incrementada e os snapshots regis
 - A comparação de 24 XMLs nos modos real e demonstrativo contra a etapa 1 encontrou somente o campo aditivo `tolerancias` nos 48 pares. O exemplo do README passou com e sem o arquivo de tolerâncias.
 - Testes direcionados passaram, incluindo persistência, restauração, proteção HTTP, revisão reaberta e assinatura do parecer. A suíte completa teve 195 aprovados e as mesmas 23 falhas de loopback com `WinError 10013`.
 
+## Etapa 3
+
+- ICMS próprio, base do ICMS, ICMS-ST, valor do produto e totais expõem um bloco `evidencia` com fórmula, operandos e origem no XML, esperado, observado, diferença com sinal, percentual da base quando aplicável, limite, unidade e indicadores booleanos.
+- A diferença é o valor observado menos o esperado. Resultado indisponível fica nulo. O campo `estado` mantém o vocabulário anterior e os indicadores permitem exibir a diferença aceita sem criar outro estado do motor.
+- A revisão inclui `conferencia_produto` por item e `conferencias_totais` por total existente no XML. As funções legadas continuam retornando as mesmas listas de alertas.
+- Comparação com `6d10a33`: 24 XMLs, 48 pares, somente os campos aditivos acima. O exemplo do README retornou `revisada`, 2 itens e 13 alertas. A suíte teve 197 aprovados e as mesmas 23 falhas de loopback com `WinError 10013`.
+
 ## Pendências
 
 - O clone de publicação contém a interface de reaproveitamento. Os módulos de FCP, diferimento e fundamentos determinísticos pertencem à outra linha Git, presente na cópia `.publish-worktree`. A integração dessas linhas precisa preservar os validadores e o histórico de cada uma.
-- A próxima etapa é a evidência comum dos cálculos. As etapas seguintes cobrem destaques, memória de cálculo, configurações visuais e desempenho. As duas primeiras etapas tiveram mudança no backend, sem captura de interface.
+- A próxima etapa é destacar as divergências na interface. Depois vêm a visualização da memória de cálculo, as configurações e a medição de desempenho. As três primeiras etapas tiveram mudanças no backend, sem captura de interface.
 - A validação HTTP da suíte completa permanece bloqueada neste ambiente.
