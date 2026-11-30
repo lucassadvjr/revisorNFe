@@ -17,6 +17,7 @@ from .integridade import (
     validar_cfop_uf, validar_chave, validar_cnpjs,
 )
 from .models import Nota, Regime
+from .tolerancias import PADRAO, Tolerancias
 from .validators import (
     INICIO_CBENEF_SP, alertas_item, validar_cbenef, validar_crt,
     validar_ncm_cest, validar_regime, validar_st, validar_cfop,
@@ -53,6 +54,7 @@ def revisar(
     contexto: Contexto = Contexto(),
     fichas: dict[str, str] | None = None,
     catalogo_cest: CatalogoCEST | None = None,
+    tolerancias: Tolerancias = PADRAO,
 ) -> Resultado:
     """Filtra o escopo, agrega os achados por item e solicita o parecer."""
     resultado = Resultado(regime_emitente, regime_destinatario, nota.uf_destinatario)
@@ -139,7 +141,7 @@ def revisar(
     if not demonstracao:
         erros_chave, alertas_chave = validar_chave(nota)
         resultado.erros.extend(erros_chave + validar_cnpjs(nota))
-        resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota))
+        resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota, tolerancias=tolerancias))
     if nota.uf_emitente == "SP" and nota.emissao >= INICIO_CBENEF_SP:
         edicao = next((edicao for edicao in edicoes_cbenef if edicao.cobre(nota.emissao)), None)
         if edicao:
@@ -182,7 +184,7 @@ def revisar(
             carga = carga_xml(item)
             if carga is not None:
                 dados["carga_nominal_xml"] = format(carga, ".2f")
-            evidencia = conferir_icms(item, nota.finalidade_nfe)
+            evidencia = conferir_icms(item, nota.finalidade_nfe, tolerancias=tolerancias)
             dados["conferencia_icms"] = evidencia
             if evidencia["estado"] == "divergente":
                 erros.append(f"ICMS destacado R$ {item.valor_icms}, calculado R$ {evidencia['calculado']}; diferença R$ {evidencia['diferenca']} (MOC N17-20).")
@@ -190,13 +192,13 @@ def revisar(
                 alertas.append("ICMS em reais inconclusivo. " + evidencia["motivo"])
             erros_cfop_uf = validar_cfop_uf(item, nota.uf_emitente, nota.uf_destinatario)
             erros.extend(erros_cfop_uf)
-            alertas.extend(alertas_cfop_cst(item) + conferir_produto(item))
-            base_icms = dados["conferencia_base_icms"] = conferir_base_icms(item, nota.finalidade_nfe)
+            alertas.extend(alertas_cfop_cst(item) + conferir_produto(item, tolerancias=tolerancias))
+            base_icms = dados["conferencia_base_icms"] = conferir_base_icms(item, nota.finalidade_nfe, tolerancias=tolerancias)
             if base_icms["estado"] == "divergente":
                 alertas.append(f"vBC R$ {base_icms['vBC']} difere da base integral reduzida R$ {base_icms['calculado']} "
                                f"(diferença R$ {base_icms['diferenca']}, tolerância R$ {base_icms['tolerancia']}). "
                                "A conferência não considera IPI nem desoneração. Confira a composição da base.")
-            icms_st = dados["conferencia_icms_st"] = conferir_icms_st(item)
+            icms_st = dados["conferencia_icms_st"] = conferir_icms_st(item, tolerancias=tolerancias)
             if icms_st["estado"] == "divergente":
                 erros.append(f"ICMS-ST destacado R$ {item.icms_st}, calculado R$ {icms_st['calculado']}; "
                              f"diferença R$ {icms_st['diferenca']}. Conferido só o passo vBCST × pICMSST − ICMS próprio.")
@@ -204,10 +206,10 @@ def revisar(
                 alertas.append("ICMS-ST inconclusivo. " + icms_st["motivo"])
             alertas = [alerta for alerta in alertas if codigo_de(alerta) not in {"NCM_FORMATO", "NCM_SEM_COBERTURA"}]
             if beneficio and item.cbenef == "SP020030":
-                alertas.extend(conferir_cesta(nota, item, regime_destinatario, contexto))
+                alertas.extend(conferir_cesta(nota, item, regime_destinatario, contexto, tolerancias=tolerancias))
             elif (contexto.atividade in ("atacadista", "fabricante") or contexto.cnae.startswith("46")
                   or item.cbenef == "SP020390"):
-                alertas.extend(conferir_art39(nota, item, regime_destinatario, contexto))
+                alertas.extend(conferir_art39(nota, item, regime_destinatario, contexto, tolerancias=tolerancias))
             # A premissa comercial vale para a nota. A evidência do art. 39 é por item.
             # Fonte: RICMS/SP, Anexo II, art. 39. A descrição legal exige conferência própria.
             hipotese = next((a for a in alertas if codigo_de(a) == "ART39_HIPOTESE"), None)

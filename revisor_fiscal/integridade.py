@@ -7,14 +7,13 @@ import re
 from decimal import Decimal
 
 from .models import Item, Nota
+from .tolerancias import PADRAO, Tolerancias
 
 FONTE_LEIAUTE = "https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf"
 FONTE_CFOP = "Tabela de CFOP do CONFAZ (Convênio s/nº de 1970 e ajustes SINIEF)"
 # Status de uso autorizado: 100 (autorizado) e 150 (autorizado fora de prazo).
 # TODO: citar a tabela oficial de cStat do MOC com link direto.
 CSTAT_AUTORIZADO = frozenset({"100", "150"})
-TOLERANCIA_TOTAL = Decimal("0.01")
-TOLERANCIA_PRODUTO = Decimal("0.01")
 
 # CFOPs de mercadoria sujeita a ST. Regra simplificada, pendente de validação com a tabela vigente.
 CFOP_ST_SUBSTITUIDO = frozenset({"5405", "6404"})
@@ -98,7 +97,7 @@ def validar_autorizacao(nota: Nota) -> list[str]:
     return []
 
 
-def conferir_totais(nota: Nota) -> list[str]:
+def conferir_totais(nota: Nota, *, tolerancias: Tolerancias = PADRAO) -> list[str]:
     """Compara a soma dos itens com ICMSTot (vProd, vBC, vICMS, vST).
 
     Limite: itens sem o campo entram como zero e vNF não é recomposta, pois a fórmula
@@ -118,19 +117,19 @@ def conferir_totais(nota: Nota) -> list[str]:
         if campo == "vProd" and any(_dec(v) is None for v in valores):
             continue  # soma incompleta: não compara
         soma = sum((_dec(v) or Decimal(0) for v in valores), Decimal(0))
-        if abs(total - soma) > TOLERANCIA_TOTAL:
+        if abs(total - soma) > tolerancias.totais_reais:
             alertas.append(f"ICMSTot/{campo} R$ {total:.2f} difere da soma dos itens R$ {soma:.2f} "
                            f"(diferença R$ {total - soma:.2f}). Itens sem o campo entram como zero.")
     return alertas
 
 
-def conferir_produto(item: Item) -> list[str]:
-    """Confere qCom × vUnCom contra vProd, com tolerância de um centavo de arredondamento."""
+def conferir_produto(item: Item, *, tolerancias: Tolerancias = PADRAO) -> list[str]:
+    """Confere qCom × vUnCom contra vProd, com a tolerância de triagem informada."""
     q, unitario, produto = _dec(item.q_com), _dec(item.v_un_com), _dec(item.v_prod)
     if None in (q, unitario, produto):
         return []
     esperado = q * unitario
-    if abs(esperado - produto) > TOLERANCIA_PRODUTO:
+    if abs(esperado - produto) > tolerancias.produto_reais:
         return [f"vProd R$ {produto:.2f} difere de qCom × vUnCom R$ {esperado:.2f}."]
     return []
 

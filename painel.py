@@ -33,6 +33,7 @@ from revisor_fiscal.cbenef import Edicao, carregar_edicoes
 from revisor_fiscal.cest import CatalogoCEST
 from revisor_fiscal.parser import XMLInvalido, ler_nfe
 from revisor_fiscal.reviewer import revisar
+from revisor_fiscal.tolerancias import PADRAO, Tolerancias
 
 RAIZ = Path(__file__).resolve().parent
 CATALOGO_OFICIAL = RAIZ / "cbenef-sp-20260901.json"
@@ -102,6 +103,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
         configuracao: ConfiguracaoIA | None = None,
         demonstracao: bool = False,
         catalogo_cest: CatalogoCEST | None = None,
+        tolerancias: Tolerancias = PADRAO,
     ) -> None:
         self.edicoes_cbenef = edicoes_cbenef
         self.historico = historico
@@ -109,6 +111,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
         self.configuracao = configuracao if configuracao is not None else ConfiguracaoIA(analisador)
         self.demonstracao = demonstracao
         self.catalogo_cest = catalogo_cest
+        self.tolerancias = tolerancias
         self.vetorizador = vetorizador
         super().__init__(*args)
 
@@ -399,7 +402,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
             xml = (RAIZ / "exemplo.xml").read_bytes() if destino.path == "/api/exemplo" else self.rfile.read(tamanho)
             nota = ler_nfe(BytesIO(xml))
             if not nota.em_escopo:
-                ignorada = revisar(nota, Regime.A_CONFIRMAR, Regime.A_CONFIRMAR)
+                ignorada = revisar(nota, Regime.A_CONFIRMAR, Regime.A_CONFIRMAR, tolerancias=self.tolerancias)
                 self._json(HTTPStatus.OK, asdict(ignorada))
                 return
             try:
@@ -417,6 +420,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 edicoes_cbenef=self.edicoes_cbenef if destino.path != "/api/exemplo" else (),
                 demonstracao=demonstracao,
                 catalogo_cest=self.catalogo_cest, contexto=contexto, fichas=fichas,
+                tolerancias=self.tolerancias,
             )
         except (XMLInvalido, ValueError) as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc)})

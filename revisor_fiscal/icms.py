@@ -2,11 +2,12 @@
 import re
 from decimal import Decimal, ROUND_HALF_UP
 from .models import Item
+from .tolerancias import PADRAO, Tolerancias
 
 FONTE = "https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf"
 
 
-def conferir_icms(item: Item, finalidade: str | None) -> dict[str, str]:
+def conferir_icms(item: Item, finalidade: str | None, *, tolerancias: Tolerancias = PADRAO) -> dict[str, str]:
     """Compara vICMS com a base própria declarada do XML, conforme N17-20."""
     evidencia = {"regra": "MOC N17-20", "fonte": FONTE}
     if item.cst in {"40", "41"}:
@@ -29,7 +30,8 @@ def conferir_icms(item: Item, finalidade: str | None) -> dict[str, str]:
     esperado = (Decimal(item.base_icms) * Decimal(item.aliquota) / 100).quantize(centavo, rounding=ROUND_HALF_UP)
     diferenca = Decimal(item.valor_icms) - esperado
     return {**evidencia, **valores, "calculado": str(esperado), "diferenca": f"{diferenca:.2f}",
-            "tolerancia": "0.01", "estado": "verificado" if abs(diferenca) <= centavo else "divergente"}
+            "tolerancia": format(tolerancias.valor_reais, "f"),
+            "estado": "verificado" if abs(diferenca) <= tolerancias.valor_reais else "divergente"}
 
 
 _NUMERO = re.compile(r"-?[0-9]+(?:\.[0-9]+)?")
@@ -39,7 +41,7 @@ def _dec(valor: str | None) -> Decimal | None:
     return Decimal(valor) if valor is not None and _NUMERO.fullmatch(valor) else None
 
 
-def conferir_base_icms(item: Item, finalidade: str | None) -> dict[str, str]:
+def conferir_base_icms(item: Item, finalidade: str | None, *, tolerancias: Tolerancias = PADRAO) -> dict[str, str]:
     """Compara vBC com a base integral do item, reduzida por pRedBC nos CST 20 e 70.
 
     Base integral = vProd + vFrete + vSeg + vOutro − vDesc. Conferência aritmética: não
@@ -83,14 +85,15 @@ def conferir_base_icms(item: Item, finalidade: str | None) -> dict[str, str]:
     if integral < 0:
         return {**base, "estado": "inconclusivo", "motivo": "vDesc excede a soma de vProd, vFrete, vSeg e vOutro."}
     esperado = (integral * (1 - reducao / 100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    tolerancia = Decimal("0.01") + (integral * Decimal("0.0001")).quantize(Decimal("0.01"))
+    parcela_relativa = (integral * tolerancias.base_relativa_pct / 100).quantize(Decimal("0.01"))
+    tolerancia = tolerancias.valor_reais + parcela_relativa
     diferenca = vbc - esperado
     return {**base, "base_integral": f"{integral:.2f}", "calculado": str(esperado), "vBC": item.base_icms,
-            "diferenca": f"{diferenca:.2f}", "tolerancia": f"{tolerancia:.2f}",
+            "diferenca": f"{diferenca:.2f}", "tolerancia": format(tolerancia, "f"),
             "estado": "verificado" if abs(diferenca) <= tolerancia else "divergente"}
 
 
-def conferir_icms_st(item: Item) -> dict[str, str]:
+def conferir_icms_st(item: Item, *, tolerancias: Tolerancias = PADRAO) -> dict[str, str]:
     """Recalcula somente o passo final do ICMS-ST: vBCST × pICMSST − ICMS próprio.
 
     Abrange CST 10, 30 e 70. No CST 30 o ICMS próprio é zero. Limites: a formação da base
@@ -110,5 +113,6 @@ def conferir_icms_st(item: Item) -> dict[str, str]:
     esperado = (Decimal(item.base_icms_st) * Decimal(item.aliquota_st) / 100 - proprio).quantize(
         Decimal("0.01"), rounding=ROUND_HALF_UP)
     diferenca = Decimal(item.icms_st) - esperado
-    return {**base, **valores, "calculado": str(esperado), "diferenca": f"{diferenca:.2f}", "tolerancia": "0.01",
-            "estado": "verificado" if abs(diferenca) <= Decimal("0.01") else "divergente"}
+    return {**base, **valores, "calculado": str(esperado), "diferenca": f"{diferenca:.2f}",
+            "tolerancia": format(tolerancias.valor_reais, "f"),
+            "estado": "verificado" if abs(diferenca) <= tolerancias.valor_reais else "divergente"}

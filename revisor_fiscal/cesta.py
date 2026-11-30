@@ -7,6 +7,7 @@ from typing import Any
 
 from .cadastro import Contexto
 from .models import Item, Nota, Regime
+from .tolerancias import PADRAO, Tolerancias
 from .vigencias import aviso_sem_vigencia, vigencia_cobre
 
 ART3 = "https://legislacao.fazenda.sp.gov.br/Paginas/an2art003.aspx"
@@ -68,7 +69,8 @@ def carga_xml(item: Item) -> Decimal | None:
     return aliquota * (1 - reducao / 100) if max(aliquota, reducao) <= 100 else None
 
 
-def conferir_cesta(nota: Nota, item: Item, destinatario: Regime, contexto: Contexto = Contexto()) -> list[str]:
+def conferir_cesta(nota: Nota, item: Item, destinatario: Regime, contexto: Contexto = Contexto(),
+                   *, tolerancias: Tolerancias = PADRAO) -> list[str]:
     """Confronta a declaração com um recorte datado e sinaliza lacunas."""
     if item.cbenef != "SP020030" or nota.uf_emitente != "SP" or nota.uf_destinatario != "SP":
         return []
@@ -90,14 +92,15 @@ def conferir_cesta(nota: Nota, item: Item, destinatario: Regime, contexto: Conte
     carga = carga_xml(item)
     if carga is not None:
         aliquota, reducao = item.aliquota, item.reducao
-        if abs(carga - 7) > Decimal("0.01"):
+        if abs(carga - 7) > tolerancias.carga_pontos_pct:
             mensagens.append(f"Carga nominal de {carga:.2f}% (alíquota {aliquota}% e redução {reducao}%). Diverge dos 7% do art. 3º associado a SP020030. {ART3}")
     elif item.cst not in {"40", "41"}:
         mensagens.append("Conferir pICMS e pRedBC para apurar a carga nominal do item.")
-    return mensagens + conferir_art39(nota, item, destinatario, contexto)
+    return mensagens + conferir_art39(nota, item, destinatario, contexto, tolerancias=tolerancias)
 
 
-def conferir_art39(nota: Nota, item: Item, destinatario: Regime, contexto: Contexto) -> list[str]:
+def conferir_art39(nota: Nota, item: Item, destinatario: Regime, contexto: Contexto,
+                   *, tolerancias: Tolerancias = PADRAO) -> list[str]:
     """Investiga o fundamento alternativo independentemente do código declarado."""
     if contexto.atividade == "atacadista" and item.cbenef and item.cbenef != "SP020390":
         # Outro código declarado exige validação própria, inclusive se desconhecido.
@@ -123,7 +126,12 @@ def conferir_art39(nota: Nota, item: Item, destinatario: Regime, contexto: Conte
             mensagens.append(f"Art. 39: análise pendente. Verifique se o destinatário era optante do Simples na emissão antes de concluir sobre o benefício. {ART39}")
         carga = carga_xml(item)
         if carga is not None:
-            comparacao = "coincide com" if carga.quantize(Decimal("0.01")) == 12 else "difere de"
+            # Preserve a comparação legada em duas casas para o limite padrão.
+            if tolerancias.carga_pontos_pct == PADRAO.carga_pontos_pct:
+                coincide = carga.quantize(Decimal("0.01")) == 12
+            else:
+                coincide = abs(carga - 12) <= tolerancias.carga_pontos_pct
+            comparacao = "coincide com" if coincide else "difere de"
             mensagens.append(f"Art. 39: a carga calculada de {carga:.2f}% {comparacao} 12% após redução. "
                              f"Alíquota informada: {item.aliquota}%. A coincidência numérica não comprova o enquadramento.")
         else:
