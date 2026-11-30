@@ -46,13 +46,18 @@ async function verificar() {
             parecer: [
               base, "Item 2 · ICMS-ST (fora do recorte) · dados do motor.\nConclusão: Regra fora do recorte.",
               base, "Item 1 · CEST (sem correspondência no recorte) · dados do motor.\nConclusão: Pendente de comprovação.",
+              "Item 2 · cBenef (verificado) · dados do motor.\nConclusão: Não há elementos para afirmar o enquadramento.",
             ].join("\n"),
           }, "fixture.xml");
         });
         assert.equal(await page.locator("#parecer [data-item-parecer]").count(), 2);
         assert.equal(await page.locator('#parecer [data-item-parecer="1"] .parecer-fundamento').count(), 2);
         assert.equal(await page.locator('#parecer [data-situacao="divergente"] .parecer-situacao').textContent(), "Divergência");
-        assert.equal(await page.locator('#parecer [data-situacao="inconclusivo"] .parecer-situacao').textContent(), "Inconclusivo");
+        assert.deepEqual(await page.locator('#parecer [data-situacao="inconclusivo"] .parecer-situacao').allTextContents(),
+          ["Inconclusivo", "Inconclusivo"]);
+        assert.match(await page.locator("#parecer .estado-validacao-parecer").textContent(), /indisponível/);
+        await page.evaluate(() => prepararEspelho());
+        assert.equal(await page.locator("#espelho .parecer-situacao").count(), 3);
         assert.equal(await page.locator('#parecer [data-situacao="fora"] .parecer-situacao').count(), 0);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
         const exemplo = path.join(__dirname, "..", "exemplo.xml");

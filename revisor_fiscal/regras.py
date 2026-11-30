@@ -6,6 +6,7 @@ padrão aqui, e o restante do projeto (filtros do revisor, gabaritos, memória d
 passa a depender do código, não do texto.
 """
 import re
+from .pmpf import FONTE as FONTE_PMPF
 from dataclasses import dataclass
 from typing import NamedTuple
 
@@ -50,6 +51,15 @@ REGRAS: dict[str, Regra] = {r.id: r for r in (
           "Validar a composição da base com o contador."),
     Regra("ICMS_ST", "Passo final do ICMS-ST (vBCST × pICMSST − ICMS próprio)", MOC, "Leiaute 4.00",
           "Não verifica MVA, pauta, protocolo nem FCP-ST; CSOSN 201/202/203 fora.", "Recalcular a base de ST."),
+    Regra("PMPF", "Comparação da base de ST com o preço de referência", FONTE_PMPF, "01/07 a 31/12/2026",
+          "Recorte de packs do Anexo I. Tolerância local de R$ 0,01.",
+          "Confirmar a incidência da ST, exceções do art. 2º e enquadramento da embalagem."),
+    Regra("BASE_MVA", "Recomposição de vBCST pela MVA declarada", "https://legislacao.fazenda.sp.gov.br/Paginas/textoricms.aspx",
+          "RICMS/SP, art. 41", "Tolerância de R$ 0,01. Recorte interno com encargos identificados no XML.",
+          "Conferir incidência, percentual, redução e encargos que não aparecem no XML."),
+    Regra("IVA_REFERENCIA", "Comparação de pMVAST com o IVA-ST de referência", FONTE_PMPF, "01/07 a 31/12/2026",
+          "Recorte de packs do Anexo I pela hipótese do art. 2º, III.",
+          "Confirmar a operação e a incidência da ST, inclusive decisões administrativas/judiciais."),
     Regra("CFOP", "Formato do CFOP e primeiro dígito contra as UFs", "Tabela de CFOP do CONFAZ",
           "Tabela vigente", "Só o primeiro dígito."),
     Regra("CFOP_CST", "CFOP de ST contra CST/CSOSN", "Tabela de CFOP do CONFAZ", "Tabela vigente",
@@ -125,8 +135,15 @@ PADROES: tuple[_Padrao, ...] = (
     _p("FCP_INCONCLUSIVO", "FCP", r"^Cálculo de FCP.* inconclusivo"),
     _p("FCP_FORMATO", "FCP", r"^Formato inválido no FCP"),
     _p("BASE_ICMS_DIVERGENTE", "BASE_ICMS", r"^vBC R\$ \S+ difere da base integral"),
+    _p("BASE_ICMS_INCONCLUSIVA", "BASE_ICMS", r"^Base do ICMS inconclusiva"),
     _p("ICMS_ST_DIVERGENTE", "ICMS_ST", r"^ICMS-ST destacado"),
     _p("ICMS_ST_INCONCLUSIVO", "ICMS_ST", r"^ICMS-ST inconclusivo"),
+    _p("PMPF_BASE_DIVERGE", "PMPF", r"^PMPF: vBCST"),
+    _p("PMPF_INCONCLUSIVO", "PMPF", r"^PMPF inconclusivo"),
+    _p("BASE_MVA_DIVERGE", "BASE_MVA", r"^Base ST por MVA diverge"),
+    _p("BASE_MVA_INCONCLUSIVA", "BASE_MVA", r"^Base ST por MVA inconclusiva"),
+    _p("IVA_REFERENCIA_DIVERGE", "IVA_REFERENCIA", r"^IVA-ST declarado diverge"),
+    _p("IVA_REFERENCIA_INCONCLUSIVO", "IVA_REFERENCIA", r"^IVA-ST de referência inconclusivo"),
     _p("CFOP_FORMATO", "CFOP", r"^CFOP deve conter quatro dígitos"),
     _p("CFOP_ENTRADA", "CFOP", r"^CFOP \d+ é de entrada"),
     _p("CFOP_EXTERIOR", "CFOP", r"^CFOP \d+ indica operação com o exterior"),
@@ -164,6 +181,9 @@ PADROES: tuple[_Padrao, ...] = (
     _p("CNPJ_INVALIDO", "CNPJ", r"^CNPJ do (emitente|destinatário) inválido"),
     _p("PROTOCOLO_AUSENTE", "PROTOCOLO", r"^XML sem protocolo de autorização"),
     _p("PROTOCOLO_NAO_AUTORIZADO", "PROTOCOLO", r"^Protocolo com cStat"),
+    _p("PROTOCOLO_VINCULO_INCONCLUSIVO", "PROTOCOLO", r"^Vínculo do protocolo inconclusivo"),
+    _p("PROTOCOLO_CHAVE_DIVERGE", "PROTOCOLO", r"^A chave em infProt/chNFe diverge"),
+    _p("TOTAL_INCONCLUSIVO", "TOTAIS", r"^ICMSTot/vProd inconclusivo"),
     _p("TOTAL_DIVERGE", "TOTAIS", r"^ICMSTot/"),
     _p("PRODUTO_QCOM_VUNCOM", "PRODUTO", r"^vProd R\$ \S+ difere de qCom"),
 )

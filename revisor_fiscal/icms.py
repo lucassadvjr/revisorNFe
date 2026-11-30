@@ -1,7 +1,8 @@
 """Conferência do ICMS próprio destacado nos CST 00, 10, 20 e 70."""
 import re
 from decimal import Decimal, ROUND_HALF_UP
-from .models import Item
+from .models import Item, Nota
+from .validators import validar_grupo_icms
 
 FONTE = "https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf"
 
@@ -33,6 +34,8 @@ def conferir_icms(item: Item, finalidade: str | None) -> dict[str, str]:
 
 
 _NUMERO = re.compile(r"-?[0-9]+(?:\.[0-9]+)?")
+_VALOR_MONETARIO = re.compile(r"[0-9]{1,13}(?:\.[0-9]{1,2})?")
+_PERCENTUAL = re.compile(r"[0-9]{1,3}(?:\.[0-9]{1,4})?")
 
 
 def _dec(valor: str | None) -> Decimal | None:
@@ -52,21 +55,27 @@ def conferir_base_icms(item: Item, finalidade: str | None) -> dict[str, str]:
         return {**base, "estado": "fora do recorte",
                 "motivo": "A conferência abrange CST 00, 10, 20 e 70 em NF-e normal (finNFe 1)."}
     faltas = ["finNFe"] if finalidade is None else []
-    produto, vbc = _dec(item.v_prod), _dec(item.base_icms)
-    reducao = _dec(item.reducao) if item.cst in {"20", "70"} else Decimal(0)
-    if produto is None:
-        faltas.append("vProd")
-    if vbc is None:
-        faltas.append("vBC")
-    if reducao is None:
-        faltas.append("pRedBC")
+    parcelas = {"vFrete": item.v_frete, "vSeg": item.v_seg, "vOutro": item.v_outro, "vDesc": item.v_desc}
+    obrigatorios = {"vProd": item.v_prod, "vBC": item.base_icms}
+    faltas.extend(nome for nome, valor in obrigatorios.items() if not _VALOR_MONETARIO.fullmatch(valor or ""))
+    faltas.extend(nome for nome, valor in parcelas.items()
+                  if valor is not None and not _VALOR_MONETARIO.fullmatch(valor))
+    reducao = Decimal(0)
+    if item.cst in {"20", "70"}:
+        percentual = item.reducao or ""
+        if not _PERCENTUAL.fullmatch(percentual) or Decimal(percentual) > 100:
+            faltas.append("pRedBC")
+        else:
+            reducao = Decimal(percentual)
     if faltas:
         return {**base, "estado": "inconclusivo", "motivo": "Ausente ou inválido: " + ", ".join(faltas)}
-    acrescimos = sum((_dec(v) or Decimal(0) for v in (item.v_frete, item.v_seg, item.v_outro)), Decimal(0))
-    integral = produto + acrescimos - (_dec(item.v_desc) or Decimal(0))
+    frete, seguro, outros, desconto = (Decimal(valor or "0") for valor in parcelas.values())
+    integral = Decimal(item.v_prod) + frete + seguro + outros - desconto
+    if integral < 0:
+        return {**base, "estado": "inconclusivo", "motivo": "Composição simplificada resultou em base integral negativa."}
     esperado = (integral * (1 - reducao / 100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     tolerancia = Decimal("0.01") + (integral * Decimal("0.0001")).quantize(Decimal("0.01"))
-    diferenca = vbc - esperado
+    diferenca = Decimal(item.base_icms) - esperado
     return {**base, "base_integral": f"{integral:.2f}", "calculado": str(esperado), "vBC": item.base_icms,
             "diferenca": f"{diferenca:.2f}", "tolerancia": f"{tolerancia:.2f}",
             "estado": "verificado" if abs(diferenca) <= tolerancia else "divergente"}
@@ -94,3 +103,43 @@ def conferir_icms_st(item: Item) -> dict[str, str]:
     diferenca = Decimal(item.icms_st) - esperado
     return {**base, **valores, "calculado": str(esperado), "diferenca": f"{diferenca:.2f}", "tolerancia": "0.01",
             "estado": "verificado" if abs(diferenca) <= Decimal("0.01") else "divergente"}
+
+
+def conferir_base_mva(nota: Nota, item: Item) -> dict[str, str] | None:
+    """Recompõe a base ST com o percentual declarado e os encargos do XML no recorte local."""
+    if item.modalidade_base_st != "4":
+        return None
+    dados = {"estado": "inconclusivo", "vBCST": item.base_icms_st or "",
+             "pMVAST": item.mva_st or "", "pRedBCST": item.reducao_st if item.reducao_st is not None else "0"}
+    if (nota.uf_emitente, nota.uf_destinatario, nota.finalidade_nfe) != ("SP", "SP", "1") or item.cfop not in {"5401", "5403"}:
+        return {**dados, "motivo": "Recorte local: saída interna normal com CFOP 5401 ou 5403."}
+    if (item.cst not in {"10", "30", "70"} and item.csosn not in {"201", "202", "203"}) or validar_grupo_icms(item):
+        return {**dados, "motivo": "O grupo ICMS deve indicar retenção de ST na operação atual."}
+
+    parcelas = {"vProd": item.v_prod, "vFrete": item.v_frete, "vSeg": item.v_seg,
+                "vOutro": item.v_outro, "vIPI": item.v_ipi}
+    invalidos = [campo for campo, valor in {**parcelas, "vBCST": item.base_icms_st,
+                "vDesc": item.v_desc, "vICMSDeson": item.v_icms_deson}.items()
+                if (campo in {"vProd", "vBCST"} or valor is not None)
+                and not _VALOR_MONETARIO.fullmatch(valor or "")]
+    for campo in ("pMVAST", "pRedBCST"):
+        if not _PERCENTUAL.fullmatch(dados[campo]):
+            invalidos.append(campo)
+    if invalidos:
+        return {**dados, "motivo": "Ausente ou inválido: " + ", ".join(invalidos) + "."}
+    margem, reducao = Decimal(dados["pMVAST"]), Decimal(dados["pRedBCST"])
+    if reducao > 100:
+        return {**dados, "motivo": "pRedBCST acima de 100%."}
+    if Decimal(item.v_desc or "0") or Decimal(item.v_icms_deson or "0"):
+        return {**dados, "motivo": "Desconto ou desoneração exigem validação da composição da base."}
+
+    centavo = Decimal("0.01")
+    valores = {campo: Decimal(valor or "0") for campo, valor in parcelas.items()}
+    operacao = sum(valores.values(), Decimal(0))
+    if operacao <= 0:
+        return {**dados, "motivo": "Valor da operação precisa ser maior que zero."}
+    esperada = (operacao * (1 + margem / 100) * (1 - reducao / 100)).quantize(centavo, rounding=ROUND_HALF_UP)
+    diferenca = Decimal(dados["vBCST"]) - esperada
+    return {**dados, **{campo: f"{valor:.2f}" for campo, valor in valores.items()},
+            "base_operacao": f"{operacao:.2f}", "calculado": f"{esperada:.2f}", "diferenca": f"{diferenca:.2f}",
+            "tolerancia": "0.01", "estado": "verificado" if abs(diferenca) <= centavo else "divergente"}

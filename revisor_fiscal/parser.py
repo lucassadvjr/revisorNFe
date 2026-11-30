@@ -23,6 +23,11 @@ def _texto(elemento: ET.Element, caminho: str) -> str | None:
     return (elemento.findtext(caminho) or "").strip() or None
 
 
+def _texto_declarado(elemento: ET.Element, caminho: str) -> str | None:
+    valor = elemento.findtext(caminho)
+    return valor.strip() if valor is not None else None
+
+
 def _obrigatorio(elemento: ET.Element, caminho: str) -> str:
     valor = _texto(elemento, caminho)
     if valor is None:
@@ -49,16 +54,24 @@ def _item(det: ET.Element) -> Item:
         grupo.tag if grupos else None, _texto(grupo, "vCredICMSSN"), _texto(grupo, "pCredSN"),
         _texto(grupo, "vICMSST"), _texto(grupo, "vICMSSTRet"),
         _texto(grupo, "orig"),
-        _texto(prod, "vProd"), _texto(prod, "vFrete"), _texto(prod, "vSeg"),
-        _texto(prod, "vOutro"), _texto(prod, "vDesc"), _texto(prod, "qCom"), _texto(prod, "vUnCom"),
+        _texto(prod, "vProd"), _texto_declarado(prod, "vFrete"), _texto_declarado(prod, "vSeg"),
+        _texto_declarado(prod, "vOutro"), _texto_declarado(prod, "vDesc"), _texto(prod, "qCom"), _texto(prod, "vUnCom"),
         _texto(grupo, "vICMSDeson"), _texto(grupo, "motDesICMS"),
-        _texto(grupo, "vBCST"), _texto(grupo, "pMVAST"), _texto(grupo, "pRedBCST"), _texto(grupo, "pICMSST"),
+        _texto(grupo, "vBCST"), _texto_declarado(grupo, "pMVAST"), _texto_declarado(grupo, "pRedBCST"), _texto(grupo, "pICMSST"),
         _texto(grupo, "vBCSTRet"), _texto(grupo, "pST"),
         {tag: (grupo.findtext(tag) or "").strip() for tag in TAGS if grupo.find(tag) is not None},
         {tag: (grupo.findtext(tag) or "").strip() if grupo.find(tag) is not None else None
          for tag in ("vICMSOp", "pDif", "vICMSDif", "vICMS")}
         if _texto(grupo, "CST") == "51" else {},
         modalidade_base_st=_texto(grupo, "modBCST"),
+        ind_tot=_texto_declarado(prod, "indTot"),
+        codigo_produto=_texto(prod, "cProd"),
+        gtin=_texto(prod, "cEAN"),
+        gtin_trib=_texto(prod, "cEANTrib"),
+        u_com=_texto(prod, "uCom"),
+        u_trib=_texto(prod, "uTrib"),
+        q_trib=_texto(prod, "qTrib"),
+        v_ipi=_texto_declarado(det, "imposto/IPI/IPITrib/vIPI"),
     )
 
 
@@ -99,7 +112,8 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
     return Nota(modelo, uf_origem, uf_destino, cnpj, emissao, crt, itens, _texto(inf, "ide/indFinal"), _texto(inf, "ide/finNFe"),
                 _texto(inf, "ide/nNF"), _texto(inf, "ide/serie"), (inf.get("Id") or "").removeprefix("NFe") or None,
                 _texto(inf, "emit/CNPJ"), _texto(inf, "emit/xNome"), _texto(inf, "dest/CNPJ"),
-                _texto(inf, "ide/cUF"), _texto(protocolo, "cStat") if protocolo is not None else None, totais)
+                _texto(inf, "ide/cUF"), _texto(protocolo, "cStat") if protocolo is not None else None, totais,
+                chave_protocolo=_texto(protocolo, "chNFe") if protocolo is not None else None)
 
 
 def _data(inf: ET.Element) -> date:

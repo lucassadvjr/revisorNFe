@@ -12,6 +12,9 @@ COBERTURAS_DETERMINISTICAS = {
     "ICMS em reais": "ICMS_PROPRIO",
     "Base do ICMS": "BASE_ICMS",
     "ICMS-ST": "ICMS_ST",
+    "Base ICMS-ST por PMPF": "PMPF",
+    "Base ICMS-ST por MVA declarada": "BASE_MVA",
+    "IVA-ST de referência": "IVA_REFERENCIA",
     "Formato do CFOP": "CFOP",
     "CFOP × operação": "CFOP",
 }
@@ -21,23 +24,35 @@ REGRAS_DETERMINISTICAS = frozenset({
 })
 
 CONFERENCIAS_ICMS = {
-    "ICMS_PROPRIO": ("conferencia_icms", "vICMS"),
-    "BASE_ICMS": ("conferencia_base_icms", "vBC"),
-    "ICMS_ST": ("conferencia_icms_st", "vICMSST"),
+    "ICMS_PROPRIO": ("conferencia_icms", "vICMS", ("vBC", "pICMS", "vICMS")),
+    "BASE_ICMS": ("conferencia_base_icms", "vBC", ("base_integral", "vBC")),
+    "ICMS_ST": ("conferencia_icms_st", "vICMSST", ("vBCST", "pICMSST", "vICMS", "vICMSST")),
+    "BASE_MVA": ("conferencia_base_mva", "vBCST",
+                 ("vProd", "vFrete", "vSeg", "vOutro", "vIPI", "base_operacao", "pMVAST", "pRedBCST", "vBCST")),
 }
 
 
 def _texto_evidencia(regra: str, item: dict[str, Any], dados: dict[str, Any]) -> str:
+    if regra == "IVA_REFERENCIA":
+        iva = item.get("conferencia_iva", {})
+        if "ato_iva" not in iva:
+            return iva.get("motivo", "Referência documental pendente.")
+        return (f"{iva['ato_iva']}. Item {iva['linha']} da lista de PMPF. Atividade declarada: {iva['atividade_declarada']}. "
+                f"Operação R$ {iva['valor_operacao']}; 90% da referência: R$ {iva['limite_operacao']}.")
+    if regra == "PMPF":
+        pmpf = item.get("conferencia_pmpf", {})
+        if "linha" not in pmpf:
+            return pmpf.get("motivo", "Referência documental pendente.")
+        return (f"{pmpf['ato']}, item {pmpf['linha']}. Preço R$ {pmpf['preco']} por pack. "
+                f"qCom={pmpf['q_com']} {pmpf['u_com']}; qTrib={pmpf['q_trib']} {pmpf['u_trib']}.")
     if regra == "GRUPO_ICMS":
         return (f"Grupo declarado: {item.get('grupo_icms') or 'ausente'}; "
                 f"CST: {item.get('cst') or 'ausente'}; CSOSN: {item.get('csosn') or 'ausente'}.")
     if regra in CONFERENCIAS_ICMS:
-        chave, _ = CONFERENCIAS_ICMS[regra]
+        chave, _, campos = CONFERENCIAS_ICMS[regra]
         conferencia = item.get(chave, {})
-        campos = ("vBC", "pICMS", "vICMS", "calculado", "diferenca", "tolerancia") if regra == "ICMS_PROPRIO" else (
-            ("base_integral", "vBC", "calculado", "diferenca", "tolerancia") if regra == "BASE_ICMS" else
-            ("vBCST", "pICMSST", "vICMS", "vICMSST", "calculado", "diferenca", "tolerancia"))
-        valores = ", ".join(f"{nome}={conferencia[nome]}" for nome in campos if nome in conferencia)
+        valores = ", ".join(f"{nome}={conferencia[nome]}" for nome in (*campos, "calculado", "diferenca", "tolerancia")
+                            if nome in conferencia)
         return " ".join(parte for parte in (f"{valores}." if valores else "", conferencia.get("motivo")) if parte)
     if regra == "CFOP":
         return (f"CFOP {item.get('cfop') or 'ausente'}; UF do emitente {dados.get('uf_emitente') or 'não informada'}; "
@@ -46,8 +61,23 @@ def _texto_evidencia(regra: str, item: dict[str, Any], dados: dict[str, Any]) ->
 
 
 def _conclusao(estado: str, regra: str, item: dict[str, Any]) -> str:
+    if regra == "IVA_REFERENCIA":
+        iva = item.get("conferencia_iva", {})
+        if "ato_iva" not in iva:
+            return "Inconclusivo. " + iva.get("motivo", "Referência documental pendente.")
+        rotulo = "Divergência frente à referência" if estado == "divergente" else "Percentual coincide com a referência"
+        return (f"{rotulo}. XML {iva['margem_xml']}%; referência {iva['margem_referencia']}%. "
+                "Confirme a aplicabilidade do ato à operação.")
+    if regra == "PMPF":
+        pmpf = item.get("conferencia_pmpf", {})
+        if "base_referencia" not in pmpf:
+            return "Inconclusivo. " + pmpf.get("motivo", "Referência documental pendente.")
+        rotulo = "Divergência frente à referência" if estado == "divergente" else "Base coincide com a referência"
+        return (f"{rotulo}. R$ {pmpf['preco']} × {pmpf['quantidade_packs']} packs = "
+                f"R$ {pmpf['base_referencia']}; vBCST no XML R$ {pmpf['base_xml']}. "
+                f"Diferença: R$ {pmpf['diferenca']}. Confirme a aplicabilidade do ato à operação.")
     if regra in CONFERENCIAS_ICMS:
-        chave, campo = CONFERENCIAS_ICMS[regra]
+        chave, campo, _ = CONFERENCIAS_ICMS[regra]
         conferencia = item.get(chave, {})
         valores = [conferencia.get(nome) for nome in (campo, "calculado", "diferenca", "tolerancia")]
         if estado in {"verificado", "divergente"} and all(valor is not None for valor in valores):
@@ -86,17 +116,27 @@ def gerar_fundamentos(dados: dict[str, Any]) -> str:
     for achado in dados.get("achados", []):
         if not isinstance(achado, dict) or achado.get("regra") not in REGRAS_DETERMINISTICAS:
             continue
-        if achado.get("item") is not None and achado.get("regra") in COBERTURAS_DETERMINISTICAS.values():
+        decisao = dados.get("decisoes_alertas", {}).get(achado.get("mensagem"))
+        if not decisao and achado.get("item") is not None and achado.get("regra") in COBERTURAS_DETERMINISTICAS.values():
             continue  # a cobertura acima já detalha essa mesma verificação do item
         regra = REGRAS[achado["regra"]]
         item = achado.get("item")
         cabecalho = f"Item {item} · " if item is not None else "Nota · "
+        estado = "divergente" if decisao == "divergente" else (
+            "verificado" if decisao == "correto" else achado.get("severidade", "apontamento")
+        )
+        if decisao in {"correto", "divergente"}:
+            conclusao = f"Decisão registrada pelo revisor: {decisao}."
+        elif estado == "erro":
+            conclusao = "Divergência registrada pelo motor; revisar antes de lançar."
+        else:
+            conclusao = "Alerta registrado pelo motor; conferir a pendência descrita antes de lançar."
         linhas.extend((
-            f"{cabecalho}{regra.descricao} ({achado.get('severidade', 'apontamento')}) · "
+            f"{cabecalho}{regra.descricao} ({estado}) · "
             f"{achado.get('fonte', regra.fonte)} · vigência: {achado.get('vigencia', regra.vigencia)}.",
             f"Evidência: {achado.get('mensagem', '')}",
             f"Critério: {regra.descricao}. Limite: {regra.limites} {regra.pendente}".strip(),
-            f"Conclusão: {('Divergência registrada pelo motor; revisar antes de lançar.' if achado.get('severidade') == 'erro' else 'Alerta registrado pelo motor; conferir a pendência descrita antes de lançar.')}",
+            f"Conclusão: {conclusao}",
         ))
     return "\n".join(linhas)
 

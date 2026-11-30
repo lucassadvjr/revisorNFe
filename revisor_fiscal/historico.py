@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from .banco import conectar
 
-from .models import Nota, Regime
+from .models import Item, Nota, Regime
 from .embeddings import cosseno_denso
 from .integridade import dv_cnpj_valido
 from .regras import REGRAS, NAO_CLASSIFICADO, classificar, codigo_de, separar_item
@@ -253,7 +253,41 @@ class Historico:
         if codigo == NAO_CLASSIFICADO:
             return None
         campos = tuple(str(item.get(campo) or "") for campo in ("ncm", "cfop", "cst", "csosn", "cbenef"))
-        return (cnpj, *campos, codigo, regra_id, Historico._versao_regra(regra_id), numero)
+        tabela_cbenef = resultado.get("tabela_cbenef") or {}
+        tabela_cest = resultado.get("tabela_cest") or {}
+        mapa_art39 = resultado.get("mapa_art39") or {}
+        pmpf = item.get("conferencia_pmpf") or {}
+        fatos = {
+            "politica": 2,
+            "regra": Historico._versao_regra(regra_id),
+            "item": {campo: item.get(campo) for campo in Item.__dataclass_fields__ if campo != "numero"},
+            "evidencias": {campo: item.get(campo) for campo in (
+                "cobertura", "ficha_declarada", "referencias_cest", "dispositivo_cbenef",
+                "premissa_art39", "comparacao_art39",
+            )},
+            "operacao": {campo: resultado.get(campo) for campo in (
+                "uf_emitente", "uf_destinatario", "regime_emitente", "regime_destinatario",
+                "crt_emitente", "ind_final", "finalidade_nfe", "contexto_declarado", "modo_analise",
+            )},
+            "edicoes": {
+                "cbenef": tabela_cbenef,
+                "cest": tabela_cest.get("snapshot_sha256"),
+                "art39": (mapa_art39.get("versao"), mapa_art39.get("consultado_em")),
+            },
+        }
+        if pmpf and regra_id == "PMPF":
+            fatos["referencia_pmpf"] = {campo: pmpf[campo] for campo in (
+                "linha", "ato", "preco", "consulta_em", "vigencia_inicio", "vigencia_fim", "estado", "motivo",
+            ) if campo in pmpf}
+        if regra_id == "IVA_REFERENCIA":
+            iva = item.get("conferencia_iva") or {}
+            fatos["referencia_iva"] = {campo: iva.get(campo) for campo in (
+                "linha", "ato_iva", "margem_referencia", "limite_operacao", "consulta_em", "estado", "motivo",
+            )}
+        # O índice existente guarda a assinatura; registros antigos continuam no histórico.
+        assinatura = json.dumps(fatos, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        versao = hashlib.sha256(assinatura.encode("utf-8")).hexdigest()
+        return (cnpj, *campos, codigo, regra_id, versao, numero)
 
     def _sugestoes_memoria(self, resultado: dict, revisao_atual: int) -> list[dict]:
         confirmados = set(resultado.get("alertas_confirmados", []))

@@ -211,6 +211,7 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
         achados = _apontamentos(dados)
         tratados = set()
         cobertos = set()
+        fundamentos_vistos = set()
         blocos_por_item: dict[int, dict[str, None]] = {numero: {} for numero in itens}
         usadas = set()
         for f in fundamentos:
@@ -260,6 +261,13 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                 detalhe = "conferência documental pendente"
                 conclusao = ("Enquadramento fiscal inconclusivo. Confira a descrição do produto, "
                              "a operação e a vigência de uma fonte aplicável na emissão.")
+            decisoes = dados.get("decisoes_alertas", {})
+            divergencia_confirmada = any(
+                decisoes.get(f"Item {f['item']}: {achados[identificador][1]}") == "divergente"
+                for identificador in ids
+            )
+            if divergencia_confirmada:
+                conclusao = "Decisão registrada pelo revisor: divergente. " + conclusao
             cabecalho = f"Item {f['item']} · {regra} ({cobertura[regra]}) · {detalhe}."
             partes = [cabecalho]
             for campo, rotulo in (("evidencia", "Evidência"), ("criterio", "Critério")):
@@ -269,6 +277,11 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                         valor = "A confirmação do enquadramento exige fonte aplicável ao produto e à operação."
                     partes.append(f"{rotulo}: {' '.join(valor.split())}")
             partes.append("Conclusão: " + " ".join(conclusao.split()))
+            if ids:
+                chave = (f["item"], regra, frozenset(ids), frozenset(refs), tuple(partes[1:-1]))
+                if chave in fundamentos_vistos:
+                    continue
+                fundamentos_vistos.add(chave)
             blocos_por_item[f["item"]]["\n".join(partes)] = None
         faltantes = sorted({i for i, item in itens.items() if item.get("cobertura")} - cobertos)
         if faltantes:

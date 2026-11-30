@@ -128,6 +128,24 @@ def test_omissao_de_item_e_apontamento():
     assert llm_analyzer._ler_parecer(json.dumps(resposta), dados)[0]
 
 
+def test_deduplica_mesmo_achado_e_preserva_divergencia_confirmada():
+    alerta = "Item 1: Conferir composição."
+    dados = {"itens": [{"numero": 1, "cobertura": {"ICMS": "verificado"}}],
+             "alertas": [alerta], "decisoes_alertas": {alerta: "divergente"}}
+    fundamento = {"item": 1, "regra": "ICMS", "conclusao": "Pendente de conferência.",
+                  "fontes": [], "apontamentos": ["alertas-1"], "evidencia": "Composição declarada."}
+    resposta = {"parecer": "Revisão", "fontes_citadas": [], "fundamentos": [
+        fundamento,
+        {**fundamento, "conclusao": "O caso segue em aberto."},
+        {**fundamento, "evidencia": "Ficha sem composição."},
+    ]}
+    texto, _ = llm_analyzer._ler_parecer(json.dumps(resposta), dados)
+    assert texto.count("Item 1 · ICMS") == 2
+    assert texto.count("Decisão registrada pelo revisor: divergente.") == 2
+    assert "Ficha sem composição." in texto
+    assert "O caso segue em aberto." not in texto
+
+
 def test_retomada_de_grupos():
     from revisor_fiscal.lotes_parecer import gerar_por_grupos
     class Modelo:

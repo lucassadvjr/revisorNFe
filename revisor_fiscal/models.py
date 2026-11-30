@@ -52,6 +52,14 @@ class Item:
     fcp: dict[str, str] = field(default_factory=dict)
     diferimento: dict[str, str | None] = field(default_factory=dict)
     modalidade_base_st: str | None = None
+    ind_tot: str | None = None
+    codigo_produto: str | None = None
+    gtin: str | None = None
+    gtin_trib: str | None = None
+    u_com: str | None = None
+    u_trib: str | None = None
+    q_trib: str | None = None
+    v_ipi: str | None = None
 
 
 @dataclass(frozen=True)
@@ -76,6 +84,7 @@ class Nota:
     c_uf: str | None = None
     c_stat: str | None = None
     totais: dict[str, str] = field(default_factory=dict)
+    chave_protocolo: str | None = None
 
     def regime_emitente_xml(self) -> Regime:
         """Converte o CRT sem presumir o regime federal de apuração do lucro."""

@@ -807,13 +807,13 @@ function estadoFundamento({regra, linhas}) {
   const titulo = normalizar(regra);
   const conclusao = normalizar(linhas.find(linha => linha.startsWith("Conclusão:")) ?? "")
     .replace(/^conclusao:\s*/, "");
-  if (/\((?:fora do recorte|fora de cobertura|nao aplicavel)\)$/.test(titulo)) return "fora";
   if (/^erros-\d+$|\((?:divergent[ea]|erro)\)$/.test(titulo) ||
       /^(?:divergencia\b|divergente\b|o motor identificou divergencia\b|decisao registrada pelo revisor: divergente\b)/.test(conclusao)) {
     return "divergente";
   }
+  if (/\((?:fora do recorte|fora de cobertura|fora do escopo[^()]*|nao aplicavel)\)$/.test(titulo)) return "fora";
   if (/\((?:inconclusiv[oa]|pendente[^()]*|alerta|sem correspondencia no recorte)\)$/.test(titulo) ||
-      /^(?:inconclusiv[oa]\b|pendente\b|alerta registrado\b|[^.!?]*fiscal inconclusiv[oa]\b|nao (?:foi|e) possivel concluir\b|a conferencia nao permite conclusao\b|dados insuficientes\b)/.test(conclusao) ||
+      /^(?:inconclusiv[oa]\b|pendente\b|alerta registrado\b|[^.!?]*fiscal inconclusiv[oa]\b|nao (?:foi|e) possivel (?:concluir|confirmar|determinar)\b|nao ha elementos\b|a conferencia nao permite conclusao\b|dados insuficientes\b)/.test(conclusao) ||
       /^(?:alertas-\d+)$/.test(titulo) && !/^decisao registrada pelo revisor: correto\b/.test(conclusao)) {
     return "inconclusivo";
   }
@@ -824,6 +824,12 @@ function renderizarFundamento(fundamento, estado) {
   const bloco = document.createElement("div");
   bloco.className = "parecer-fundamento";
   bloco.dataset.situacao = estado;
+  if (estado === "divergente" || estado === "inconclusivo") {
+    const situacao = document.createElement("span");
+    situacao.className = "parecer-situacao";
+    situacao.textContent = estado === "divergente" ? "Divergência" : "Inconclusivo";
+    bloco.append(situacao, " ");
+  }
   if (fundamento.regra) {
     const regra = document.createElement("strong");
     regra.textContent = fundamento.regra;
@@ -835,15 +841,7 @@ function renderizarFundamento(fundamento, estado) {
     if (campo) {
       const rotulo = document.createElement("strong");
       rotulo.textContent = campo[1] + ": ";
-      if (campo[1] === "Conclusão") {
-        p.className = "parecer-conclusao";
-        if (estado === "divergente" || estado === "inconclusivo") {
-          const situacao = document.createElement("span");
-          situacao.className = "parecer-situacao";
-          situacao.textContent = estado === "divergente" ? "Divergência" : "Inconclusivo";
-          p.append(situacao, " ");
-        }
-      }
+      if (campo[1] === "Conclusão") p.className = "parecer-conclusao";
       p.append(rotulo, campo[2]);
     } else p.textContent = linha;
     bloco.append(p);
@@ -859,11 +857,8 @@ function exibirParecer(resultado) {
   const relatorio = el("parecer");
   relatorio.replaceChildren();
   relatorio.classList.remove("parecer-consistente", "parecer-inconsistente", "parecer-desatualizado");
-  const provedorConhecido = ["gemini", "ollama", "freellm"].includes(resultado.origem_parecer);
   const desatualizado = resultado.estado_validacao_parecer === "desatualizado";
-  const valido = Boolean(resultado.parecer) &&
-    (resultado.estado_validacao_parecer === "consistente" ||
-      (!resultado.estado_validacao_parecer && provedorConhecido));
+  const valido = Boolean(resultado.parecer) && resultado.estado_validacao_parecer === "consistente";
   relatorio.classList.add(desatualizado ? "parecer-desatualizado"
     : valido ? "parecer-consistente" : "parecer-inconsistente");
   const estadoParecer = document.createElement("p");
@@ -875,7 +870,9 @@ function exibirParecer(resultado) {
       ? "Parecer validado quanto à consistência dos dados e referências."
       : resultado.estado_validacao_parecer === "inconsistente"
         ? "Parecer inconsistente. Confira os apontamentos antes de usar esta análise."
-        : resultado.aviso_parecer || "Parecer ainda não gerado e validado.";
+        : resultado.aviso_parecer || (resultado.parecer
+          ? "Estado de validação deste parecer indisponível."
+          : "Parecer ainda não gerado e validado.");
   relatorio.append(estadoParecer);
   const itens = new Map((resultado.itens ?? []).map(item => [String(item.numero), item]));
   const parecer = separarParecer(resultado.parecer ?? "");
@@ -919,14 +916,63 @@ function exibirParecer(resultado) {
   }
 }
 
+function conferenciaMvaSt(item) {
+  const mva = item.conferencia_base_mva;
+  if (!mva) return null;
+  const bloco = document.createElement("div");
+  bloco.className = "pesquisa-pauta-st";
+  const rotulos = {verificado: "Conferido", divergente: "Divergência", inconclusivo: "Inconclusivo"};
+  const moeda = valor => "R$ " + valor.replace(".", ",");
+  function adicionar(tag, texto) {
+    const elemento = document.createElement(tag);
+    elemento.textContent = texto;
+    bloco.append(elemento);
+    return elemento;
+  }
+  bloco.dataset.situacao = mva.estado;
+  adicionar("strong", "Base pela MVA declarada · " + rotulos[mva.estado]);
+  if (mva.estado === "inconclusivo") {
+    adicionar("p", mva.motivo);
+  } else {
+    adicionar("p", moeda(mva.base_operacao) + " × (1 + " + mva.pMVAST + "%) × (1 − " +
+      mva.pRedBCST + "%) = " + moeda(mva.calculado));
+    adicionar("p", "vBCST no XML: " + moeda(mva.vBCST) + " · Diferença (XML − cálculo): " + moeda(mva.diferenca));
+  }
+  const iva = item.conferencia_iva;
+  if (!iva) {
+    adicionar("p", "Percentual de referência fora do recorte local.");
+    return bloco;
+  }
+  adicionar("p", "IVA-ST de referência · " + rotulos[iva.estado] + " · " +
+    (iva.motivo || ("XML " + iva.margem_xml + "% · Referência " + iva.margem_referencia + "%"))).dataset.situacao = iva.estado;
+  if (iva.ato_iva) {
+    const fonte = document.createElement("a");
+    fonte.href = iva.fonte;
+    fonte.target = "_blank";
+    fonte.rel = "noopener noreferrer";
+    fonte.textContent = iva.ato_iva;
+    bloco.append(fonte);
+  }
+  return bloco;
+}
+
 function pesquisaPrecoSt(item, emissao) {
   const modalidades = {"0": "Preço tabelado ou máximo sugerido", "5": "Pauta"};
   if (!Object.hasOwn(modalidades, item.modalidade_base_st)) return null;
 
   const bloco = document.createElement("div");
   bloco.className = "pesquisa-pauta-st";
+  const pmpf = item.conferencia_pmpf;
+  const situacoes = {
+    verificado: "Coincide com a referência",
+    divergente: "Divergência frente à referência",
+    inconclusivo: "Inconclusivo",
+  };
   const titulo = document.createElement("strong");
-  titulo.textContent = modalidades[item.modalidade_base_st] + " · Conferência documental pendente";
+  titulo.textContent = pmpf
+    ? "PMPF · " + situacoes[pmpf.estado]
+    : modalidades[item.modalidade_base_st] + " · Conferência documental pendente";
+  if (pmpf) bloco.dataset.situacao = pmpf.estado;
   const contexto = document.createElement("p");
   contexto.textContent = [
     "modBCST " + item.modalidade_base_st,
@@ -934,8 +980,36 @@ function pesquisaPrecoSt(item, emissao) {
     emissao ? "Emissão: " + emissao.split("T")[0].split("-").reverse().join("/") : null,
   ].filter(Boolean).join(" · ");
   const orientacao = document.createElement("p");
-  orientacao.textContent = "Na fonte oficial, confira a vigência na emissão, a descrição do produto, a marca, a embalagem e a unidade do preço, quando aplicáveis.";
+  orientacao.textContent = pmpf?.motivo ||
+    "Na fonte oficial, confira a vigência na emissão, a descrição do produto, a marca, a embalagem e a unidade do preço.";
   const fonte = document.createElement("a");
+  fonte.target = "_blank";
+  fonte.rel = "noopener noreferrer";
+  bloco.append(titulo, contexto);
+  if (pmpf?.fonte) {
+    const moeda = valor => "R$ " + valor.replace(".", ",");
+    const preco = document.createElement("p");
+    preco.textContent = moeda(pmpf.preco) + " por pack de " + pmpf.unidades_por_pack + " unidades";
+    const quantidade = document.createElement("p");
+    quantidade.textContent = [pmpf.q_com && "qCom " + pmpf.q_com + " " + pmpf.u_com,
+      pmpf.q_trib && "qTrib " + pmpf.q_trib + " " + pmpf.u_trib].filter(Boolean).join(" · ");
+    bloco.append(preco, quantidade);
+    if (pmpf.base_referencia != null) {
+      const calculo = document.createElement("p");
+      calculo.textContent = pmpf.quantidade_packs + " packs × " + moeda(pmpf.preco) +
+        " = " + moeda(pmpf.base_referencia) + " · Diferença (XML − referência) " +
+        moeda(pmpf.diferenca) + " · Tolerância " + moeda(pmpf.tolerancia);
+      bloco.append(calculo);
+    }
+    const vigencia = document.createElement("p");
+    const data = valor => valor.split("-").reverse().join("/");
+    vigencia.textContent = "Vigência de " + data(pmpf.vigencia_inicio) + " a " + data(pmpf.vigencia_fim) +
+      " · Edição consultada em " + data(pmpf.consulta_em);
+    fonte.href = pmpf.fonte;
+    fonte.textContent = pmpf.ato + ", item " + pmpf.linha;
+    bloco.append(vigencia, fonte, orientacao);
+    return bloco;
+  }
   const consulta = new URL("https://www.google.com/search");
   const codigos = [];
   if (/^[0-9]{8}$/.test(item.ncm)) {
@@ -947,10 +1021,8 @@ function pesquisaPrecoSt(item, emissao) {
   const termos = codigos.length ? " (" + codigos.map(codigo => '"' + codigo + '"').join(" OR ") + ")" : "";
   consulta.searchParams.set("q", 'site:legislacao.fazenda.sp.gov.br ("preço final" OR PMPF OR pauta)' + termos);
   fonte.href = consulta.href;
-  fonte.target = "_blank";
-  fonte.rel = "noopener noreferrer";
-  fonte.textContent = "Pesquisar preço de pauta na legislação de SP";
-  bloco.append(titulo, contexto, orientacao, fonte);
+  fonte.textContent = "Pesquisar preço de referência na legislação de SP";
+  bloco.append(orientacao, fonte);
   return bloco;
 }
 
@@ -1078,6 +1150,8 @@ function exibirResultado(resultado, nome) {
       if (campo === "descricao") {
         const pauta = pesquisaPrecoSt(item, resultado.emissao);
         if (pauta) celula.append(pauta);
+        const mva = conferenciaMvaSt(item);
+        if (mva) celula.append(mva);
         const detalhes = document.createElement("details");
         const titulo = document.createElement("summary");
         titulo.textContent = "Detalhes das referências do item";
@@ -1373,13 +1447,21 @@ function prepararEspelho() {
       ["credito_simples","Crédito do Simples (R$)"]];
     escrever("p", campos.filter(([k]) => item[k] != null).map(([k,label]) => label + " " + item[k]).join(" · "));
     if (item.carga_nominal_xml != null) escrever("p", "Carga nominal calculada pelos percentuais do XML · " + item.carga_nominal_xml + "%");
+    if (!r.parecer && item.conferencia_pmpf) {
+      const pmpf = pesquisaPrecoSt(item, r.emissao);
+      if (pmpf) folha.append(pmpf);
+    }
+    if (!r.parecer && item.conferencia_base_mva) folha.append(conferenciaMvaSt(item));
     for (const obs of observacoes.get(String(item.numero)) ?? []) escrever("p", obs);
   }
   if (observacoes.has("")) escrever("h2", "Observações gerais e compartilhadas");
   for (const obs of observacoes.get("") ?? []) escrever("p", obs);
   if (r.parecer) {
     escrever("h2", "Parecer · " + (r.origem_parecer ?? "origem não registrada"));
-    escrever("p", r.parecer);
+    const parecer = el("parecer").cloneNode(true);
+    parecer.removeAttribute("id");
+    for (const grupo of parecer.querySelectorAll("details")) grupo.open = true;
+    folha.append(parecer);
   }
 }
 

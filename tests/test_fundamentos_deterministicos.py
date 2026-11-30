@@ -53,6 +53,16 @@ def test_contexto_ia_conserva_apenas_itens_e_apontamentos_interpretativos():
     assert [a["regra"] for a in contexto["achados"]] == ["CBENEF"]
 
 
+def test_motor_mostra_decisao_do_revisor_em_achado_deterministico():
+    dados = _dados()
+    alerta = "Item 1: Base do ICMS inconclusiva."
+    dados["achados"].append({"regra": "BASE_ICMS", "item": 1, "severidade": "alerta", "mensagem": alerta})
+    dados["decisoes_alertas"] = {alerta: "divergente"}
+    texto = gerar_fundamentos(dados)
+    assert "Base do ICMS (inconclusivo)" in texto
+    assert "Conclusão: Decisão registrada pelo revisor: divergente." in texto
+
+
 def test_parecer_sem_pendencia_interpretativa_nao_chama_ia():
     dados = _dados()
     dados["itens"][0]["cobertura"] = {

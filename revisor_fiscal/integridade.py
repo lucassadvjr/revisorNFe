@@ -95,19 +95,23 @@ def validar_autorizacao(nota: Nota) -> list[str]:
         return ["XML sem protocolo de autorização (protNFe). Confirme a autorização da nota na SEFAZ antes de lançar a entrada."]
     if nota.c_stat not in CSTAT_AUTORIZADO:
         return [f"Protocolo com cStat {nota.c_stat}, que não é de uso autorizado. Confirme a situação da nota na SEFAZ."]
+    if not nota.chave or not nota.chave_protocolo:
+        return ["Vínculo do protocolo inconclusivo: chave ausente em infNFe ou infProt. Confira a autorização na SEFAZ."]
+    if nota.chave != nota.chave_protocolo:
+        return ["A chave em infProt/chNFe diverge da chave da NF-e. Confira a autorização na SEFAZ."]
     return []
 
 
 def conferir_totais(nota: Nota) -> list[str]:
     """Compara a soma dos itens com ICMSTot (vProd, vBC, vICMS, vST).
 
-    Limite: itens sem o campo entram como zero e vNF não é recomposta, pois a fórmula
-    depende do leiaute vigente.
+    MOC Anexo I, W07-10: só itens com indTot=1 compõem vProd.
+    Nos demais campos, valores ausentes entram como zero. vNF segue fora do recorte.
     """
     if not nota.totais:
         return []
     soma_itens = {
-        "vProd": [i.v_prod for i in nota.itens], "vBC": [i.base_icms for i in nota.itens],
+        "vProd": [i.v_prod for i in nota.itens if i.ind_tot == "1"], "vBC": [i.base_icms for i in nota.itens],
         "vICMS": [i.valor_icms for i in nota.itens], "vST": [i.icms_st for i in nota.itens],
     }
     alertas = []
@@ -115,12 +119,18 @@ def conferir_totais(nota: Nota) -> list[str]:
         total = _dec(nota.totais.get(campo))
         if total is None:
             continue
-        if campo == "vProd" and any(_dec(v) is None for v in valores):
-            continue  # soma incompleta: não compara
+        if campo == "vProd":
+            if any(i.ind_tot not in {"0", "1"} for i in nota.itens):
+                alertas.append("ICMSTot/vProd inconclusivo: indTot ausente ou inválido em item da nota.")
+                continue
+            if any(_dec(v) is None for v in valores):
+                alertas.append("ICMSTot/vProd inconclusivo: vProd ausente ou inválido em item com indTot=1.")
+                continue
         soma = sum((_dec(v) or Decimal(0) for v in valores), Decimal(0))
         if abs(total - soma) > TOLERANCIA_TOTAL:
+            criterio = "Somente itens com indTot=1." if campo == "vProd" else "Itens sem o campo entram como zero."
             alertas.append(f"ICMSTot/{campo} R$ {total:.2f} difere da soma dos itens R$ {soma:.2f} "
-                           f"(diferença R$ {total - soma:.2f}). Itens sem o campo entram como zero.")
+                           f"(diferença R$ {total - soma:.2f}). {criterio}")
     return alertas
 
 

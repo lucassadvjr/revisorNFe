@@ -26,14 +26,15 @@ def _chave(corpo: str) -> str:
 
 CHAVE = _chave("35" + "2611" + CNPJ + "55" + "001" + "000001234" + "1" + "12345678")
 ITEM = Item(1, "Teste", "07122000", None, "00", None, None, "5102", "12", None, "100.00", "12.00",
-            v_prod="100.00", q_com="10.0000", v_un_com="10.0000000000")
+            v_prod="100.00", q_com="10.0000", v_un_com="10.0000000000", ind_tot="1")
 
 
 def _nota(**campos) -> Nota:
     base = dict(modelo="55", uf_emitente="SP", uf_destinatario="SP", destinatario_empresa=True,
                 emissao=date(2026, 11, 24), crt="3", itens=(ITEM,), ind_final="0", finalidade_nfe="1",
                 numero_nota="1234", serie="1", chave=CHAVE, cnpj_emitente=CNPJ, cnpj_destinatario=CNPJ,
-                c_uf="35", c_stat="100", totais={"vProd": "100.00", "vBC": "100.00", "vICMS": "12.00"})
+                c_uf="35", c_stat="100", chave_protocolo=CHAVE,
+                totais={"vProd": "100.00", "vBC": "100.00", "vICMS": "12.00"})
     base.update(campos)
     return Nota(**base)
 
@@ -66,6 +67,8 @@ def test_cnpjs_e_autorizacao():
     assert validar_autorizacao(_nota(c_stat="150")) == []
     assert "cStat 110" in validar_autorizacao(_nota(c_stat="110"))[0]
     assert "sem protocolo" in validar_autorizacao(_nota(c_stat=None))[0]
+    assert "inconclusivo" in validar_autorizacao(_nota(chave_protocolo=None))[0]
+    assert "diverge" in validar_autorizacao(_nota(chave_protocolo="0" * 44))[0]
 
 
 def test_totais():
@@ -73,6 +76,14 @@ def test_totais():
     assert conferir_totais(_nota(totais={})) == []
     alertas = conferir_totais(_nota(totais={"vProd": "100.00", "vICMS": "13.00"}))
     assert len(alertas) == 1 and "vICMS" in alertas[0]
+
+
+def test_total_produtos_considera_ind_tot():
+    fora = replace(ITEM, numero=2, ind_tot="0")
+    assert conferir_totais(_nota(itens=(ITEM, fora), totais={"vProd": "100.00"})) == []
+    assert "difere" in conferir_totais(_nota(itens=(ITEM, fora), totais={"vProd": "200.00"}))[0]
+    invalido = replace(fora, ind_tot="")
+    assert "inconclusivo" in conferir_totais(_nota(itens=(ITEM, invalido), totais={"vProd": "100.00"}))[0]
 
 
 def test_produto_qcom_vuncom():
@@ -120,6 +131,13 @@ def test_base_icms_considera_frete_desconto_e_finalidade():
     assert conferir_base_icms(item, None)["estado"] == "inconclusivo"
 
 
+@pytest.mark.parametrize("valor", ["", "x", "-1.00", "0.001"])
+def test_base_icms_marca_frete_declarado_invalido(valor):
+    evidencia = conferir_base_icms(replace(ITEM, v_frete=valor), "1")
+    assert evidencia["estado"] == "inconclusivo"
+    assert "vFrete" in evidencia["motivo"]
+
+
 @pytest.mark.parametrize("cst,proprio,st,estado", [
     ("10", "12.00", "6.00", "verificado"),    # 100 × 18% − 12 = 6
     ("10", "12.00", "7.00", "divergente"),
@@ -136,11 +154,14 @@ def test_parser_le_campos_novos(tmp_path):
     xml = EXEMPLO.read_text(encoding="utf-8")
     xml = xml.replace("<ide><mod>55</mod>", "<ide><cUF>35</cUF><nNF>77</nNF><serie>1</serie><mod>55</mod>")
     xml = xml.replace("<emit><enderEmit>", f"<emit><CNPJ>{CNPJ}</CNPJ><xNome>Fornecedor</xNome><enderEmit>")
-    xml = xml.replace("<NFe>", "<NFe>", 1).replace("</NFe>", "</NFe><protNFe><infProt><cStat>100</cStat></infProt></protNFe>", 1)
+    xml = xml.replace("</NFe>", f"</NFe><protNFe><infProt><chNFe>{CHAVE}</chNFe><cStat>100</cStat></infProt></protNFe>", 1)
+    xml = xml.replace("<prod>", "<prod><indTot>0</indTot><vFrete/>", 1)
     xml = xml.replace("</infNFe>", "<total><ICMSTot><vProd>10.00</vProd></ICMSTot></total></infNFe>", 1)
     nota = ler_nfe(_gravar(tmp_path, xml))
     assert (nota.cnpj_emitente, nota.nome_emitente, nota.c_uf, nota.c_stat) == (CNPJ, "Fornecedor", "35", "100")
     assert nota.totais == {"vProd": "10.00"}
+    assert nota.chave_protocolo == CHAVE
+    assert (nota.itens[0].ind_tot, nota.itens[0].v_frete, nota.itens[1].v_frete) == ("0", "", None)
 
 
 def _gravar(pasta, texto):

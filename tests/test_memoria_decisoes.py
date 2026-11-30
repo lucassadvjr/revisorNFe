@@ -69,6 +69,12 @@ def test_memoria_nao_cria_sugestao_sem_cnpj_valido(tmp_path):
     ("cst", "00"),
     ("csosn", "102"),
     ("cbenef", "SP010360"),
+    ("cest", "1700100"),
+    ("aliquota", "12.00"),
+    ("reducao", "38.89"),
+    ("origem", "1"),
+    ("regime_destinatario", "simples_nacional"),
+    ("tabela_cbenef", {"versao": "outra"}),
 ])
 def test_memoria_exige_combinacao_fiscal_exata(tmp_path, campo, valor):
     historico = Historico(tmp_path / "historico.sqlite3")
@@ -76,7 +82,7 @@ def test_memoria_exige_combinacao_fiscal_exata(tmp_path, campo, valor):
     origem = historico.salvar(_resultado(alerta), "2026-11-01", "SP")
     historico.conferir(origem, [alerta], True, "correto")
     atual = _resultado(alerta)
-    if campo == "cnpj_emitente":
+    if campo in {"cnpj_emitente", "regime_destinatario", "tabela_cbenef"}:
         atual[campo] = valor
     else:
         atual["itens"][0][campo] = valor

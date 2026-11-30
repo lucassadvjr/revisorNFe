@@ -15,12 +15,13 @@ from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml
 from .validators import GRUPOS_CST, GRUPOS_CSOSN, validar_grupo_icms
 from .fichas import aplicar_ficha, validar_fichas
 from .regras import codigo_de, montar_achados
-from .icms import conferir_base_icms, conferir_icms, conferir_icms_st
+from .icms import conferir_base_icms, conferir_base_mva, conferir_icms, conferir_icms_st
 from .integridade import (
     alertas_cfop_cst, conferir_produto, conferir_totais, validar_autorizacao,
     validar_cfop_uf, validar_chave, validar_cnpjs,
 )
 from .models import Nota, Regime
+from .pmpf import conferir_iva_refrigerante, conferir_pmpf
 from .validators import (
     INICIO_CBENEF_SP, alertas_item, validar_cbenef, validar_crt,
     validar_ncm_cest, validar_regime, validar_st, validar_cfop,
@@ -203,6 +204,8 @@ def revisar(
                 alertas.append(f"vBC R$ {base_icms['vBC']} difere da base integral reduzida R$ {base_icms['calculado']} "
                                f"(diferença R$ {base_icms['diferenca']}, tolerância R$ {base_icms['tolerancia']}). "
                                "A conferência não considera IPI nem desoneração. Confira a composição da base.")
+            elif base_icms["estado"] == "inconclusivo":
+                alertas.append("Base do ICMS inconclusiva. " + base_icms["motivo"])
             icms_st = dados["conferencia_icms_st"] = conferir_icms_st(item)
             if icms_st["estado"] == "divergente":
                 erros.append(f"ICMS-ST destacado R$ {item.icms_st}, calculado R$ {icms_st['calculado']}; "
@@ -278,6 +281,31 @@ def revisar(
                          "referências candidatas" if dados.get("referencias_cest") else
                          "sem correspondência no recorte" if "referencias_cest" in dados else "consulta não realizada"),
             }
+            if pmpf := conferir_pmpf(nota, item):
+                dados["conferencia_pmpf"] = pmpf
+                dados["cobertura"]["Base ICMS-ST por PMPF"] = pmpf["estado"]
+                if pmpf["estado"] == "divergente":
+                    alertas.append(
+                        f"PMPF: vBCST R$ {pmpf['base_xml']} difere da referência R$ {pmpf['base_referencia']} "
+                        f"({pmpf['ato']}, item {pmpf['linha']}). Confirme embalagem e aplicabilidade."
+                    )
+                elif pmpf["estado"] == "inconclusivo":
+                    alertas.append("PMPF inconclusivo. " + pmpf["motivo"])
+            if mva := conferir_base_mva(nota, item):
+                dados["conferencia_base_mva"] = mva
+                dados["cobertura"]["Base ICMS-ST por MVA declarada"] = mva["estado"]
+                if mva["estado"] == "divergente":
+                    alertas.append(f"Base ST por MVA diverge: XML R$ {mva['vBCST']}, cálculo R$ {mva['calculado']}.")
+                elif mva["estado"] == "inconclusivo":
+                    alertas.append("Base ST por MVA inconclusiva. " + mva["motivo"])
+                if item.ncm == "22021000":
+                    iva = dados["conferencia_iva"] = conferir_iva_refrigerante(nota, item, contexto.atividade)
+                    dados["cobertura"]["IVA-ST de referência"] = iva["estado"]
+                    if iva["estado"] == "divergente":
+                        alertas.append(f"IVA-ST declarado diverge: XML {iva['margem_xml']}%, "
+                                       f"referência {iva['margem_referencia']}%. Confirme a aplicabilidade da portaria.")
+                    elif iva["estado"] == "inconclusivo":
+                        alertas.append("IVA-ST de referência inconclusivo. " + iva["motivo"])
             if item.diferimento:
                 dif = dados["conferencia_diferimento"] = conferir_diferimento(item.diferimento)
                 dados["cobertura"]["Diferimento ICMS"] = dif["estado"]
