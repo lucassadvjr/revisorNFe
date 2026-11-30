@@ -253,3 +253,28 @@ select, .item-tools input, #form-ia input, .subtle { border-color: var(--linha-c
 .masthead :focus-visible { outline-color: #f5d38c; }
 
 #conteudo-premissas { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.parecer-fundamento {
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  margin-block: .6rem;
+  padding: .7rem .8rem;
+}
+.parecer-fundamento[data-situacao="divergente"],
+.parecer-fundamento[data-situacao="inconclusivo"] {
+  border-inline-start: 4px solid var(--erro);
+  background: color-mix(in srgb, var(--erro) 8%, var(--papel));
+}
+.parecer-fundamento[data-situacao="divergente"] .parecer-conclusao,
+.parecer-fundamento[data-situacao="inconclusivo"] .parecer-conclusao {
+  color: var(--erro);
+}
+.parecer-situacao {
+  display: inline-block;
+  padding: .05rem .44rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: .8em;
+  font-weight: 700;
+}
+.parecer-outras-conferencias { margin-block: .8rem .3rem; }

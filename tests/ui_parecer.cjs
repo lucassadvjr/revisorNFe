@@ -1,0 +1,54 @@
+// Execute com Node e Playwright. REVISOR_PLAYWRIGHT e REVISOR_CHROMIUM são opcionais.
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const {chromium} = require(process.env.REVISOR_PLAYWRIGHT || "playwright");
+
+async function verificar() {
+  const browser = await chromium.launch({executablePath: process.env.REVISOR_CHROMIUM || undefined});
+  const origem = "http://revisor.test";
+  const arquivos = {
+    "/": ["index.html", "text/html"],
+    "/painel.js": ["painel.js", "text/javascript"],
+    "/estilo.css": ["estilo.css", "text/css"],
+  };
+  try {
+    for (const width of [390, 1024, 1440]) {
+      for (const colorScheme of ["light", "dark"]) {
+        const page = await browser.newPage({viewport: {width, height: 900}, colorScheme});
+        await page.route("**/*", route => {
+          const url = new URL(route.request().url());
+          if (url.origin !== origem) return route.abort();
+          const arquivo = arquivos[url.pathname];
+          if (!arquivo) return route.fulfill({json: {revisoes: []}});
+          return route.fulfill({
+            path: path.join(__dirname, "..", "web", arquivo[0]), contentType: arquivo[1],
+          });
+        });
+        await page.goto(origem);
+        await page.evaluate(() => {
+          const base = "Item 1 · Base do ICMS (divergente) · dados do motor.\nConclusão: Diferença na base.";
+          exibirResultado({
+            status: "revisada", modo_analise: "real", origem_parecer: "gemini",
+            erros: [], alertas: [], itens: [{numero: 1, descricao: "Produto 1"}, {numero: 2, descricao: "Produto 2"}],
+            parecer: [
+              base, "Item 2 · ICMS-ST (fora do recorte) · dados do motor.\nConclusão: Regra fora do recorte.",
+              base, "Item 1 · CEST (sem correspondência no recorte) · dados do motor.\nConclusão: Pendente de comprovação.",
+            ].join("\n"),
+          }, "fixture.xml");
+        });
+        assert.equal(await page.locator("#parecer [data-item-parecer]").count(), 2);
+        assert.equal(await page.locator('#parecer [data-item-parecer="1"] .parecer-fundamento').count(), 2);
+        assert.equal(await page.locator('#parecer [data-situacao="divergente"] .parecer-situacao').textContent(), "Divergência");
+        assert.equal(await page.locator('#parecer [data-situacao="inconclusivo"] .parecer-situacao').textContent(), "Inconclusivo");
+        assert.equal(await page.locator('#parecer [data-situacao="fora"] .parecer-situacao').count(), 0);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        await page.close();
+        console.log(`${width}px ${colorScheme}: parecer aprovado`);
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+verificar().catch(erro => { console.error(erro); process.exitCode = 1; });

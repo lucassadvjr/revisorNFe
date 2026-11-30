@@ -277,3 +277,27 @@ def test_evidencia_com_numeros_do_item_e_aceita(evidencia):
 def test_evidencia_com_numero_inventado_e_recusada():
     with pytest.raises(llm_analyzer.ParecerInconsistente, match="99.99"):
         llm_analyzer._ler_parecer(_resposta("O vICMS é 99.99."), _dados_com_valores())
+
+
+def test_reune_fundamentos_do_motor_e_da_ia_sem_repetir():
+    from revisor_fiscal.lotes_parecer import _reunir_fundamentos
+
+    base = "Item 1 · Base do ICMS (divergente) · dados do motor.\nConclusão: Diferença na base."
+    cfop = "Item 2 · CFOP (verificado) · dados do motor.\nConclusão: Código conferido."
+    cest = "Item 1 · CEST (inconclusivo) · documentos ausentes.\nConclusão: Pendente de comprovação."
+    nota = "Nota · Integridade (alerta) · MOC.\nConclusão: Conferir o protocolo."
+    texto = _reunir_fundamentos(f"{base}\n{cfop}\n{nota}", f"{cest}\n{base}")
+    assert texto.count(base) == 1
+    assert texto.index(base) < texto.index(cest) < texto.index(cfop)
+    assert nota in texto
+
+
+def test_conclusao_da_base_nomeia_campo_e_diferenca():
+    from revisor_fiscal.fundamentos_deterministicos import gerar_fundamentos
+
+    dados = {"itens": [{"numero": 1, "cobertura": {"Base do ICMS": "divergente"},
+                       "conferencia_base_icms": {"vBC": "120.40", "calculado": "189.20",
+                                                 "diferenca": "-68.80", "tolerancia": "0.04"}}]}
+    texto = gerar_fundamentos(dados)
+    assert "Conclusão: Divergência identificada. vBC no XML: R$ 120,40. Calculado: R$ 189,20." in texto
+    assert "Diferença (XML menos cálculo): R$ -68,80. Limite usado: R$ 0,04." in texto

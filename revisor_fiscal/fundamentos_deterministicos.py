@@ -20,27 +20,43 @@ REGRAS_DETERMINISTICAS = frozenset({
     "TOTAIS", "PRODUTO",
 })
 
+CONFERENCIAS_ICMS = {
+    "ICMS_PROPRIO": ("conferencia_icms", "vICMS"),
+    "BASE_ICMS": ("conferencia_base_icms", "vBC"),
+    "ICMS_ST": ("conferencia_icms_st", "vICMSST"),
+}
+
 
 def _texto_evidencia(regra: str, item: dict[str, Any], dados: dict[str, Any]) -> str:
     if regra == "GRUPO_ICMS":
         return (f"Grupo declarado: {item.get('grupo_icms') or 'ausente'}; "
                 f"CST: {item.get('cst') or 'ausente'}; CSOSN: {item.get('csosn') or 'ausente'}.")
-    if regra in {"ICMS_PROPRIO", "BASE_ICMS", "ICMS_ST"}:
-        chave = {"ICMS_PROPRIO": "conferencia_icms", "BASE_ICMS": "conferencia_base_icms",
-                 "ICMS_ST": "conferencia_icms_st"}[regra]
+    if regra in CONFERENCIAS_ICMS:
+        chave, _ = CONFERENCIAS_ICMS[regra]
         conferencia = item.get(chave, {})
         campos = ("vBC", "pICMS", "vICMS", "calculado", "diferenca", "tolerancia") if regra == "ICMS_PROPRIO" else (
             ("base_integral", "vBC", "calculado", "diferenca", "tolerancia") if regra == "BASE_ICMS" else
             ("vBCST", "pICMSST", "vICMS", "vICMSST", "calculado", "diferenca", "tolerancia"))
         valores = ", ".join(f"{nome}={conferencia[nome]}" for nome in campos if nome in conferencia)
-        return f"{valores}. {conferencia.get('motivo', '')}".strip()
+        return " ".join(parte for parte in (f"{valores}." if valores else "", conferencia.get("motivo")) if parte)
     if regra == "CFOP":
         return (f"CFOP {item.get('cfop') or 'ausente'}; UF do emitente {dados.get('uf_emitente') or 'não informada'}; "
                 f"UF do destinatário {dados.get('uf_destinatario') or 'não informada'}.")
     return "Dados da regra registrados pelo motor."
 
 
-def _conclusao(estado: str) -> str:
+def _conclusao(estado: str, regra: str, item: dict[str, Any]) -> str:
+    if regra in CONFERENCIAS_ICMS:
+        chave, campo = CONFERENCIAS_ICMS[regra]
+        conferencia = item.get(chave, {})
+        valores = [conferencia.get(nome) for nome in (campo, "calculado", "diferenca", "tolerancia")]
+        if estado in {"verificado", "divergente"} and all(valor is not None for valor in valores):
+            xml, esperado, diferenca, tolerancia = (str(valor).replace(".", ",") for valor in valores)
+            rotulo = "Divergência identificada" if estado == "divergente" else "Aritmética conferida"
+            return (f"{rotulo}. {campo} no XML: R$ {xml}. Calculado: R$ {esperado}. "
+                    f"Diferença (XML menos cálculo): R$ {diferenca}. Limite usado: R$ {tolerancia}.")
+        if estado == "inconclusivo" and conferencia.get("motivo"):
+            return f"Inconclusivo. {conferencia['motivo']}"
     if estado in {"verificado", "localizado"}:
         return "A conferência mecânica passou nos critérios implementados; isso não confirma enquadramento tributário além deste teste."
     if estado == "divergente":
@@ -65,7 +81,7 @@ def gerar_fundamentos(dados: dict[str, Any]) -> str:
                 f"Item {numero} · {nome} ({estado}) · {regra.fonte} · vigência: {regra.vigencia}.",
                 f"Evidência: {_texto_evidencia(regra_id, item, dados)}",
                 f"Critério: {regra.descricao}. Limite: {regra.limites} {regra.pendente}".strip(),
-                f"Conclusão: {_conclusao(estado)}",
+                f"Conclusão: {_conclusao(estado, regra_id, item)}",
             ))
     for achado in dados.get("achados", []):
         if not isinstance(achado, dict) or achado.get("regra") not in REGRAS_DETERMINISTICAS:

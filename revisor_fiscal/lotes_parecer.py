@@ -9,6 +9,32 @@ from .llm_analyzer import INSTRUCOES, PARAMETROS_PARECER, AnalisadorContextual, 
 from .fundamentos_deterministicos import contexto_interpretativo, gerar_fundamentos
 
 
+def _reunir_fundamentos(*textos: str) -> str:
+    """Reúne os blocos do motor e da IA por número de item."""
+    gerais: dict[str, None] = {}
+    por_item: dict[int, dict[str, None]] = {}
+    numero = None
+    linhas: list[str] = []
+
+    def guardar() -> None:
+        bloco = "\n".join(linhas).strip()
+        if bloco:
+            destino = gerais if numero is None else por_item.setdefault(numero, {})
+            destino[bloco] = None
+        linhas.clear()
+
+    for texto in textos:
+        for linha in texto.splitlines():
+            cabecalho = re.match(r"^Item (\d+) · [^·]+ · ", linha)
+            if cabecalho or linha.startswith(("Nota · ", "Modelo de reserva (", "Reutilizado da revisão")):
+                guardar()
+                numero = int(cabecalho[1]) if cabecalho else None
+            linhas.append(linha)
+        guardar()
+        numero = None
+    return "\n\n".join([*gerais, *(bloco for n in sorted(por_item) for bloco in por_item[n])])
+
+
 def grupos(dados: dict, limite: int = 2) -> Iterator[dict]:
     """Divide contextos grandes preservando fontes, casos e mensagens dos itens."""
     itens = dados["itens"]
@@ -144,5 +170,5 @@ def gerar_por_grupos(dados: dict, analisador: AnalisadorContextual | None, salva
         salvar_contexto()
         raise
     salvar_contexto(persistir=False)
-    combinar = "\n\n".join(parte for parte in (fundamento, interpretativo) if parte)
+    combinar = _reunir_fundamentos(fundamento, interpretativo)
     return combinar, referencias

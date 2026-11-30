@@ -61,6 +61,7 @@ INSTRUCOES = (
     "Quando houver respostas_usuario, use a informação declarada para concluir cada apontamento respondido. Separe declaração, evidência documental e divergências. Explicite apenas lacunas ainda abertas. "
     "Redija cada fundamento como parte de um relatório. Em evidencia descreva o valor, campo XML ou declaração observada; em criterio explique a regra aplicável; em conclusao compare os dois e explique por que conferem, divergem ou são insuficientes. Use números reais do item quando disponíveis. Trate uma questão por fundamento, sem repetir um alerta como justificativa. "
     "Cubra todos os itens e identifique nos fundamentos cada apontamento pelo ID recebido. "
+    "Não repita fundamentos equivalentes do mesmo item. Se a questão for inconclusiva, cite o dado, documento ou fonte que falta para decidir. "
     "Para conclusões legais sem fonte aplicável, declare a questão inconclusiva. "
     "Separe a aritmética do ICMS do enquadramento no benefício. Decisões de conferência do usuário são declarações do revisor, "
     "não fatos do XML nem fontes legais. Registre-as como informação fornecida e explique seu efeito no apontamento. "
@@ -210,7 +211,7 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
         achados = _apontamentos(dados)
         tratados = set()
         cobertos = set()
-        linhas = []
+        blocos_por_item: dict[int, dict[str, None]] = {numero: {} for numero in itens}
         usadas = set()
         for f in fundamentos:
             if not isinstance(f, dict) or type(f.get("item")) is not int or f["item"] not in itens:
@@ -268,7 +269,7 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                         valor = "A confirmação do enquadramento exige fonte aplicável ao produto e à operação."
                     partes.append(f"{rotulo}: {' '.join(valor.split())}")
             partes.append("Conclusão: " + " ".join(conclusao.split()))
-            linhas.append("\n".join(partes))
+            blocos_por_item[f["item"]]["\n".join(partes)] = None
         faltantes = sorted({i for i, item in itens.items() if item.get("cobertura")} - cobertos)
         if faltantes:
             raise ParecerInconsistente(f"Cobertura incompleta. Itens pendentes: {faltantes}. Apontamentos pendentes: {sorted(achados.keys() - tratados)}.")
@@ -281,15 +282,16 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
             registro = dados.get("respostas_conferencia", {}).get(chave)
             estado = (f"Decisão registrada pelo revisor: {decisao}." if decisao
                       else "Pendente de conferência.")
-            linhas.append(
+            bloco = (
                 f"Item {numero} · {identificador} · apontamento do motor.\n"
                 f"Evidência: {mensagem}\nConclusão: {estado} "
                 "A IA não apresentou fundamento para este apontamento."
                 + (f" Informação do revisor: {registro}" if registro else "")
             )
+            blocos_por_item[numero][bloco] = None
         if usadas != set(citacoes):
             raise ParecerInconsistente("As fontes citadas não coincidem com os fundamentos por item.")
-        texto = "\n".join(linhas)
+        texto = "\n".join(bloco for blocos in blocos_por_item.values() for bloco in blocos)
     return texto.strip(), list(dict.fromkeys(citacoes))
 
 
