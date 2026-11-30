@@ -186,6 +186,23 @@ dialog::backdrop { background: rgba(30,25,19,.6); }
 }
 
 #secao-alertas input[type="checkbox"] { width: auto; }
+.cartoes-sugestao { display: grid; gap: .65rem; margin: .65rem 0; }
+.cartao-sugestao { min-width: 0; border: 1px solid var(--linha); border-left: 4px solid var(--verde); border-radius: 6px; padding: .75rem; background: var(--papel); overflow-wrap: anywhere; }
+.cartao-sugestao > strong { display: inline-block; margin-right: .6rem; }
+.estado-sugestao { display: inline-block; border: 1px solid var(--linha); border-radius: 999px; padding: .1rem .55rem; font-size: .8rem; }
+.cartao-sugestao p { margin: .4rem 0; }
+.aviso-sugestao-desatualizada { border-left: 3px solid var(--erro); padding: .45rem .65rem; font-weight: 650; }
+.evidencia-sugestao { margin-top: .55rem; border-top: 1px solid var(--linha); padding-top: .45rem; }
+.evidencia-sugestao > summary { color: var(--verde); font-weight: 650; }
+.tabela-evidencia-sugestao { width: 100%; margin-top: .45rem; table-layout: fixed; font-size: .88rem; }
+.tabela-evidencia-sugestao th, .tabela-evidencia-sugestao td { width: 25%; white-space: normal !important; overflow-wrap: anywhere; font-family: system-ui, sans-serif !important; }
+.evidencia-diferente td { color: var(--erro); font-weight: 650; }
+.versoes-sugestao { color: var(--suave); font-size: .82rem; }
+.acoes-sugestao { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.acoes-sugestao .primary { width: auto; margin: 0; display: inline-block; }
+#resposta-memoria { display: block; width: min(100%, 38rem); margin-top: .3rem; font: inherit; color: inherit; background: var(--papel); border: 1px solid var(--linha); padding: .6rem; }
+@media (prefers-reduced-motion: no-preference) { .cartao-sugestao { transition: border-color 160ms ease, background-color 160ms ease; } }
+@media print { .cartoes-sugestao { display: none !important; } }
 
 .parecer-consistente { border-left: 5px solid #16834a; background: #f0faf3; padding: 12px; }
 .parecer-inconsistente { border-left: 5px solid #b42318; background: #fff1f0; padding: 12px; }
@@ -199,3 +216,86 @@ dialog::backdrop { background: rgba(30,25,19,.6); }
 
 .parecer-desatualizado { border-left: 5px solid #d18b00; background: #fff8e6; padding: 12px; }
 .parecer-desatualizado .estado-validacao-parecer { color: #7a4b00; }
+
+/* Casos do histórico: cartões e comparação acessíveis, com as cores do tema ativo. */
+.filtros-semelhantes { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin: .7rem 0; }
+.filtros-semelhantes label { display: inline-flex; align-items: center; gap: .4rem; font-size: .9rem; }
+.filtros-semelhantes input { width: auto; }
+#semelhantes { list-style: none; padding: 0; margin: .8rem 0 0; }
+#semelhantes > li { min-width: 0; margin: .8rem 0; border-top: 1px solid var(--linha); padding-top: .7rem; }
+#semelhantes h4 { margin: 0 0 .55rem; color: var(--verde); overflow-wrap: anywhere; }
+.lista-cartoes-casos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .65rem; }
+.cartao-caso-historico { min-width: 0; border: 1px solid var(--linha); border-radius: 8px; padding: .8rem; background: var(--papel); overflow-wrap: anywhere; }
+.nivel-caso { display: inline-block; border: 1px solid currentColor; border-radius: 999px; padding: .12rem .58rem; font-size: .86rem; }
+.nivel-fiscal_igual { color: var(--verde); }
+.nivel-produto_igual_fiscal_diferente { color: var(--erro); }
+.nivel-parecido { color: var(--suave); }
+.cartao-caso-historico p { margin: .45rem 0; }
+.diferencas-caso, .decisoes-caso { margin: .5rem 0; padding-left: 1.2rem; }
+.diferenca-caso, .decisoes-caso li { overflow-wrap: anywhere; }
+.diferenca-caso { color: var(--erro); }
+.acoes-caso-historico { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .7rem; }
+.acoes-caso-historico button { max-width: 100%; }
+#comparacao-caso { width: min(68rem, 94vw); max-width: 94vw; max-height: 88vh; overflow: auto; border: 1px solid var(--linha); border-radius: 10px; padding: clamp(1rem, 3vw, 1.6rem); background: var(--papel); color: var(--tinta); }
+#comparacao-caso::backdrop { background: #1e191999; }
+#comparacao-caso h3 { margin-bottom: .5rem; }
+.tabela-comparacao-wrap { max-width: 100%; overflow-x: auto; margin: .8rem 0; border: 1px solid var(--linha); border-radius: 6px; }
+.tabela-comparacao { min-width: 36rem; }
+.tabela-comparacao td { white-space: normal; overflow-wrap: anywhere; }
+.tabela-comparacao .evidencia-diferente td { background: color-mix(in srgb, var(--erro) 9%, var(--papel)); color: var(--erro); }
+@media (max-width: 460px) {
+  .filtros-semelhantes { display: grid; }
+  .lista-cartoes-casos { grid-template-columns: minmax(0, 1fr); }
+  .acoes-caso-historico { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .acoes-caso-historico button { width: 100%; }
+  #comparacao-caso { width: 96vw; max-width: 96vw; max-height: 90vh; padding: .85rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cartao-caso-historico { transition: border-color 160ms ease, background-color 160ms ease; }
+}
+@media print {
+  #filtros-semelhantes, #comparacao-caso { display: none !important; }
+}
+.indicador-historico { display: block; max-width: min(100%, 28rem); margin-top: .4rem; padding: .3rem .48rem; font-size: .78rem; line-height: 1.35; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+.contador-sugestoes { width: auto; margin: 0 0 .65rem; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+}
+@media print {
+  #contador-sugestoes, #ver-casos-historico, #somente-sugestao, .indicador-historico { display: none !important; }
+}
+.grupo-casos-item { min-width: 0; border: 1px solid var(--linha); border-radius: 7px; padding: .55rem .7rem; background: var(--papel); }
+.grupo-casos-item > summary { color: var(--verde); font-weight: 700; overflow-wrap: anywhere; }
+.grupo-casos-item[open] > summary { margin-bottom: .65rem; }
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --fundo: #151b18;
+    --papel: #202925;
+    --verde: #a9c9b7;
+    --tinta: #edf4ef;
+    --suave: #bdc9c0;
+    --linha: #617068;
+    --erro: #ff9b8c;
+  }
+  body { background: repeating-linear-gradient(0deg, transparent 0 27px, #d6e7dc08 28px), var(--fundo); }
+  .masthead { color: #f3f7f4; background: #10251d; border-color: #ad925d; }
+  .edition, .monogram { color: #f3db9d; }
+  .file-box, select, #form-ia input, .item-tools input {
+    color: var(--tinta); background: #18221d; border-color: var(--linha);
+  }
+  .file-box:hover, .subtle:hover { background: #2c3932; }
+  .summary, .subtle { color: var(--tinta); background: #29362f; }
+  .primary { color: #132019; background: var(--verde); border-color: var(--verde); }
+  .primary:hover { color: #101a14; background: #c1ddcd; }
+  .example { color: var(--verde); }
+  #conclusao-itens > li, #parecer > section { background: #26352d; }
+  tbody tr:nth-child(even) { background: #26312b; }
+  tbody tr:focus { background: #3a473b; }
+  .grupo-casos-item, .cartao-caso-historico, .cartao-sugestao { background: var(--papel); }
+  .nivel-fiscal_igual { color: #a9c9b7; }
+  .nivel-produto_igual_fiscal_diferente, .diferenca-caso { color: #ff9b8c; }
+  .nivel-parecido { color: #d0d9d2; }
+  .tabela-comparacao .evidencia-diferente td { background: color-mix(in srgb, var(--erro) 18%, var(--papel)); color: #ffd0c9; }
+  :focus-visible, tbody tr:focus { outline-color: #f3db9d; }
+}

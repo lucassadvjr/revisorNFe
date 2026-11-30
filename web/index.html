@@ -53,6 +53,11 @@
             <span class="hint">Arquivo .xml de até 5 MiB</span>
           </label>
           <input id="arquivo" class="visually-hidden" type="file" accept=".xml,application/xml,text/xml">
+          <details><summary>Colar conteúdo do XML</summary>
+            <label class="field">XML da NF-e (até 5 MiB)
+              <textarea id="xml-colado" rows="5" spellcheck="false"></textarea>
+            </label>
+          </details>
           <label class="field">Regime do emitente
             <select id="emitente"><option value="">Selecione se o XML não informar</option><option value="regime_normal">Regime normal</option>
               <option value="lucro_presumido">Lucro Presumido</option>
@@ -125,24 +130,32 @@
             <div><dt>Divergências</dt><dd id="total-erros"></dd></div>
             <div><dt>Alertas pendentes</dt><dd id="total-alertas"></dd></div>
           </dl>
+          <button type="button" id="contador-sugestoes" class="subtle contador-sugestoes" hidden>0 decisões sugeridas</button>
           <section id="secao-erros" hidden><h3>Divergências</h3><ul id="erros"></ul></section>
           <section id="secao-alertas" hidden><h3>Alertas pendentes</h3>
+          <button type="button" id="ver-casos-historico" class="subtle" hidden>Ver casos do histórico</button>
           <div id="acoes-lote" hidden><label><input type="checkbox" id="todos-alertas"> Selecionar todos</label>
           <button type="button" id="conferir-lote" class="subtle" disabled>Conferir selecionados</button></div>
           <ul id="alertas"></ul>
           <details id="conferidos"><summary>Conferências registradas (<span id="qtd-confirmados">0</span>)</summary><h4>XML considerado correto</h4><ul id="lista-confirmados"></ul><h4>Divergências constatadas pelo revisor</h4><ul id="lista-divergentes"></ul><h4>Conferências anteriores sem decisão explícita</h4><ul id="lista-anteriores"></ul></details>
-          <button type="button" id="parecer-conferencias" class="subtle" hidden>Gerar parecer com as conferências</button><p id="estado-conferencias" role="status"></p>
+          <button type="button" id="parecer-conferencias" class="subtle" hidden>Gerar parecer com as conferências</button><p id="estado-conferencias" role="status" aria-live="polite"></p>
           <dialog id="conferencia"><h3 id="pergunta"></h3><p id="alerta-texto"></p><div id="opcoes-alerta"></div>
           <label id="escolha-resposta">Fundamento da decisão (opcional)<select id="resposta-conferencia"></select></label>
+          <label id="resposta-memoria-label" hidden>Justificativa anterior (você pode editar)<textarea id="resposta-memoria" maxlength="480" rows="4"></textarea></label>
           <label id="escolha-decisao">Resultado da conferência<select id="decisao"><option value="">Selecione o resultado</option><option value="correto">Os dados do XML estão corretos neste ponto</option><option value="divergente">Há divergência no XML neste ponto</option></select></label>
-          <p id="status-conferencia" role="status"></p><button type="button" id="salvar-conferencia" class="primary">Confirmar</button>
+          <p id="status-conferencia" role="status" aria-live="polite"></p><button type="button" id="salvar-conferencia" class="primary">Confirmar</button>
           <button type="button" id="cancelar-conferencia">Sair sem alterar</button></dialog></section>
+          <details id="secao-achados" hidden><summary>Rastreabilidade das regras aplicadas</summary>
+            <p class="hint">Códigos estáveis, regra associada e fonte registrada para cada divergência ou alerta.</p>
+            <ul id="lista-achados"></ul>
+          </details>
           <section id="secao-itens" hidden>
             <h3 id="titulo-itens">Itens da NF-e</h3>
             <div class="item-tools">
               <label for="busca-itens">Buscar por descrição ou código fiscal</label>
               <input id="busca-itens" type="search" autocomplete="off" placeholder="Ex.: linguiça, 16010000 ou 5405">
               <label><input type="checkbox" id="somente-pendentes"> Mostrar apenas itens com alertas pendentes</label>
+              <label><input type="checkbox" id="somente-sugestao"> Mostrar apenas itens com sugestão de decisão</label>
               <p id="contagem-itens" role="status"></p>
             </div>
             <div class="table-wrap" tabindex="0" role="region" aria-labelledby="titulo-itens">
@@ -171,7 +184,14 @@
           </section>
           <section id="secao-semelhantes" hidden>
             <h3>Casos semelhantes no histórico</h3>
-            <p id="semelhantes-estado" class="hint"></p>
+            <p id="semelhantes-estado" class="hint" role="status" aria-live="polite"></p>
+            <label class="atalhos-historico"><input type="checkbox" id="atalhos-historico" aria-describedby="atalhos-historico-ajuda"> Ativar atalhos A, R e C</label>
+            <p class="hint" id="atalhos-historico-ajuda">Com foco em um cartão de sugestão: A abre a aplicação, R rejeita a sugestão. Com foco em um grupo de casos ou item da tabela: C compara. A aplicação ainda exige confirmação no diálogo.</p>
+            <div id="filtros-semelhantes" class="filtros-semelhantes" aria-label="Filtros de casos do histórico">
+              <label><input type="checkbox" data-filtro-caso="fiscal_igual"> Só mesmos fatos fiscais</label>
+              <label><input type="checkbox" data-filtro-caso="decisao"> Só com decisão registrada</label>
+              <label><input type="checkbox" data-filtro-caso="divergente"> Só divergentes</label>
+            </div>
             <ul id="semelhantes"></ul>
           </section>
         </div>
@@ -184,6 +204,14 @@
     </section>
     <footer>Processamento local <span aria-hidden="true">·</span> Cobertura fiscal parcial</footer>
   </main>
+      <dialog id="comparacao-caso" aria-labelledby="titulo-comparacao" aria-modal="true">
+    <h3 id="titulo-comparacao">Comparar itens</h3>
+    <p id="resumo-comparacao"></p>
+    <div class="tabela-comparacao-wrap"><table id="tabela-comparacao" class="tabela-comparacao"></table></div>
+    <p id="decisoes-comparacao"></p>
+    <button type="button" id="abrir-revisao-comparacao" class="subtle">Abrir revisão original</button>
+    <button type="button" id="voltar-comparacao" class="primary">Voltar</button>
+  </dialog>
   <article id="espelho"></article>
 </body>
 </html>

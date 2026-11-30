@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterator
 import hashlib
 import re
 
+from .memoria_parecer import MemoriaParecer
 from .llm_analyzer import INSTRUCOES, PARAMETROS_PARECER, AnalisadorContextual, ParecerInconsistente, ParecerIndisponivel, _preparar_contexto
 
 
@@ -60,7 +61,7 @@ def gerar_por_grupos(dados: dict, analisador: AnalisadorContextual, salvar: Call
         else:
             pendentes.append((chave, numeros, grupo))
 
-    for grupo in grupos(dados):
+    for grupo in (grupos(dados, limite=1) if isinstance(analisador, MemoriaParecer) else grupos(dados)):
         agendar(grupo)
     ativos = {}
     falha = None

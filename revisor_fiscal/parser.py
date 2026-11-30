@@ -53,6 +53,9 @@ def _item(det: ET.Element) -> Item:
         _texto(grupo, "vICMSDeson"), _texto(grupo, "motDesICMS"),
         _texto(grupo, "vBCST"), _texto(grupo, "pMVAST"), _texto(grupo, "pRedBCST"), _texto(grupo, "pICMSST"),
         _texto(grupo, "vBCSTRet"), _texto(grupo, "pST"),
+        codigo_produto=_texto(prod, "cProd"), gtin_comercial=_texto(prod, "cEAN"),
+        gtin_tributavel=_texto(prod, "cEANTrib"), unidade_comercial=_texto(prod, "uCom"),
+        unidade_tributavel=_texto(prod, "uTrib"),
     )
 
 

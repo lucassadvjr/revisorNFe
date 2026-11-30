@@ -1,6 +1,6 @@
 from dataclasses import replace
 import pytest
-from revisor_fiscal.icms import conferir_icms
+from revisor_fiscal.icms import conferir_base_icms, conferir_icms
 from revisor_fiscal.models import Item
 
 ITEM = Item(1, "Teste", "07122000", None, "20", None, "SP020030", "5102", "18", "66.67", "92.81", "16.71")
@@ -49,3 +49,36 @@ def test_cst_fora_do_recorte(cst):
 def test_icms40_nao_aplicavel(cst):
     """CST 40/41 não prevê pICMS nem pRedBC (MOC N06): a ausência é esperada."""
     assert conferir_icms(replace(ITEM, cst=cst), "1")["estado"] == "não aplicável"
+
+
+def test_reducao_38_89_confere_com_base_de_61_11():
+    """A reducao de 38,89% deixa 61,11% da base integral."""
+    item = replace(ITEM, cst="20", v_prod="100.00", base_icms="61.11", reducao="38.89")
+
+    resultado = conferir_base_icms(item, "1")
+
+    assert resultado["base_integral"] == "100.00"
+    assert resultado["calculado"] == "61.11"
+    assert resultado["estado"] == "verificado"
+
+
+@pytest.mark.parametrize("alteracoes,campo", [
+    ({"v_frete": "invalido"}, "vFrete"),
+    ({"v_desc": "invalido"}, "vDesc"),
+])
+def test_base_icms_nao_trata_valor_adicional_invalido_como_zero(alteracoes, campo):
+    item = replace(ITEM, cst="20", v_prod="100.00", base_icms="61.11", reducao="38.89", **alteracoes)
+
+    resultado = conferir_base_icms(item, "1")
+
+    assert resultado["estado"] == "inconclusivo"
+    assert campo in resultado["motivo"]
+
+
+def test_base_icms_reducao_fora_do_intervalo_fica_inconclusiva():
+    item = replace(ITEM, cst="20", v_prod="100.00", base_icms="0", reducao="100.01")
+
+    resultado = conferir_base_icms(item, "1")
+
+    assert resultado["estado"] == "inconclusivo"
+    assert "0 a 100%" in resultado["motivo"]

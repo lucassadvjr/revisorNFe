@@ -120,8 +120,10 @@ def test_omissao_de_item_e_apontamento():
     with pytest.raises(ParecerIndisponivel, match="pendentes"):
         llm_analyzer._ler_parecer(json.dumps(resposta), dados)
     resposta["fundamentos"].append({**resposta["fundamentos"][0], "item": 2})
-    with pytest.raises(ParecerIndisponivel, match="alertas-1"):
-        llm_analyzer._ler_parecer(json.dumps(resposta), dados)
+    parcial, _ = llm_analyzer._ler_parecer(json.dumps(resposta), dados)
+    assert "Item 2 · alertas-1" in parcial
+    assert "Conferir composição." in parcial
+    assert "Pendente de conferência" in parcial
     resposta["fundamentos"][1]["apontamentos"] = ["alertas-1"]
     assert llm_analyzer._ler_parecer(json.dumps(resposta), dados)[0]
 

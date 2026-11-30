@@ -26,6 +26,7 @@ from revisor_fiscal.llm_analyzer import (
     MODELO_GEMINI_PADRAO, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, ParecerIndisponivel, ParecerInconsistente,
 )
 from time import perf_counter
+from revisor_fiscal.memoria_parecer import MemoriaParecer
 from revisor_fiscal.lotes_parecer import gerar_por_grupos
 from revisor_fiscal.base_legal import BaseLegal
 from revisor_fiscal.cbenef import Edicao, carregar_edicoes
@@ -271,6 +272,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 if self.historico and dados.get("id_historico"):
                     self.historico.atualizar(dados["id_historico"], dados)
             inicio = perf_counter()
+            if analisador and self.historico and dados.get("id_historico") and dados.get("modo_analise") == "real":
+                analisador = MemoriaParecer(analisador, self.historico.caminho, dados["id_historico"])
             parecer, citacoes = gerar_por_grupos(dados, analisador, salvar_grupo)
             dados.setdefault("tempos_segundos", {})["parecer"] = round(perf_counter() - inicio, 3)
             dados.update(parecer=parecer, fontes_citadas=citacoes, estado_validacao_parecer="consistente", origem_parecer=analisador.provedor,
@@ -426,7 +429,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if resultado.status == "revisada":
             dados["documento"] = {"numero": nota.numero_nota, "serie": nota.serie, "chave": nota.chave}
             dados.update(
-                emissao=nota.emissao.isoformat(), uf_emitente=nota.uf_emitente, ind_final=nota.ind_final,
+                cnpj_destinatario=nota.cnpj_destinatario, cnpj_emitente=nota.cnpj_emitente, emissao=nota.emissao.isoformat(), uf_emitente=nota.uf_emitente, ind_final=nota.ind_final,
                 origem_parecer="simulado" if demonstracao else "pendente",
                 modo_analise="demonstracao" if demonstracao else "real",
             )
@@ -454,6 +457,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 dados["casos_semelhantes"] = self.historico.semelhantes(
                     nota, emitente, destinatario, dados["hash_xml"], modo_analise=dados["modo_analise"],
                     modelo_embeddings=modelo_embeddings, embeddings=embeddings,
+                    contexto_resultado=dados,
                 )
             except sqlite3.Error:
                 dados["aviso_similaridade"] = "Consulta de casos semelhantes indisponível."
@@ -506,11 +510,13 @@ def main() -> None:
                      help="Importa fontes legais para o banco local (padrão: Portaria SRE 70/2025).")
     cli.add_argument("--cbenef-json", type=Path, default=CATALOGO_OFICIAL,
                      help="Catálogo de edições cBenef SP (padrão: edição oficial 20260901).")
+    cli.add_argument("--validade-cest-dias", type=int, default=90,
+                     help="Idade máxima do snapshot CEST em dias (padrão: 90).")
     cli.add_argument("--concorrencia-ia", type=int, choices=(1, 2), default=2, help="Chamadas simultâneas por parecer na fila.")
     args = cli.parse_args()
     try:
         edicoes = carregar_edicoes(args.cbenef_json) if args.cbenef_json else ()
-        catalogo_cest = CatalogoCEST.carregar(RAIZ / "cest-confaz.json")
+        catalogo_cest = CatalogoCEST.carregar(RAIZ / "cest-confaz.json", args.validade_cest_dias)
         historico = Historico(args.banco)
         base_legal = BaseLegal(args.banco)
         vetorizador = EmbeddingsOllama(args.modelo_embeddings, args.porta_ollama) if args.modelo_embeddings else None

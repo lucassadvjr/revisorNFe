@@ -1,8 +1,22 @@
 from dataclasses import replace
 from datetime import date
 
-from revisor_fiscal.cesta import conferir_cesta
+from revisor_fiscal.cesta import MAPA_ART39, classificar_inciso_art39, conferir_cesta
 from revisor_fiscal.models import Item, Nota, Regime
+
+
+def test_mapa_art39_versionado_preserva_enquadramentos_legados():
+    assert MAPA_ART39["versao"] == 1
+    assert MAPA_ART39["fonte"].startswith("https://")
+    assert "validar com contador" in MAPA_ART39["incisos"]["II"]["pendente"].lower()
+    casos = {
+        "03019999": "I", "04029999": "II", "07108000": "III", "08081000": "IV",
+        "09021000": "V", "11010010": "VI", "12010090": "VII", "15171000": "VIII",
+        "16010000": "IX", "17019900": "X", "18069000": "XI", "19059090": "XII",
+        "20079990": "XIII", "21069090": "XIV", "22090000": "XV", "22029900": "XVI",
+        "20091000": None, "04032000": None, "99999999": None,
+    }
+    assert {ncm: classificar_inciso_art39(ncm) for ncm in casos} == casos
 
 
 def test_cebola_e_hipotese_alternativa():

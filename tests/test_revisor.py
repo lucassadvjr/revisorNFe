@@ -7,8 +7,10 @@ import pytest
 
 from main import main
 from revisor_fiscal.catalogs import carregar_ncm_cest
+from revisor_fiscal.cesta import MAPA_ART39
 from revisor_fiscal.models import Regime
 from revisor_fiscal.parser import XMLInvalido, ler_nfe
+from revisor_fiscal.regras import codigo_de
 from revisor_fiscal.reviewer import revisar
 from revisor_fiscal.validators import (
     alertas_item, validar_cbenef, validar_crt, validar_ncm_cest, validar_regime, validar_st,
@@ -154,6 +156,11 @@ def test_cli(capsys):
     assert len(resultado["itens"]) == 2
     assert len(resultado["erros"]) == 2
     assert "Parecer simulado" in resultado["parecer"]
+    assert resultado["catalogo_ncm_cest"]["modo"] == "amostra_demonstrativa"
+    assert [a["mensagem"] for a in resultado["achados"] if a["severidade"] == "erro"] == resultado["erros"]
+    assert [a["mensagem"] for a in resultado["achados"] if a["severidade"] == "alerta"] == resultado["alertas"]
+    assert all(a["codigo"] == codigo_de(a["mensagem"]) for a in resultado["achados"])
+    assert all({"regra", "item", "fonte", "vigencia"} <= a.keys() for a in resultado["achados"])
 
 def test_modo_real_detecta_cfop_malformado():
     nota = ler_nfe(EXEMPLO)
@@ -192,5 +199,26 @@ def test_cli_real_usa_crt_catalogos_e_motor(capsys):
     assert dados["regime_emitente"] == "regime_normal"
     assert dados["regime_destinatario"] == "a_confirmar"
     assert dados["tabela_cbenef"] and dados["tabela_cest"]
+    assert dados["mapa_art39"]["versao"] == 1
+    assert dados["mapa_art39"]["pendente"] == MAPA_ART39["pendente"]
+    assert dados["catalogo_ncm_cest"] == {"modo": "sem_catalogo_de_pares", "registros": 0}
     assert "cobertura" in dados["itens"][0]
     assert dados["parecer"] is None
+
+
+def test_cli_real_aceita_catalogo_ncm_cest_explicito(tmp_path, capsys):
+    csv = tmp_path / "ncm-cest.csv"
+    csv.write_text("ncm,cest\n16010000,1707700\n", encoding="utf-8")
+    assert main(["--xml", str(EXEMPLO), "--real", "--ncm-cest-csv", str(csv)]) == 0
+    dados = json.loads(capsys.readouterr().out)
+    assert dados["catalogo_ncm_cest"] == {"modo": "catalogo_explicito", "registros": 1}
+
+
+def test_amostra_ncm_cest_nao_interfere_na_revisao_real():
+    nota = ler_nfe(EXEMPLO)
+    nota = replace(nota, itens=(replace(nota.itens[0], ncm="99999999"),))
+    real = revisar(nota, Regime.NORMAL, Regime.LUCRO_REAL, demonstracao=False)
+    demonstracao = revisar(nota, Regime.NORMAL, Regime.LUCRO_REAL, demonstracao=True)
+    assert real.catalogo_ncm_cest["modo"] == "sem_catalogo_de_pares"
+    assert not any("NCM 99999999 sem cobertura" in alerta for alerta in real.alertas)
+    assert any("NCM 99999999 sem cobertura" in alerta for alerta in demonstracao.alertas)

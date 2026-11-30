@@ -4,20 +4,73 @@ from collections.abc import Iterator
 from functools import partial
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
+from io import BytesIO
 from threading import Thread
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from painel import LIMITE_XML, RAIZ, ConfiguracaoIA, PainelHTTP
+from painel import CATALOGO_OFICIAL, LIMITE_XML, RAIZ, ConfiguracaoIA, PainelHTTP
 from revisor_fiscal.llm_analyzer import AnalisadorGemini
 from revisor_fiscal.embeddings import EmbeddingsIndisponiveis, EmbeddingsOllama
 from revisor_fiscal.llm_analyzer import AnalisadorOllama, ParecerIndisponivel
 from revisor_fiscal.historico import Historico
 from revisor_fiscal.base_legal import BaseLegal
+from revisor_fiscal.cbenef import carregar_edicoes
+from revisor_fiscal.cest import CatalogoCEST
+from tools.gerar_historico_ui import criar_xml_fixture, popular_banco
 
 PARAMETROS = "?emitente=lucro_presumido&destinatario=simples_nacional"
 XML = {"Content-Type": "application/xml"}
+
+
+def test_reaproveitamento_importa_e_grava_decisao(tmp_path: Path) -> None:
+    """Exercita o handler HTTP e SQLite com transporte em memória."""
+    xml = tmp_path / "nota.xml"
+    banco = tmp_path / "historico.sqlite3"
+    criar_xml_fixture(RAIZ / "exemplo.xml", xml)
+    origens = popular_banco(banco, xml)
+    historico = Historico(banco)
+    edicoes = carregar_edicoes(CATALOGO_OFICIAL)
+    catalogo = CatalogoCEST.carregar(RAIZ / "cest-confaz.json", 90)
+
+    def requisicao(metodo: str, rota: str, corpo: bytes = b"", tipo: str = "application/json") -> dict:
+        entrada = BytesIO(
+            f"{metodo} {rota} HTTP/1.0\r\nHost: 127.0.0.1:8771\r\n"
+            f"Content-Length: {len(corpo)}\r\nContent-Type: {tipo}\r\n\r\n".encode() + corpo
+        )
+        saida = BytesIO()
+        transporte = SimpleNamespace(makefile=lambda *_: entrada, sendall=saida.write)
+        PainelHTTP(transporte, ("127.0.0.1", 0), SimpleNamespace(server_port=8771), historico=historico,
+                   edicoes_cbenef=edicoes, catalogo_cest=catalogo)
+        cabecalho, dados = saida.getvalue().split(b"\r\n\r\n", 1)
+        assert cabecalho.splitlines()[0].split()[1] == b"200", dados
+        return json.loads(dados)
+
+    resultado = requisicao("POST", "/api/revisar?emitente=auto&destinatario=a_confirmar",
+                           xml.read_bytes(), "application/xml")
+    candidatos = [
+        (caso, conferencia)
+        for caso in resultado["casos_semelhantes"]
+        if caso.get("decisao_pendente_de_confirmacao") is True
+        for conferencia in caso["conferencias"]
+        if f"Item {caso['item']}: {conferencia['alerta']}" in resultado["alertas"]
+    ]
+    assert {conferencia["decisao"] for _, conferencia in candidatos} == {"correto", "divergente"}
+    assert {caso["revisao_id"] for caso, _ in candidatos} == set(origens[:2])
+    caso, conferencia = candidatos[0]
+    assert conferencia["resposta"].startswith("Decisão sintética")
+    alerta = f"Item {caso['item']}: {conferencia['alerta']}"
+    rota = f"/api/historico/{resultado['id_historico']}"
+    assert alerta not in requisicao("GET", rota).get("alertas_confirmados", [])
+    requisicao("POST", rota + "/conferencia", json.dumps({
+        "confirmar": True, "alertas": [alerta], "decisao": conferencia["decisao"],
+        "resposta": "Justificativa da revisão atual",
+    }).encode())
+    salva = requisicao("GET", rota)
+    assert salva["decisoes_alertas"][alerta] == conferencia["decisao"]
+    assert salva["respostas_conferencia"][alerta] == "Justificativa da revisão atual"
 
 
 @pytest.fixture
@@ -99,9 +152,12 @@ def test_exemplo_e_upload_usam_mesma_revisao(conexao: HTTPConnection) -> None:
 
 def test_historico_reabre_banco(tmp_path: Path) -> None:
     caminho = tmp_path / "revisoes.sqlite3"
+    # Registros antigos não têm achados; a reabertura deve preservar o JSON original.
     dados = {"parecer": "Parecer", "tabela_cbenef": {"versao": "20260901"}}
     identificador = Historico(caminho).salvar(dados, "2026-11-27", "SP")
-    assert Historico(caminho).obter(identificador) == {**dados, "id_historico": identificador}
+    reaberta = Historico(caminho).obter(identificador)
+    assert reaberta == {**dados, "id_historico": identificador}
+    assert "achados" not in reaberta
 
 
 def test_configuracao_gemini_e_recuperacao(conexao, monkeypatch) -> None:

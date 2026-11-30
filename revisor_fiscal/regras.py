@@ -1,0 +1,203 @@
+"""Registro de regras e códigos estáveis para os achados da revisão.
+
+Os validadores continuam devolvendo listas de mensagens. Este módulo é o único lugar que
+liga o texto de uma mensagem ao seu código estável. Reescrever uma mensagem exige ajustar o
+padrão aqui, e o restante do projeto (filtros do revisor, gabaritos, memória de decisões)
+passa a depender do código, não do texto.
+"""
+import re
+from dataclasses import dataclass
+from typing import NamedTuple
+
+MOC = "https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf"
+CV142 = "https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18"
+CBENEF = "https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cBenef.aspx"
+ART3 = "https://legislacao.fazenda.sp.gov.br/Paginas/an2art003.aspx"
+ART39 = "https://legislacao.fazenda.sp.gov.br/Paginas/an2art039.aspx"
+
+
+@dataclass(frozen=True)
+class Regra:
+    """Descrição auditável de uma regra do motor."""
+    id: str
+    descricao: str
+    fonte: str
+    vigencia: str
+    limites: str
+    pendente: str = ""
+    versao: int = 1
+
+
+REGRAS: dict[str, Regra] = {r.id: r for r in (
+    Regra("NCM_CEST", "Formato de NCM e CEST e pares do snapshot local", CV142, "Snapshot datado e identificado por SHA-256",
+          "Recorte local; hash de origem e vigência por registro podem estar ausentes.",
+          "Atualizar snapshot e importar vigências por registro quando publicadas."),
+    Regra("CBENEF", "Presença, formato e compatibilidade do cBenef com o CST", CBENEF,
+          "Emitente de SP desde 06/04/2026; edição 20260901",
+          "Compatibilidade de códigos, não enquadramento do produto.", "Edições anteriores a 09/2026."),
+    Regra("REGIME", "Coerência entre CRT, regime informado e CST/CSOSN", MOC, "Leiaute 4.00",
+          "Não valida o regime do destinatário na emissão."),
+    Regra("GRUPO_ICMS", "Código declarado no grupo de ICMS lido", MOC, "Leiaute 4.00", "Grupos do MOC 7.0."),
+    Regra("ICMS_PROPRIO", "vICMS contra vBC × pICMS (CST 00, 10, 20, 70)", MOC, "Leiaute 4.00",
+          "Aritmética; tolerância de R$ 0,01."),
+    Regra("BASE_ICMS", "vBC contra a base integral reduzida por pRedBC", MOC, "Leiaute 4.00",
+          "Não considera IPI nem desoneração; tolerância R$ 0,01 + 0,01% da base.",
+          "Validar a composição da base com o contador."),
+    Regra("ICMS_ST", "Passo final do ICMS-ST (vBCST × pICMSST − ICMS próprio)", MOC, "Leiaute 4.00",
+          "Não verifica MVA, pauta, protocolo nem FCP-ST; CSOSN 201/202/203 fora.", "Recalcular a base de ST."),
+    Regra("CFOP", "Formato do CFOP e primeiro dígito contra as UFs", "Tabela de CFOP do CONFAZ",
+          "Tabela vigente", "Só o primeiro dígito."),
+    Regra("CFOP_CST", "CFOP de ST contra CST/CSOSN", "Tabela de CFOP do CONFAZ", "Tabela vigente",
+          "Só alerta; exceções por convênio não tratadas.", "Validar contra a tabela vigente e com o contador."),
+    Regra("CESTA_ART3", "Rol da cesta básica (art. 3º) e cBenef SP020030", ART3, "vigencias.json: cesta_art3",
+          "Recorte local do rol.", "Ampliar os incisos."),
+    Regra("ART39", "Carga de 12% do art. 39 (SP020390)", ART39, "mapa-art39.json v1; vigencias.json: art39",
+          "Triagem por capítulo/posição NCM; não comprova descrição, exclusões ou condições do contribuinte.",
+          "Validar com contador o mapa, as exclusões e a vigência na emissão."),
+    Regra("CONTEXTO", "Atividade e CNAE declarados pelo usuário", ART39, "Declaração do usuário",
+          "Premissa de triagem, não comprovação."),
+    Regra("FICHA", "Composição declarada do produto", ART3, "Declaração do usuário", "Só alho e cebola."),
+    Regra("CHAVE_ACESSO", "Dígito verificador e consistência da chave de acesso", MOC, "Leiaute 4.00",
+          "Não consulta a SEFAZ."),
+    Regra("CNPJ", "Dígito verificador dos CNPJs", MOC, "Leiaute 4.00", "Só formato e dígito."),
+    Regra("PROTOCOLO", "Protocolo de uso autorizado (cStat 100/150)", MOC, "Leiaute 4.00",
+          "Não consulta a SEFAZ.", "Citar a tabela oficial de cStat."),
+    Regra("TOTAIS", "Soma dos itens contra ICMSTot", MOC, "Leiaute 4.00", "vNF não é recomposta."),
+    Regra("PRODUTO", "qCom × vUnCom contra vProd", MOC, "Leiaute 4.00", "Tolerância de R$ 0,01."),
+    Regra("VIGENCIA", "Janela de cobertura do recorte local", "vigencias.json", "vigencias.json",
+          "Janela do recorte, não prazo legal."),
+    Regra("ESCOPO", "Escopo e pendências gerais da revisão", MOC, "—", ""),
+)}
+
+
+class _Padrao(NamedTuple):
+    codigo: str
+    regra: str
+    padrao: re.Pattern[str]
+
+
+def _p(codigo: str, regra: str, expressao: str) -> _Padrao:
+    return _Padrao(codigo, regra, re.compile(expressao, re.S))
+
+
+# A ordem importa: vale o primeiro padrão que casar com a mensagem sem o prefixo "Item N: ".
+PADROES: tuple[_Padrao, ...] = (
+    _p("NCM_FORMATO", "NCM_CEST", r"^NCM deve conter oito dígitos"),
+    _p("CEST_FORMATO", "NCM_CEST", r"^CEST deve conter sete dígitos"),
+    _p("CEST_INCOMPATIVEL_NCM", "NCM_CEST", r"^CEST \d+ incompatível com NCM"),
+    _p("NCM_SEM_COBERTURA", "NCM_CEST", r"^NCM \d+ sem cobertura no catálogo NCM/CEST"),
+    _p("CEST_CATALOGO_PARCIAL", "NCM_CEST", r"^O catálogo NCM × CEST é um recorte"),
+    _p("CEST_AUSENTE_CFOP_ST", "NCM_CEST", r"^CEST ausente para o CFOP de ST"),
+    _p("CEST_AUSENTE_CANDIDATOS", "NCM_CEST", r"^CEST não informado\. Há registros"),
+    _p("CEST_SEM_CANDIDATOS_LOCAL", "NCM_CEST", r"^Nenhum candidato CEST localizado no snapshot local"),
+    _p("CEST_SEM_CORRESPONDENCIA", "NCM_CEST", r"^(O NCM não coincide com as linhas|CEST ausente do recorte)"),
+    _p("CEST_SNAPSHOT_PENDENTE", "NCM_CEST", r"^Snapshot CEST:"),
+    _p("CEST_SNAPSHOT_AUSENTE", "NCM_CEST", r"^Snapshot CEST ausente"),
+    _p("CRT_INCOMPATIVEL", "REGIME", r"^CRT \S+ incompatível com o regime"),
+    _p("REGIME_CODIGO_ICMS", "REGIME", r"^O regime informado exige somente"),
+    _p("REGIME_DESTINATARIO_PENDENTE", "REGIME", r"^Regime do destinatário pendente"),
+    _p("GRUPO_ICMS_AUSENTE", "GRUPO_ICMS", r"^Grupo de ICMS ausente"),
+    _p("GRUPO_ICMS_INCOMPATIVEL", "GRUPO_ICMS", r"^Grupo \S+ incompatível com o código declarado"),
+    _p("GRUPO_ICMS_DESCONHECIDO", "GRUPO_ICMS", r"^Grupo \S+ fora do catálogo de grupos ICMS"),
+    _p("CBENEF_FORA_UF", "CBENEF", r"^Tabela cBenef SP fora da análise para emitente"),
+    _p("CBENEF_FORA_DATA", "CBENEF", r"^Tabela cBenef SP fora da análise para emissão"),
+    _p("CBENEF_SEM_EDICAO", "CBENEF", r"^Nenhuma edição de cBenef cobre"),
+    _p("CBENEF_AUSENTE", "CBENEF", r"^cBenef ausente para CST"),
+    _p("CBENEF_SEM_BENEF_VEDADO", "CBENEF", r"^O preenchimento SEM C BENEF deixou de ser permitido"),
+    _p("CBENEF_SEM_BENEF_INCOMPATIVEL", "CBENEF", r"^SEM C BENEF incompatível"),
+    _p("CBENEF_FORMATO", "CBENEF", r"^Formato de cBenef paulista inválido"),
+    _p("CBENEF_INCOMPATIVEL_CST", "CBENEF", r"^cBenef \S+ incompatível com CST"),
+    _p("CBENEF_SEM_SIMPLES", "CBENEF", r"^cBenef \S+ sem indicação de aplicabilidade ao Simples"),
+    _p("CBENEF_SEM_COBERTURA", "CBENEF", r"^cBenef \S+ sem cobertura no catálogo paulista"),
+    _p("CBENEF_CSOSN_CONFIRMAR", "CBENEF", r"^CSOSN \d+ sem cBenef"),
+    _p("CBENEF_SIMPLES_CONFIRMAR", "CBENEF", r"^A tabela indica aplicabilidade ao Simples"),
+    _p("ICMS_DIVERGENTE", "ICMS_PROPRIO", r"^ICMS destacado R\$"),
+    _p("ICMS_INCONCLUSIVO", "ICMS_PROPRIO", r"^ICMS em reais inconclusivo"),
+    _p("BASE_ICMS_DIVERGENTE", "BASE_ICMS", r"^vBC R\$ \S+ difere da base integral"),
+    _p("ICMS_ST_DIVERGENTE", "ICMS_ST", r"^ICMS-ST destacado"),
+    _p("ICMS_ST_INCONCLUSIVO", "ICMS_ST", r"^ICMS-ST inconclusivo"),
+    _p("CFOP_FORMATO", "CFOP", r"^CFOP deve conter quatro dígitos"),
+    _p("CFOP_ENTRADA", "CFOP", r"^CFOP \d+ é de entrada"),
+    _p("CFOP_EXTERIOR", "CFOP", r"^CFOP \d+ indica operação com o exterior"),
+    _p("CFOP_UF", "CFOP", r"^CFOP \d+ incompatível com a operação"),
+    _p("CFOP_ST_SUBSTITUIDO_CST", "CFOP_CST", r"^CFOP \d+ indica mercadoria sujeita a ST na condição de substituído"),
+    _p("CFOP_ST_SUBSTITUTO_CST", "CFOP_CST", r"^CFOP \d+ indica ST na condição de substituto"),
+    _p("CESTA_VIGENCIA", "CESTA_ART3", r"^Revisar a vigência do rol da cesta"),
+    _p("VIGENCIA_AUSENTE", "VIGENCIA", r"^Sem vigência carregada"),
+    _p("CESTA_CEBOLA_ROL", "CESTA_ART3", r"^Cebola não consta como tal"),
+    _p("CESTA_CEBOLA_SECAGEM", "CESTA_ART3", r"^Conferir secagem e ingredientes"),
+    _p("CESTA_ALHO", "CESTA_ART3", r"^Alho consta no inciso"),
+    _p("CESTA_SEM_CORRESPONDENCIA", "CESTA_ART3", r"^Produto sem correspondência verificada"),
+    _p("CESTA_NATUREZA_OPERACAO", "CESTA_ART3", r"^Confirmar a natureza da operação"),
+    _p("CESTA_CARGA_DIVERGE_7", "CESTA_ART3", r"^Carga nominal de .* Diverge dos 7%"),
+    _p("CARGA_DADOS_INSUFICIENTES", "CESTA_ART3", r"^Conferir pICMS e pRedBC"),
+    _p("CONTEXTO_CNAE", "CONTEXTO", r"^CNAE principal informado"),
+    _p("CONTEXTO_ATIVIDADE", "CONTEXTO", r"^Atividade efetiva declarada"),
+    _p("CONTEXTO_ATIVIDADE_NAO_DEMONSTRA", "CONTEXTO", r"^A atividade declarada não demonstra"),
+    _p("CONTEXTO_ATACADISTA_PREMISSA", "CONTEXTO", r"^Perfil atacadista considerado apto"),
+    _p("ART39_IMPEDIMENTO_DESTINATARIO", "ART39", r"^Art\. 39 exclui consumidor final"),
+    _p("ART39_IMPEDIMENTO_ATIVIDADE", "ART39", r"^Art\. 39: impedimento pela atividade"),
+    _p("ART39_HIPOTESE", "ART39", r"^Hipótese SP020390"),
+    _p("ART39_DESTINATARIO_PENDENTE", "ART39", r"^Art\. 39: análise pendente"),
+    _p("ART39_CARGA_COINCIDE", "ART39", r"^Art\. 39: a carga calculada .* coincide com "),
+    _p("ART39_CARGA_DIFERE", "ART39", r"^Art\. 39: a carga calculada .* difere de "),
+    _p("ART39_DADOS_INSUFICIENTES", "ART39", r"^Art\. 39: dados insuficientes"),
+    _p("ART39_PRESUMIDO_SEM_CBENEF", "ART39", r"^Art\. 39 presumido na triagem"),
+    _p("FICHA_DECLARADA", "FICHA", r"^ficha declarada:"),
+    _p("CHAVE_AUSENTE", "CHAVE_ACESSO", r"^Chave de acesso ausente"),
+    _p("CHAVE_FORMATO", "CHAVE_ACESSO", r"^Chave de acesso deve conter 44"),
+    _p("CHAVE_DV", "CHAVE_ACESSO", r"^Dígito verificador da chave"),
+    _p("CHAVE_DIVERGE_XML", "CHAVE_ACESSO", r"^A chave de acesso diverge do XML"),
+    _p("CNPJ_INVALIDO", "CNPJ", r"^CNPJ do (emitente|destinatário) inválido"),
+    _p("PROTOCOLO_AUSENTE", "PROTOCOLO", r"^XML sem protocolo de autorização"),
+    _p("PROTOCOLO_NAO_AUTORIZADO", "PROTOCOLO", r"^Protocolo com cStat"),
+    _p("TOTAL_DIVERGE", "TOTAIS", r"^ICMSTot/"),
+    _p("PRODUTO_QCOM_VUNCOM", "PRODUTO", r"^vProd R\$ \S+ difere de qCom"),
+)
+
+_PREFIXO_ITEM = re.compile(r"^Item (\d+): (.*)$", re.S)
+NAO_CLASSIFICADO = "NAO_CLASSIFICADO"
+
+
+@dataclass(frozen=True)
+class Achado:
+    """Apontamento da revisão com código estável, independente da redação."""
+    codigo: str
+    regra: str
+    item: int | None
+    severidade: str
+    mensagem: str
+    fonte: str
+    vigencia: str
+
+
+def separar_item(mensagem: str) -> tuple[int | None, str]:
+    """Separa o prefixo 'Item N: ' do texto da mensagem."""
+    partes = _PREFIXO_ITEM.match(mensagem)
+    return (int(partes[1]), partes[2]) if partes else (None, mensagem)
+
+
+def classificar(mensagem: str) -> tuple[str, str]:
+    """Devolve (código, regra) da mensagem, com ou sem o prefixo do item."""
+    texto = separar_item(mensagem)[1]
+    for padrao in PADROES:
+        if padrao.padrao.search(texto):
+            return padrao.codigo, padrao.regra
+    return NAO_CLASSIFICADO, "ESCOPO"
+
+
+def codigo_de(mensagem: str) -> str:
+    """Atalho para o código estável de uma mensagem."""
+    return classificar(mensagem)[0]
+
+
+def montar_achados(erros: list[str], alertas: list[str]) -> list[Achado]:
+    """Converte as mensagens de erro e alerta em achados com código, regra e fonte."""
+    achados = []
+    for severidade, mensagens in (("erro", erros), ("alerta", alertas)):
+        for mensagem in mensagens:
+            codigo, regra = classificar(mensagem)
+            definicao = REGRAS[regra]
+            achados.append(Achado(codigo, regra, separar_item(mensagem)[0], severidade, mensagem,
+                                  definicao.fonte, definicao.vigencia))
+    return achados

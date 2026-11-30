@@ -60,10 +60,28 @@ def conferir_base_icms(item: Item, finalidade: str | None) -> dict[str, str]:
         faltas.append("vBC")
     if reducao is None:
         faltas.append("pRedBC")
+    campos_adicionais = {
+        "vFrete": item.v_frete,
+        "vSeg": item.v_seg,
+        "vOutro": item.v_outro,
+        "vDesc": item.v_desc,
+    }
+    for nome, valor in campos_adicionais.items():
+        if valor is not None and _dec(valor) is None:
+            faltas.append(nome)
     if faltas:
-        return {**base, "estado": "inconclusivo", "motivo": "Ausente ou inválido: " + ", ".join(faltas)}
-    acrescimos = sum((_dec(v) or Decimal(0) for v in (item.v_frete, item.v_seg, item.v_outro)), Decimal(0))
-    integral = produto + acrescimos - (_dec(item.v_desc) or Decimal(0))
+        return {**base, "estado": "inconclusivo", "motivo": "Ausente ou inválido: " + ", ".join(dict.fromkeys(faltas))}
+    if reducao < 0 or reducao > 100:
+        return {**base, "estado": "inconclusivo", "motivo": "pRedBC fora do intervalo de 0 a 100%."}
+    acrescimos = sum((_dec(v) if v is not None else Decimal(0) for v in
+                      (item.v_frete, item.v_seg, item.v_outro)), Decimal(0))
+    desconto = _dec(item.v_desc) if item.v_desc is not None else Decimal(0)
+    if any(_dec(valor) is not None and _dec(valor) < 0 for valor in
+           (item.v_frete, item.v_seg, item.v_outro, item.v_desc)):
+        return {**base, "estado": "inconclusivo", "motivo": "Valores de frete, seguro, outras despesas e desconto devem ser não negativos."}
+    integral = produto + acrescimos - desconto
+    if integral < 0:
+        return {**base, "estado": "inconclusivo", "motivo": "vDesc excede a soma de vProd, vFrete, vSeg e vOutro."}
     esperado = (integral * (1 - reducao / 100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     tolerancia = Decimal("0.01") + (integral * Decimal("0.0001")).quantize(Decimal("0.01"))
     diferenca = vbc - esperado

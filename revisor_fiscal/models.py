@@ -51,6 +51,13 @@ class Item:
     aliquota_st_retido: str | None = None
 
 
+    codigo_produto: str | None = None
+    gtin_comercial: str | None = None
+    gtin_tributavel: str | None = None
+    unidade_comercial: str | None = None
+    unidade_tributavel: str | None = None
+
+
 @dataclass(frozen=True)
 class Nota:
     modelo: str
