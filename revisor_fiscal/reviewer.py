@@ -23,7 +23,7 @@ from .integridade import (
     alertas_cfop_cst, conferir_produto, conferir_totais, conferir_vnf, validar_autorizacao,
     validar_cfop_uf, validar_chave, validar_cnpjs,
 )
-from .models import Nota, Regime
+from .models import Item, Nota, Regime
 from .pmpf import conferir_iva_refrigerante, conferir_pmpf
 from .validators import (
     INICIO_CBENEF_SP, alertas_cest, indica_st, alertas_item, validar_cbenef, validar_crt,
@@ -100,55 +100,7 @@ def revisar(
     catalogo = beneficios if demonstracao else {}
     if not demonstracao:
         hoje = hoje or date.today()
-        resultado.avisos_cobertura.extend(avisos_janelas(hoje))
-        resultado.mapa_art39 = {
-            "versao": MAPA_ART39["versao"], "consultado_em": MAPA_ART39["consultado_em"],
-            "fonte": MAPA_ART39["fonte"], "vigencia_legal_fim": MAPA_ART39["vigencia_legal_fim"],
-            "pendente": MAPA_ART39["pendente"],
-        }
-        if catalogo_cest:
-            idade = catalogo_cest.idade_dias(hoje)
-            resultado.tabela_cest = {
-                "fonte": catalogo_cest.fonte, "consulta": catalogo_cest.consulta,
-                "snapshot_sha256": catalogo_cest.snapshot_sha256,
-                "fonte_sha256": catalogo_cest.fonte_sha256,
-                "registros_extraidos": sum(map(len, catalogo_cest.por_cest.values())),
-                "registros_lidos": catalogo_cest.registros_lidos,
-                "registros_fora_extracao": catalogo_cest.registros_fora_extracao,
-                "registros_sem_vigencia": catalogo_cest.registros_sem_vigencia,
-                "validade_dias": catalogo_cest.validade_dias,
-                "idade_dias": idade,
-                "vigencia_por_registro": catalogo_cest.vigencia_por_registro,
-            }
-            pendencias_snapshot = []
-            if idade is None:
-                pendencias_snapshot.append("data da consulta ausente ou inválida")
-            elif idade < 0 or idade > catalogo_cest.validade_dias:
-                pendencias_snapshot.append(
-                    f"snapshot com {idade} dias, limite configurado de {catalogo_cest.validade_dias} dias"
-                )
-            if not catalogo_cest.fonte_sha256:
-                pendencias_snapshot.append("hash do conteúdo original da fonte não registrado")
-            if catalogo_cest.registros_fora_extracao is None:
-                pendencias_snapshot.append("quantidade de registros não extraídos não contabilizada")
-            else:
-                pendencias_snapshot.append(
-                    f"{catalogo_cest.registros_fora_extracao} registro(s) fora da extração normalizada"
-                )
-            pendencias_snapshot.append(
-                f"{catalogo_cest.registros_sem_vigencia} registro(s) sem vigência individual no snapshot"
-            )
-            if pendencias_snapshot:
-                resultado.avisos_cobertura.append("Snapshot CEST: " + "; ".join(pendencias_snapshot) + ".")
-        else:
-            resultado.avisos_cobertura.append(
-                "Snapshot CEST ausente. Atualize com python -m revisor_fiscal.atualizar_cest."
-            )
-    if not demonstracao:
-        resultado.avisos_cobertura.append(
-            "O catálogo NCM × CEST é um recorte da publicação consolidada. Confira a descrição, "
-            "o segmento, a vigência na emissão e a incidência de ST para a operação."
-        )
+        _registrar_catalogos(resultado, catalogo_cest, hoje)
     if not demonstracao:
         erros_chave, alertas_chave = validar_chave(nota)
         resultado.erros.extend(erros_chave + validar_cnpjs(nota))
@@ -188,162 +140,13 @@ def revisar(
         )
         alertas = alertas_item(item, nota.uf_emitente, nota.emissao, catalogo_ncm_cest, catalogo)
         if not demonstracao:
-            erros_grupo = validar_grupo_icms(item)
-            erros.extend(erros_grupo)
-            reconhecido = item.grupo_icms in GRUPOS_CST or item.grupo_icms in GRUPOS_CSOSN
-            if item.grupo_icms and not reconhecido:
-                alertas.append(f"Grupo {item.grupo_icms} fora do catálogo de grupos ICMS. Conferir o leiaute vigente.")
-            carga = carga_xml(item)
-            if carga is not None:
-                dados["carga_nominal_xml"] = format(carga, ".2f")
-            evidencia = conferir_icms(item, nota.finalidade_nfe)
-            dados["conferencia_icms"] = evidencia
-            if evidencia["estado"] == "divergente":
-                erros.append(f"ICMS destacado R$ {item.valor_icms}, calculado R$ {evidencia['calculado']}; diferença R$ {evidencia['diferenca']} (MOC N17-20).")
-            elif evidencia["estado"] == "inconclusivo":
-                alertas.append("ICMS em reais inconclusivo. " + evidencia["motivo"])
-            erros_cfop_uf = validar_cfop_uf(item, nota.uf_emitente, nota.uf_destinatario, nota.tipo_operacao)
-            erros.extend(erros_cfop_uf)
-            alertas.extend(alertas_cfop_cst(item) + conferir_produto(item))
-            base_icms = dados["conferencia_base_icms"] = conferir_base_icms(item, nota.finalidade_nfe, nota.ind_final)
-            carga_conf = conferir_carga(item, nota.ind_final)
-            if carga_conf:
-                dados["conferencia_carga"] = carga_conf
-                dados["carga_efetiva_xml"] = carga_conf["carga_efetiva"]
-            if carga_conf and carga_conf["estado"] == "predbc_invertido":
-                # Um único achado explica a base e a carga: o pRedBC traz a base aplicada.
-                alertas.append(
-                    f"pRedBC {item.reducao}% parece indicar a base aplicada, não a redução: vBC R$ {item.base_icms} "
-                    f"é {carga_conf['base_aplicada_percentual']}% da base integral R$ {carga_conf['base_integral']}. "
-                    f"Carga efetiva {carga_conf['carga_efetiva']}% (vICMS ÷ base integral); pelos percentuais "
-                    f"declarados seria {carga_conf['carga_nominal']}%. O destaque confere com vBC × pICMS; "
-                    f"o pRedBC coerente seria {carga_conf['predbc_esperado']}%. Compare a carga efetiva com o benefício declarado."
-                )
-            elif base_icms["estado"] == "divergente":
-                ipi = ("Inclui vIPI (indFinal=1)." if "ipi_na_base" in base_icms
-                       else "Sem IPI na base (operação entre contribuintes).")
-                alertas.append(f"vBC R$ {base_icms['vBC']} difere da base integral reduzida R$ {base_icms['calculado']} "
-                               f"(diferença R$ {base_icms['diferenca']}, tolerância R$ {base_icms['tolerancia']}). "
-                               f"{ipi} Desoneração fora do cálculo. Confira a composição da base.")
-            elif base_icms["estado"] == "inconclusivo":
-                alertas.append("Base do ICMS inconclusiva. " + base_icms["motivo"])
-            if interestadual := conferir_aliquota_interestadual(nota, item):
-                dados["conferencia_aliquota_interestadual"] = interestadual
-                if interestadual["estado"] == "divergente":
-                    alertas.append(
-                        f"Alíquota interestadual {item.aliquota}% com origem {item.origem}: para destino SP espera-se "
-                        f"{interestadual['esperada']}% (RSF 22/1989 e 13/2012). Confira a origem e a FCI.")
-            if (nota.uf_emitente != "SP" and nota.uf_destinatario == "SP" and item.cest
-                    and item.cfop.startswith("6") and not indica_st(item)):
-                alertas.append(
-                    f"Item com CEST {item.cest} recebido de {nota.uf_emitente} sem ICMS-ST retido. Confirme se a "
-                    "mercadoria está sujeita à ST em SP na data da entrada e, se estiver, quem recolhe o imposto.")
-            icms_st = dados["conferencia_icms_st"] = conferir_icms_st(item)
-            if icms_st["estado"] == "divergente":
-                erros.append(f"ICMS-ST destacado R$ {item.icms_st}, calculado R$ {icms_st['calculado']}; "
-                             f"diferença R$ {icms_st['diferenca']}. Conferido só o passo vBCST × pICMSST − ICMS próprio.")
-            elif icms_st["estado"] == "inconclusivo":
-                alertas.append("ICMS-ST inconclusivo. " + icms_st["motivo"])
-            alertas = [alerta for alerta in alertas if codigo_de(alerta) not in {"NCM_FORMATO", "NCM_SEM_COBERTURA"}]
-            if beneficio and item.cbenef == "SP020030":
-                alertas.extend(conferir_cesta(nota, item, regime_destinatario, contexto))
-            elif (contexto.atividade in ("atacadista", "fabricante") or contexto.cnae.startswith("46")
-                  or item.cbenef == "SP020390"):
-                alertas.extend(conferir_art39(nota, item, regime_destinatario, contexto))
-            # A premissa comercial vale para a nota. A evidência do art. 39 é por item.
-            # Fonte: RICMS/SP, Anexo II, art. 39. A descrição legal exige conferência própria.
-            hipotese = next((a for a in alertas if codigo_de(a) == "ART39_HIPOTESE"), None)
-            if (hipotese and contexto.atividade == "atacadista" and nota.ind_final == "0"
-                    and regime_destinatario not in (Regime.A_CONFIRMAR, Regime.SIMPLES_NACIONAL, Regime.MEI)
-                    and not item.csosn and item.cst in {"00", "20"}):
-                dados["premissa_art39"] = "Art. 39 considerado na triagem pela atividade atacadista declarada."
-                alertas = [a for a in alertas if a != hipotese and a not in contexto.avaliar()]
-                if not item.cbenef:
-                    alertas.append("Art. 39 presumido na triagem: XML sem cBenef. Verifique a divergência com o tratamento esperado antes da entrada.")
-            coincidencia = next((a for a in alertas if codigo_de(a) == "ART39_CARGA_COINCIDE"), None)
-            if coincidencia:
-                alertas.remove(coincidencia)
-                dados["comparacao_art39"] = coincidencia
-                if (item.cbenef == "SP020390" and item.cst == "20" and not erros
-                        and beneficio and nota.ind_final == "0" and regime_destinatario != Regime.A_CONFIRMAR
-                        and contexto.atividade in {"atacadista", "fabricante"}):
-                    resultado.itens_art39_compativeis.append(item.numero)
-                    alertas = [a for a in alertas if codigo_de(a) != "ART39_HIPOTESE"
-                               and a not in contexto.avaliar()]
-            if catalogo_cest and len(item.ncm) == 8 and item.ncm.isascii() and item.ncm.isdecimal():
-                registros = catalogo_cest.buscar(item.ncm, item.cest)
-                correspondencias = list(dict.fromkeys(
-                    f"{registro.cest} (Anexo {registro.anexo}, item {registro.item})"
-                    for registro in registros if item.ncm.startswith(registro.prefixos)
-                ))
-                dados["referencias_cest"] = correspondencias
-                alertas.extend(alertas_cest(item, registros, correspondencias, dados))
-        if not demonstracao:
-            dados["cobertura"] = {
-                "Grupo e código ICMS": "divergente" if erros_grupo else "verificado" if reconhecido else "sem cobertura",
-                "ICMS em reais": evidencia["estado"],
-                "Base do ICMS": base_icms["estado"],
-                "ICMS-ST": icms_st["estado"],
-                **({"Alíquota interestadual": interestadual["estado"]} if interestadual else {}),
-                **({"Carga efetiva × declarada": {"coerente": "verificado", "predbc_invertido": "divergente"}.get(
-                    carga_conf["estado"], carga_conf["estado"])} if carga_conf else {}),
-                "Formato do CFOP": "divergente" if validar_cfop(item) else "verificado",
-                "CFOP × operação": "divergente" if erros_cfop_uf else "verificado",
-                "Correspondência cBenef na edição": (
-                    "fora do escopo paulista" if nota.uf_emitente != "SP" else
-                    "sem código no item" if not item.cbenef else
-                    "edição indisponível" if not resultado.tabela_cbenef else
-                    "localizado" if beneficio else "ausente na edição"),
-                "CEST": ("CEST do XML localizado" if item.cest and dados.get("referencias_cest") else
-                         "referências candidatas" if dados.get("referencias_cest") else
-                         "sem correspondência no recorte" if "referencias_cest" in dados else "consulta não realizada"),
-            }
-            if pmpf := conferir_pmpf(nota, item):
-                dados["conferencia_pmpf"] = pmpf
-                dados["cobertura"]["Base ICMS-ST por PMPF"] = pmpf["estado"]
-                if pmpf["estado"] == "divergente":
-                    alertas.append(
-                        f"PMPF: vBCST R$ {pmpf['base_xml']} difere da referência R$ {pmpf['base_referencia']} "
-                        f"({pmpf['ato']}, item {pmpf['linha']}). Confirme embalagem e aplicabilidade."
-                    )
-                elif pmpf["estado"] == "inconclusivo":
-                    alertas.append("PMPF inconclusivo. " + pmpf["motivo"])
-            if mva := conferir_base_mva(nota, item):
-                dados["conferencia_base_mva"] = mva
-                dados["cobertura"]["Base ICMS-ST por MVA declarada"] = mva["estado"]
-                if mva["estado"] == "divergente":
-                    alertas.append(f"Base ST por MVA diverge: XML R$ {mva['vBCST']}, cálculo R$ {mva['calculado']}.")
-                elif mva["estado"] == "inconclusivo":
-                    alertas.append("Base ST por MVA inconclusiva. " + mva["motivo"])
-                if item.ncm == "22021000":
-                    iva = dados["conferencia_iva"] = conferir_iva_refrigerante(nota, item, contexto.atividade)
-                    dados["cobertura"]["IVA-ST de referência"] = iva["estado"]
-                    if iva["estado"] == "divergente":
-                        alertas.append(f"IVA-ST declarado diverge: XML {iva['margem_xml']}%, "
-                                       f"referência {iva['margem_referencia']}%. Confirme a aplicabilidade da portaria.")
-                    elif iva["estado"] == "inconclusivo":
-                        alertas.append("IVA-ST de referência inconclusivo. " + iva["motivo"])
-            if item.diferimento:
-                dif = dados["conferencia_diferimento"] = conferir_diferimento(item.diferimento)
-                dados["cobertura"]["Diferimento ICMS"] = dif["estado"]
-                if dif.get("invalidos"):
-                    erros.append("Formato inválido no diferimento do ICMS: " + ", ".join(dif["invalidos"]))
-                if dif.get("ausentes"):
-                    alertas.append("Diferimento do ICMS inconclusivo. Campos ausentes: " + ", ".join(dif["ausentes"]))
-                if dif["estado"] == "divergente":
-                    alertas.append(f"Cálculo do diferimento do ICMS diverge: esperado vICMSDif={dif['vICMSDif_calculado']} e vICMS={dif['vICMS_calculado']}.")
-            if item.fcp:
-                dados["conferencia_fcp"] = conferir_fcp(item.fcp, item.cst, item.base_icms)
-                for nome, evidencia_fcp in dados["conferencia_fcp"].items():
-                    estado = evidencia_fcp["estado"]
-                    dados["cobertura"][nome] = estado
-                    if evidencia_fcp.get("invalidos"):
-                        erros.append("Formato inválido no FCP: " + ", ".join(evidencia_fcp["invalidos"]))
-                    if estado == "divergente":
-                        alertas.append(f"Cálculo de {nome} diverge do XML: esperado {evidencia_fcp['calculado']}.")
-                    elif estado == "inconclusivo" and not evidencia_fcp.get("invalidos"):
-                        motivo = evidencia_fcp.get("motivo") or "Campos ausentes: " + ", ".join(evidencia_fcp["ausentes"])
-                        alertas.append(f"Cálculo de {nome} inconclusivo. {motivo}")
+            t = _Trabalho(item, dados, erros, alertas, beneficio)
+            estados = _conferir_aritmetica(nota, item, t)
+            _triagem_beneficios(nota, item, t, regime_destinatario, contexto, resultado)
+            _consultar_cest(item, t, catalogo_cest)
+            _cobertura(nota, item, t, estados, resultado)
+            _conferir_st_e_valores(nota, item, t, contexto)
+            erros, alertas = t.erros, t.alertas
         # Atividade e CNAE descrevem o fornecedor, não o item: viram um único apontamento da nota.
         mensagens_contexto = set(contexto.avaliar())
         if mensagens_contexto.intersection(alertas):
@@ -362,3 +165,247 @@ def revisar(
     if motor:
         resultado.parecer = motor.gerar(tuple(resultado.erros), tuple(resultado.alertas))
     return resultado
+
+
+@dataclass
+class _Trabalho:
+    """Estado de um item durante a revisão: os achados se acumulam nas listas."""
+    item: Item
+    dados: dict[str, object]
+    erros: list[str]
+    alertas: list[str]
+    beneficio: Beneficio | None
+
+
+def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho) -> dict[str, object]:
+    """Grupo ICMS, ICMS próprio, base, carga, CFOP, alíquota interestadual e passo final da ST."""
+    erros_grupo = validar_grupo_icms(item)
+    t.erros.extend(erros_grupo)
+    reconhecido = item.grupo_icms in GRUPOS_CST or item.grupo_icms in GRUPOS_CSOSN
+    if item.grupo_icms and not reconhecido:
+        t.alertas.append(f"Grupo {item.grupo_icms} fora do catálogo de grupos ICMS. Conferir o leiaute vigente.")
+    carga = carga_xml(item)
+    if carga is not None:
+        t.dados["carga_nominal_xml"] = format(carga, ".2f")
+    evidencia = conferir_icms(item, nota.finalidade_nfe)
+    t.dados["conferencia_icms"] = evidencia
+    if evidencia["estado"] == "divergente":
+        t.erros.append(f"ICMS destacado R$ {item.valor_icms}, calculado R$ {evidencia['calculado']}; diferença R$ {evidencia['diferenca']} (MOC N17-20).")
+    elif evidencia["estado"] == "inconclusivo":
+        t.alertas.append("ICMS em reais inconclusivo. " + evidencia["motivo"])
+    erros_cfop_uf = validar_cfop_uf(item, nota.uf_emitente, nota.uf_destinatario, nota.tipo_operacao)
+    t.erros.extend(erros_cfop_uf)
+    t.alertas.extend(alertas_cfop_cst(item) + conferir_produto(item))
+    base_icms = t.dados["conferencia_base_icms"] = conferir_base_icms(item, nota.finalidade_nfe, nota.ind_final)
+    carga_conf = conferir_carga(item, nota.ind_final)
+    if carga_conf:
+        t.dados["conferencia_carga"] = carga_conf
+        t.dados["carga_efetiva_xml"] = carga_conf["carga_efetiva"]
+    if carga_conf and carga_conf["estado"] == "predbc_invertido":
+        # Um único achado explica a base e a carga: o pRedBC traz a base aplicada.
+        t.alertas.append(
+            f"pRedBC {item.reducao}% parece indicar a base aplicada, não a redução: vBC R$ {item.base_icms} "
+            f"é {carga_conf['base_aplicada_percentual']}% da base integral R$ {carga_conf['base_integral']}. "
+            f"Carga efetiva {carga_conf['carga_efetiva']}% (vICMS ÷ base integral); pelos percentuais "
+            f"declarados seria {carga_conf['carga_nominal']}%. O destaque confere com vBC × pICMS; "
+            f"o pRedBC coerente seria {carga_conf['predbc_esperado']}%. Compare a carga efetiva com o benefício declarado."
+        )
+    elif base_icms["estado"] == "divergente":
+        ipi = ("Inclui vIPI (indFinal=1)." if "ipi_na_base" in base_icms
+               else "Sem IPI na base (operação entre contribuintes).")
+        t.alertas.append(f"vBC R$ {base_icms['vBC']} difere da base integral reduzida R$ {base_icms['calculado']} "
+                       f"(diferença R$ {base_icms['diferenca']}, tolerância R$ {base_icms['tolerancia']}). "
+                       f"{ipi} Desoneração fora do cálculo. Confira a composição da base.")
+    elif base_icms["estado"] == "inconclusivo":
+        t.alertas.append("Base do ICMS inconclusiva. " + base_icms["motivo"])
+    if interestadual := conferir_aliquota_interestadual(nota, item):
+        t.dados["conferencia_aliquota_interestadual"] = interestadual
+        if interestadual["estado"] == "divergente":
+            t.alertas.append(
+                f"Alíquota interestadual {item.aliquota}% com origem {item.origem}: para destino SP espera-se "
+                f"{interestadual['esperada']}% (RSF 22/1989 e 13/2012). Confira a origem e a FCI.")
+    if (nota.uf_emitente != "SP" and nota.uf_destinatario == "SP" and item.cest
+            and item.cfop.startswith("6") and not indica_st(item)):
+        t.alertas.append(
+            f"Item com CEST {item.cest} recebido de {nota.uf_emitente} sem ICMS-ST retido. Confirme se a "
+            "mercadoria está sujeita à ST em SP na data da entrada e, se estiver, quem recolhe o imposto.")
+    icms_st = t.dados["conferencia_icms_st"] = conferir_icms_st(item)
+    if icms_st["estado"] == "divergente":
+        t.erros.append(f"ICMS-ST destacado R$ {item.icms_st}, calculado R$ {icms_st['calculado']}; "
+                     f"diferença R$ {icms_st['diferenca']}. Conferido só o passo vBCST × pICMSST − ICMS próprio.")
+    elif icms_st["estado"] == "inconclusivo":
+        t.alertas.append("ICMS-ST inconclusivo. " + icms_st["motivo"])
+    return {"erros_grupo": erros_grupo, "reconhecido": reconhecido, "evidencia": evidencia,
+             "base_icms": base_icms, "carga_conf": carga_conf, "interestadual": interestadual,
+             "icms_st": icms_st, "erros_cfop_uf": erros_cfop_uf}
+
+
+def _triagem_beneficios(nota: Nota, item: Item, t: _Trabalho, regime_destinatario: Regime,
+                        contexto: Contexto, resultado: "Resultado") -> None:
+    """Cesta básica (art. 3º) e art. 39: hipóteses, premissas declaradas e compatibilidade."""
+    t.alertas = [alerta for alerta in t.alertas if codigo_de(alerta) not in {"NCM_FORMATO", "NCM_SEM_COBERTURA"}]
+    if t.beneficio and item.cbenef == "SP020030":
+        t.alertas.extend(conferir_cesta(nota, item, regime_destinatario, contexto))
+    elif (contexto.atividade in ("atacadista", "fabricante") or contexto.cnae.startswith("46")
+          or item.cbenef == "SP020390"):
+        t.alertas.extend(conferir_art39(nota, item, regime_destinatario, contexto))
+    # A premissa comercial vale para a nota. A evidência do art. 39 é por item.
+    # Fonte: RICMS/SP, Anexo II, art. 39. A descrição legal exige conferência própria.
+    hipotese = next((a for a in t.alertas if codigo_de(a) == "ART39_HIPOTESE"), None)
+    if (hipotese and contexto.atividade == "atacadista" and nota.ind_final == "0"
+            and regime_destinatario not in (Regime.A_CONFIRMAR, Regime.SIMPLES_NACIONAL, Regime.MEI)
+            and not item.csosn and item.cst in {"00", "20"}):
+        t.dados["premissa_art39"] = "Art. 39 considerado na triagem pela atividade atacadista declarada."
+        t.alertas = [a for a in t.alertas if a != hipotese and a not in contexto.avaliar()]
+        if not item.cbenef:
+            t.alertas.append("Art. 39 presumido na triagem: XML sem cBenef. Verifique a divergência com o tratamento esperado antes da entrada.")
+    coincidencia = next((a for a in t.alertas if codigo_de(a) == "ART39_CARGA_COINCIDE"), None)
+    if coincidencia:
+        t.alertas.remove(coincidencia)
+        t.dados["comparacao_art39"] = coincidencia
+        if (item.cbenef == "SP020390" and item.cst == "20" and not t.erros
+                and t.beneficio and nota.ind_final == "0" and regime_destinatario != Regime.A_CONFIRMAR
+                and contexto.atividade in {"atacadista", "fabricante"}):
+            resultado.itens_art39_compativeis.append(item.numero)
+            t.alertas = [a for a in t.alertas if codigo_de(a) != "ART39_HIPOTESE"
+                       and a not in contexto.avaliar()]
+
+
+def _consultar_cest(item: Item, t: _Trabalho, catalogo_cest: CatalogoCEST | None) -> None:
+    """Referências do snapshot CEST e o apontamento único de CEST do item."""
+    if catalogo_cest and len(item.ncm) == 8 and item.ncm.isascii() and item.ncm.isdecimal():
+        registros = catalogo_cest.buscar(item.ncm, item.cest)
+        correspondencias = list(dict.fromkeys(
+            f"{registro.cest} (Anexo {registro.anexo}, item {registro.item})"
+            for registro in registros if item.ncm.startswith(registro.prefixos)
+        ))
+        t.dados["referencias_cest"] = correspondencias
+        t.alertas.extend(alertas_cest(item, registros, correspondencias, t.dados))
+
+
+def _cobertura(nota: Nota, item: Item, t: _Trabalho, estados: dict[str, object], resultado: "Resultado") -> None:
+    """Estado de cada regra aplicada ao item, usado no parecer e no painel."""
+    erros_grupo, reconhecido, evidencia, base_icms, icms_st, interestadual, carga_conf, erros_cfop_uf = (
+        estados[c] for c in ("erros_grupo", "reconhecido", "evidencia", "base_icms", "icms_st",
+                             "interestadual", "carga_conf", "erros_cfop_uf"))
+    t.dados["cobertura"] = {
+        "Grupo e código ICMS": "divergente" if erros_grupo else "verificado" if reconhecido else "sem cobertura",
+        "ICMS em reais": evidencia["estado"],
+        "Base do ICMS": base_icms["estado"],
+        "ICMS-ST": icms_st["estado"],
+        **({"Alíquota interestadual": interestadual["estado"]} if interestadual else {}),
+        **({"Carga efetiva × declarada": {"coerente": "verificado", "predbc_invertido": "divergente"}.get(
+            carga_conf["estado"], carga_conf["estado"])} if carga_conf else {}),
+        "Formato do CFOP": "divergente" if validar_cfop(item) else "verificado",
+        "CFOP × operação": "divergente" if erros_cfop_uf else "verificado",
+        "Correspondência cBenef na edição": (
+            "fora do escopo paulista" if nota.uf_emitente != "SP" else
+            "sem código no item" if not item.cbenef else
+            "edição indisponível" if not resultado.tabela_cbenef else
+            "localizado" if t.beneficio else "ausente na edição"),
+        "CEST": ("CEST do XML localizado" if item.cest and t.dados.get("referencias_cest") else
+                 "referências candidatas" if t.dados.get("referencias_cest") else
+                 "sem correspondência no recorte" if "referencias_cest" in t.dados else "consulta não realizada"),
+    }
+
+
+def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Contexto) -> None:
+    """PMPF, base por MVA, IVA de referência, diferimento e FCP."""
+    if pmpf := conferir_pmpf(nota, item):
+        t.dados["conferencia_pmpf"] = pmpf
+        t.dados["cobertura"]["Base ICMS-ST por PMPF"] = pmpf["estado"]
+        if pmpf["estado"] == "divergente":
+            t.alertas.append(
+                f"PMPF: vBCST R$ {pmpf['base_xml']} difere da referência R$ {pmpf['base_referencia']} "
+                f"({pmpf['ato']}, item {pmpf['linha']}). Confirme embalagem e aplicabilidade."
+            )
+        elif pmpf["estado"] == "inconclusivo":
+            t.alertas.append("PMPF inconclusivo. " + pmpf["motivo"])
+    if mva := conferir_base_mva(nota, item):
+        t.dados["conferencia_base_mva"] = mva
+        t.dados["cobertura"]["Base ICMS-ST por MVA declarada"] = mva["estado"]
+        if mva["estado"] == "divergente":
+            t.alertas.append(f"Base ST por MVA diverge: XML R$ {mva['vBCST']}, cálculo R$ {mva['calculado']}.")
+        elif mva["estado"] == "inconclusivo":
+            t.alertas.append("Base ST por MVA inconclusiva. " + mva["motivo"])
+        if item.ncm == "22021000":
+            iva = t.dados["conferencia_iva"] = conferir_iva_refrigerante(nota, item, contexto.atividade)
+            t.dados["cobertura"]["IVA-ST de referência"] = iva["estado"]
+            if iva["estado"] == "divergente":
+                t.alertas.append(f"IVA-ST declarado diverge: XML {iva['margem_xml']}%, "
+                               f"referência {iva['margem_referencia']}%. Confirme a aplicabilidade da portaria.")
+            elif iva["estado"] == "inconclusivo":
+                t.alertas.append("IVA-ST de referência inconclusivo. " + iva["motivo"])
+    if item.diferimento:
+        dif = t.dados["conferencia_diferimento"] = conferir_diferimento(item.diferimento)
+        t.dados["cobertura"]["Diferimento ICMS"] = dif["estado"]
+        if dif.get("invalidos"):
+            t.erros.append("Formato inválido no diferimento do ICMS: " + ", ".join(dif["invalidos"]))
+        if dif.get("ausentes"):
+            t.alertas.append("Diferimento do ICMS inconclusivo. Campos ausentes: " + ", ".join(dif["ausentes"]))
+        if dif["estado"] == "divergente":
+            t.alertas.append(f"Cálculo do diferimento do ICMS diverge: esperado vICMSDif={dif['vICMSDif_calculado']} e vICMS={dif['vICMS_calculado']}.")
+    if item.fcp:
+        t.dados["conferencia_fcp"] = conferir_fcp(item.fcp, item.cst, item.base_icms)
+        for nome, evidencia_fcp in t.dados["conferencia_fcp"].items():
+            estado = evidencia_fcp["estado"]
+            t.dados["cobertura"][nome] = estado
+            if evidencia_fcp.get("invalidos"):
+                t.erros.append("Formato inválido no FCP: " + ", ".join(evidencia_fcp["invalidos"]))
+            if estado == "divergente":
+                t.alertas.append(f"Cálculo de {nome} diverge do XML: esperado {evidencia_fcp['calculado']}.")
+            elif estado == "inconclusivo" and not evidencia_fcp.get("invalidos"):
+                motivo = evidencia_fcp.get("motivo") or "Campos ausentes: " + ", ".join(evidencia_fcp["ausentes"])
+                t.alertas.append(f"Cálculo de {nome} inconclusivo. {motivo}")
+
+
+def _registrar_catalogos(resultado: "Resultado", catalogo_cest: CatalogoCEST | None, hoje: date) -> None:
+    """Identifica mapa, snapshot CEST e janelas do recorte; as lacunas viram avisos de cobertura."""
+    resultado.avisos_cobertura.extend(avisos_janelas(hoje))
+    resultado.mapa_art39 = {
+        "versao": MAPA_ART39["versao"], "consultado_em": MAPA_ART39["consultado_em"],
+        "fonte": MAPA_ART39["fonte"], "vigencia_legal_fim": MAPA_ART39["vigencia_legal_fim"],
+        "pendente": MAPA_ART39["pendente"],
+    }
+    if catalogo_cest:
+        idade = catalogo_cest.idade_dias(hoje)
+        resultado.tabela_cest = {
+            "fonte": catalogo_cest.fonte, "consulta": catalogo_cest.consulta,
+            "snapshot_sha256": catalogo_cest.snapshot_sha256,
+            "fonte_sha256": catalogo_cest.fonte_sha256,
+            "registros_extraidos": sum(map(len, catalogo_cest.por_cest.values())),
+            "registros_lidos": catalogo_cest.registros_lidos,
+            "registros_fora_extracao": catalogo_cest.registros_fora_extracao,
+            "registros_sem_vigencia": catalogo_cest.registros_sem_vigencia,
+            "validade_dias": catalogo_cest.validade_dias,
+            "idade_dias": idade,
+            "vigencia_por_registro": catalogo_cest.vigencia_por_registro,
+        }
+        pendencias_snapshot = []
+        if idade is None:
+            pendencias_snapshot.append("data da consulta ausente ou inválida")
+        elif idade < 0 or idade > catalogo_cest.validade_dias:
+            pendencias_snapshot.append(
+                f"snapshot com {idade} dias, limite configurado de {catalogo_cest.validade_dias} dias"
+            )
+        if not catalogo_cest.fonte_sha256:
+            pendencias_snapshot.append("hash do conteúdo original da fonte não registrado")
+        if catalogo_cest.registros_fora_extracao is None:
+            pendencias_snapshot.append("quantidade de registros não extraídos não contabilizada")
+        else:
+            pendencias_snapshot.append(
+                f"{catalogo_cest.registros_fora_extracao} registro(s) fora da extração normalizada"
+            )
+        pendencias_snapshot.append(
+            f"{catalogo_cest.registros_sem_vigencia} registro(s) sem vigência individual no snapshot"
+        )
+        if pendencias_snapshot:
+            resultado.avisos_cobertura.append("Snapshot CEST: " + "; ".join(pendencias_snapshot) + ".")
+    else:
+        resultado.avisos_cobertura.append(
+            "Snapshot CEST ausente. Atualize com python -m revisor_fiscal.atualizar_cest."
+        )
+    resultado.avisos_cobertura.append(
+        "O catálogo NCM × CEST é um recorte da publicação consolidada. Confira a descrição, "
+        "o segmento, a vigência na emissão e a incidência de ST para a operação."
+    )
