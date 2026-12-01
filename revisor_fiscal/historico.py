@@ -199,22 +199,35 @@ class Historico:
         """Recupera até três itens anteriores por item, com contexto fiscal compatível e descrição semelhante."""
         achados = []
         with closing(conectar(self.caminho)) as banco:
+            # Filtros da revisão avaliados uma vez (cada json_extract relê o resultado inteiro).
+            banco.execute("CREATE TEMP TABLE IF NOT EXISTS elegiveis (id INTEGER PRIMARY KEY, emissao TEXT)")
+            banco.execute("DELETE FROM temp.elegiveis")
+            banco.execute("""
+                INSERT INTO temp.elegiveis SELECT r.id, r.emissao FROM revisoes r
+                WHERE r.uf_emitente = ? AND json_extract(r.resultado, '$.regime_emitente') = ?
+                AND json_extract(r.resultado, '$.regime_destinatario') = ?
+                AND coalesce(json_extract(r.resultado, '$.modo_analise'), 'desconhecido') = ?
+                AND json_extract(r.resultado, '$.hash_xml') <> ?
+            """, (nota.uf_emitente, emitente, destinatario, modo_analise, hash_xml))
+            if not banco.execute("SELECT 1 FROM temp.elegiveis LIMIT 1").fetchone():
+                return []
+            consultas: dict[tuple, list] = {}
+            itens_anteriores: dict[int, dict[int, dict]] = {}
             for item in nota.itens:
                 vetor = vetor_descricao(item.descricao)
                 subposicao = item.ncm[:6] if len(item.ncm) == 8 and item.ncm.isascii() and item.ncm.isdigit() else None
                 minimo, maximo = (subposicao + "00", subposicao + "99") if subposicao else (item.ncm, item.ncm)
-                candidatos = banco.execute("""
-                    SELECT v.revisao_id, v.numero, v.vetor, r.emissao, e.vetor, v.ncm
-                    FROM vetores_itens v JOIN revisoes r ON r.id = v.revisao_id
-                    LEFT JOIN embeddings_itens e ON e.revisao_id = v.revisao_id
-                    AND e.numero = v.numero AND e.modelo = ?
-                    WHERE v.ncm BETWEEN ? AND ? AND length(v.ncm) = ? AND v.cfop = ? AND r.uf_emitente = ?
-                    AND json_extract(r.resultado, '$.regime_emitente') = ?
-                    AND json_extract(r.resultado, '$.regime_destinatario') = ?
-                    AND coalesce(json_extract(r.resultado, '$.modo_analise'), 'desconhecido') = ?
-                    AND json_extract(r.resultado, '$.hash_xml') <> ?
-                    ORDER BY (v.ncm = ?) DESC, v.revisao_id DESC, v.numero LIMIT 100
-                """, (modelo_embeddings, minimo, maximo, len(item.ncm), item.cfop, nota.uf_emitente, emitente, destinatario, modo_analise, hash_xml, item.ncm))
+                chave_consulta = (minimo, maximo, len(item.ncm), item.cfop, item.ncm)
+                if chave_consulta not in consultas:
+                    consultas[chave_consulta] = banco.execute("""
+                        SELECT v.revisao_id, v.numero, v.vetor, r.emissao, e.vetor, v.ncm
+                        FROM vetores_itens v JOIN temp.elegiveis r ON r.id = v.revisao_id
+                        LEFT JOIN embeddings_itens e ON e.revisao_id = v.revisao_id
+                        AND e.numero = v.numero AND e.modelo = ?
+                        WHERE v.ncm BETWEEN ? AND ? AND length(v.ncm) = ? AND v.cfop = ?
+                        ORDER BY (v.ncm = ?) DESC, v.revisao_id DESC, v.numero LIMIT 100
+                    """, (modelo_embeddings, minimo, maximo, len(item.ncm), item.cfop, item.ncm)).fetchall()
+                candidatos = consultas[chave_consulta]
                 semantico = embeddings.get(item.numero) if embeddings else None
                 ranking = []
                 for rid, numero, salvo, emissao, denso, ncm in candidatos:
@@ -231,11 +244,11 @@ class Historico:
                         "SELECT alerta, decisao, codigo FROM conferencias WHERE revisao=? AND alerta LIKE ? ORDER BY alerta",
                         (rid, prefixo + "%"),
                     )
-                    anterior = banco.execute("""
-                        SELECT j.value FROM revisoes r, json_each(r.resultado, '$.itens') j
-                        WHERE r.id = ? AND json_extract(j.value, '$.numero') = ? LIMIT 1
-                    """, (rid, numero)).fetchone()
-                    anterior = json.loads(anterior[0]) if anterior else {}
+                    if rid not in itens_anteriores:
+                        linha = banco.execute("SELECT json_extract(resultado, '$.itens') FROM revisoes WHERE id = ?",
+                                              (rid,)).fetchone()
+                        itens_anteriores[rid] = {i.get("numero"): i for i in json.loads(linha[0] or "[]")} if linha else {}
+                    anterior = itens_anteriores[rid].get(numero, {})
                     diferencas = {campo: {"atual": getattr(item, campo), "anterior": anterior.get(campo)}
                                   for campo in ("cst", "csosn", "cest", "cbenef", "aliquota", "reducao")
                                   if anterior and getattr(item, campo) != anterior.get(campo)}

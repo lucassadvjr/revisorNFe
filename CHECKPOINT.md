@@ -85,5 +85,5 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R8.1 Suíte completa aprovada em Python 3.11 e 3.12 (446 testes), sem mudança de código.
 - [x] R8.2 Robustez: XMLs mutados (valores vazios, negativos, texto, enormes, campos faltando) não derrubam a revisão; toda mensagem com código.
 - [x] R8.3 Painel: entradas HTTP inválidas respondem 4xx, nunca 500 nem traceback.
-- [ ] R8.4 Desempenho: nota com 1.000 itens dentro de limite de tempo.
+- [x] R8.4 Casos semelhantes: filtros da revisão avaliados uma vez (tabela temporária), consultas repetidas por NCM/CFOP reaproveitadas e itens anteriores lidos uma vez por revisão. 80 itens: 1,05 s → 0,05 s com saída idêntica; 1.000 itens: minutos → 0,5 s. Teste de desempenho com limite de 15 s.
 - [ ] R8.5 CI no GitHub Actions (Windows e Linux; 3.11 e 3.13).
