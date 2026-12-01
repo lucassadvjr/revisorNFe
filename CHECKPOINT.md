@@ -87,3 +87,8 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R8.3 Painel: entradas HTTP inválidas respondem 4xx, nunca 500 nem traceback.
 - [x] R8.4 Casos semelhantes: filtros da revisão avaliados uma vez (tabela temporária), consultas repetidas por NCM/CFOP reaproveitadas e itens anteriores lidos uma vez por revisão. 80 itens: 1,05 s → 0,05 s com saída idêntica; 1.000 itens: minutos → 0,5 s. Teste de desempenho com limite de 15 s.
 - [x] R8.5 CI (.github/workflows/testes.yml): pytest, exemplo do README e golden; Linux e Windows × Python 3.11 e 3.13 — 4 de 4 aprovados no primeiro push (Windows inclui os testes HTTP por loopback).
+
+## Rodada 6
+- [x] R9.1 Migração: banco gravado pela main (com a nota 8973 real, conferência e base legal) abriu na versão nova; histórico, reabertura no navegador, nova conferência, perfis e base legal com cbenef funcionam. Teste com dump SQL da versão antiga (tests/fixtures/banco_v1.sql).
+- [ ] R9.2 Teste de navegador do fluxo real (painel.py + Chromium) no pytest e no CI.
+- [ ] R9.3 Painel: estado global (resultadoAtual, operacao, nomeRevisao) num objeto único.
