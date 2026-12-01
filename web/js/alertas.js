@@ -30,10 +30,17 @@ function agruparMensagens(valores) {
   const grupos = new Map();
   for (const valor of new Set(valores)) {
     const partes = /^Item (\d+): (.+)$/s.exec(valor);
-    const texto = partes?.[2] ?? valor;
+    let texto = partes?.[2] ?? valor;
+    let detalhe;
+    // A mesma hipótese do art. 39 muda só o inciso entre itens: uma decisão, um grupo.
+    const inciso = /^(Hipótese SP020390, art\. 39, )inciso ([IVXL]+)/.exec(texto);
+    if (partes && inciso) {
+      detalhe = "inciso " + inciso[2];
+      texto = texto.replace(inciso[0], inciso[1] + "inciso indicado por item");
+    }
     const chave = JSON.stringify([Boolean(partes), texto]);
     if (!grupos.has(chave)) grupos.set(chave, {texto, ocorrencias: []});
-    grupos.get(chave).ocorrencias.push({valor, numero: partes?.[1]});
+    grupos.get(chave).ocorrencias.push({valor, numero: partes?.[1], detalhe});
   }
   return grupos.values();
 }
@@ -49,14 +56,15 @@ function conferirGrupo(grupo, confirmar) {
   el("pergunta").textContent = confirmar ? "Qual foi a conclusão sobre este apontamento?" : "Devolver este alerta à lista de pendências?";
   el("alerta-texto").textContent = grupo.texto;
   el("status-conferencia").textContent = resultado.id_historico ? "" : "Conferência válida nesta revisão aberta.";
-  for (const {valor, numero} of grupo.ocorrencias) {
+  for (const {valor, numero, detalhe} of grupo.ocorrencias) {
     const label = document.createElement("label");
     const check = document.createElement("input");
     check.type = "checkbox";
     check.checked = true;
     check.value = valor;
     const produto = resultado.itens.find(i => String(i.numero) === numero);
-    label.append(check, grupo.lote ? valor : numero ? " Item " + numero + " · " + (produto?.descricao ?? "") : " Nota inteira");
+    label.append(check, grupo.lote ? valor : numero ? " Item " + numero + " · " + (produto?.descricao ?? "")
+      + (detalhe ? " · " + detalhe : "") : " Nota inteira");
     opcoes.append(label);
   }
   const sugestoesMemoria = grupo.ocorrencias.map(o => resultado.sugestoes_memoria?.find(s => s.alerta === o.valor));
@@ -204,13 +212,13 @@ function preencherLista(id, valores, resultado = resultadoAtual) {
       item.append(caixa, " ");
     }
     item.append(textoComFontes(grupo.texto));
-    for (const {numero} of grupo.ocorrencias) {
+    for (const {numero, detalhe} of grupo.ocorrencias) {
       if (!numero) continue;
       const linha = linhasItens.get(Number(numero))?.linha;
       if (!linha) continue;
       const link = document.createElement("a");
       link.href = "#" + linha.id;
-      link.textContent = "Item " + numero;
+      link.textContent = "Item " + numero + (detalhe ? " · " + detalhe : "");
       link.onclick = () => { if (linha.hidden || el("somente-pendentes").checked) { buscaItens.value = ""; el("somente-pendentes").checked = false; filtrarItens(); } };
       item.append(link, " ");
     }
@@ -367,10 +375,11 @@ function categoriaAlerta(texto) {
 }
 
 function orientarConferencia(texto) {
-  const inciso = texto.match(/inciso ([IVX]+)/i)?.[1];
+  const inciso = texto.match(/inciso ([IVXL]+)\b/)?.[1];
   switch (categoriaAlerta(texto)) {
     case "art39": return {
-      pergunta: "A descrição da ficha técnica corresponde à mercadoria prevista no inciso " + (inciso ?? "indicado") + "?",
+      pergunta: "A descrição da ficha técnica corresponde à mercadoria prevista " +
+        (inciso ? "no inciso " + inciso : "no inciso indicado em cada item") + "?",
       motivo: "O art. 39 trata de saídas internas de produtos alimentícios especificados. O NCM e a carga de 12% são indícios para essa verificação.",
       fonte: "https://legislacao.fazenda.sp.gov.br/Paginas/an2art039.aspx"
     };

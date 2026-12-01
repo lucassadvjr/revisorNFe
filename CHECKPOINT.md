@@ -72,3 +72,5 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R4.3 Teste de regressão "golden" das fixtures (script de comparação em uso: gera 540 combinações).
 - [ ] R4.4 Validar com contador: CFOP de entrada/crédito, ST na entrada em SP, exceções da RSF 13/2012.
 - [~] R4.5 Desoneração: vNF segue indDeduzDeson dos itens (NT 2023.004). Pendente: cálculo de vICMSDeson (metodologia varia por UF; sem fórmula nacional única) e FCP diferido.
+- [x] R5.1 Teto de saída da IA em 4.096 tokens (Gemini e Ollama; antes 2.048 e 900).
+- [x] R5.2 Hipóteses do art. 39 que diferem só no inciso viram um grupo de decisão; o inciso aparece por item.
