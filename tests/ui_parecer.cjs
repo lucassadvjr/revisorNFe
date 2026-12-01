@@ -9,7 +9,12 @@ async function verificar() {
   const origem = "http://revisor.test";
   const arquivos = {
     "/": ["index.html", "text/html"],
-    "/painel.js": ["painel.js", "text/javascript"],
+    "/js/base.js": ["js/base.js", "text/javascript"],
+    "/js/formulario.js": ["js/formulario.js", "text/javascript"],
+    "/js/alertas.js": ["js/alertas.js", "text/javascript"],
+    "/js/conclusao.js": ["js/conclusao.js", "text/javascript"],
+    "/js/itens.js": ["js/itens.js", "text/javascript"],
+    "/js/acoes.js": ["js/acoes.js", "text/javascript"],
     "/estilo.css": ["estilo.css", "text/css"],
   };
   try {

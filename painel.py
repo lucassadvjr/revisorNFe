@@ -42,7 +42,12 @@ FINALIDADES = frozenset({"", *ROTULOS_FINALIDADE})
 ARQUIVOS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/estilo.css": ("estilo.css", "text/css; charset=utf-8"),
-    "/painel.js": ("painel.js", "text/javascript; charset=utf-8"),
+    "/js/base.js": ("js/base.js", "text/javascript; charset=utf-8"),
+    "/js/formulario.js": ("js/formulario.js", "text/javascript; charset=utf-8"),
+    "/js/alertas.js": ("js/alertas.js", "text/javascript; charset=utf-8"),
+    "/js/conclusao.js": ("js/conclusao.js", "text/javascript; charset=utf-8"),
+    "/js/itens.js": ("js/itens.js", "text/javascript; charset=utf-8"),
+    "/js/acoes.js": ("js/acoes.js", "text/javascript; charset=utf-8"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
 }
 

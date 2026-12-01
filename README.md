@@ -21,7 +21,7 @@ Na tabela do painel, busque por descrição sem precisar digitar os acentos, ou 
 
 | Componente | Responsabilidade |
 |---|---|
-| `main.py`, `painel.py`, `web/` | CLI, servidor HTTP local e interface do navegador |
+| `main.py`, `painel.py`, `web/` | CLI, servidor HTTP local e interface do navegador (`web/js/`: scripts por área, carregados em ordem) |
 | `revisor_fiscal/models.py`, `parser.py` | Modelo da nota e leitura do XML |
 | `reviewer.py`, `validators.py`, `icms.py`, `cesta.py`, `fichas.py` no pacote | Orquestração, regras por item e declarações de composição |
 | `cbenef.py`, `cest.py`, `base_legal.py` no pacote | Catálogos e consulta de fundamentos |

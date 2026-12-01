@@ -68,7 +68,7 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R3.3 CLI real aceita --cnae e --atividade (mesmo contexto do painel).
 - [x] R3.4 (maior) Decompor revisar() em etapas nomeadas, com saída idêntica nas fixtures.
 - [ ] R4.1 Nota Ambev (pauta, FCP-ST, IPI, IBS/CBS): aguardando o XML para virar fixture sintética.
-- [ ] R4.2 Dividir web/painel.js (~1.700 linhas) em módulos ES (CSP 'self' permite).
+- [x] R4.2 web/painel.js dividido em web/js/{base,formulario,alertas,conclusao,itens,acoes}.js (scripts clássicos com defer, em ordem, escopo global compartilhado; migração para módulos ES fica para quando o estado global for encapsulado).
 - [x] R4.3 Teste de regressão "golden" das fixtures (script de comparação em uso: gera 540 combinações).
 - [ ] R4.4 Validar com contador: CFOP de entrada/crédito, ST na entrada em SP, exceções da RSF 13/2012.
 - [~] R4.5 Desoneração: vNF segue indDeduzDeson dos itens (NT 2023.004). Pendente: cálculo de vICMSDeson (metodologia varia por UF; sem fórmula nacional única) e FCP diferido.
