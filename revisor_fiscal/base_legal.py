@@ -1,5 +1,6 @@
 """Catálogo local e busca exata de referências legais por item."""
 import json
+import re
 import sqlite3
 from contextlib import closing
 from dataclasses import dataclass
@@ -19,9 +20,10 @@ class FonteLegal:
     resumo: str
     inicio: str
     fim: str | None
-    uf_emitente: str
+    uf_emitente: str  # sigla da UF ou "*" para norma nacional
     ncm: str | None = None
     cfop: str | None = None
+    cbenef: str | None = None  # vincula a fonte aos itens que declaram este código
 
 
 class BaseLegal:
@@ -36,6 +38,8 @@ class BaseLegal:
                     ncm TEXT, cfop TEXT
                 )
             """)
+            if "cbenef" not in {linha[1] for linha in banco.execute("PRAGMA table_info(fontes_legais)")}:
+                banco.execute("ALTER TABLE fontes_legais ADD COLUMN cbenef TEXT")
 
     def importar(self, arquivo: Path) -> None:
         """Importa um lote curado sem duplicar registros com o mesmo código."""
@@ -63,19 +67,23 @@ class BaseLegal:
                     if codigo is not None and (not isinstance(codigo, str) or
                             len(codigo) != tamanho or not codigo.isascii() or not codigo.isdecimal()):
                         raise ValueError("NCM ou CFOP inválido")
+                if fonte.cbenef is not None and (not isinstance(fonte.cbenef, str)
+                                                 or not re.fullmatch(r"SP[0-9]{6}", fonte.cbenef)):
+                    raise ValueError("cBenef inválido")
             if len({fonte.codigo for fonte in fontes}) != len(fontes):
                 raise ValueError("códigos duplicados no lote")
         except (TypeError, ValueError) as exc:
             raise ValueError(f"Base legal inválida: {exc}") from exc
         with closing(conectar(self.caminho)) as banco, banco:
             banco.executemany("""
-                INSERT INTO fontes_legais VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO fontes_legais (codigo, dispositivo, url, resumo, inicio, fim, uf_emitente, ncm, cfop, cbenef)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(codigo) DO UPDATE SET
                     dispositivo=excluded.dispositivo, url=excluded.url, resumo=excluded.resumo,
                     inicio=excluded.inicio, fim=excluded.fim, uf_emitente=excluded.uf_emitente,
-                    ncm=excluded.ncm, cfop=excluded.cfop
+                    ncm=excluded.ncm, cfop=excluded.cfop, cbenef=excluded.cbenef
             """, [
-                (f.codigo, f.dispositivo, f.url, f.resumo, f.inicio, f.fim, f.uf_emitente, f.ncm, f.cfop)
+                (f.codigo, f.dispositivo, f.url, f.resumo, f.inicio, f.fim, f.uf_emitente, f.ncm, f.cfop, f.cbenef)
                 for f in fontes
             ])
 
@@ -88,7 +96,7 @@ class BaseLegal:
             banco.row_factory = sqlite3.Row
             fontes = banco.execute("""
                 SELECT * FROM fontes_legais
-                WHERE uf_emitente = ? AND inicio <= ? AND (fim IS NULL OR fim >= ?)
+                WHERE (uf_emitente = ? OR uf_emitente = '*') AND inicio <= ? AND (fim IS NULL OR fim >= ?)
                 ORDER BY codigo
             """, (nota.uf_emitente, emissao, emissao)).fetchall()
 
@@ -98,6 +106,7 @@ class BaseLegal:
                 item.numero for item in nota.itens
                 if (fonte["ncm"] is None or fonte["ncm"] == item.ncm)
                 and (fonte["cfop"] is None or fonte["cfop"] == item.cfop)
+                and (fonte["cbenef"] is None or fonte["cbenef"] == item.cbenef)
             ]
             if itens:
                 referencias.append({**dict(fonte), "itens": itens})

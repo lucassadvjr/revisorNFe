@@ -7,5 +7,34 @@
     "inicio": "2026-04-06",
     "fim": null,
     "uf_emitente": "SP"
+  },
+  {
+    "codigo": "sp-ricms-an2-art3-cesta-2026",
+    "dispositivo": "RICMS/SP, Anexo II, art. 3º (cesta básica)",
+    "url": "https://legislacao.fazenda.sp.gov.br/Paginas/an2art003.aspx",
+    "resumo": "Redução de base de cálculo nas saídas internas dos produtos relacionados no rol da cesta básica, resultando em carga de 7%. Associado ao cBenef SP020030. O produto precisa corresponder à descrição do inciso; ingredientes e processamento podem afastar o enquadramento.",
+    "inicio": "2026-09-01",
+    "fim": "2026-12-31",
+    "uf_emitente": "SP",
+    "cbenef": "SP020030"
+  },
+  {
+    "codigo": "sp-ricms-an2-art39-2026",
+    "dispositivo": "RICMS/SP, Anexo II, art. 39 (produtos alimentícios)",
+    "url": "https://legislacao.fazenda.sp.gov.br/Paginas/an2art039.aspx",
+    "resumo": "Redução de base de cálculo nas saídas internas de produtos alimentícios especificados nos incisos, promovidas por fabricante ou atacadista, resultando em carga de 12%. Associado ao cBenef SP020390. Exclui consumidor final e destinatário do Simples Nacional e não se aplica a produto com outro benefício (§ 1º); conferir as exclusões dos §§ 4º e 5º.",
+    "inicio": "2026-09-01",
+    "fim": "2026-12-31",
+    "uf_emitente": "SP",
+    "cbenef": "SP020390"
+  },
+  {
+    "codigo": "conv-icms-142-2018-cest",
+    "dispositivo": "Convênio ICMS 142/18 (CEST e substituição tributária)",
+    "url": "https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18",
+    "resumo": "Normas gerais da substituição tributária e do CEST. O documento fiscal com mercadoria relacionada nos Anexos II a XXVI deve conter o CEST, ainda que a operação não esteja sujeita à ST. A correspondência depende da descrição do item do anexo, não só do NCM.",
+    "inicio": "2019-01-01",
+    "fim": null,
+    "uf_emitente": "*"
   }
 ]
