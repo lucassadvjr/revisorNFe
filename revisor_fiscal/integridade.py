@@ -144,8 +144,8 @@ def conferir_vnf(nota: Nota) -> list[str]:
     """Recompõe ICMSTot/vNF a partir dos totais declarados (MOC, Anexo I, regra de validação W16).
 
     vNF = vProd − vDesc − vICMSDeson(*) + vST + vFCPST + vFrete + vSeg + vOutro + vII + vIPI
-    + vIPIDevol + vServ. (*) A dedução da desoneração depende de indDeduzDeson; havendo vICMSDeson,
-    aceitam-se as duas composições. Limite: grupos da Reforma Tributária (vNFTot) ficam fora.
+    + vIPIDevol + vServ. (*) A dedução da desoneração segue indDeduzDeson dos itens (NT 2023.004);
+    sem o indicador, aceitam-se as duas composições. Limite: grupos da Reforma Tributária (vNFTot) ficam fora.
     """
     total = _dec(nota.totais.get("vNF"))
     if total is None:
@@ -156,6 +156,10 @@ def conferir_vnf(nota: Nota) -> list[str]:
         return [f"ICMSTot/vNF inconclusivo: total inválido em {', '.join(invalidos)}."]
     base = sum((valores[c] for c in PARCELAS_VNF_SOMA), Decimal(0)) - valores["vDesc"]
     aceitos = {base, base - valores["vICMSDeson"]}
+    if any(i.ind_deduz_deson in ("0", "1") for i in nota.itens):
+        # Com indDeduzDeson nos itens (NT 2023.004), só deduz a desoneração marcada com 1.
+        deduzido = sum((_dec(i.v_icms_deson) or Decimal(0) for i in nota.itens if i.ind_deduz_deson == "1"), Decimal(0))
+        aceitos = {base - deduzido}
     if min(abs(total - valor) for valor in aceitos) <= TOLERANCIA_TOTAL:
         return []
     return [f"ICMSTot/vNF R$ {total:.2f} difere da recomposição dos totais R$ {base:.2f} "

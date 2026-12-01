@@ -93,3 +93,12 @@ def test_parser_le_grupo_ibscbs():
     item = ler_nfe(BytesIO(xml.encode())).itens[0]
     assert item.ibscbs == {"CST": "000", "cClassTrib": "000001", "vBC": "309.60", "pIBSUF": "0.1000",
                            "vIBSUF": "0.31", "vIBS": "0.31", "pCBS": "0.9000", "vCBS": "2.79"}
+
+
+def test_vnf_segue_ind_deduz_deson_dos_itens():
+    deduz = replace(ITEM, v_icms_deson="7.00", ind_deduz_deson="1")
+    nota = replace(_totais(vICMSDeson="7.00", vNF="93.00"), itens=(deduz,))
+    assert conferir_vnf(nota) == []
+    assert conferir_vnf(replace(nota, totais={**nota.totais, "vNF": "100.00"}))
+    nao_deduz = replace(nota, itens=(replace(deduz, ind_deduz_deson="0"),))
+    assert conferir_vnf(replace(nao_deduz, totais={**nota.totais, "vNF": "100.00"})) == []

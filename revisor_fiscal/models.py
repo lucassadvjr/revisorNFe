@@ -65,6 +65,7 @@ class Item:
     item_pedido: str | None = None
     # Grupo IBS/CBS da Reforma Tributária (NT 2025.002). Lido para exibição; não é validado.
     ibscbs: dict[str, str] = field(default_factory=dict)
+    ind_deduz_deson: str | None = None  # NT 2023.004: 1 = vICMSDeson deduz do total da NF-e
 
 
 @dataclass(frozen=True)

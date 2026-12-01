@@ -72,6 +72,7 @@ def _item(det: ET.Element) -> Item:
         u_trib=_texto(prod, "uTrib"),
         q_trib=_texto(prod, "qTrib"),
         v_ipi=_texto_declarado(det, "imposto/IPI/IPITrib/vIPI"),
+        ind_deduz_deson=_texto(grupo, "indDeduzDeson"),
         pedido=_texto(prod, "xPed"),
         item_pedido=_texto(prod, "nItemPed"),
         ibscbs=_ibscbs(det),
