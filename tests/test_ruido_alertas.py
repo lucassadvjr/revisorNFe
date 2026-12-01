@@ -46,3 +46,9 @@ def test_cest_informado_sem_correspondencia_gera_um_unico_alerta():
     alertas = alertas_cest(replace(ITEM, cest="9999999"), [], [], {})
     assert len(alertas) == 1
     assert codigo_de(alertas[0]) == "CEST_SEM_CORRESPONDENCIA"
+
+
+def test_candidatos_cest_citam_cada_codigo_uma_vez():
+    alerta, = alertas_cest(ITEM, ["r"], ["2300200 (Anexo XXII, item 2.0)", "2300200 (Anexo não identificado, item 2.0)",
+                                         "0301300 (Anexo IV, item 13.0)"], {})
+    assert alerta.count("2300200") == 1 and "Anexo XXII" in alerta and "0301300" in alerta

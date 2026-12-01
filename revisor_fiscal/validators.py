@@ -177,7 +177,12 @@ def alertas_cest(item: Item, registros: list, correspondencias: list[str],
                     f"Confira o anexo, a descrição e a vigência ({CV142})."]
         return [f"CEST {item.cest} ausente do recorte local consultado. Confira o código no anexo vigente ({CV142})."]
     if correspondencias:
-        candidatos = ", ".join(correspondencias[:4]) + ("…" if len(correspondencias) > 4 else "")
+        # O snapshot repete o mesmo CEST em anexos distintos; a mensagem cita cada código uma vez.
+        por_codigo: dict[str, str] = {}
+        for referencia in correspondencias:
+            por_codigo.setdefault(referencia.split(" ", 1)[0], referencia)
+        por_codigo = list(por_codigo.values())
+        candidatos = ", ".join(por_codigo[:4]) + ("…" if len(por_codigo) > 4 else "")
         if indica_st(item):
             return [f"CEST ausente em item com ST (CFOP {item.cfop}). Candidatos pelo NCM: {candidatos}. "
                     f"Confira a descrição do anexo ({CV142})."]
