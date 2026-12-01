@@ -10,6 +10,8 @@ Revisa NF-e modelo 55 destinada a empresa paulista. O painel e o CLI compartilha
 3. Selecione o XML, informe o regime da loja e a finalidade da compra e clique em **Revisar NF-e**.
 4. Leia a conclusão, decida os **Alertas pendentes**, confira a **Entrada no Bluesoft** e, se precisar, a **Memória de cálculo**.
 
+Ao abrir um banco gravado por uma versão anterior, o painel cria antes uma cópia verificada ao lado dele (`piloto-antes-esquema2-AAAAMMDD-HHMMSS.sqlite3`) e só então atualiza as tabelas. Para uma cópia manual a qualquer momento: `python -m revisor_fiscal.backup piloto.sqlite3 copia.sqlite3`.
+
 Para conferir a instalação: `pytest -q` e `python main.py --real --xml exemplo.xml`. A cada push, o GitHub Actions roda os testes em Linux e Windows com Python 3.11 e 3.13.
 
 ## Instalação e execução

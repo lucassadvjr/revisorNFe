@@ -92,3 +92,4 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R9.1 Migração: banco gravado pela main (com a nota 8973 real, conferência e base legal) abriu na versão nova; histórico, reabertura no navegador, nova conferência, perfis e base legal com cbenef funcionam. Teste com dump SQL da versão antiga (tests/fixtures/banco_v1.sql).
 - [x] R9.2 tests/test_navegador.py: fluxo real (revisão, entrada, memória, conferência, perfis, sugestão da memória, histórico, 390 px, sem erros JS nem requisições externas) com a CSP ativa; no CI em Linux.
 - [x] R9.3 Estado do painel em `estadoPainel` (web/js/base.js): resultado, operação, nome, consultas e temporizador; nenhum `let` global restante.
+- [x] R9.4 Cópia automática e verificada do banco antes de abrir com esquema novo (PRAGMA user_version = 2); não repete após migrado.

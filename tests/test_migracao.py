@@ -49,3 +49,16 @@ def test_painel_reabre_revisao_antiga(banco_v1):
     assert "memoria_calculo" not in revisao  # revisões antigas não têm a seção; o painel a oculta
     assert orientar_entrada(revisao)["itens"][0]["cfop_entrada"] is None  # sem finalidade registrada
     json.dumps(revisao)
+
+
+def test_copia_automatica_antes_de_migrar(banco_v1):
+    from revisor_fiscal.backup import antes_de_migrar, marcar_versao
+    from revisor_fiscal.banco import VERSAO_ESQUEMA
+    copia = antes_de_migrar(banco_v1, VERSAO_ESQUEMA)
+    assert copia and copia.is_file() and f"antes-esquema{VERSAO_ESQUEMA}" in copia.name
+    with sqlite3.connect(copia) as conexao:
+        assert conexao.execute("SELECT COUNT(*) FROM revisoes").fetchone()[0] == 1
+    Historico(banco_v1)
+    marcar_versao(banco_v1, VERSAO_ESQUEMA)
+    assert antes_de_migrar(banco_v1, VERSAO_ESQUEMA) is None  # já migrado: não copia de novo
+    assert antes_de_migrar(banco_v1.with_name("novo.sqlite3"), VERSAO_ESQUEMA) is None  # banco novo

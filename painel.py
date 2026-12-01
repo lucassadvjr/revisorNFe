@@ -14,7 +14,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 from threading import Lock, Thread, Event
-from revisor_fiscal import fila_ia
+from revisor_fiscal import backup, fila_ia
+from revisor_fiscal.banco import VERSAO_ESQUEMA
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, unquote, urlsplit
 
@@ -706,8 +707,11 @@ def main() -> None:
     try:
         edicoes = carregar_edicoes(args.cbenef_json) if args.cbenef_json else ()
         catalogo_cest = CatalogoCEST.carregar(RAIZ / "cest-confaz.json", args.validade_cest_dias)
+        if copia := backup.antes_de_migrar(args.banco, VERSAO_ESQUEMA):
+            print(f"Cópia de segurança do banco antes da atualização: {copia}")
         historico = Historico(args.banco)
         base_legal = BaseLegal(args.banco)
+        backup.marcar_versao(args.banco, VERSAO_ESQUEMA)
         vetorizador = EmbeddingsOllama(args.modelo_embeddings, args.porta_ollama) if args.modelo_embeddings else None
         if args.base_legal_json:
             base_legal.importar(args.base_legal_json)

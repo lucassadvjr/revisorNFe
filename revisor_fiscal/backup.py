@@ -1,6 +1,7 @@
 """Copia e verifica um banco do revisor em um novo arquivo."""
 import argparse
 from contextlib import closing
+from datetime import datetime
 import os
 from pathlib import Path
 import sqlite3
@@ -24,6 +25,31 @@ def copiar(origem: Path, destino: Path) -> None:
             parcial.rename(destino)
         else:
             os.link(parcial, destino)
+
+
+def antes_de_migrar(caminho: Path, versao: int) -> Path | None:
+    """Copia o banco existente quando ele foi gravado por um esquema anterior; devolve a cópia.
+
+    Banco novo, sem a tabela de revisões ou já na versão atual: nada a copiar. Se a cópia falhar,
+    a exceção interrompe a abertura, para não migrar dados sem uma cópia verificada.
+    """
+    if not caminho.is_file():
+        return None
+    with closing(conectar(caminho, somente_leitura=True)) as banco:
+        atual = banco.execute("PRAGMA user_version").fetchone()[0]
+        tem_revisoes = banco.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='revisoes'").fetchone()
+    if atual >= versao or not tem_revisoes:
+        return None
+    destino = caminho.with_name(f"{caminho.stem}-antes-esquema{versao}-{datetime.now():%Y%m%d-%H%M%S}{caminho.suffix}")
+    copiar(caminho, destino)
+    return destino
+
+
+def marcar_versao(caminho: Path, versao: int) -> None:
+    """Registra a versão do esquema depois que as tabelas foram criadas ou migradas."""
+    with closing(conectar(caminho)) as banco, banco:
+        banco.execute(f"PRAGMA user_version = {int(versao)}")
 
 
 if __name__ == "__main__":

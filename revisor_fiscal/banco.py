@@ -2,6 +2,10 @@
 from pathlib import Path
 import sqlite3
 
+# Versão do esquema gravada em PRAGMA user_version. Suba ao mudar tabelas ou o formato gravado:
+# o painel copia o banco antes de abrir com uma versão maior. 2 = perfis por CNPJ, cBenef na base legal.
+VERSAO_ESQUEMA = 2
+
 
 def conectar(caminho: Path | str, *, somente_leitura: bool = False) -> sqlite3.Connection:
     """Abre conexão com espera por locks e integridade referencial."""
