@@ -2,6 +2,7 @@
 from decimal import Decimal
 import json
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -92,7 +93,8 @@ def conferir_cesta(nota: Nota, item: Item, destinatario: Regime, contexto: Conte
         return [aviso_sem_vigencia("cesta_art3", nota.emissao)]
     if not item.cfop.startswith("5"):
         return ["Confirmar a natureza da operação antes de aplicar a cesta básica."]
-    palavras = item.descricao.upper().split()
+    palavras = set(re.findall(r"[A-Z0-9]+", unicodedata.normalize("NFKD", item.descricao)
+                              .encode("ascii", "ignore").decode().upper()))
     if item.ncm == "07122000" and "CEBOLA" in palavras:
         mensagens = [f"Cebola não consta como tal no rol do art. 3º. Revisar SP020030. {ART3}",
                      f"Conferir secagem e ingredientes na ficha técnica. A RC 32896/2025 examina cebola seca mecanicamente e a isenção do Anexo I. {RC_CEBOLA}"]

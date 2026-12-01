@@ -1,3 +1,4 @@
+import pytest
 from dataclasses import replace
 from datetime import date
 
@@ -81,3 +82,14 @@ def test_icms40_dispensa_aliquota_e_comparacao_de_carga():
         assert conferir_art39(nota, item, Regime.LUCRO_REAL, Contexto()) == []
         alertas = conferir_cesta(nota, replace(item, cbenef="SP020030"), Regime.LUCRO_REAL)
         assert all("pICMS" not in alerta for alerta in alertas)
+
+
+@pytest.mark.parametrize("descricao", ["Cebola, picada", "CEBOLA-DESIDRATADA", "cebola"])
+def test_cebola_reconhecida_com_pontuacao(descricao):
+    from dataclasses import replace as _r
+    from datetime import date as _d
+    from revisor_fiscal.cesta import conferir_cesta
+    from revisor_fiscal.models import Item, Nota, Regime
+    item = Item(1, descricao, "07122000", None, "20", None, "SP020030", "5102", aliquota="18", reducao="61.11")
+    nota = Nota("55", "SP", "SP", True, _d(2026, 11, 20), "3", (item,), ind_final="0")
+    assert any(m.startswith("Cebola não consta") for m in conferir_cesta(nota, item, Regime.LUCRO_REAL))
