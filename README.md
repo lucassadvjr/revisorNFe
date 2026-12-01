@@ -139,6 +139,8 @@ Em revisões reais, a seção **Memória de cálculo** mostra, por item e para a
 
 Informe a **finalidade da compra** no painel (revenda, uso e consumo, industrialização ou ativo). A seção **Entrada no Bluesoft** mostra, por item: o que o fornecedor declarou, o CFOP de entrada e o crédito sugeridos para a loja (pela finalidade, pelo regime e pela ST) e o que confrontar com o pedido (xPed/nItemPed, unidades comercial × tributável, carga efetiva). É orientação de conferência; CFOPs especiais, ressarcimento de ST e regras próprias da loja no ERP não são avaliados. Fontes: Tabela de CFOP e LC 87/1996, arts. 20 e 33.
 
+O botão **Baixar planilha da entrada (CSV)** gera uma linha por item (valores, carga efetiva, CFOP de entrada, crédito, pedido e pendências) no formato do Excel em português, para conferir o pedido no ERP.
+
 O painel guarda, por CNPJ, o último regime e a finalidade declarados para a loja destinatária e o CNAE e a atividade declarados para o fornecedor. Na próxima nota, esses campos são preenchidos com a origem visível ("revisão #N, data"); o valor do formulário sempre prevalece. A memória de decisões vale para o mesmo produto do mesmo fornecedor (código, GTIN, NCM, CEST, CST, cBenef, CFOP, origem e percentuais), independentemente de quantidade e valor; regras aritméticas (base, ICMS, ST, totais) não geram sugestão. Sugestões continuam exigindo confirmação.
 
 ## Como trocar as tabelas e o parecer

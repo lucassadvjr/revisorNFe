@@ -429,3 +429,38 @@ function aplicarFiltroMemoria() {
   }
 }
 el("memoria-so-divergencias").addEventListener("change", aplicarFiltroMemoria);
+
+// Planilha da entrada: uma linha por item, para conferir o pedido no ERP (Excel pt-BR: ";" e vírgula decimal).
+function csvEntrada(resultado) {
+  const orientacao = resultado.orientacao_entrada;
+  const pendencias = pendenciasPorItem(resultado);
+  const numero = valor => valor == null || valor === "" ? "" : String(valor).replace(".", ",");
+  const cabecalho = ["Item", "Descrição", "NCM", "CFOP fornecedor", "CST/CSOSN", "cBenef", "Quantidade", "Unidade",
+    "Valor produto", "Base ICMS", "Alíquota ICMS", "ICMS", "Carga efetiva %", "ICMS-ST", "CFOP entrada",
+    "Crédito", "Pedido", "Item pedido", "Divergências", "Alertas pendentes"];
+  const linhas = resultado.itens.map(item => {
+    const entrada = orientacao?.itens.find(e => e.numero === item.numero) ?? {};
+    const p = pendencias.get(item.numero) ?? {erros: 0, pendentes: 0, divergentes: 0};
+    return [item.numero, item.descricao, item.ncm, item.cfop, item.cst ?? item.csosn, item.cbenef, numero(item.q_com),
+      item.u_com, numero(item.v_prod), numero(item.base_icms), numero(item.aliquota), numero(item.valor_icms),
+      numero(item.carga_efetiva_xml ?? item.carga_nominal_xml), numero(item.icms_st), entrada.cfop_entrada ?? "a definir",
+      entrada.credito ?? "", item.pedido, item.item_pedido, p.erros + p.divergentes, p.pendentes];
+  });
+  const celula = valor => {
+    const texto = String(valor ?? "");
+    return /[";\n\r]|^[=+\-@]/.test(texto) ? '"' + texto.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""') + '"' : texto;
+  };
+  return "\ufeff" + [cabecalho, ...linhas].map(l => l.map(celula).join(";")).join("\r\n") + "\r\n";
+}
+
+el("baixar-entrada").addEventListener("click", () => {
+  const resultado = estadoPainel.resultado;
+  if (!resultado?.itens) return;
+  const blob = new Blob([csvEntrada(resultado)], {type: "text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "entrada-nf-" + (resultado.documento?.numero ?? resultado.id_historico ?? "revisao") + ".csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});

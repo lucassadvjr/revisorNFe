@@ -71,6 +71,13 @@ def test_fluxo_completo_no_navegador(painel_real, navegador, tmp_path):
     assert pagina.locator("#entrada-grupos .cfop-entrada").first.inner_text() == "CFOP 1.102"
     assert "divergem" in pagina.inner_text("#memoria-resumo")
 
+    with pagina.expect_download() as baixado:
+        pagina.click("#baixar-entrada")
+    planilha = Path(baixado.value.path()).read_text(encoding="utf-8-sig").splitlines()
+    assert planilha[0].startswith("Item;Descrição;NCM;CFOP fornecedor") and len(planilha) == 4
+    colunas = planilha[1].split(";")
+    assert colunas[14] == "1.102" and colunas[12] == "7,00" and colunas[16] == "PC-1001"
+
     cartao = pagina.locator("#alertas > li", has_text="pRedBC 38.89%").first
     pendentes = int(pagina.inner_text("#total-alertas"))
     cartao.get_by_role("button", name="Conferir").click()
