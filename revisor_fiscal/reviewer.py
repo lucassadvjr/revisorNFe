@@ -26,6 +26,7 @@ from .integridade import (
     validar_cfop_uf, validar_chave, validar_cnpjs,
 )
 from .models import Item, Nota, Regime
+from .tolerancias import PADRAO, Tolerancias
 from .pmpf import conferir_iva_refrigerante, conferir_pmpf
 from .validators import (
     INICIO_CBENEF_SP, alertas_cest, indica_st, alertas_item, validar_cbenef, validar_crt,
@@ -55,6 +56,8 @@ class Resultado:
     avisos_cobertura: list[str] = field(default_factory=list)
     # Contas da revisão com os valores do XML, por item e da nota (modo real).
     memoria_calculo: dict[str, object] | None = None
+    # Limites aritméticos usados nesta revisão (padrão ou personalizados). Entram na memória de cálculo.
+    tolerancias: dict[str, object] | None = None
 
 
 def revisar(
@@ -68,6 +71,7 @@ def revisar(
     fichas: dict[str, str] | None = None,
     catalogo_cest: CatalogoCEST | None = None,
     hoje: date | None = None,
+    tolerancias: Tolerancias = PADRAO,
 ) -> Resultado:
     """Filtra o escopo, agrega os achados por item e solicita o parecer."""
     resultado = Resultado(regime_emitente, regime_destinatario, nota.uf_destinatario)
@@ -108,7 +112,7 @@ def revisar(
     if not demonstracao:
         erros_chave, alertas_chave = validar_chave(nota)
         resultado.erros.extend(erros_chave + validar_cnpjs(nota))
-        resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota) + conferir_vnf(nota)
+        resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota, tolerancias) + conferir_vnf(nota, tolerancias)
                                  + conferir_totais_ibscbs(nota))
     if nota.uf_emitente == "SP" and nota.emissao >= INICIO_CBENEF_SP:
         edicao = next((edicao for edicao in edicoes_cbenef if edicao.cobre(nota.emissao)), None)
@@ -147,7 +151,7 @@ def revisar(
         alertas = alertas_item(item, nota.uf_emitente, nota.emissao, catalogo_ncm_cest, catalogo)
         if not demonstracao:
             t = _Trabalho(item, dados, erros, alertas, beneficio)
-            estados = _conferir_aritmetica(nota, item, t)
+            estados = _conferir_aritmetica(nota, item, t, tolerancias)
             _triagem_beneficios(nota, item, t, regime_destinatario, contexto, resultado)
             _consultar_cest(item, t, catalogo_cest)
             _cobertura(nota, item, t, estados, resultado)
@@ -172,7 +176,8 @@ def revisar(
     resultado.premissa_alimentacao_humana = not demonstracao
     resultado.status = "revisada"
     if not demonstracao:
-        resultado.memoria_calculo = montar_memoria(resultado.itens, nota.totais)
+        resultado.tolerancias = tolerancias.registrar()
+        resultado.memoria_calculo = montar_memoria(resultado.itens, nota.totais, tolerancias)
     resultado.achados = [asdict(achado) for achado in montar_achados(
         resultado.erros, resultado.alertas, resultado.avisos_cobertura)]
     motor = analisador if analisador is not None else (AnalisadorSimulado() if demonstracao else None)
@@ -191,7 +196,7 @@ class _Trabalho:
     beneficio: Beneficio | None
 
 
-def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho) -> dict[str, object]:
+def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho, tolerancias: Tolerancias = PADRAO) -> dict[str, object]:
     """Grupo ICMS, ICMS próprio, base, carga, CFOP, alíquota interestadual e passo final da ST."""
     erros_grupo = validar_grupo_icms(item)
     t.erros.extend(erros_grupo)
@@ -201,7 +206,7 @@ def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho) -> dict[str, obje
     carga = carga_xml(item)
     if carga is not None:
         t.dados["carga_nominal_xml"] = format(carga, ".2f")
-    evidencia = conferir_icms(item, nota.finalidade_nfe)
+    evidencia = conferir_icms(item, nota.finalidade_nfe, tolerancias)
     t.dados["conferencia_icms"] = evidencia
     if evidencia["estado"] == "divergente":
         t.erros.append(f"ICMS destacado R$ {item.valor_icms}, calculado R$ {evidencia['calculado']}; diferença R$ {evidencia['diferenca']} (MOC N17-20).")
@@ -209,9 +214,9 @@ def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho) -> dict[str, obje
         t.alertas.append("ICMS em reais inconclusivo. " + evidencia["motivo"])
     erros_cfop_uf = validar_cfop_uf(item, nota.uf_emitente, nota.uf_destinatario, nota.tipo_operacao)
     t.erros.extend(erros_cfop_uf)
-    t.alertas.extend(alertas_cfop_cst(item) + conferir_produto(item))
-    base_icms = t.dados["conferencia_base_icms"] = conferir_base_icms(item, nota.finalidade_nfe, nota.ind_final)
-    carga_conf = conferir_carga(item, nota.ind_final)
+    t.alertas.extend(alertas_cfop_cst(item) + conferir_produto(item, tolerancias))
+    base_icms = t.dados["conferencia_base_icms"] = conferir_base_icms(item, nota.finalidade_nfe, nota.ind_final, tolerancias)
+    carga_conf = conferir_carga(item, nota.ind_final, tolerancias)
     if carga_conf:
         t.dados["conferencia_carga"] = carga_conf
         t.dados["carga_efetiva_xml"] = carga_conf["carga_efetiva"]
@@ -243,7 +248,7 @@ def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho) -> dict[str, obje
         t.alertas.append(
             f"Item com CEST {item.cest} recebido de {nota.uf_emitente} sem ICMS-ST retido. Confirme se a "
             "mercadoria está sujeita à ST em SP na data da entrada e, se estiver, quem recolhe o imposto.")
-    icms_st = t.dados["conferencia_icms_st"] = conferir_icms_st(item)
+    icms_st = t.dados["conferencia_icms_st"] = conferir_icms_st(item, tolerancias)
     if icms_st["estado"] == "divergente":
         t.erros.append(f"ICMS-ST destacado R$ {item.icms_st}, calculado R$ {icms_st['calculado']}; "
                      f"diferença R$ {icms_st['diferenca']}. Conferido só o passo vBCST × pICMSST − ICMS próprio.")

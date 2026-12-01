@@ -94,3 +94,11 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R9.3 Estado do painel em `estadoPainel` (web/js/base.js): resultado, operação, nome, consultas e temporizador; nenhum `let` global restante.
 - [x] R9.4 Cópia automática e verificada do banco antes de abrir com esquema novo (PRAGMA user_version = 2); não repete após migrado.
 - [x] R10.1 Planilha CSV da entrada por item (Excel pt-BR, proteção contra fórmula), coberta pelo teste de navegador.
+
+## Branch feature/tolerancias-no-motor
+- [x] T1 Módulo `revisor_fiscal/tolerancias.py` (reaproveitado da branch `tolerancias-fiscais`, padrão de carga 0,02 p.p. como no motor), funções de integridade e ICMS recebem `tolerancias` (padrão idêntico ao anterior; golden inalterado), `revisar(..., tolerancias=)`, `Resultado.tolerancias`, memória de cálculo da nota e `--tolerancias-json` no CLI. 1.051 testes.
+- [ ] T2 Persistência da preferência no SQLite (`historico.preferencia`) e rotas `/api/configuracao-tolerancias` no painel.
+- [ ] T3 Aba "Configurações" do painel (campos, padrão, restaurar, aviso de validação com o contador) e limite exibido ao lado de cada divergência.
+- [ ] T4 Gravar a tolerância usada no histórico e em PARAMETROS do parecer (`premissa_tolerancias`, entra no SHA-256 das premissas).
+- Fora do escopo configurável (centavo fixo): FCP, diferimento, IBS/CBS, PMPF, `TOLERANCIA_INVERSAO` (0,05 p.p., heurística do pRedBC invertido).
+

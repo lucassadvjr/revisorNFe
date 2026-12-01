@@ -45,6 +45,10 @@ Use `python main.py --real --xml exemplo.xml` para executar o motor com os catá
 
 Para um piloto com XML real, inicie o painel com `python painel.py --banco piloto.sqlite3 --base-legal-json exemplo-base-legal.json`. Se houver catálogos preparados para as datas do piloto, acrescente `--cbenef-json caminho.json`. Selecione o XML modelo 55, informe os regimes efetivos e compare as pendências com a legislação e com a tabela correspondente. Os catálogos incluídos têm cobertura parcial.
 
+### Tolerâncias aritméticas
+
+As conferências de arredondamento usam limites que podem ser ajustados com `--tolerancias-json arquivo.json` no CLI (`revisor_fiscal/tolerancias.py`). Campos aceitos, todos decimais com ponto ou vírgula: `valor_reais` (ICMS próprio e ICMS-ST, padrão R$ 0,01), `base_relativa_pct` (parcela proporcional à base integral somada ao `valor_reais` na base do ICMS, padrão 0,01%), `totais_reais` (ICMSTot e vNF, padrão R$ 0,01), `produto_reais` (qCom × vUnCom, padrão R$ 0,01) e `carga_pontos_pct` (carga efetiva × nominal, padrão 0,02 ponto percentual). Há tetos de segurança por campo; valor fora do teto, negativo, com expoente ou desconhecido recusa a execução. A revisão registra os limites usados em `tolerancias` (com `personalizada`) e a memória de cálculo mostra o limite de cada conta. São conveniências de triagem, sem alcance legal: valores acima do padrão devem ser validados com o contador. FCP, diferimento, IBS/CBS e PMPF continuam comparando ao centavo.
+
 ### Consulta NCM × CEST
 
 Na coluna NCM, clique em **Pesquisar base legal** para abrir uma busca no Google restrita aos domínios da legislação paulista e do CONFAZ. A consulta inclui NCM e, quando disponível, CEST, com e sem pontuação. Confira a descrição e a vigência do dispositivo em relação à emissão da nota. A abertura da busca é manual.
