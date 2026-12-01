@@ -236,3 +236,14 @@ def test_amostra_ncm_cest_nao_interfere_na_revisao_real():
     assert real.catalogo_ncm_cest["modo"] == "sem_catalogo_de_pares"
     assert not any("NCM 99999999 sem cobertura" in alerta for alerta in real.alertas)
     assert any("NCM 99999999 sem cobertura" in alerta for alerta in demonstracao.alertas)
+
+
+def test_cli_real_aceita_contexto_do_fornecedor(capsys):
+    import json as _json
+    from pathlib import Path as _P
+    from main import main as _main
+    xml = _P(__file__).parent / "fixtures" / "predbc_invertido.xml"
+    assert _main(["--xml", str(xml), "--real", "--regime-destinatario", "lucro_real",
+                  "--atividade", "varejista", "--cnae", "4721102"]) == 0
+    saida = _json.loads(capsys.readouterr().out)
+    assert "Atividade efetiva declarada: varejista." in saida["alertas"]

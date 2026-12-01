@@ -33,6 +33,9 @@ def main(argv: list[str] | None = None) -> int:
                      help="Idade máxima do snapshot CEST em dias (padrão: 90).")
     cli.add_argument("--finalidade", choices=sorted(FINALIDADES),
                      help="Finalidade da compra pela loja; orienta o CFOP de entrada e o crédito.")
+    cli.add_argument("--cnae", help="CNAE principal do fornecedor (7 dígitos), como no painel.")
+    cli.add_argument("--atividade", choices=["atacadista", "fabricante", "varejista", "outra"],
+                     help="Atividade efetiva do fornecedor, como no painel.")
     cli.add_argument("--gabarito", type=Path, help="Compara a revisão real com critérios por item em JSON.")
     args = cli.parse_args(argv)
 
@@ -50,7 +53,13 @@ def main(argv: list[str] | None = None) -> int:
             parametros = gabarito.get("parametros", {})
             if not isinstance(parametros, dict) or parametros.keys() - {"regime_emitente", "regime_destinatario", "contexto", "fichas"}:
                 raise ValueError("Parâmetros inválidos no gabarito.")
-        declaracoes = parametros.get("contexto", {})
+        declaracoes = dict(parametros.get("contexto", {}) or {})
+        for campo in ("cnae", "atividade"):
+            informado = getattr(args, campo)
+            if informado:
+                if declaracoes.get(campo) not in (None, "", informado):
+                    raise ValueError(f"{campo} diverge do contexto registrado no gabarito.")
+                declaracoes[campo] = informado
         if (not isinstance(declaracoes, dict) or declaracoes.keys() - Contexto.__dataclass_fields__.keys()
                 or any(not isinstance(v, str) for v in declaracoes.values())):
             raise ValueError("Contexto de operação inválido no gabarito.")

@@ -65,5 +65,5 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R2.7 Histórico: lista mostra NF, fornecedor e pendências, não só id/data/UF.
 - [x] R3.1 Base legal de exemplo com os dispositivos já citados pelo motor (art. 3º e art. 39 do Anexo II, Conv. 142/18), com vigência de vigencias.json.
 - [x] R3.2 Espelho de impressão inclui os limites da revisão.
-- [ ] R3.3 CLI real aceita --cnae e --atividade (mesmo contexto do painel).
+- [x] R3.3 CLI real aceita --cnae e --atividade (mesmo contexto do painel).
 - [ ] R3.4 (maior) Decompor revisar() em etapas nomeadas, com saída idêntica nas fixtures.
