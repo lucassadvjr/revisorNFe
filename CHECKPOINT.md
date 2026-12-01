@@ -53,3 +53,13 @@ Correção concluída. Cada alerta omitido aparece no relatório com o texto do 
 - Painel: entrada por item (`entrada.py`), finalidade, perfis, limites da revisão, perguntas por código e novo visual.
 - Alertas nas notas reais: 8973 de 27 para 11; Polico 13 → 7; Seara 11 → 7; interestaduais 6 → 3 e 2 (com regime informado, cai também o pendente do destinatário).
 - Pendências: validar com contador o mapeamento de CFOP de entrada e crédito; hipóteses de recolhimento da ST na entrada em SP; exceções da RSF 13/2012; vNFTot da Reforma Tributária; XML da nota Ambev (pauta, FCP-ST e IBS/CBS) para teste.
+
+## Rodada 2 — backlog com checkpoint
+Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqui. Ao retomar, comece pelo primeiro `[ ]`.
+- [ ] R2.1 CEST: candidatos sem repetir o mesmo código (snapshot traz linhas duplicadas por anexo).
+- [ ] R2.2 Parecer: conclusão de CEST/cBenef sem fonte respeita a decisão registrada pelo revisor.
+- [ ] R2.3 Painel: aceitar `localhost:<porta>` além de 127.0.0.1; rotas GET ignoram query string.
+- [ ] R2.4 Teste de segurança: toda mensagem gerada nas fixtures tem código estável.
+- [ ] R2.5 Cesta: comparação de descrição sem acento/pontuação (CEBOLA, ALHO).
+- [ ] R2.6 Contexto do fornecedor: mensagens de atividade/CNAE uma vez por nota, não por item.
+- [ ] R2.7 Histórico: lista mostra NF, fornecedor e pendências, não só id/data/UF.
