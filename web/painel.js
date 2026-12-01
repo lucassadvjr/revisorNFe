@@ -1676,6 +1676,10 @@ function prepararEspelho() {
   }
   if (observacoes.has("")) escrever("h2", "Observações gerais e compartilhadas");
   for (const obs of observacoes.get("") ?? []) escrever("p", obs);
+  if (r.avisos_cobertura?.length) {
+    escrever("h2", "Limites desta revisão");
+    for (const aviso of r.avisos_cobertura) escrever("p", aviso);
+  }
   if (r.parecer) {
     escrever("h2", "Parecer · " + (r.origem_parecer ?? "origem não registrada"));
     const parecer = el("parecer").cloneNode(true);
