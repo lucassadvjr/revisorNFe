@@ -207,9 +207,9 @@ function prepararEspelho() {
     escrever("h2", "Totais da nota");
     for (const passo of r.memoria_calculo.nota) escrever("p", passo.titulo + " · " + passo.formula + " · XML " + (passo.xml ?? "—") + " · " + passo.estado);
   }
-  if (r.avisos_cobertura?.length) {
+  if (avisosDaRevisao(r).length) {
     escrever("h2", "Limites desta revisão");
-    for (const aviso of r.avisos_cobertura) escrever("p", aviso);
+    for (const aviso of avisosDaRevisao(r)) escrever("p", aviso);
   }
   if (r.parecer) {
     escrever("h2", "Parecer · " + (r.origem_parecer ?? "origem não registrada"));

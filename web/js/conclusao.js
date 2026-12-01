@@ -132,7 +132,7 @@ function exibirEntrada(resultado) {
 }
 
 function exibirCobertura(resultado) {
-  const avisos = resultado.avisos_cobertura ?? [];
+  const avisos = avisosDaRevisao(resultado);
   el("secao-cobertura").hidden = !avisos.length;
   el("qtd-cobertura").textContent = avisos.length;
   el("lista-cobertura").replaceChildren(...avisos.map(texto => {

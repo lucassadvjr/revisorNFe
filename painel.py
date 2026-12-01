@@ -35,6 +35,7 @@ from revisor_fiscal.cest import CatalogoCEST
 from revisor_fiscal.entrada import FINALIDADES as ROTULOS_FINALIDADE, orientar_entrada
 from revisor_fiscal.parser import XMLInvalido, ler_nfe
 from revisor_fiscal.reviewer import revisar
+from revisor_fiscal.tolerancias import PADRAO, Tolerancias, carregar_tolerancias
 
 RAIZ = Path(__file__).resolve().parent
 CATALOGO_OFICIAL = RAIZ / "cbenef-sp-20260901.json"
@@ -45,6 +46,7 @@ ARQUIVOS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/estilo.css": ("estilo.css", "text/css; charset=utf-8"),
     "/js/base.js": ("js/base.js", "text/javascript; charset=utf-8"),
+    "/js/tolerancias.js": ("js/tolerancias.js", "text/javascript; charset=utf-8"),
     "/js/formulario.js": ("js/formulario.js", "text/javascript; charset=utf-8"),
     "/js/alertas.js": ("js/alertas.js", "text/javascript; charset=utf-8"),
     "/js/conclusao.js": ("js/conclusao.js", "text/javascript; charset=utf-8"),
@@ -112,7 +114,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         configuracao: ConfiguracaoIA | None = None,
         demonstracao: bool = False,
         catalogo_cest: CatalogoCEST | None = None,
+        tolerancias: Tolerancias | None = None,
     ) -> None:
+        self.tolerancias = tolerancias  # fixadas por --tolerancias-json; None = preferência gravada no banco
         self.edicoes_cbenef = edicoes_cbenef
         self.historico = historico
         self.base_legal = base_legal
@@ -314,6 +318,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if self.path == "/api/configuracao-ia":
             self._json(HTTPStatus.OK, self.configuracao.publica())
             return
+        if self.path == "/api/configuracao-tolerancias":
+            self._responder_tolerancias()
+            return
         if self.path == "/api/historico" or self.path.startswith("/api/historico/"):
             self._consultar_historico()
             return
@@ -344,6 +351,66 @@ class PainelHTTP(BaseHTTPRequestHandler):
             if aviso := fila_ia.aviso_configuracao(fila, self.configuracao.analisador):
                 resultado["aviso_configuracao_fila"] = aviso
         self._json(HTTPStatus.OK, resultado)
+
+    def _tolerancias_ativas(self) -> Tolerancias:
+        """Limites desta revisão: os fixados pelo processo, a preferência gravada ou o padrão."""
+        if self.tolerancias is not None:
+            return self.tolerancias
+        try:
+            gravada = self.historico.preferencia("tolerancias") if self.historico else None
+            return Tolerancias.de_dados(gravada["valor"]) if gravada else PADRAO
+        except (sqlite3.Error, ValueError, KeyError, TypeError):
+            return PADRAO  # preferência ilegível não impede a revisão; o painel mostra o padrão
+
+    def _responder_tolerancias(self) -> None:
+        ativas = self._tolerancias_ativas()
+        gravada = None
+        if self.tolerancias is None and self.historico:
+            try:
+                gravada = self.historico.preferencia("tolerancias")
+            except sqlite3.Error:
+                gravada = None
+        self._json(HTTPStatus.OK, {
+            "valores": ativas.valores(), "padrao": PADRAO.valores(),
+            "limites": {campo: {"unidade": unidade, "maximo": format(maximo, "f")}
+                        for campo, unidade, maximo in Tolerancias.LIMITES},
+            "personalizada": ativas != PADRAO, "atualizado_em": gravada["atualizado_em"] if gravada else None,
+            "editavel": self.tolerancias is None and self.historico is not None,
+        })
+
+    def _salvar_tolerancias(self) -> None:
+        if self.tolerancias is not None or self.historico is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "As tolerâncias foram fixadas ao iniciar o painel "
+                                                          "(--tolerancias-json) ou não há banco de preferências."})
+            return
+        if self.headers.get_content_type() != "application/json":
+            self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"mensagem": "Envie as tolerâncias em JSON."})
+            return
+        try:
+            tamanho = int(self.headers.get("Content-Length", "0"))
+            if not 0 < tamanho <= 4096:
+                raise ValueError("Tamanho da configuração inválido.")
+            bruto = self.rfile.read(tamanho)
+            dados = json.loads(bruto.decode("utf-8"), parse_float=str)
+            if isinstance(dados, dict) and dados == {"restaurar": True}:
+                novas = PADRAO
+            else:
+                novas = Tolerancias.de_dados(dados)
+        except (UnicodeError, json.JSONDecodeError):
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "JSON de tolerâncias inválido."})
+            return
+        except ValueError as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc)})
+            return
+        try:
+            if novas == PADRAO:
+                self.historico.apagar_preferencia("tolerancias")
+            else:
+                self.historico.salvar_preferencia("tolerancias", novas.valores())
+        except sqlite3.Error:
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Não foi possível gravar as tolerâncias."})
+            return
+        self._responder_tolerancias()
 
     def _salvar_configuracao(self) -> None:
         if self.headers.get("Content-Type") != "application/json":
@@ -526,8 +593,10 @@ class PainelHTTP(BaseHTTPRequestHandler):
         destino = urlsplit(self.path)
         tentativa = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/parecer", destino.path)
         conferencia = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/conferencia", destino.path)
-        if destino.path in {"/api/configuracao-ia", "/api/testar-ia"} or tentativa or conferencia:
-            if destino.path == "/api/testar-ia":
+        if destino.path in {"/api/configuracao-ia", "/api/testar-ia", "/api/configuracao-tolerancias"} or tentativa or conferencia:
+            if destino.path == "/api/configuracao-tolerancias":
+                self._salvar_tolerancias()
+            elif destino.path == "/api/testar-ia":
                 self._testar_ia()
             elif conferencia:
                 self._conferir_alertas(int(conferencia[1]))
@@ -583,6 +652,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 edicoes_cbenef=self.edicoes_cbenef if destino.path != "/api/exemplo" else (),
                 demonstracao=demonstracao,
                 catalogo_cest=self.catalogo_cest, contexto=contexto, fichas=fichas,
+                tolerancias=self._tolerancias_ativas(),
             )
         except (XMLInvalido, ValueError) as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc)})
@@ -702,9 +772,12 @@ def main() -> None:
                      help="Catálogo de edições cBenef SP (padrão: edição oficial 20260901).")
     cli.add_argument("--validade-cest-dias", type=int, default=90,
                      help="Idade máxima do snapshot CEST em dias (padrão: 90).")
+    cli.add_argument("--tolerancias-json", type=Path,
+                     help="Fixa as tolerâncias aritméticas nesta execução (a aba de configuração fica somente leitura).")
     cli.add_argument("--concorrencia-ia", type=int, choices=(1, 2), default=2, help="Chamadas simultâneas por parecer na fila.")
     args = cli.parse_args()
     try:
+        tolerancias = carregar_tolerancias(args.tolerancias_json) if args.tolerancias_json else None
         edicoes = carregar_edicoes(args.cbenef_json) if args.cbenef_json else ()
         catalogo_cest = CatalogoCEST.carregar(RAIZ / "cest-confaz.json", args.validade_cest_dias)
         if copia := backup.antes_de_migrar(args.banco, VERSAO_ESQUEMA):
@@ -751,7 +824,7 @@ def main() -> None:
     handler = partial(
         PainelHTTP, edicoes_cbenef=edicoes, historico=historico,
         base_legal=base_legal, configuracao=configuracao, vetorizador=vetorizador,
-        catalogo_cest=catalogo_cest,
+        catalogo_cest=catalogo_cest, tolerancias=tolerancias,
     )
     with ThreadingHTTPServer(("127.0.0.1", args.porta), handler) as servidor:
         print(f"Painel disponível em http://127.0.0.1:{servidor.server_port}", flush=True)

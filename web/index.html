@@ -7,6 +7,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/estilo.css">
   <script src="/js/base.js" defer></script>
+  <script src="/js/tolerancias.js" defer></script>
   <script src="/js/formulario.js" defer></script>
   <script src="/js/alertas.js" defer></script>
   <script src="/js/conclusao.js" defer></script>
@@ -46,6 +47,18 @@
         <button type="submit" class="subtle" id="salvar-ia">Aplicar configuração</button>
         <button id="testar-ia" class="subtle" type="button">Testar modelo aplicado com item fictício</button>
         <p class="hint" id="estado-ia" role="status"></p>
+      </form>
+    </details>
+    <details class="sheet history" id="configuracao-tolerancias">
+      <summary>Tolerâncias de arredondamento <span id="selo-tolerancias" class="hint"></span></summary>
+      <form id="form-tolerancias" novalidate>
+        <p class="hint">Margem aceita nas contas do motor antes de apontar divergência. O padrão é um centavo. Valores maiores escondem diferenças reais: confirme com o contador antes de aumentar. Valem para as próximas revisões e ficam registrados em cada uma.</p>
+        <div id="campos-tolerancias"></div>
+        <div class="acoes">
+          <button type="submit" class="subtle" id="salvar-tolerancias">Salvar tolerâncias</button>
+          <button type="button" class="subtle" id="restaurar-tolerancias">Restaurar padrão</button>
+        </div>
+        <p class="hint" id="estado-tolerancias" role="status"></p>
       </form>
     </details>
     <section class="intro" aria-labelledby="titulo">

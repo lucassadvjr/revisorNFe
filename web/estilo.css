@@ -404,8 +404,15 @@ tbody tr:focus { background: color-mix(in srgb, var(--ouro) 18%, var(--papel)); 
 #historico-lista .subtle strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Configuração de IA */
-#configuracao-ia { margin-top: 18px; padding-block: 14px; }
-#configuracao-ia summary { font-weight: 650; }
+#configuracao-ia, #configuracao-tolerancias { margin-top: 18px; padding-block: 14px; }
+#configuracao-tolerancias { margin-top: 10px; }
+#configuracao-ia summary, #configuracao-tolerancias summary { font-weight: 650; }
+#configuracao-tolerancias summary .hint { font-weight: 400; }
+#form-tolerancias { display: grid; gap: 4px; }
+#campos-tolerancias { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0 18px; }
+#campos-tolerancias input { max-width: 12rem; }
+#campos-tolerancias .field { grid-row: span 3; grid-template-rows: subgrid; gap: 6px; align-content: start; }
+#form-tolerancias .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 #form-ia { display: grid; gap: 4px; max-width: 34rem; }
 #form-ia > button { justify-self: start; margin-top: 8px; }
 #campo-lembrar { font-size: 14px; margin-top: 8px; }

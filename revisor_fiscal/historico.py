@@ -104,6 +104,9 @@ class Historico:
                 cnpj TEXT NOT NULL, papel TEXT NOT NULL, dados TEXT NOT NULL, atualizado_em TEXT NOT NULL,
                 revisao_origem INTEGER, PRIMARY KEY (cnpj, papel)
             )""")
+            banco.execute("""CREATE TABLE IF NOT EXISTS preferencias (
+                chave TEXT PRIMARY KEY, valor TEXT NOT NULL, atualizado_em TEXT NOT NULL
+            )""")
             banco.execute("""
                 CREATE TABLE IF NOT EXISTS embeddings_itens (
                     revisao_id INTEGER NOT NULL,
@@ -113,6 +116,23 @@ class Historico:
                     PRIMARY KEY (revisao_id, numero, modelo)
                 )
             """)
+
+    def preferencia(self, chave: str) -> dict | None:
+        """Lê uma preferência do painel (JSON) com a data da última alteração; None se nunca gravada."""
+        with closing(conectar(self.caminho)) as banco:
+            linha = banco.execute("SELECT valor, atualizado_em FROM preferencias WHERE chave=?", (chave,)).fetchone()
+        return None if linha is None else {"valor": json.loads(linha[0]), "atualizado_em": linha[1]}
+
+    def salvar_preferencia(self, chave: str, valor: dict) -> None:
+        """Grava (ou substitui) uma preferência do painel."""
+        agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with closing(conectar(self.caminho)) as banco, banco:
+            banco.execute("INSERT OR REPLACE INTO preferencias VALUES (?,?,?)",
+                          (chave, json.dumps(valor, ensure_ascii=False), agora))
+
+    def apagar_preferencia(self, chave: str) -> None:
+        with closing(conectar(self.caminho)) as banco, banco:
+            banco.execute("DELETE FROM preferencias WHERE chave=?", (chave,))
 
     def perfil(self, cnpj: str | None, papel: str) -> dict | None:
         """Devolve o último contexto declarado para o CNPJ no papel (destinatario ou fornecedor)."""

@@ -97,8 +97,9 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 
 ## Branch feature/tolerancias-no-motor
 - [x] T1 Módulo `revisor_fiscal/tolerancias.py` (reaproveitado da branch `tolerancias-fiscais`, padrão de carga 0,02 p.p. como no motor), funções de integridade e ICMS recebem `tolerancias` (padrão idêntico ao anterior; golden inalterado), `revisar(..., tolerancias=)`, `Resultado.tolerancias`, memória de cálculo da nota e `--tolerancias-json` no CLI. 1.051 testes.
-- [ ] T2 Persistência da preferência no SQLite (`historico.preferencia`) e rotas `/api/configuracao-tolerancias` no painel.
-- [ ] T3 Aba "Configurações" do painel (campos, padrão, restaurar, aviso de validação com o contador) e limite exibido ao lado de cada divergência.
+- [x] T2 Preferência em `preferencias` (esquema 3, com cópia de segurança antes de migrar), rotas GET/POST `/api/configuracao-tolerancias`, `--tolerancias-json` fixa as tolerâncias e deixa a tela somente leitura; preferência ilegível volta ao padrão.
+- [x] T3 Seção "Tolerâncias de arredondamento" (web/js/tolerancias.js): 5 campos com padrão e máximo, salvar, restaurar, aviso do contador; a revisão mostra os limites personalizados em "Limites desta revisão" e no espelho de impressão. Verificado no Chromium em 1366 e 390 px, sem erros de JS (o 400 do log é a tentativa inválida do roteiro).
+- Pendente na tela: limite exibido ao lado de cada divergência (a memória de cálculo já traz o limite por conta).
 - [ ] T4 Gravar a tolerância usada no histórico e em PARAMETROS do parecer (`premissa_tolerancias`, entra no SHA-256 das premissas).
 - Fora do escopo configurável (centavo fixo): FCP, diferimento, IBS/CBS, PMPF, `TOLERANCIA_INVERSAO` (0,05 p.p., heurística do pRedBC invertido).
 
