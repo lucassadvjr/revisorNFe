@@ -449,3 +449,18 @@ def test_finalidade_invalida_recusada(conexao_real: HTTPConnection) -> None:
     resposta = conexao_real.getresponse()
     assert resposta.status == 400
     resposta.read()
+
+
+def test_painel_aceita_localhost_e_query_string(conexao):
+    porta = conexao.port
+    conexao.request("GET", "/?origem=atalho", headers={"Host": f"localhost:{porta}"})
+    resposta = conexao.getresponse()
+    assert resposta.status == 200 and b"Revisor Fiscal" in resposta.read()
+    conexao.request("GET", "/api/historico?x=1", headers={"Host": f"LOCALHOST:{porta}", "Origin": f"http://localhost:{porta}"})
+    resposta = conexao.getresponse()
+    resposta.read()
+    assert resposta.status == 200
+    conexao.request("GET", "/", headers={"Host": f"localhost:{porta}", "Origin": f"http://127.0.0.1:{porta}"})
+    resposta = conexao.getresponse()
+    resposta.read()
+    assert resposta.status == 403

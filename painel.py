@@ -119,11 +119,13 @@ class PainelHTTP(BaseHTTPRequestHandler):
         """Restringe a autoridade HTTP antes de despachar qualquer método."""
         if not super().parse_request():
             return False
-        endereco = f"127.0.0.1:{self.server.server_port}"
-        if (self.headers.get_all("Host") != [endereco]
-                or self.headers.get_all("Origin") not in (None, [f"http://{endereco}"])):
+        # Só nomes de loopback: um domínio externo apontado para 127.0.0.1 (DNS rebinding) é recusado.
+        enderecos = {f"{nome}:{self.server.server_port}" for nome in ("127.0.0.1", "localhost")}
+        host = self.headers.get_all("Host") or []
+        if (len(host) != 1 or host[0].lower() not in enderecos
+                or self.headers.get_all("Origin") not in (None, [f"http://{host[0].lower()}"])):
             self.close_connection = True
-            self._json(HTTPStatus.FORBIDDEN, {"mensagem": "Abra o painel pelo endereço 127.0.0.1."})
+            self._json(HTTPStatus.FORBIDDEN, {"mensagem": "Abra o painel pelo endereço 127.0.0.1 ou localhost."})
             return False
         return True
 
@@ -237,7 +239,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
         return cadastro
 
     def do_GET(self) -> None:
-        """Entrega os arquivos estáticos do painel."""
+        """Entrega os arquivos estáticos do painel e as consultas de leitura."""
+        self.path = urlsplit(self.path).path  # parâmetros de consulta não alteram as rotas GET
         if consulta := re.fullmatch(r"/api/cnpj/([0-9]{14})(/alternativa)?", self.path):
             fonte = "CNPJ.ws" if consulta[2] else "BrasilAPI"
             try:
