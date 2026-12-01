@@ -67,10 +67,13 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R3.2 Espelho de impressão inclui os limites da revisão.
 - [x] R3.3 CLI real aceita --cnae e --atividade (mesmo contexto do painel).
 - [x] R3.4 (maior) Decompor revisar() em etapas nomeadas, com saída idêntica nas fixtures.
-- [ ] R4.1 Nota Ambev (pauta, FCP-ST, IPI, IBS/CBS): aguardando o XML para virar fixture sintética.
+- [x] R4.1 Nota Ambev recebida: virou tests/fixtures/st_pauta_ibscbs.xml (R6.3).
 - [x] R4.2 web/painel.js dividido em web/js/{base,formulario,alertas,conclusao,itens,acoes}.js (scripts clássicos com defer, em ordem, escopo global compartilhado; migração para módulos ES fica para quando o estado global for encapsulado).
 - [x] R4.3 Teste de regressão "golden" das fixtures (script de comparação em uso: gera 540 combinações).
 - [ ] R4.4 Validar com contador: CFOP de entrada/crédito, ST na entrada em SP, exceções da RSF 13/2012.
 - [~] R4.5 Desoneração: vNF segue indDeduzDeson dos itens (NT 2023.004). Pendente: cálculo de vICMSDeson (metodologia varia por UF; sem fórmula nacional única) e FCP diferido.
 - [x] R5.1 Teto de saída da IA em 4.096 tokens (Gemini e Ollama; antes 2.048 e 900).
 - [x] R5.2 Hipóteses do art. 39 que diferem só no inciso viram um grupo de decisão; o inciso aparece por item.
+- [x] R6.1 PMPF fora da tabela local (NCM, marca/embalagem, data, UF) vira aviso de cobertura da nota, não alerta por item (Ambev: 6 alertas sem decisão possível).
+- [x] R6.2 IBS/CBS: aritmética por item (vBC × pIBSUF/pIBSMun/pCBS) e soma contra IBSCBSTot; base não validada (regra de transição a confirmar).
+- [x] R6.3 Fixture sintética da nota Ambev (CST 10, pauta, FCP-ST, IPI, IBS/CBS, pedido) e golden regravado.

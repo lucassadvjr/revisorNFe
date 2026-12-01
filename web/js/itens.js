@@ -54,7 +54,7 @@ function pesquisaPrecoSt(item, emissao) {
   };
   const titulo = document.createElement("strong");
   titulo.textContent = pmpf
-    ? "PMPF · " + situacoes[pmpf.estado]
+    ? "PMPF · " + (pmpf.fora_recorte ? "Fora da tabela local" : situacoes[pmpf.estado])
     : modalidades[item.modalidade_base_st] + " · Conferência documental pendente";
   if (pmpf) bloco.dataset.situacao = pmpf.estado;
   const contexto = document.createElement("p");

@@ -2,6 +2,7 @@
 from datetime import date
 from .diferimento import conferir_diferimento
 from .fcp import conferir_fcp
+from .ibscbs import conferir_ibscbs, conferir_totais_ibscbs
 from .vigencias import avisos_janelas
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
@@ -104,7 +105,8 @@ def revisar(
     if not demonstracao:
         erros_chave, alertas_chave = validar_chave(nota)
         resultado.erros.extend(erros_chave + validar_cnpjs(nota))
-        resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota) + conferir_vnf(nota))
+        resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota) + conferir_vnf(nota)
+                                 + conferir_totais_ibscbs(nota))
     if nota.uf_emitente == "SP" and nota.emissao >= INICIO_CBENEF_SP:
         edicao = next((edicao for edicao in edicoes_cbenef if edicao.cobre(nota.emissao)), None)
         if edicao:
@@ -157,6 +159,12 @@ def revisar(
 
     if contexto_na_nota:
         resultado.alertas.extend(contexto.avaliar())
+    sem_tabela = [i["numero"] for i in resultado.itens if (i.get("conferencia_pmpf") or {}).get("fora_recorte")]
+    if sem_tabela:
+        resultado.avisos_cobertura.append(
+            f"PMPF/pauta: {len(sem_tabela)} item(ns) com base de ST por pauta ou preço tabelado sem linha na tabela "
+            f"local (itens {', '.join(map(str, sem_tabela))}). A tabela local cobre só os itens 1.43 e 1.44 da "
+            "Portaria SRE 27/2026; a vBCST declarada não foi comparada com a referência.")
     resultado.premissa_alimentacao_humana = not demonstracao
     resultado.status = "revisada"
     resultado.achados = [asdict(achado) for achado in montar_achados(
@@ -313,14 +321,22 @@ def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Conte
     """PMPF, base por MVA, IVA de referência, diferimento e FCP."""
     if pmpf := conferir_pmpf(nota, item):
         t.dados["conferencia_pmpf"] = pmpf
-        t.dados["cobertura"]["Base ICMS-ST por PMPF"] = pmpf["estado"]
-        if pmpf["estado"] == "divergente":
+        # Sem linha da tabela local para o item: limite da revisão, registrado uma vez na nota.
+        fora = bool(pmpf.get("fora_recorte"))
+        t.dados["cobertura"]["Base ICMS-ST por PMPF"] = "fora do recorte" if fora else pmpf["estado"]
+        if not fora and pmpf["estado"] == "divergente":
             t.alertas.append(
                 f"PMPF: vBCST R$ {pmpf['base_xml']} difere da referência R$ {pmpf['base_referencia']} "
                 f"({pmpf['ato']}, item {pmpf['linha']}). Confirme embalagem e aplicabilidade."
             )
-        elif pmpf["estado"] == "inconclusivo":
+        elif not fora and pmpf["estado"] == "inconclusivo":
             t.alertas.append("PMPF inconclusivo. " + pmpf["motivo"])
+    if ibscbs := conferir_ibscbs(item):
+        t.dados["conferencia_ibscbs"] = ibscbs
+        t.dados["cobertura"]["IBS/CBS (cálculo)"] = ibscbs["estado"]
+        if ibscbs["estado"] == "divergente":
+            t.alertas.append("IBS/CBS: valor destacado difere de base × alíquota: " + "; ".join(ibscbs["divergencias"])
+                             + ". Valores informativos em 2026; confira com o fornecedor.")
     if mva := conferir_base_mva(nota, item):
         t.dados["conferencia_base_mva"] = mva
         t.dados["cobertura"]["Base ICMS-ST por MVA declarada"] = mva["estado"]

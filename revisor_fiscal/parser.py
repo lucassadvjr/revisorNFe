@@ -131,6 +131,11 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
     totais = {c.tag: (c.text or "").strip() for c in inf.findall("total/ICMSTot/*") if (c.text or "").strip()}
     if servicos := _texto(inf, "total/ISSQNtot/vServ"):
         totais["vServ"] = servicos
+    for campo, caminho in (("vBCIBSCBS", "vBCIBSCBS"), ("vIBS", "gIBS/vIBS"), ("vCBS", "gCBS/vCBS")):
+        if valor := _texto(inf, f"total/IBSCBSTot/{caminho}"):
+            totais[f"IBSCBSTot.{campo}"] = valor
+    if valor := _texto(inf, "total/vNFTot"):
+        totais["vNFTot"] = valor
     return Nota(modelo, uf_origem, uf_destino, cnpj, emissao, crt, itens, _texto(inf, "ide/indFinal"), _texto(inf, "ide/finNFe"),
                 _texto(inf, "ide/nNF"), _texto(inf, "ide/serie"), (inf.get("Id") or "").removeprefix("NFe") or None,
                 _texto(inf, "emit/CNPJ"), _texto(inf, "emit/xNome"), _texto(inf, "dest/CNPJ"),

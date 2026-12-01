@@ -51,20 +51,20 @@ def _decimal(texto: str | None, casas: int = 2) -> Decimal | None:
 def _referencia_operacao(nota: Nota, item: Item) -> dict[str, str]:
     dados = {"emissao": nota.emissao.isoformat() if nota.emissao else ""}
     if (nota.uf_emitente, nota.uf_destinatario, nota.finalidade_nfe) != ("SP", "SP", "1") or item.cfop not in {"5401", "5403"}:
-        return {**dados, "motivo": "Recorte local: saída interna normal com CFOP 5401 ou 5403."}
+        return {**dados, "motivo": "Recorte local: saída interna normal com CFOP 5401 ou 5403.", "fora_recorte": "sim"}
     if (item.cst not in {"10", "30", "70"} and item.csosn not in {"201", "202", "203"}) or validar_grupo_icms(item):
         return {**dados, "motivo": "O grupo ICMS deve indicar retenção de ST na operação atual."}
     if item.ncm != "22021000":
-        return {**dados, "motivo": "NCM fora do recorte local de refrigerantes."}
+        return {**dados, "motivo": "NCM fora do recorte local de refrigerantes.", "fora_recorte": "sim"}
     if nota.emissao is None or not INICIO <= nota.emissao <= FIM:
-        return {**dados, "motivo": "Edição local sem cobertura para a data de emissão."}
+        return {**dados, "motivo": "Edição local sem cobertura para a data de emissão.", "fora_recorte": "sim"}
 
     candidatos = [
         ref for ref in REFERENCIAS
         if item.cest == ref.cest and _normalizar(item.descricao) == ref.descricao
     ]
     if len(candidatos) != 1:
-        return {**dados, "motivo": "Marca, embalagem, descrição e CEST precisam identificar uma única linha do recorte."}
+        return {**dados, "motivo": "Marca, embalagem, descrição e CEST precisam identificar uma única linha do recorte.", "fora_recorte": "sim"}
     ref = candidatos[0]
     dados.update(
         fonte=FONTE, ato=ATO, linha=ref.linha, vigencia_inicio=INICIO.isoformat(),

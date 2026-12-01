@@ -14,6 +14,7 @@ COBERTURAS_DETERMINISTICAS = {
     "ICMS-ST": "ICMS_ST",
     "Carga efetiva × declarada": "CARGA_EFETIVA",
     "Alíquota interestadual": "ALIQUOTA_INTERESTADUAL",
+    "IBS/CBS (cálculo)": "IBSCBS",
     "Base ICMS-ST por PMPF": "PMPF",
     "Base ICMS-ST por MVA declarada": "BASE_MVA",
     "IVA-ST de referência": "IVA_REFERENCIA",
@@ -56,6 +57,11 @@ def _texto_evidencia(regra: str, item: dict[str, Any], dados: dict[str, Any]) ->
         conf = item.get("conferencia_aliquota_interestadual", {})
         return (f"Origem {conf.get('origem')}; pICMS {conf.get('pICMS')}%; UF {dados.get('uf_emitente')} → SP; "
                 f"alíquota esperada {conf.get('esperada')}%.")
+    if regra == "IBSCBS":
+        conf = item.get("conferencia_ibscbs", {})
+        parcelas = "; ".join(f"{nome} {p['aliquota']}% = R$ {p['calculado']} (XML R$ {p['xml']})"
+                             for nome, p in conf.get("parcelas", {}).items())
+        return f"Base IBS/CBS R$ {conf.get('base')}. {parcelas}." if parcelas else conf.get("motivo", "")
     if regra == "GRUPO_ICMS":
         return (f"Grupo declarado: {item.get('grupo_icms') or 'ausente'}; "
                 f"CST: {item.get('cst') or 'ausente'}; CSOSN: {item.get('csosn') or 'ausente'}.")
