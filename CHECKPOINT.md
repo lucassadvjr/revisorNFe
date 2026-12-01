@@ -44,3 +44,12 @@
 
 ## Parecer com alertas omitidos pela IA
 Correção concluída. Cada alerta omitido aparece no relatório com o texto do motor e a decisão registrada ou a indicação de pendência. Item inteiro sem fundamento continua bloqueando o parecer. Testes locais aprovados. Pendente de validação com chamada real ao Gemini.
+
+## Rodada de revisão com XMLs reais (30/11/2026)
+- Branch `melhorias-motor-ui`. Cinco NF-e reais (Hortifruti 8973, Polico, Seara, Bravium/MG, Casas Bahia/RJ) usadas como referência; não versionadas. Fixture sintética `tests/fixtures/predbc_invertido.xml` reproduz os valores da 8973.
+- Motor: carga efetiva e `PREDBC_INVERTIDO`; `avisos_cobertura`; CEST com regra única por item; vNF (W16); IPI na base com indFinal=1; alíquota interestadual × origem; ST na entrada; CST 60 com CFOP comum; parser com pedido, tpNF, natOp, idDest, indIEDest, infCpl e IBSCBS (informativo).
+- Histórico: memória por campos fiscais do produto (política 3; memórias antigas deixam de casar); regras aritméticas fora da memória; perfis por CNPJ (`perfis_cnpj`).
+- IA: `RespostaTruncada` divide o grupo.
+- Painel: entrada por item (`entrada.py`), finalidade, perfis, limites da revisão, perguntas por código e novo visual.
+- Alertas nas notas reais: 8973 de 27 para 11; Polico 13 → 7; Seara 11 → 7; interestaduais 6 → 3 e 2 (com regime informado, cai também o pendente do destinatário).
+- Pendências: validar com contador o mapeamento de CFOP de entrada e crédito; hipóteses de recolhimento da ST na entrada em SP; exceções da RSF 13/2012; vNFTot da Reforma Tributária; XML da nota Ambev (pauta, FCP-ST e IBS/CBS) para teste.
