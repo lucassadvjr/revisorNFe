@@ -86,6 +86,9 @@ FORMATO_PARECER = {
     "required": ["parecer", "fontes_citadas"],
 }
 MODELO_GEMINI_PADRAO = "gemini-3.5-flash-lite"
+# Teto de saída por chamada. Um grupo de dois itens com fundamentos por regra costuma passar de 900
+# tokens; se ainda assim truncar, RespostaTruncada divide o grupo.
+LIMITE_SAIDA_TOKENS = 4096
 
 
 def _apontamentos(dados: dict) -> dict[str, tuple[int, str]]:
@@ -347,7 +350,7 @@ class AnalisadorOllama:
             "system": INSTRUCOES,
             "prompt": prompt,
             "format": _formato(dados),
-            "options": {"temperature": 0, "num_predict": 900},
+            "options": {"temperature": 0, "num_predict": LIMITE_SAIDA_TOKENS},
         }
         conexao = HTTPConnection("127.0.0.1", self.porta, timeout=120)
         try:
@@ -391,7 +394,7 @@ class AnalisadorGemini:
             "generationConfig": {
                 "responseMimeType": "application/json",
                 "responseJsonSchema": _formato(dados),
-                "maxOutputTokens": 2048,
+                "maxOutputTokens": LIMITE_SAIDA_TOKENS,
                 "temperature": 0,
             },
         }
