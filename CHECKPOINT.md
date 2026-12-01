@@ -77,3 +77,4 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R6.1 PMPF fora da tabela local (NCM, marca/embalagem, data, UF) vira aviso de cobertura da nota, não alerta por item (Ambev: 6 alertas sem decisão possível).
 - [x] R6.2 IBS/CBS: aritmética por item (vBC × pIBSUF/pIBSMun/pCBS) e soma contra IBSCBSTot; base não validada (regra de transição a confirmar).
 - [x] R6.3 Fixture sintética da nota Ambev (CST 10, pauta, FCP-ST, IPI, IBS/CBS, pedido) e golden regravado.
+- [x] R6.4 IBS/CBS com redução de alíquota (gRed/pAliqEfet): achado na nota Polico (cClassTrib 200014, redução de 100%) que gerava falso alerta.

@@ -50,3 +50,16 @@ def test_parser_le_totais_da_reforma():
     nota = ler_nfe(XML)
     assert nota.totais["IBSCBSTot.vCBS"] == "1.12" and nota.totais["vNFTot"] == "192.94"
     assert nota.itens[1].pedido == "262861" and nota.itens[1].item_pedido == "2"
+
+
+def test_reducao_de_aliquota_usa_aliquota_efetiva():
+    from dataclasses import replace as _r
+    from revisor_fiscal.ibscbs import conferir_ibscbs as _c
+    xml = XML.read_text(encoding="utf-8").replace(
+        "<pIBSUF>0.10</pIBSUF>", "<pIBSUF>0.10</pIBSUF><gRed><pRedAliq>100.0000</pRedAliq><pAliqEfet>0.0000</pAliqEfet></gRed>", 1
+    ).replace("<vIBSUF>0.03</vIBSUF>", "<vIBSUF>0.00</vIBSUF>", 1).replace("<vIBS>0.03</vIBS>", "<vIBS>0.00</vIBS>", 1)
+    item = ler_nfe(BytesIO(xml.encode())).itens[0]
+    assert item.ibscbs["pAliqEfetIBSUF"] == "0.0000"
+    conferencia = _c(item)
+    assert conferencia["estado"] == "verificado"
+    assert conferencia["parcelas"]["IBS UF"]["aliquota_cheia"] == "0.10"

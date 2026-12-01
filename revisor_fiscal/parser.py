@@ -92,6 +92,11 @@ def _ibscbs(det: ET.Element) -> dict[str, str]:
         texto = (elemento.text or "").strip()
         if elemento.tag in CAMPOS_IBSCBS and texto and elemento.tag not in campos:
             campos[elemento.tag] = texto[:64]
+    # gRed: redução de alíquota por esfera; a alíquota efetiva é a que gera o valor destacado.
+    for esfera, sufixo in (("gIBSUF", "IBSUF"), ("gIBSMun", "IBSMun"), ("gCBS", "CBS")):
+        for campo in ("pRedAliq", "pAliqEfet"):
+            if (valor := grupo.findtext(f".//{esfera}/gRed/{campo}")) and valor.strip():
+                campos[f"{campo}{sufixo}"] = valor.strip()[:64]
     return campos
 
 

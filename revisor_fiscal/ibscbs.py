@@ -1,6 +1,6 @@
 """Aritmética do IBS e da CBS destacados na NF-e (Reforma Tributária do Consumo).
 
-Confere somente o leiaute: valor = base × alíquota, vIBS = vIBSUF + vIBSMun e a soma dos itens
+Confere somente o leiaute: valor = base × alíquota (a efetiva, pAliqEfet, quando há gRed), vIBS = vIBSUF + vIBSMun e a soma dos itens
 contra IBSCBSTot. Fonte: NT 2025.002 (grupos IBSCBS e IBSCBSTot), Portal Nacional da NF-e.
 Limites: a composição da base (exclusões do período de transição), cClassTrib, diferimento,
 redução de alíquota e crédito presumido não são avaliados; em 2026 os valores são informativos.
@@ -14,7 +14,8 @@ from .models import Item, Nota
 FONTE = "https://www.nfe.fazenda.gov.br/portal/principal.aspx"
 CENTAVO = Decimal("0.01")
 _NUMERO = re.compile(r"[0-9]{1,13}(?:\.[0-9]{1,4})?")
-PARES = (("IBS UF", "pIBSUF", "vIBSUF"), ("IBS município", "pIBSMun", "vIBSMun"), ("CBS", "pCBS", "vCBS"))
+PARES = (("IBS UF", "pIBSUF", "vIBSUF", "IBSUF"), ("IBS município", "pIBSMun", "vIBSMun", "IBSMun"),
+         ("CBS", "pCBS", "vCBS", "CBS"))
 
 
 def _dec(valor: str | None) -> Decimal | None:
@@ -30,12 +31,17 @@ def conferir_ibscbs(item: Item) -> dict[str, object] | None:
     if base is None:
         return {"estado": "inconclusivo", "motivo": "vBC do IBS/CBS ausente ou inválido."}
     parcelas, divergentes = {}, []
-    for nome, aliquota, valor in PARES:
+    for nome, aliquota, valor, sufixo in PARES:
         p, v = _dec(campos.get(aliquota)), _dec(campos.get(valor))
         if p is None or v is None:
             continue
-        calculado = (base * p / 100).quantize(CENTAVO, rounding=ROUND_HALF_UP)
-        parcelas[nome] = {"aliquota": str(p), "xml": str(v), "calculado": str(calculado)}
+        efetiva = _dec(campos.get(f"pAliqEfet{sufixo}"))  # gRed: redução de alíquota da esfera
+        aplicada = efetiva if efetiva is not None else p
+        calculado = (base * aplicada / 100).quantize(CENTAVO, rounding=ROUND_HALF_UP)
+        parcelas[nome] = {"aliquota": str(aplicada), "xml": str(v), "calculado": str(calculado)}
+        if efetiva is not None:
+            parcelas[nome]["aliquota_cheia"] = str(p)
+            parcelas[nome]["reducao"] = campos.get(f"pRedAliq{sufixo}", "")
         if abs(v - calculado) > CENTAVO:
             divergentes.append(f"{nome} XML R$ {v} × calculado R$ {calculado}")
     uf, municipio, total = (_dec(campos.get(c)) for c in ("vIBSUF", "vIBSMun", "vIBS"))
