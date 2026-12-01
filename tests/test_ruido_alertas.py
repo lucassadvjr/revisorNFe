@@ -52,3 +52,15 @@ def test_candidatos_cest_citam_cada_codigo_uma_vez():
     alerta, = alertas_cest(ITEM, ["r"], ["2300200 (Anexo XXII, item 2.0)", "2300200 (Anexo não identificado, item 2.0)",
                                          "0301300 (Anexo IV, item 13.0)"], {})
     assert alerta.count("2300200") == 1 and "Anexo XXII" in alerta and "0301300" in alerta
+
+
+def test_contexto_do_fornecedor_aparece_uma_vez_por_nota():
+    from revisor_fiscal.cadastro import Contexto
+    nota = ler_nfe(Path(__file__).parent / "fixtures" / "predbc_invertido.xml")
+    nota = replace(nota, itens=tuple(replace(i, cbenef="SP020390") for i in nota.itens))
+    resultado = revisar(nota, Regime.NORMAL, Regime.LUCRO_REAL, demonstracao=False,
+                        contexto=Contexto("4721102", "varejista"), hoje=date(2026, 11, 30))
+    codigos = [codigo_de(a) for a in resultado.alertas]
+    assert codigos.count("CONTEXTO_ATIVIDADE") == 1 and codigos.count("CONTEXTO_CNAE") == 1
+    assert "Atividade efetiva declarada: varejista." in resultado.alertas
+    assert codigos.count("ART39_IMPEDIMENTO_ATIVIDADE") == 3

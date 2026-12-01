@@ -171,6 +171,7 @@ def revisar(
                 "fonte": "https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cBenef.aspx",
             }
 
+    contexto_na_nota = False
     for item in nota.itens:
         dados = asdict(item)
         beneficio = catalogo.get(item.cbenef) if resultado.tabela_cbenef and item.cbenef else None
@@ -343,9 +344,16 @@ def revisar(
                     elif estado == "inconclusivo" and not evidencia_fcp.get("invalidos"):
                         motivo = evidencia_fcp.get("motivo") or "Campos ausentes: " + ", ".join(evidencia_fcp["ausentes"])
                         alertas.append(f"Cálculo de {nome} inconclusivo. {motivo}")
+        # Atividade e CNAE descrevem o fornecedor, não o item: viram um único apontamento da nota.
+        mensagens_contexto = set(contexto.avaliar())
+        if mensagens_contexto.intersection(alertas):
+            contexto_na_nota = True
+            alertas = [alerta for alerta in alertas if alerta not in mensagens_contexto]
         resultado.erros.extend(f"Item {item.numero}: {erro}" for erro in erros)
         resultado.alertas.extend(f"Item {item.numero}: {alerta}" for alerta in alertas)
 
+    if contexto_na_nota:
+        resultado.alertas.extend(contexto.avaliar())
     resultado.premissa_alimentacao_humana = not demonstracao
     resultado.status = "revisada"
     resultado.achados = [asdict(achado) for achado in montar_achados(
