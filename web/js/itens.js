@@ -111,12 +111,12 @@ function pesquisaPrecoSt(item, emissao) {
 }
 
 function exibirResultado(resultado, nome) {
-  if (resultadoAtual !== resultado && (!resultado.id_historico ||
-      resultadoAtual?.id_historico !== resultado.id_historico)) {
+  if (estadoPainel.resultado !== resultado && (!resultado.id_historico ||
+      estadoPainel.resultado?.id_historico !== resultado.id_historico)) {
     el("alertas").replaceChildren();
   }
-  resultadoAtual = resultado;
-  nomeRevisao = nome;
+  estadoPainel.resultado = resultado;
+  estadoPainel.nome = nome;
   tentarParecer.disabled = false;
   tentarParecer.hidden = !resultado.id_historico || ["gemini", "ollama", "freellm", "motor"].includes(resultado.origem_parecer);
   el("tentativa-estado").textContent = "";

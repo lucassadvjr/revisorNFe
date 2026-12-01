@@ -1,6 +1,12 @@
 // Painel do Revisor Fiscal · base.js — Utilidades, configuração de IA e nova tentativa do parecer.
 // Scripts clássicos carregados em ordem (defer) e compartilhando o escopo global; ver index.html.
 const el = (id) => document.getElementById(id);
+// Estado único do painel, compartilhado pelos scripts de web/js (carregados em ordem).
+// operacao: contador que invalida respostas de requisições superadas por uma ação mais nova.
+const estadoPainel = {
+  resultado: null, operacao: 0, nome: "", geminiPadrao: "",
+  consultaCadastro: Promise.resolve(), cnpjEmitente: "", xmlColado: null, temporizadorFila: undefined,
+};
 const ampliarRelatorio = el("ampliar-relatorio");
 ampliarRelatorio.addEventListener("click", () => {
   const ampliado = document.querySelector(".workbench").classList.toggle("leitura-ampliada");
@@ -16,16 +22,12 @@ const baixar = el("baixar");
 const buscaItens = el("busca-itens");
 const camposItem = ["numero", "descricao", "ncm", "cest", "cst", "csosn", "cbenef", "cfop"];
 const linhasItens = new Map();
-let resultadoAtual = null;
-let operacao = 0;
-let nomeRevisao = "";
 const tentarParecer = el("tentar-parecer");
 const provedorIA = el("provedor-ia");
 const modeloIA = el("modelo-ia");
 const chaveIA = el("chave-ia");
 const portaIA = el("porta-ia");
 const estadoIA = el("estado-ia");
-let geminiPadrao = "";
 
 function camposIA() {
   el("campo-lembrar").hidden = provedorIA.value !== "gemini";
@@ -33,14 +35,14 @@ function camposIA() {
   el("campo-chave-ia").hidden = provedorIA.value !== "gemini";
   el("campo-porta-ia").hidden = provedorIA.value !== "ollama";
   portaIA.disabled = provedorIA.value !== "ollama";
-  modeloIA.placeholder = provedorIA.value === "gemini" ? geminiPadrao : provedorIA.value === "freellm" ? "auto" : "Ex.: qwen3.5:4b";
+  modeloIA.placeholder = provedorIA.value === "gemini" ? estadoPainel.geminiPadrao : provedorIA.value === "freellm" ? "auto" : "Ex.: qwen3.5:4b";
 }
 
 function mostrarConfiguracao(config) {
   provedorIA.value = config.provedor;
   modeloIA.value = config.modelo;
   portaIA.value = config.porta;
-  geminiPadrao = config.gemini_padrao;
+  estadoPainel.geminiPadrao = config.gemini_padrao;
   camposIA();
 }
 
@@ -103,23 +105,23 @@ async function carregarConfiguracao() {
 }
 
 tentarParecer.addEventListener("click", async () => {
-  const id = resultadoAtual?.id_historico;
+  const id = estadoPainel.resultado?.id_historico;
   if (!id) return;
-  const atual = operacao;
-  const nome = nomeRevisao;
+  const atual = estadoPainel.operacao;
+  const nome = estadoPainel.nome;
   tentarParecer.disabled = true;
   el("tentativa-estado").textContent = "Gerando parecer…";
   try {
     const resposta = await fetch("/api/historico/" + id + "/parecer", {method: "POST"});
     const dados = await resposta.json();
-    if (atual !== operacao) return;
+    if (atual !== estadoPainel.operacao) return;
     if (!resposta.ok) throw new Error(dados.mensagem);
     exibirResultado(dados, nome);
     if (!dados.fila_ia && !dados.aviso_parecer) el("tentativa-estado").textContent = "Parecer atualizado no histórico.";
   } catch (falha) {
-    if (atual === operacao) el("tentativa-estado").textContent = falha.message;
+    if (atual === estadoPainel.operacao) el("tentativa-estado").textContent = falha.message;
   } finally {
-    if (atual === operacao) tentarParecer.disabled = false;
+    if (atual === estadoPainel.operacao) tentarParecer.disabled = false;
   }
 });
 

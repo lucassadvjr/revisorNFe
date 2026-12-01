@@ -6,11 +6,11 @@ async function revisar(exemplo) {
   if (!exemplo && (!xml || xml.size > 5 * 1024 * 1024)) {
     erro.textContent = xml ? "O XML excede 5 MiB." : "Selecione um arquivo XML ou cole o conteúdo para revisar.";
     erro.hidden = false;
-    (xmlColado ? campoXmlColado : arquivo).focus();
+    (estadoPainel.xmlColado ? campoXmlColado : arquivo).focus();
     return;
   }
   if (!exemplo) {
-    await consultaAtual;
+    await estadoPainel.consultaCadastro;
     if (xmlSelecionado() !== xml) return;
   }
   const parametros = new URLSearchParams({
@@ -21,14 +21,14 @@ async function revisar(exemplo) {
   if (!exemplo) for (const campo of camposCadastro) parametros.set(campo, el(campo).value);
   if (!exemplo) parametros.set("finalidade", el("finalidade").value);
   const origem = exemplo ? "exemplo" : "revisar";
-  ++operacao;
+  ++estadoPainel.operacao;
   historicoEstado.textContent = "";
   estado.textContent = "Revisando documento…";
   el("vazio").hidden = true;
   el("relatorio").hidden = true;
   baixar.hidden = true;
   el("imprimir").hidden = true;
-  resultadoAtual = null;
+  estadoPainel.resultado = null;
   el("revisar").disabled = el("exemplo").disabled = true;
   try {
     const resposta = await fetch("/api/" + origem + "?" + parametros, {
@@ -76,8 +76,8 @@ carregarHistorico();
 el("somente-pendentes").addEventListener("change", filtrarItens);
 buscaItens.addEventListener("input", filtrarItens);
 baixar.addEventListener("click", () => {
-  if (!resultadoAtual) return;
-  baixarJSON(resultadoAtual, "revisao-nfe.json");
+  if (!estadoPainel.resultado) return;
+  baixarJSON(estadoPainel.resultado, "revisao-nfe.json");
 });
 
 function baixarJSON(dados, nome) {
@@ -104,7 +104,7 @@ function alertasParaGabarito(resultado) {
 
 el("gabarito-cancelar").onclick = () => el("gabarito-dialogo").close();
 el("abrir-gabarito").onclick = () => {
-  const revisao = resultadoAtual;
+  const revisao = estadoPainel.resultado;
   const area = el("gabarito-criterios");
   area.replaceChildren();
   el("gabarito-estado").textContent = "";
@@ -144,7 +144,7 @@ el("abrir-gabarito").onclick = () => {
 function prepararEspelho() {
   const folha = el("espelho");
   folha.replaceChildren();
-  const r = resultadoAtual;
+  const r = estadoPainel.resultado;
   if (r?.status !== "revisada") return;
   function escrever(tag, texto) {
     const linha = document.createElement(tag);
@@ -154,7 +154,7 @@ function prepararEspelho() {
   const doc = r.documento ?? {};
   escrever("h1", "Espelho de conferência fiscal");
   escrever("p", [doc.numero && "NF-e " + doc.numero, doc.serie && "Série " + doc.serie,
-    r.emissao, r.id_historico && "Revisão " + r.id_historico, nomeRevisao].filter(Boolean).join(" · "));
+    r.emissao, r.id_historico && "Revisão " + r.id_historico, estadoPainel.nome].filter(Boolean).join(" · "));
   if (doc.chave) escrever("p", "Chave de acesso · " + doc.chave);
   escrever("p", r.modo_analise === "real" ? "Uso interno · Análise real" : "Uso interno · Demonstração ou revisão anterior");
   const observacoes = new Map();

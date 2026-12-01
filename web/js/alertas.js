@@ -8,9 +8,9 @@ function filtrarItens() {
   const termos = normalizarBusca(buscaItens.value).trim().split(/\s+/).filter(Boolean);
   let visiveis = 0;
   const pendentes = new Set();
-  if (el("somente-pendentes").checked && resultadoAtual) {
-    const confirmados = new Set(resultadoAtual.alertas_confirmados);
-    for (const alerta of resultadoAtual.alertas) {
+  if (el("somente-pendentes").checked && estadoPainel.resultado) {
+    const confirmados = new Set(estadoPainel.resultado.alertas_confirmados);
+    for (const alerta of estadoPainel.resultado.alertas) {
       const item = /^Item (\d+):/.exec(alerta);
       if (item && !confirmados.has(alerta)) pendentes.add(Number(item[1]));
     }
@@ -48,7 +48,7 @@ function agruparMensagens(valores) {
 const dialogo = el("conferencia");
 el("cancelar-conferencia").onclick = () => dialogo.close();
 function conferirGrupo(grupo, confirmar) {
-  const resultado = resultadoAtual;
+  const resultado = estadoPainel.resultado;
   const opcoes = el("opcoes-alerta");
   opcoes.replaceChildren();
   el("escolha-decisao").hidden = !confirmar;
@@ -124,7 +124,7 @@ function conferirGrupo(grupo, confirmar) {
       resultado.alertas_confirmados = [...feitos];
       if (confirmar) resultado.sugestoes_memoria = (resultado.sugestoes_memoria ?? []).filter(s => !alertas.includes(s.alerta));
       if (resultado.parecer) resultado.estado_validacao_parecer = "desatualizado";
-      if (resultadoAtual === resultado) {
+      if (estadoPainel.resultado === resultado) {
         mostrarAlertas(resultado);
         if (resultado.parecer) exibirParecer(resultado);
       }
@@ -136,7 +136,7 @@ function conferirGrupo(grupo, confirmar) {
 }
 
 el("parecer-conferencias").onclick = async function () {
-  const resultado = resultadoAtual;
+  const resultado = estadoPainel.resultado;
   this.disabled = true;
   const estado = el("estado-conferencias");
   estado.textContent = "";
@@ -145,10 +145,10 @@ el("parecer-conferencias").onclick = async function () {
       method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"
     });
     const dados = await r.json();
-    if (resultado !== resultadoAtual) return;
+    if (resultado !== estadoPainel.resultado) return;
     if (!r.ok) throw new Error(dados.mensagem);
-    exibirResultado(dados, nomeRevisao);
-  } catch (erro) { if (resultado === resultadoAtual) estado.textContent = erro.message; }
+    exibirResultado(dados, estadoPainel.nome);
+  } catch (erro) { if (resultado === estadoPainel.resultado) estado.textContent = erro.message; }
   finally { this.disabled = false; }
 };
 
@@ -194,7 +194,7 @@ function textoComFontes(texto) {
   return span;
 }
 
-function preencherLista(id, valores, resultado = resultadoAtual) {
+function preencherLista(id, valores, resultado = estadoPainel.resultado) {
   const selecionados = id === "alertas"
     ? new Set([...el(id).querySelectorAll("input:checked")]
         .flatMap(caixa => caixa.grupo.ocorrencias.map(o => o.valor)))
@@ -311,9 +311,8 @@ function exibirFontesLegais(resultado) {
   }
 }
 
-let consultaFila;
 function acompanharFila(resultado, nome) {
-  clearTimeout(consultaFila);
+  clearTimeout(estadoPainel.temporizadorFila);
   const fila = resultado.fila_ia;
   if (!fila || !["pendente", "executando", "aguardando"].includes(fila.estado)) return;
   tentarParecer.hidden = true;
@@ -324,17 +323,17 @@ function acompanharFila(resultado, nome) {
   if (resultado.aviso_configuracao_fila) {
     el("tentativa-estado").textContent += " " + resultado.aviso_configuracao_fila;
   }
-  const atual = operacao;
-  consultaFila = setTimeout(async () => {
-    if (atual !== operacao || resultadoAtual?.id_historico !== resultado.id_historico) return;
+  const atual = estadoPainel.operacao;
+  estadoPainel.temporizadorFila = setTimeout(async () => {
+    if (atual !== estadoPainel.operacao || estadoPainel.resultado?.id_historico !== resultado.id_historico) return;
     try {
       const resposta = await fetch("/api/historico/" + resultado.id_historico);
       if (!resposta.ok) throw new Error();
       const dados = await resposta.json();
-      if (atual !== operacao) return;
+      if (atual !== estadoPainel.operacao) return;
       if (["pendente", "executando", "aguardando"].includes(dados.fila_ia?.estado)) acompanharFila(dados, nome);
       else {
-        const aberto = resultadoAtual;
+        const aberto = estadoPainel.resultado;
         // O painel pode terminar o parecer enquanto o diálogo edita esta revisão.
         for (const campo of ["alertas_confirmados", "decisoes_alertas", "respostas_conferencia"]) {
           if (campo in aberto) dados[campo] = aberto[campo];
@@ -342,14 +341,14 @@ function acompanharFila(resultado, nome) {
         exibirResultado(Object.assign(aberto, dados), nome);
       }
     } catch {
-      if (atual === operacao) acompanharFila(resultado, nome);
+      if (atual === estadoPainel.operacao) acompanharFila(resultado, nome);
     }
   }, 3000);
 }
 
 // O código estável do achado (regras.py) decide a pergunta; o texto só é usado em revisões antigas.
 function codigoAlerta(texto) {
-  const achados = resultadoAtual?.achados ?? [];
+  const achados = estadoPainel.resultado?.achados ?? [];
   return achados.find(a => a.mensagem === texto || a.mensagem?.endsWith(": " + texto))?.codigo ?? null;
 }
 

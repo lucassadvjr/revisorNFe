@@ -2,20 +2,20 @@
 // Scripts clássicos carregados em ordem (defer) e compartilhando o escopo global; ver index.html.
 async function abrirRevisao(registro) {
   if (el("revisar").disabled) return;
-  const atual = ++operacao;
+  const atual = ++estadoPainel.operacao;
   historicoEstado.textContent = "Abrindo revisão…";
   try {
     const resposta = await fetch("/api/historico/" + registro.id);
     if (!resposta.ok) throw new Error();
     const dados = await resposta.json();
-    if (atual !== operacao) return;
+    if (atual !== estadoPainel.operacao) return;
     historicoEstado.textContent = "";
     erro.hidden = true;
     el("vazio").hidden = true;
     exibirResultado(dados, "Revisão " + registro.id);
     estado.scrollIntoView({block: "center"});
   } catch {
-    if (atual === operacao) historicoEstado.textContent = "Não foi possível abrir a revisão.";
+    if (atual === estadoPainel.operacao) historicoEstado.textContent = "Não foi possível abrir a revisão.";
   }
 }
 
@@ -54,8 +54,6 @@ async function carregarHistorico() {
 }
 
 const camposCadastro = ["cnae", "atividade"];
-let consultaAtual = Promise.resolve();
-let cnpjSelecionado = "";
 async function consultarEmitente(xml, cnpj, alternativa = false) {
   const status = el("cadastro-status");
   const valorAnterior = el("cnae").value;
@@ -101,16 +99,15 @@ async function consultarEmitente(xml, cnpj, alternativa = false) {
   }
 }
 el("alternativa-cnpj").addEventListener("click", () => {
-  consultaAtual = consultarEmitente(xmlSelecionado(), cnpjSelecionado, true);
+  estadoPainel.consultaCadastro = consultarEmitente(xmlSelecionado(), estadoPainel.cnpjEmitente, true);
 });
 el("consulta-cnpj").addEventListener("click", () => {
-  consultaAtual = consultarEmitente(xmlSelecionado(), cnpjSelecionado);
+  estadoPainel.consultaCadastro = consultarEmitente(xmlSelecionado(), estadoPainel.cnpjEmitente);
 });
 const campoXmlColado = el("xml-colado");
-let xmlColado = null;
 
 function xmlSelecionado() {
-  return xmlColado ?? arquivo.files[0];
+  return estadoPainel.xmlColado ?? arquivo.files[0];
 }
 
 campoXmlColado.addEventListener("input", () => {
@@ -118,14 +115,14 @@ campoXmlColado.addEventListener("input", () => {
   arquivo.value = "";
   // O navegador codifica a string colada em UTF-8.
   const utf8 = texto.replace(/^(<\?xml\s+[^?]*?encoding\s*=\s*)(["'])[^"']*\2/i, '$1"UTF-8"');
-  xmlColado = texto ? new File([utf8], "NF-e colada.xml", {type: "application/xml"}) : null;
-  consultaAtual = prepararArquivo();
+  estadoPainel.xmlColado = texto ? new File([utf8], "NF-e colada.xml", {type: "application/xml"}) : null;
+  estadoPainel.consultaCadastro = prepararArquivo();
 });
 
 arquivo.addEventListener("change", () => {
   campoXmlColado.value = "";
-  xmlColado = null;
-  consultaAtual = prepararArquivo();
+  estadoPainel.xmlColado = null;
+  estadoPainel.consultaCadastro = prepararArquivo();
 });
 function descreverPerfil(perfil) {
   const data = perfil?.atualizado_em ? new Date(perfil.atualizado_em).toLocaleDateString("pt-BR") : "";
@@ -164,7 +161,7 @@ async function carregarPerfis(xml, emitenteCnpj, destinatarioCnpj) {
 }
 
 async function prepararArquivo() {
-  cnpjSelecionado = "";
+  estadoPainel.cnpjEmitente = "";
   el("finalidade").value = "";
   for (const id of ["perfil-destinatario", "perfil-fornecedor"]) el(id).hidden = true;
   el("emitente").value = "";
@@ -202,8 +199,8 @@ async function prepararArquivo() {
     } else {
       el("regime-xml").textContent = "O XML não identifica o regime do emitente. Informe o regime do emitente. O do destinatário pode ficar a confirmar.";
     }
-    cnpjSelecionado = inf.querySelector("emit > CNPJ")?.textContent.trim() || "";
-    await carregarPerfis(xml, cnpjSelecionado, inf.querySelector("dest > CNPJ")?.textContent.trim() || "");
+    estadoPainel.cnpjEmitente = inf.querySelector("emit > CNPJ")?.textContent.trim() || "";
+    await carregarPerfis(xml, estadoPainel.cnpjEmitente, inf.querySelector("dest > CNPJ")?.textContent.trim() || "");
     if (xmlSelecionado() !== xml) return;
     for (const det of doc.querySelectorAll("infNFe > det")) {
       const ncm = det.querySelector("prod > NCM")?.textContent.trim();
@@ -220,7 +217,7 @@ async function prepararArquivo() {
       fichas.append(label);
     }
     el("aprofundada").hidden = !fichas.childElementCount;
-    await consultarEmitente(xml, cnpjSelecionado);
+    await consultarEmitente(xml, estadoPainel.cnpjEmitente);
     if (xmlSelecionado() === xml) el("consulta-cnpj").disabled = false;
   } catch { if (xmlSelecionado() === xml) fichas.replaceChildren(); }
 }
