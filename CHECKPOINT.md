@@ -90,5 +90,5 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 
 ## Rodada 6
 - [x] R9.1 Migração: banco gravado pela main (com a nota 8973 real, conferência e base legal) abriu na versão nova; histórico, reabertura no navegador, nova conferência, perfis e base legal com cbenef funcionam. Teste com dump SQL da versão antiga (tests/fixtures/banco_v1.sql).
-- [ ] R9.2 Teste de navegador do fluxo real (painel.py + Chromium) no pytest e no CI.
+- [x] R9.2 tests/test_navegador.py: fluxo real (revisão, entrada, memória, conferência, perfis, sugestão da memória, histórico, 390 px, sem erros JS nem requisições externas) com a CSP ativa; no CI em Linux.
 - [ ] R9.3 Painel: estado global (resultadoAtual, operacao, nomeRevisao) num objeto único.
