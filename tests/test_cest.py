@@ -31,10 +31,13 @@ def test_registro_oficial_e_alertas_cest(monkeypatch):
     assert "1707700 (Anexo XVII, item 77.0)" in resultado.itens[0]["referencias_cest"]
     assert resultado.itens[1]["referencias_cest"]
     assert resultado.itens[2]["referencias_cest"] == []
-    assert any("Item 2: CEST não informado" in alerta for alerta in resultado.alertas)
+    assert any(alerta.startswith("Item 2: ") and codigo_de(alerta) == "CEST_AUSENTE_ST" for alerta in resultado.alertas)
+    assert sum(alerta.startswith("Item 3: ") and codigo_de(alerta) == "CEST_SEM_CORRESPONDENCIA"
+               for alerta in resultado.alertas) == 1
     assert any("Item 3: O NCM não coincide" in alerta for alerta in resultado.alertas)
     assert all(codigo_de(alerta) != NAO_CLASSIFICADO for alerta in resultado.alertas)
-    assert any("registro(s) sem vigência individual" in alerta for alerta in resultado.alertas)
+    assert any("registro(s) sem vigência individual" in aviso for aviso in resultado.avisos_cobertura)
+    assert not any(codigo_de(alerta).startswith("CEST_SNAPSHOT") for alerta in resultado.alertas)
 
     assert "snapshot CEST local" in resultado.itens[2]["pesquisa_cest"]
 

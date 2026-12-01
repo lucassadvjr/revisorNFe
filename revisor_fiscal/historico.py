@@ -15,6 +15,24 @@ from .regras import REGRAS, NAO_CLASSIFICADO, classificar, codigo_de, separar_it
 from .similaridade import similaridade, vetor_descricao
 
 
+# Campos reaproveitáveis por CNPJ. O regime do destinatário e a finalidade usual da compra são do
+# estabelecimento que recebe; CNAE e atividade efetiva descrevem o fornecedor.
+PAPEIS_PERFIL = {
+    "destinatario": frozenset({"regime", "finalidade"}),
+    "fornecedor": frozenset({"cnae", "atividade"}),
+}
+# Campos do item que identificam o produto e o tratamento fiscal declarado. Valores, quantidades e
+# descrição ficam fora: a mesma decisão vale para o mesmo produto em outra nota do fornecedor.
+CAMPOS_MEMORIA_ITEM = (
+    "codigo_produto", "gtin", "ncm", "cest", "cst", "csosn", "cbenef", "cfop", "grupo_icms", "origem",
+    "aliquota", "reducao", "modalidade_base_st", "mva_st", "reducao_st", "aliquota_st",
+)
+# Regras cujo resultado depende dos valores da nota: a decisão anterior não se transfere.
+REGRAS_SEM_MEMORIA = frozenset({
+    "ICMS_PROPRIO", "BASE_ICMS", "ICMS_ST", "PMPF", "BASE_MVA", "TOTAIS", "PRODUTO", "DIFERIMENTO", "FCP",
+})
+
+
 class RevisaoDuplicada(Exception):
     """Identifica a revisão existente para a mesma chave."""
 
@@ -82,6 +100,10 @@ class Historico:
             )""")
             banco.execute("""CREATE INDEX IF NOT EXISTS idx_memorias_decisao_chave ON memorias_decisoes
                 (cnpj_emitente, ncm, cfop, cst, csosn, cbenef, codigo_achado, versao_regra, id DESC)""")
+            banco.execute("""CREATE TABLE IF NOT EXISTS perfis_cnpj (
+                cnpj TEXT NOT NULL, papel TEXT NOT NULL, dados TEXT NOT NULL, atualizado_em TEXT NOT NULL,
+                revisao_origem INTEGER, PRIMARY KEY (cnpj, papel)
+            )""")
             banco.execute("""
                 CREATE TABLE IF NOT EXISTS embeddings_itens (
                     revisao_id INTEGER NOT NULL,
@@ -91,6 +113,33 @@ class Historico:
                     PRIMARY KEY (revisao_id, numero, modelo)
                 )
             """)
+
+    def perfil(self, cnpj: str | None, papel: str) -> dict | None:
+        """Devolve o último contexto declarado para o CNPJ no papel (destinatario ou fornecedor)."""
+        if papel not in PAPEIS_PERFIL or not dv_cnpj_valido(cnpj or ""):
+            return None
+        with closing(conectar(self.caminho)) as banco:
+            linha = banco.execute("SELECT dados, atualizado_em, revisao_origem FROM perfis_cnpj WHERE cnpj=? AND papel=?",
+                                  (cnpj, papel)).fetchone()
+        if not linha:
+            return None
+        return {**json.loads(linha[0]), "atualizado_em": linha[1], "revisao_origem": linha[2]}
+
+    def salvar_perfil(self, cnpj: str | None, papel: str, dados: dict[str, str],
+                      revisao: int | None = None) -> None:
+        """Grava somente campos conhecidos e preenchidos; campos ausentes preservam o valor anterior."""
+        permitidos = PAPEIS_PERFIL.get(papel)
+        if permitidos is None or not dv_cnpj_valido(cnpj or ""):
+            return
+        novos = {campo: valor for campo, valor in dados.items()
+                 if campo in permitidos and isinstance(valor, str) and valor and valor != Regime.A_CONFIRMAR}
+        if not novos:
+            return
+        anterior = {campo: valor for campo, valor in (self.perfil(cnpj, papel) or {}).items() if campo in permitidos}
+        agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with closing(conectar(self.caminho)) as banco, banco:
+            banco.execute("INSERT OR REPLACE INTO perfis_cnpj VALUES (?,?,?,?,?)",
+                          (cnpj, papel, json.dumps({**anterior, **novos}, ensure_ascii=False), agora, revisao))
 
     def cadastro_cache(self, cnpj: str, fonte: str, *, ttl_dias: int = 30) -> dict | None:
         """Carrega uma consulta cadastral ainda dentro do prazo."""
@@ -250,7 +299,7 @@ class Historico:
         if not item:
             return None
         codigo, regra_id = classificar(alerta)
-        if codigo == NAO_CLASSIFICADO:
+        if codigo == NAO_CLASSIFICADO or regra_id in REGRAS_SEM_MEMORIA:
             return None
         campos = tuple(str(item.get(campo) or "") for campo in ("ncm", "cfop", "cst", "csosn", "cbenef"))
         tabela_cbenef = resultado.get("tabela_cbenef") or {}
@@ -258,12 +307,12 @@ class Historico:
         mapa_art39 = resultado.get("mapa_art39") or {}
         pmpf = item.get("conferencia_pmpf") or {}
         fatos = {
-            "politica": 2,
+            "politica": 3,
             "regra": Historico._versao_regra(regra_id),
-            "item": {campo: item.get(campo) for campo in Item.__dataclass_fields__ if campo != "numero"},
+            "item": {campo: item.get(campo) for campo in CAMPOS_MEMORIA_ITEM},
             "evidencias": {campo: item.get(campo) for campo in (
-                "cobertura", "ficha_declarada", "referencias_cest", "dispositivo_cbenef",
-                "premissa_art39", "comparacao_art39",
+                "ficha_declarada", "referencias_cest", "dispositivo_cbenef", "premissa_art39",
+                "carga_nominal_xml", "carga_efetiva_xml",
             )},
             "operacao": {campo: resultado.get(campo) for campo in (
                 "uf_emitente", "uf_destinatario", "regime_emitente", "regime_destinatario",

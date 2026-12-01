@@ -15,15 +15,18 @@ from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml
 from .validators import GRUPOS_CST, GRUPOS_CSOSN, validar_grupo_icms
 from .fichas import aplicar_ficha, validar_fichas
 from .regras import codigo_de, montar_achados
-from .icms import conferir_base_icms, conferir_base_mva, conferir_icms, conferir_icms_st
+from .icms import (
+    conferir_aliquota_interestadual, conferir_base_icms, conferir_base_mva, conferir_carga, conferir_icms,
+    conferir_icms_st,
+)
 from .integridade import (
-    alertas_cfop_cst, conferir_produto, conferir_totais, validar_autorizacao,
+    alertas_cfop_cst, conferir_produto, conferir_totais, conferir_vnf, validar_autorizacao,
     validar_cfop_uf, validar_chave, validar_cnpjs,
 )
 from .models import Nota, Regime
 from .pmpf import conferir_iva_refrigerante, conferir_pmpf
 from .validators import (
-    INICIO_CBENEF_SP, alertas_item, validar_cbenef, validar_crt,
+    INICIO_CBENEF_SP, alertas_cest, indica_st, alertas_item, validar_cbenef, validar_crt,
     validar_ncm_cest, validar_regime, validar_st, validar_cfop,
 )
 
@@ -46,6 +49,8 @@ class Resultado:
     catalogo_ncm_cest: dict[str, object] | None = None
     premissa_alimentacao_humana: bool = False
     itens_art39_compativeis: list[int] = field(default_factory=list)
+    # Limites da própria revisão (catálogos, janelas, recortes). Informam, mas não pedem decisão.
+    avisos_cobertura: list[str] = field(default_factory=list)
 
 
 def revisar(
@@ -88,14 +93,14 @@ def revisar(
         resultado.alertas.append("Regime do destinatário pendente. Confirme o enquadramento na data da emissão.")
     resultado.erros.extend(validar_crt(regime_emitente, nota.crt))
     if nota.uf_emitente != "SP":
-        resultado.alertas.append(f"Tabela cBenef SP fora da análise para emitente de {nota.uf_emitente}.")
+        resultado.avisos_cobertura.append(f"Tabela cBenef SP fora da análise para emitente de {nota.uf_emitente}.")
     elif nota.emissao < INICIO_CBENEF_SP:
-        resultado.alertas.append("Tabela cBenef SP fora da análise para emissão anterior a 06/04/2026.")
+        resultado.avisos_cobertura.append("Tabela cBenef SP fora da análise para emissão anterior a 06/04/2026.")
 
     catalogo = beneficios if demonstracao else {}
     if not demonstracao:
         hoje = hoje or date.today()
-        resultado.alertas.extend(avisos_janelas(hoje))
+        resultado.avisos_cobertura.extend(avisos_janelas(hoje))
         resultado.mapa_art39 = {
             "versao": MAPA_ART39["versao"], "consultado_em": MAPA_ART39["consultado_em"],
             "fonte": MAPA_ART39["fonte"], "vigencia_legal_fim": MAPA_ART39["vigencia_legal_fim"],
@@ -134,20 +139,20 @@ def revisar(
                 f"{catalogo_cest.registros_sem_vigencia} registro(s) sem vigência individual no snapshot"
             )
             if pendencias_snapshot:
-                resultado.alertas.append("Snapshot CEST: " + "; ".join(pendencias_snapshot) + ".")
+                resultado.avisos_cobertura.append("Snapshot CEST: " + "; ".join(pendencias_snapshot) + ".")
         else:
-            resultado.alertas.append(
+            resultado.avisos_cobertura.append(
                 "Snapshot CEST ausente. Atualize com python -m revisor_fiscal.atualizar_cest."
             )
     if not demonstracao:
-        resultado.alertas.append(
+        resultado.avisos_cobertura.append(
             "O catálogo NCM × CEST é um recorte da publicação consolidada. Confira a descrição, "
             "o segmento, a vigência na emissão e a incidência de ST para a operação."
         )
     if not demonstracao:
         erros_chave, alertas_chave = validar_chave(nota)
         resultado.erros.extend(erros_chave + validar_cnpjs(nota))
-        resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota))
+        resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota) + conferir_vnf(nota))
     if nota.uf_emitente == "SP" and nota.emissao >= INICIO_CBENEF_SP:
         edicao = next((edicao for edicao in edicoes_cbenef if edicao.cobre(nota.emissao)), None)
         if edicao:
@@ -159,7 +164,7 @@ def revisar(
             }
         elif edicoes_cbenef or not demonstracao:
             catalogo = {}
-            resultado.alertas.append("Nenhuma edição de cBenef cobre a data de emissão.")
+            resultado.avisos_cobertura.append("Nenhuma edição de cBenef cobre a data de emissão.")
         elif beneficios is BENEFICIOS_SP:
             resultado.tabela_cbenef = {
                 "versao": "Amostra demonstrativa (20260901)",
@@ -196,16 +201,42 @@ def revisar(
                 erros.append(f"ICMS destacado R$ {item.valor_icms}, calculado R$ {evidencia['calculado']}; diferença R$ {evidencia['diferenca']} (MOC N17-20).")
             elif evidencia["estado"] == "inconclusivo":
                 alertas.append("ICMS em reais inconclusivo. " + evidencia["motivo"])
-            erros_cfop_uf = validar_cfop_uf(item, nota.uf_emitente, nota.uf_destinatario)
+            erros_cfop_uf = validar_cfop_uf(item, nota.uf_emitente, nota.uf_destinatario, nota.tipo_operacao)
             erros.extend(erros_cfop_uf)
             alertas.extend(alertas_cfop_cst(item) + conferir_produto(item))
-            base_icms = dados["conferencia_base_icms"] = conferir_base_icms(item, nota.finalidade_nfe)
-            if base_icms["estado"] == "divergente":
+            base_icms = dados["conferencia_base_icms"] = conferir_base_icms(item, nota.finalidade_nfe, nota.ind_final)
+            carga_conf = conferir_carga(item, nota.ind_final)
+            if carga_conf:
+                dados["conferencia_carga"] = carga_conf
+                dados["carga_efetiva_xml"] = carga_conf["carga_efetiva"]
+            if carga_conf and carga_conf["estado"] == "predbc_invertido":
+                # Um único achado explica a base e a carga: o pRedBC traz a base aplicada.
+                alertas.append(
+                    f"pRedBC {item.reducao}% parece indicar a base aplicada, não a redução: vBC R$ {item.base_icms} "
+                    f"é {carga_conf['base_aplicada_percentual']}% da base integral R$ {carga_conf['base_integral']}. "
+                    f"Carga efetiva {carga_conf['carga_efetiva']}% (vICMS ÷ base integral); pelos percentuais "
+                    f"declarados seria {carga_conf['carga_nominal']}%. O destaque confere com vBC × pICMS; "
+                    f"o pRedBC coerente seria {carga_conf['predbc_esperado']}%. Compare a carga efetiva com o benefício declarado."
+                )
+            elif base_icms["estado"] == "divergente":
+                ipi = ("Inclui vIPI (indFinal=1)." if "ipi_na_base" in base_icms
+                       else "Sem IPI na base (operação entre contribuintes).")
                 alertas.append(f"vBC R$ {base_icms['vBC']} difere da base integral reduzida R$ {base_icms['calculado']} "
                                f"(diferença R$ {base_icms['diferenca']}, tolerância R$ {base_icms['tolerancia']}). "
-                               "A conferência não considera IPI nem desoneração. Confira a composição da base.")
+                               f"{ipi} Desoneração fora do cálculo. Confira a composição da base.")
             elif base_icms["estado"] == "inconclusivo":
                 alertas.append("Base do ICMS inconclusiva. " + base_icms["motivo"])
+            if interestadual := conferir_aliquota_interestadual(nota, item):
+                dados["conferencia_aliquota_interestadual"] = interestadual
+                if interestadual["estado"] == "divergente":
+                    alertas.append(
+                        f"Alíquota interestadual {item.aliquota}% com origem {item.origem}: para destino SP espera-se "
+                        f"{interestadual['esperada']}% (RSF 22/1989 e 13/2012). Confira a origem e a FCI.")
+            if (nota.uf_emitente != "SP" and nota.uf_destinatario == "SP" and item.cest
+                    and item.cfop.startswith("6") and not indica_st(item)):
+                alertas.append(
+                    f"Item com CEST {item.cest} recebido de {nota.uf_emitente} sem ICMS-ST retido. Confirme se a "
+                    "mercadoria está sujeita à ST em SP na data da entrada e, se estiver, quem recolhe o imposto.")
             icms_st = dados["conferencia_icms_st"] = conferir_icms_st(item)
             if icms_st["estado"] == "divergente":
                 erros.append(f"ICMS-ST destacado R$ {item.icms_st}, calculado R$ {icms_st['calculado']}; "
@@ -245,31 +276,16 @@ def revisar(
                     for registro in registros if item.ncm.startswith(registro.prefixos)
                 ))
                 dados["referencias_cest"] = correspondencias
-                if item.cest and not correspondencias:
-                    alerta = ("O NCM não coincide com as linhas recuperadas para o CEST"
-                              if registros else "CEST ausente do recorte consultado")
-                    alertas.append(f"{alerta}. Confira o anexo e a vigência.")
-                elif not item.cest and correspondencias:
-                    alertas.append("CEST não informado. Há registros candidatos para este NCM.")
-                if not correspondencias:
-                    dados["pesquisa_cest"] = "Consulta restrita ao snapshot CEST local; nenhuma correspondência confirmada."
-                    if item.cest:
-                        alertas.append(
-                            "O NCM não coincide com as linhas locais recuperadas para o CEST informado; "
-                            "confira descrição e vigência na fonte oficial."
-                        )
-                    else:
-                        dados["candidatos_cest"] = []
-                        alertas.append(
-                            "Nenhum candidato CEST localizado no snapshot local para este NCM; "
-                            "confira a fonte oficial."
-                        )
+                alertas.extend(alertas_cest(item, registros, correspondencias, dados))
         if not demonstracao:
             dados["cobertura"] = {
                 "Grupo e código ICMS": "divergente" if erros_grupo else "verificado" if reconhecido else "sem cobertura",
                 "ICMS em reais": evidencia["estado"],
                 "Base do ICMS": base_icms["estado"],
                 "ICMS-ST": icms_st["estado"],
+                **({"Alíquota interestadual": interestadual["estado"]} if interestadual else {}),
+                **({"Carga efetiva × declarada": {"coerente": "verificado", "predbc_invertido": "divergente"}.get(
+                    carga_conf["estado"], carga_conf["estado"])} if carga_conf else {}),
                 "Formato do CFOP": "divergente" if validar_cfop(item) else "verificado",
                 "CFOP × operação": "divergente" if erros_cfop_uf else "verificado",
                 "Correspondência cBenef na edição": (
@@ -332,7 +348,8 @@ def revisar(
 
     resultado.premissa_alimentacao_humana = not demonstracao
     resultado.status = "revisada"
-    resultado.achados = [asdict(achado) for achado in montar_achados(resultado.erros, resultado.alertas)]
+    resultado.achados = [asdict(achado) for achado in montar_achados(
+        resultado.erros, resultado.alertas, resultado.avisos_cobertura)]
     motor = analisador if analisador is not None else (AnalisadorSimulado() if demonstracao else None)
     if motor:
         resultado.parecer = motor.gerar(tuple(resultado.erros), tuple(resultado.alertas))

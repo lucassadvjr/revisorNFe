@@ -19,6 +19,7 @@ TOLERANCIA_PRODUTO = Decimal("0.01")
 # CFOPs de mercadoria sujeita a ST. Regra simplificada, pendente de validação com a tabela vigente.
 CFOP_ST_SUBSTITUIDO = frozenset({"5405", "6404"})
 CFOP_ST_SUBSTITUTO = frozenset({"5401", "5403", "6401", "6403"})
+CFOP_SEM_ST = frozenset({"5101", "5102", "6101", "6102"})
 
 
 def _dec(valor: str | None) -> Decimal | None:
@@ -103,7 +104,7 @@ def validar_autorizacao(nota: Nota) -> list[str]:
 
 
 def conferir_totais(nota: Nota) -> list[str]:
-    """Compara a soma dos itens com ICMSTot (vProd, vBC, vICMS, vST).
+    """Compara a soma dos itens com ICMSTot (vProd, vBC, vICMS, vST, vIPI, vFrete, vDesc).
 
     MOC Anexo I, W07-10: só itens com indTot=1 compõem vProd.
     Nos demais campos, valores ausentes entram como zero. vNF segue fora do recorte.
@@ -113,6 +114,8 @@ def conferir_totais(nota: Nota) -> list[str]:
     soma_itens = {
         "vProd": [i.v_prod for i in nota.itens if i.ind_tot == "1"], "vBC": [i.base_icms for i in nota.itens],
         "vICMS": [i.valor_icms for i in nota.itens], "vST": [i.icms_st for i in nota.itens],
+        "vIPI": [i.v_ipi for i in nota.itens], "vFrete": [i.v_frete for i in nota.itens],
+        "vDesc": [i.v_desc for i in nota.itens],
     }
     alertas = []
     for campo, valores in soma_itens.items():
@@ -134,6 +137,31 @@ def conferir_totais(nota: Nota) -> list[str]:
     return alertas
 
 
+PARCELAS_VNF_SOMA = ("vProd", "vST", "vFCPST", "vFrete", "vSeg", "vOutro", "vII", "vIPI", "vIPIDevol", "vServ")
+
+
+def conferir_vnf(nota: Nota) -> list[str]:
+    """Recompõe ICMSTot/vNF a partir dos totais declarados (MOC, Anexo I, regra de validação W16).
+
+    vNF = vProd − vDesc − vICMSDeson(*) + vST + vFCPST + vFrete + vSeg + vOutro + vII + vIPI
+    + vIPIDevol + vServ. (*) A dedução da desoneração depende de indDeduzDeson; havendo vICMSDeson,
+    aceitam-se as duas composições. Limite: grupos da Reforma Tributária (vNFTot) ficam fora.
+    """
+    total = _dec(nota.totais.get("vNF"))
+    if total is None:
+        return []
+    valores = {campo: _dec(nota.totais.get(campo, "0")) for campo in (*PARCELAS_VNF_SOMA, "vDesc", "vICMSDeson")}
+    invalidos = [campo for campo, valor in valores.items() if valor is None]
+    if invalidos:
+        return [f"ICMSTot/vNF inconclusivo: total inválido em {', '.join(invalidos)}."]
+    base = sum((valores[c] for c in PARCELAS_VNF_SOMA), Decimal(0)) - valores["vDesc"]
+    aceitos = {base, base - valores["vICMSDeson"]}
+    if min(abs(total - valor) for valor in aceitos) <= TOLERANCIA_TOTAL:
+        return []
+    return [f"ICMSTot/vNF R$ {total:.2f} difere da recomposição dos totais R$ {base:.2f} "
+            f"(diferença R$ {total - base:.2f}). Confira o valor a pagar antes de lançar a entrada (MOC W16)."]
+
+
 def conferir_produto(item: Item) -> list[str]:
     """Confere qCom × vUnCom contra vProd, com tolerância de um centavo de arredondamento."""
     q, unitario, produto = _dec(item.q_com), _dec(item.v_un_com), _dec(item.v_prod)
@@ -145,7 +173,7 @@ def conferir_produto(item: Item) -> list[str]:
     return []
 
 
-def validar_cfop_uf(item: Item, uf_emitente: str, uf_destinatario: str) -> list[str]:
+def validar_cfop_uf(item: Item, uf_emitente: str, uf_destinatario: str, tipo_operacao: str | None = None) -> list[str]:
     """Confere o primeiro dígito do CFOP contra a UF do emitente e a do destinatário.
 
     5xxx para operação interna, 6xxx para interestadual e 7xxx para exterior. O formato do
@@ -154,6 +182,13 @@ def validar_cfop_uf(item: Item, uf_emitente: str, uf_destinatario: str) -> list[
     cfop = item.cfop
     if not re.fullmatch(r"[0-9]{4}", cfop):
         return []
+    if tipo_operacao == "0":
+        # NF-e de entrada emitida pelo próprio emitente (ex.: devolução, retorno): 1xxx ou 2xxx.
+        esperado = "1" if uf_emitente == uf_destinatario else "2"
+        if cfop[0] in "12" and cfop[0] != esperado:
+            return [f"CFOP {cfop} incompatível com a operação {uf_emitente} → {uf_destinatario}: esperado iniciar por {esperado}."]
+        if cfop[0] in "12":
+            return []
     if cfop[0] in "123":
         return [f"CFOP {cfop} é de entrada. Confirme se é uma nota de entrada emitida pelo próprio destinatário."]
     if cfop[0] == "7":
@@ -177,4 +212,7 @@ def alertas_cfop_cst(item: Item) -> list[str]:
     if item.cfop in CFOP_ST_SUBSTITUTO and codigo not in {"10", "30", "70", "201", "202", "203"}:
         return [f"CFOP {item.cfop} indica ST na condição de substituto, mas o item declara CST/CSOSN {codigo}. "
                 f"O padrão é CST 10, 30 ou 70, ou CSOSN 201, 202 ou 203. Confirme o tratamento ({FONTE_CFOP})."]
+    if item.cfop in CFOP_SEM_ST and codigo in {"60", "500"}:
+        return [f"CST/CSOSN {codigo} indica ICMS retido anteriormente por ST, mas o CFOP {item.cfop} é de venda sem ST. "
+                f"O padrão para mercadoria sujeita a ST é 5405 ou 6404. Confirme o tratamento ({FONTE_CFOP})."]
     return []

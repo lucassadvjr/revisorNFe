@@ -31,7 +31,7 @@ def test_revisao_real_usa_planilha_oficial_sem_parecer_simulado():
         edicoes_cbenef=edicoes, demonstracao=False,
     )
     assert anterior.tabela_cbenef is None
-    assert any("Nenhuma edição" in alerta for alerta in anterior.alertas)
+    assert any("Nenhuma edição" in aviso for aviso in anterior.avisos_cobertura)
 
 
 def test_revisao_usa_edicao_da_data_e_expoe_dispositivo() -> None:
@@ -46,7 +46,7 @@ def test_revisao_usa_edicao_da_data_e_expoe_dispositivo() -> None:
     anterior = revisar(replace(nota, emissao=date(2026, 8, 31)), *regimes, edicoes_cbenef=edicoes)
     assert anterior.tabela_cbenef is None
     assert not anterior.erros
-    assert any("Nenhuma edição" in alerta for alerta in anterior.alertas)
+    assert any("Nenhuma edição" in aviso for aviso in anterior.avisos_cobertura)
 
 
 def test_rejeita_edicoes_sobrepostas(tmp_path: Path) -> None:

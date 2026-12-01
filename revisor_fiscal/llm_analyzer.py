@@ -35,6 +35,10 @@ class ParecerInconsistente(ParecerIndisponivel):
     """A resposta gerada falhou na validação do parecer."""
 
 
+class RespostaTruncada(ParecerInconsistente):
+    """O modelo parou pelo limite de saída. O grupo pode ser dividido e tentado item a item."""
+
+
 class FalhaTemporaria(ParecerIndisponivel):
     """Falha que admite nova tentativa após um intervalo mínimo."""
     def __init__(self, mensagem: str, espera: int = 30) -> None:
@@ -147,7 +151,7 @@ def _formato(dados: dict[str, object]) -> dict:
 def _preparar_contexto(dados: dict[str, object]) -> str:
     contexto = {campo: dados[campo] for campo in (
         "emissao", "uf_emitente", "regime_emitente", "regime_destinatario",
-            "premissa_alimentacao_humana", "contexto_declarado", "ind_final", "erros", "alertas", "tabela_cbenef", "tabela_cest", "fontes_legais", "casos_semelhantes", "itens_art39_compativeis",
+            "premissa_alimentacao_humana", "contexto_declarado", "finalidade_compra", "perfis_aplicados", "ind_final", "erros", "alertas", "tabela_cbenef", "tabela_cest", "fontes_legais", "casos_semelhantes", "itens_art39_compativeis",
     ) if campo in dados}
     if dados.get("modo_analise") == "real":
         contexto["premissa_alimentacao_humana"] = True
@@ -345,7 +349,9 @@ class AnalisadorOllama:
             if resposta.status != 200:
                 raise _falha_http("O Ollama local", resposta.status)
             envelope = json.loads(resposta.read(1_048_576))
-            if envelope.get("done") is not True or envelope.get("done_reason") == "length":
+            if envelope.get("done_reason") == "length":
+                raise RespostaTruncada("O Ollama atingiu o limite de saída; o grupo será dividido.")
+            if envelope.get("done") is not True:
                 raise ParecerIndisponivel("O Ollama entregou uma resposta incompleta.")
             return _ler_parecer(envelope["response"], dados)
         except ParecerIndisponivel:
@@ -391,6 +397,8 @@ class AnalisadorGemini:
                 raise _falha_http("A API Gemini", resposta.status)
             envelope = json.loads(resposta.read(1_048_576))
             candidatos = envelope.get("candidates") or []
+            if candidatos and candidatos[0].get("finishReason") == "MAX_TOKENS":
+                raise RespostaTruncada("A API Gemini atingiu o limite de saída; o grupo será dividido.")
             if not candidatos or candidatos[0].get("finishReason") != "STOP":
                 raise ParecerIndisponivel("A API Gemini não entregou um parecer completo.")
             partes = candidatos[0]["content"]["parts"]
@@ -448,6 +456,8 @@ class AnalisadorFreeLLM:
             if resposta.status != 200:
                 raise _falha_http("FreeLLMAPI", resposta.status)
             escolha = json.loads(resposta.read(1_048_576))["choices"][0]
+            if escolha["finish_reason"] == "length":
+                raise RespostaTruncada("O FreeLLMAPI atingiu o limite de saída; o grupo será dividido.")
             if escolha["finish_reason"] != "stop":
                 raise ParecerIndisponivel("O FreeLLMAPI entregou uma resposta incompleta.")
             return _ler_parecer(escolha["message"]["content"], dados)

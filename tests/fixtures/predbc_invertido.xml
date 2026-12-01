@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Dados fictícios. Reproduz os valores de uma NF-e real em que pRedBC traz a base aplicada. -->
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe versao="4.00">
+      <ide><mod>55</mod><nNF>8973</nNF><serie>1</serie><dhEmi>2026-11-24T10:00:00-03:00</dhEmi><tpNF>1</tpNF><finNFe>1</finNFe><indFinal>0</indFinal><natOp>VENDA</natOp></ide>
+      <emit><CNPJ>11222333000181</CNPJ><xNome>FORNECEDOR FICTICIO DE ALIMENTOS</xNome><enderEmit><UF>SP</UF></enderEmit><CRT>3</CRT></emit>
+      <dest><CNPJ>11444777000161</CNPJ><enderDest><UF>SP</UF></enderDest><indIEDest>1</indIEDest></dest>
+      <det nItem="1">
+        <prod><cProd>A200</cProd><xProd>ALHO PIC COZ. FACIL 200G CAIXA COM 36</xProd><NCM>07032090</NCM><cBenef>SP020030</cBenef><CFOP>5102</CFOP>
+          <uCom>CX</uCom><qCom>2.000</qCom><vUnCom>154.80</vUnCom><vProd>309.60</vProd><uTrib>CX</uTrib><qTrib>2.000</qTrib><indTot>1</indTot><xPed>PC-1001</xPed><nItemPed>1</nItemPed></prod>
+        <imposto><ICMS><ICMS20><orig>0</orig><CST>20</CST><modBC>3</modBC><pRedBC>38.89</pRedBC><vBC>120.40</vBC><pICMS>18.00</pICMS><vICMS>21.67</vICMS></ICMS20></ICMS></imposto>
+      </det>
+      <det nItem="2">
+        <prod><cProd>A400</cProd><xProd>ALHO PIC COZ. FACIL 400G CAIXA COM 24</xProd><NCM>07032090</NCM><cBenef>SP020030</cBenef><CFOP>5102</CFOP>
+          <uCom>CX</uCom><qCom>1.000</qCom><vUnCom>206.40</vUnCom><vProd>206.40</vProd><uTrib>CX</uTrib><qTrib>1.000</qTrib><indTot>1</indTot></prod>
+        <imposto><ICMS><ICMS20><orig>0</orig><CST>20</CST><modBC>3</modBC><pRedBC>38.89</pRedBC><vBC>80.27</vBC><pICMS>18.00</pICMS><vICMS>14.45</vICMS></ICMS20></ICMS></imposto>
+      </det>
+      <det nItem="3">
+        <prod><cProd>C220</cProd><xProd>CEBOLA PIC. C. FACIL 220G CAIXA COM 24</xProd><NCM>07122000</NCM><cBenef>SP020030</cBenef><CFOP>5102</CFOP>
+          <uCom>CX</uCom><qCom>1.000</qCom><vUnCom>139.20</vUnCom><vProd>139.20</vProd><uTrib>CX</uTrib><qTrib>1.000</qTrib><indTot>1</indTot></prod>
+        <imposto><ICMS><ICMS20><orig>0</orig><CST>20</CST><modBC>3</modBC><pRedBC>66.67</pRedBC><vBC>92.81</vBC><pICMS>18.00</pICMS><vICMS>16.71</vICMS></ICMS20></ICMS></imposto>
+      </det>
+      <total><ICMSTot><vBC>293.48</vBC><vICMS>52.83</vICMS><vICMSDeson>0.00</vICMSDeson><vFCP>0.00</vFCP><vBCST>0.00</vBCST><vST>0.00</vST><vFCPST>0.00</vFCPST><vFCPSTRet>0.00</vFCPSTRet><vProd>655.20</vProd><vFrete>0.00</vFrete><vSeg>0.00</vSeg><vDesc>0.00</vDesc><vII>0.00</vII><vIPI>0.00</vIPI><vIPIDevol>0.00</vIPIDevol><vPIS>0.00</vPIS><vCOFINS>0.00</vCOFINS><vOutro>0.00</vOutro><vNF>655.20</vNF></ICMSTot></total>
+      <infAdic><infCpl>Pedido PC-1001.</infCpl></infAdic>
+    </infNFe>
+  </NFe>
+</nfeProc>

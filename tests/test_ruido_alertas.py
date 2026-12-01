@@ -1,0 +1,48 @@
+"""Alertas pendentes pedem decisão sobre a nota; limites da ferramenta ficam em avisos_cobertura."""
+from dataclasses import replace
+from datetime import date
+from pathlib import Path
+
+from revisor_fiscal.cest import CatalogoCEST
+from revisor_fiscal.models import Item, Regime
+from revisor_fiscal.parser import ler_nfe
+from revisor_fiscal.regras import codigo_de
+from revisor_fiscal.reviewer import revisar
+from revisor_fiscal.validators import alertas_cest, indica_st
+
+RAIZ = Path(__file__).resolve().parents[1]
+ITEM = Item(1, "ALHO", "07032090", None, "20", None, None, "5102")
+
+
+def test_avisos_da_ferramenta_nao_entram_em_alertas_pendentes():
+    nota = ler_nfe(RAIZ / "exemplo.xml")
+    resultado = revisar(nota, Regime.NORMAL, Regime.LUCRO_REAL, demonstracao=False,
+                        catalogo_cest=CatalogoCEST.carregar(RAIZ / "cest-confaz.json"), hoje=date(2026, 11, 30))
+    codigos_cobertura = {codigo_de(a) for a in resultado.avisos_cobertura}
+    assert {"VIGENCIA_A_VENCER", "CEST_SNAPSHOT_PENDENTE", "CEST_CATALOGO_PARCIAL"} <= codigos_cobertura
+    assert not codigos_cobertura & {codigo_de(a) for a in resultado.alertas}
+    assert {a["severidade"] for a in resultado.achados} == {"erro", "alerta", "cobertura"}
+
+
+def test_sem_st_e_sem_candidato_nao_gera_alerta_de_cest():
+    dados = {}
+    assert not indica_st(ITEM)
+    assert alertas_cest(ITEM, [], [], dados) == []
+    assert dados["candidatos_cest"] == []
+
+
+def test_candidato_sem_st_cita_obrigacao_independente_da_st():
+    alerta, = alertas_cest(ITEM, ["r"], ["1707900 (Anexo XVII, item 79.0)"], {})
+    assert codigo_de(alerta) == "CEST_AUSENTE_CANDIDATOS"
+    assert "1707900" in alerta and "mesmo sem ST" in alerta
+
+
+def test_item_com_st_sem_cest_tem_codigo_proprio():
+    alerta, = alertas_cest(replace(ITEM, cfop="5405", cst="60"), [], [], {})
+    assert codigo_de(alerta) == "CEST_AUSENTE_ST"
+
+
+def test_cest_informado_sem_correspondencia_gera_um_unico_alerta():
+    alertas = alertas_cest(replace(ITEM, cest="9999999"), [], [], {})
+    assert len(alertas) == 1
+    assert codigo_de(alertas[0]) == "CEST_SEM_CORRESPONDENCIA"

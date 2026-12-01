@@ -49,6 +49,16 @@ REGRAS: dict[str, Regra] = {r.id: r for r in (
     Regra("BASE_ICMS", "vBC contra a base integral reduzida por pRedBC", MOC, "Leiaute 4.00",
           "Não considera IPI nem desoneração; tolerância R$ 0,01 + 0,01% da base.",
           "Validar a composição da base com o contador."),
+    Regra("CARGA_EFETIVA", "Carga efetiva (vICMS ÷ base integral) contra pICMS × (1 − pRedBC)", MOC, "Leiaute 4.00",
+          "CST 00 e 20; base integral sem IPI e desoneração; tolerância de 0,02 p.p.",
+          "Confirmar com o fornecedor o preenchimento de pRedBC quando a base aplicada coincidir com ele."),
+    Regra("ALIQUOTA_INTERESTADUAL", "pICMS interestadual × origem da mercadoria (destino SP)",
+          "https://www.planalto.gov.br/ccivil_03/Congresso/RSF/RSF13-2012.htm", "RSF 22/1989 e RSF 13/2012",
+          "12% ou 4% conforme a origem; exceções da RSF 13/2012 e FCI não verificadas.",
+          "Confirmar a origem declarada com a FCI quando houver conteúdo de importação."),
+    Regra("ST_ENTRADA", "Mercadoria com CEST recebida de outra UF sem ST retido", CV142, "Legislação de SP vigente",
+          "Só ponto de conferência; não afirma que a ST é devida.",
+          "Mapear as hipóteses de recolhimento na entrada previstas no RICMS/SP."),
     Regra("ICMS_ST", "Passo final do ICMS-ST (vBCST × pICMSST − ICMS próprio)", MOC, "Leiaute 4.00",
           "Não verifica MVA, pauta, protocolo nem FCP-ST; CSOSN 201/202/203 fora.", "Recalcular a base de ST."),
     Regra("PMPF", "Comparação da base de ST com o preço de referência", FONTE_PMPF, "01/07 a 31/12/2026",
@@ -77,7 +87,8 @@ REGRAS: dict[str, Regra] = {r.id: r for r in (
     Regra("CNPJ", "Dígito verificador dos CNPJs", MOC, "Leiaute 4.00", "Só formato e dígito."),
     Regra("PROTOCOLO", "Protocolo de uso autorizado (cStat 100/150)", MOC, "Leiaute 4.00",
           "Não consulta a SEFAZ.", "Citar a tabela oficial de cStat."),
-    Regra("TOTAIS", "Soma dos itens contra ICMSTot", MOC, "Leiaute 4.00", "vNF não é recomposta."),
+    Regra("TOTAIS", "Soma dos itens contra ICMSTot e recomposição de vNF", MOC, "Leiaute 4.00",
+          "vNF pela regra W16; vNFTot da Reforma Tributária fora do recorte."),
     Regra("PRODUTO", "qCom × vUnCom contra vProd", MOC, "Leiaute 4.00", "Tolerância de R$ 0,01."),
     Regra("VIGENCIA", "Janela de cobertura do recorte local", "vigencias.json", "vigencias.json",
           "Janela do recorte, não prazo legal."),
@@ -104,8 +115,9 @@ PADROES: tuple[_Padrao, ...] = (
     _p("CEST_CATALOGO_PARCIAL", "NCM_CEST", r"^O catálogo NCM × CEST é um recorte"),
     _p("CEST_AUSENTE_CFOP_ST", "NCM_CEST", r"^CEST ausente para o CFOP de ST"),
     _p("CEST_AUSENTE_CANDIDATOS", "NCM_CEST", r"^CEST não informado\. Há registros"),
+    _p("CEST_AUSENTE_ST", "NCM_CEST", r"^CEST ausente em item com ST"),
     _p("CEST_SEM_CANDIDATOS_LOCAL", "NCM_CEST", r"^Nenhum candidato CEST localizado no snapshot local"),
-    _p("CEST_SEM_CORRESPONDENCIA", "NCM_CEST", r"^(O NCM não coincide com as linhas|CEST ausente do recorte)"),
+    _p("CEST_SEM_CORRESPONDENCIA", "NCM_CEST", r"^(O NCM não coincide com as linhas|CEST ausente do recorte|CEST \d+ ausente do recorte)"),
     _p("CEST_SNAPSHOT_PENDENTE", "NCM_CEST", r"^Snapshot CEST:"),
     _p("CEST_SNAPSHOT_AUSENTE", "NCM_CEST", r"^Snapshot CEST ausente"),
     _p("CRT_INCOMPATIVEL", "REGIME", r"^CRT \S+ incompatível com o regime"),
@@ -135,7 +147,10 @@ PADROES: tuple[_Padrao, ...] = (
     _p("FCP_INCONCLUSIVO", "FCP", r"^Cálculo de FCP.* inconclusivo"),
     _p("FCP_FORMATO", "FCP", r"^Formato inválido no FCP"),
     _p("BASE_ICMS_DIVERGENTE", "BASE_ICMS", r"^vBC R\$ \S+ difere da base integral"),
+    _p("PREDBC_INVERTIDO", "CARGA_EFETIVA", r"^pRedBC \S+% parece indicar a base aplicada"),
     _p("BASE_ICMS_INCONCLUSIVA", "BASE_ICMS", r"^Base do ICMS inconclusiva"),
+    _p("ALIQUOTA_INTERESTADUAL_DIVERGE", "ALIQUOTA_INTERESTADUAL", r"^Alíquota interestadual \S+% com origem"),
+    _p("ST_ENTRADA_SEM_RETENCAO", "ST_ENTRADA", r"^Item com CEST \d+ recebido de \S+ sem ICMS-ST retido"),
     _p("ICMS_ST_DIVERGENTE", "ICMS_ST", r"^ICMS-ST destacado"),
     _p("ICMS_ST_INCONCLUSIVO", "ICMS_ST", r"^ICMS-ST inconclusivo"),
     _p("PMPF_BASE_DIVERGE", "PMPF", r"^PMPF: vBCST"),
@@ -150,6 +165,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("CFOP_UF", "CFOP", r"^CFOP \d+ incompatível com a operação"),
     _p("CFOP_ST_SUBSTITUIDO_CST", "CFOP_CST", r"^CFOP \d+ indica mercadoria sujeita a ST na condição de substituído"),
     _p("CFOP_ST_SUBSTITUTO_CST", "CFOP_CST", r"^CFOP \d+ indica ST na condição de substituto"),
+    _p("CST_ST_CFOP_COMUM", "CFOP_CST", r"^CST/CSOSN \d+ indica ICMS retido anteriormente por ST"),
     _p("CESTA_VIGENCIA", "CESTA_ART3", r"^Revisar a vigência do rol da cesta"),
     _p("VIGENCIA_A_VENCER", "VIGENCIA", r"^Janela local a vencer"),
     _p("VIGENCIA_VENCIDA", "VIGENCIA", r"^Janela local vencida"),
@@ -159,7 +175,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("CESTA_ALHO", "CESTA_ART3", r"^Alho consta no inciso"),
     _p("CESTA_SEM_CORRESPONDENCIA", "CESTA_ART3", r"^Produto sem correspondência verificada"),
     _p("CESTA_NATUREZA_OPERACAO", "CESTA_ART3", r"^Confirmar a natureza da operação"),
-    _p("CESTA_CARGA_DIVERGE_7", "CESTA_ART3", r"^Carga nominal de .* Diverge dos 7%"),
+    _p("CESTA_CARGA_DIVERGE_7", "CESTA_ART3", r"^Carga (nominal|efetiva) de .* Diverge dos 7%"),
     _p("CARGA_DADOS_INSUFICIENTES", "CESTA_ART3", r"^Conferir pICMS e pRedBC"),
     _p("CONTEXTO_CNAE", "CONTEXTO", r"^CNAE principal informado"),
     _p("CONTEXTO_ATIVIDADE", "CONTEXTO", r"^Atividade efetiva declarada"),
@@ -184,6 +200,8 @@ PADROES: tuple[_Padrao, ...] = (
     _p("PROTOCOLO_VINCULO_INCONCLUSIVO", "PROTOCOLO", r"^Vínculo do protocolo inconclusivo"),
     _p("PROTOCOLO_CHAVE_DIVERGE", "PROTOCOLO", r"^A chave em infProt/chNFe diverge"),
     _p("TOTAL_INCONCLUSIVO", "TOTAIS", r"^ICMSTot/vProd inconclusivo"),
+    _p("TOTAL_VNF_INCONCLUSIVO", "TOTAIS", r"^ICMSTot/vNF inconclusivo"),
+    _p("TOTAL_VNF_DIVERGE", "TOTAIS", r"^ICMSTot/vNF R\$"),
     _p("TOTAL_DIVERGE", "TOTAIS", r"^ICMSTot/"),
     _p("PRODUTO_QCOM_VUNCOM", "PRODUTO", r"^vProd R\$ \S+ difere de qCom"),
 )
@@ -224,10 +242,10 @@ def codigo_de(mensagem: str) -> str:
     return classificar(mensagem)[0]
 
 
-def montar_achados(erros: list[str], alertas: list[str]) -> list[Achado]:
-    """Converte as mensagens de erro e alerta em achados com código, regra e fonte."""
+def montar_achados(erros: list[str], alertas: list[str], cobertura: list[str] = ()) -> list[Achado]:
+    """Converte erros, alertas e avisos de cobertura em achados com código, regra e fonte."""
     achados = []
-    for severidade, mensagens in (("erro", erros), ("alerta", alertas)):
+    for severidade, mensagens in (("erro", erros), ("alerta", alertas), ("cobertura", cobertura)):
         for mensagem in mensagens:
             codigo, regra = classificar(mensagem)
             definicao = REGRAS[regra]

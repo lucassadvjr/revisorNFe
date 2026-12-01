@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from .cadastro import Contexto
+from .icms import conferir_carga
 from .models import Item, Nota, Regime
 from .vigencias import aviso_sem_vigencia, vigencia_cobre
 
@@ -68,6 +69,19 @@ def carga_xml(item: Item) -> Decimal | None:
     return aliquota * (1 - reducao / 100) if max(aliquota, reducao) <= 100 else None
 
 
+def carga_operacao(item: Item) -> tuple[Decimal, str] | None:
+    """Carga usada na comparação com a carga legal: a efetiva quando diverge da declarada.
+
+    A carga efetiva (vICMS ÷ base integral) mostra o imposto realmente destacado. Se coincide
+    com a nominal, mantém-se a nominal (pICMS e pRedBC do XML), que dispensa vProd.
+    """
+    carga = conferir_carga(item)
+    if carga and carga["estado"] != "coerente":
+        return Decimal(carga["carga_efetiva"]), "efetiva"
+    nominal = carga_xml(item)
+    return (nominal, "nominal") if nominal is not None else None
+
+
 def conferir_cesta(nota: Nota, item: Item, destinatario: Regime, contexto: Contexto = Contexto()) -> list[str]:
     """Confronta a declaração com um recorte datado e sinaliza lacunas."""
     if item.cbenef != "SP020030" or nota.uf_emitente != "SP" or nota.uf_destinatario != "SP":
@@ -87,13 +101,23 @@ def conferir_cesta(nota: Nota, item: Item, destinatario: Regime, contexto: Conte
     else:
         # TODO: ampliar o catálogo com os demais incisos do artigo 3º.
         mensagens = [f"Produto sem correspondência verificada no recorte local. Conferir descrição, classificação e inciso do art. 3º antes de aceitar SP020030. {ART3}"]
-    carga = carga_xml(item)
-    if carga is not None:
+    referencia = carga_operacao(item)
+    if referencia is not None:
+        carga, tipo = referencia
         aliquota, reducao = item.aliquota, item.reducao
         if abs(carga - 7) > Decimal("0.01"):
-            mensagens.append(f"Carga nominal de {carga:.2f}% (alíquota {aliquota}% e redução {reducao}%). Diverge dos 7% do art. 3º associado a SP020030. {ART3}")
+            detalhe = (f"alíquota {aliquota}% e redução {reducao}%" if tipo == "nominal"
+                       else "vICMS ÷ base integral; os percentuais do XML não explicam o valor destacado")
+            mensagem = (f"Carga {tipo} de {carga:.2f}% ({detalhe}). Diverge dos 7% do art. 3º associado a SP020030.")
+            if abs(carga - 12) <= Decimal("0.01") and classificar_inciso_art39(item.ncm):
+                mensagem += " A carga coincide com os 12% do art. 39 (SP020390): confira qual benefício o fornecedor aplicou."
+            mensagens.append(f"{mensagem} {ART3}")
     elif item.cst not in {"40", "41"}:
         mensagens.append("Conferir pICMS e pRedBC para apurar a carga nominal do item.")
+    if referencia is not None and abs(referencia[0] - 7) <= Decimal("0.01"):
+        # O benefício declarado explica a carga destacada (7%, mais favorável que os 12% do art. 39).
+        # O art. 39 só volta à triagem se a cesta for afastada pela conferência do produto.
+        return mensagens
     return mensagens + conferir_art39(nota, item, destinatario, contexto)
 
 
@@ -121,10 +145,11 @@ def conferir_art39(nota: Nota, item: Item, destinatario: Regime, contexto: Conte
         mensagens.append(f"Hipótese SP020390, art. 39, inciso {inciso} (carga de 12%). Confirmar a descrição exigida pelo inciso e a ausência de outro benefício aplicável ao produto (§ 1º). Conferir as demais condições e exclusões dos §§ 1º, 4º e 5º. indFinal={nota.ind_final or 'ausente'}. {ART39}")
         if destinatario == Regime.A_CONFIRMAR:
             mensagens.append(f"Art. 39: análise pendente. Verifique se o destinatário era optante do Simples na emissão antes de concluir sobre o benefício. {ART39}")
-        carga = carga_xml(item)
-        if carga is not None:
+        referencia = carga_operacao(item)
+        if referencia is not None:
+            carga, tipo = referencia
             comparacao = "coincide com" if carga.quantize(Decimal("0.01")) == 12 else "difere de"
-            mensagens.append(f"Art. 39: a carga calculada de {carga:.2f}% {comparacao} 12% após redução. "
+            mensagens.append(f"Art. 39: a carga calculada de {carga:.2f}% ({tipo}) {comparacao} 12% após redução. "
                              f"Alíquota informada: {item.aliquota}%. A coincidência numérica não comprova o enquadramento.")
         else:
             mensagens.append("Art. 39: dados insuficientes para comparar a carga com 12%.")

@@ -89,3 +89,28 @@ def test_memoria_exige_combinacao_fiscal_exata(tmp_path, campo, valor):
     revisao = historico.salvar(atual, "2026-11-15", "SP")
 
     assert historico.obter(revisao).get("sugestoes_memoria", []) == []
+
+
+def test_memoria_vale_para_o_mesmo_produto_com_outra_quantidade(tmp_path):
+    historico = Historico(tmp_path / "historico.sqlite3")
+    alerta = "Item 1: Hipótese SP020390, art. 39, inciso IV (carga de 12%)."
+
+    def resultado(quantidade, valor):
+        dados = _resultado(alerta)
+        dados["itens"][0] |= {"q_com": quantidade, "v_prod": valor, "base_icms": valor, "descricao": f"FIGO {quantidade}"}
+        return dados
+
+    origem = historico.salvar(resultado("1", "100.00"), "2026-11-01", "SP")
+    historico.conferir(origem, [alerta], True, "correto", "Ficha confere com o inciso.")
+    atual = historico.salvar(resultado("50", "5000.00"), "2026-11-15", "SP")
+    sugestao, = historico.obter(atual)["sugestoes_memoria"]
+    assert sugestao["decisao"] == "correto"
+
+
+def test_divergencia_aritmetica_nao_vira_sugestao_em_outra_nota(tmp_path):
+    historico = Historico(tmp_path / "historico.sqlite3")
+    alerta = "Item 1: vBC R$ 1.00 difere da base integral reduzida R$ 2.00 (diferença R$ -1.00, tolerância R$ 0.01)."
+    origem = historico.salvar(_resultado(alerta), "2026-11-01", "SP")
+    historico.conferir(origem, [alerta], True, "correto", "")
+    atual = historico.salvar(_resultado(alerta), "2026-11-15", "SP")
+    assert historico.obter(atual).get("sugestoes_memoria", []) == []

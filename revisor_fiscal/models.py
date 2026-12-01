@@ -60,6 +60,11 @@ class Item:
     u_trib: str | None = None
     q_trib: str | None = None
     v_ipi: str | None = None
+    # Vínculo com o pedido de compra (I60 xPed, I61 nItemPed): base do confronto no ERP.
+    pedido: str | None = None
+    item_pedido: str | None = None
+    # Grupo IBS/CBS da Reforma Tributária (NT 2025.002). Lido para exibição; não é validado.
+    ibscbs: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -85,6 +90,12 @@ class Nota:
     c_stat: str | None = None
     totais: dict[str, str] = field(default_factory=dict)
     chave_protocolo: str | None = None
+    tipo_operacao: str | None = None  # tpNF: 0 entrada, 1 saída
+    natureza_operacao: str | None = None
+    destino_operacao: str | None = None  # idDest: 1 interna, 2 interestadual, 3 exterior
+    ind_ie_destinatario: str | None = None
+    informacoes_complementares: str | None = None
+    nome_destinatario: str | None = None
 
     def regime_emitente_xml(self) -> Regime:
         """Converte o CRT sem presumir o regime federal de apuração do lucro."""

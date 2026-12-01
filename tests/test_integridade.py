@@ -168,3 +168,14 @@ def _gravar(pasta, texto):
     arquivo = pasta / "n.xml"
     arquivo.write_text(texto, encoding="utf-8")
     return arquivo
+
+
+def test_cst_60_com_cfop_de_venda_comum_gera_alerta():
+    from dataclasses import replace as _replace
+    from revisor_fiscal.integridade import alertas_cfop_cst
+    from revisor_fiscal.models import Item
+    from revisor_fiscal.regras import codigo_de
+    item = Item(1, "MARGARINA", "15171000", "1702600", "60", None, None, "5102")
+    alerta, = alertas_cfop_cst(item)
+    assert codigo_de(alerta) == "CST_ST_CFOP_COMUM"
+    assert alertas_cfop_cst(_replace(item, cfop="5405")) == []

@@ -72,7 +72,26 @@ def _item(det: ET.Element) -> Item:
         u_trib=_texto(prod, "uTrib"),
         q_trib=_texto(prod, "qTrib"),
         v_ipi=_texto_declarado(det, "imposto/IPI/IPITrib/vIPI"),
+        pedido=_texto(prod, "xPed"),
+        item_pedido=_texto(prod, "nItemPed"),
+        ibscbs=_ibscbs(det),
     )
+
+
+CAMPOS_IBSCBS = ("CST", "cClassTrib", "vBC", "pIBSUF", "vIBSUF", "pIBSMun", "vIBSMun", "vIBS", "pCBS", "vCBS")
+
+
+def _ibscbs(det: ET.Element) -> dict[str, str]:
+    """Extrai os campos principais do grupo IBSCBS, em qualquer nível de aninhamento."""
+    grupo = det.find("imposto/IBSCBS")
+    if grupo is None:
+        return {}
+    campos = {}
+    for elemento in grupo.iter():
+        texto = (elemento.text or "").strip()
+        if elemento.tag in CAMPOS_IBSCBS and texto and elemento.tag not in campos:
+            campos[elemento.tag] = texto[:64]
+    return campos
 
 
 def ler_nfe(caminho: Path | BinaryIO) -> Nota:
@@ -109,11 +128,17 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
             raise XMLInvalido("A NF-e precisa de itens com numeração única.")
     protocolo = raiz.find("protNFe/infProt") if raiz.tag == "nfeProc" else None
     totais = {c.tag: (c.text or "").strip() for c in inf.findall("total/ICMSTot/*") if (c.text or "").strip()}
+    if servicos := _texto(inf, "total/ISSQNtot/vServ"):
+        totais["vServ"] = servicos
     return Nota(modelo, uf_origem, uf_destino, cnpj, emissao, crt, itens, _texto(inf, "ide/indFinal"), _texto(inf, "ide/finNFe"),
                 _texto(inf, "ide/nNF"), _texto(inf, "ide/serie"), (inf.get("Id") or "").removeprefix("NFe") or None,
                 _texto(inf, "emit/CNPJ"), _texto(inf, "emit/xNome"), _texto(inf, "dest/CNPJ"),
                 _texto(inf, "ide/cUF"), _texto(protocolo, "cStat") if protocolo is not None else None, totais,
-                chave_protocolo=_texto(protocolo, "chNFe") if protocolo is not None else None)
+                chave_protocolo=_texto(protocolo, "chNFe") if protocolo is not None else None,
+                tipo_operacao=_texto(inf, "ide/tpNF"), natureza_operacao=_texto(inf, "ide/natOp"),
+                destino_operacao=_texto(inf, "ide/idDest"), ind_ie_destinatario=_texto(inf, "dest/indIEDest"),
+                informacoes_complementares=(_texto(inf, "infAdic/infCpl") or "")[:2000] or None,
+                nome_destinatario=_texto(inf, "dest/xNome"))
 
 
 def _data(inf: ET.Element) -> date:

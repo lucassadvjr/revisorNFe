@@ -12,6 +12,8 @@ COBERTURAS_DETERMINISTICAS = {
     "ICMS em reais": "ICMS_PROPRIO",
     "Base do ICMS": "BASE_ICMS",
     "ICMS-ST": "ICMS_ST",
+    "Carga efetiva × declarada": "CARGA_EFETIVA",
+    "Alíquota interestadual": "ALIQUOTA_INTERESTADUAL",
     "Base ICMS-ST por PMPF": "PMPF",
     "Base ICMS-ST por MVA declarada": "BASE_MVA",
     "IVA-ST de referência": "IVA_REFERENCIA",
@@ -45,6 +47,15 @@ def _texto_evidencia(regra: str, item: dict[str, Any], dados: dict[str, Any]) ->
             return pmpf.get("motivo", "Referência documental pendente.")
         return (f"{pmpf['ato']}, item {pmpf['linha']}. Preço R$ {pmpf['preco']} por pack. "
                 f"qCom={pmpf['q_com']} {pmpf['u_com']}; qTrib={pmpf['q_trib']} {pmpf['u_trib']}.")
+    if regra == "CARGA_EFETIVA":
+        carga = item.get("conferencia_carga", {})
+        return (f"pICMS={carga.get('pICMS')}, pRedBC={carga.get('pRedBC')}, vBC={item.get('base_icms')}, "
+                f"vICMS={item.get('valor_icms')}, base integral={carga.get('base_integral')}; base aplicada "
+                f"{carga.get('base_aplicada_percentual')}% da integral.")
+    if regra == "ALIQUOTA_INTERESTADUAL":
+        conf = item.get("conferencia_aliquota_interestadual", {})
+        return (f"Origem {conf.get('origem')}; pICMS {conf.get('pICMS')}%; UF {dados.get('uf_emitente')} → SP; "
+                f"alíquota esperada {conf.get('esperada')}%.")
     if regra == "GRUPO_ICMS":
         return (f"Grupo declarado: {item.get('grupo_icms') or 'ausente'}; "
                 f"CST: {item.get('cst') or 'ausente'}; CSOSN: {item.get('csosn') or 'ausente'}.")
@@ -76,6 +87,17 @@ def _conclusao(estado: str, regra: str, item: dict[str, Any]) -> str:
         return (f"{rotulo}. R$ {pmpf['preco']} × {pmpf['quantidade_packs']} packs = "
                 f"R$ {pmpf['base_referencia']}; vBCST no XML R$ {pmpf['base_xml']}. "
                 f"Diferença: R$ {pmpf['diferenca']}. Confirme a aplicabilidade do ato à operação.")
+    if regra == "CARGA_EFETIVA":
+        carga = item.get("conferencia_carga", {})
+        if carga.get("estado") == "coerente":
+            return (f"Carga conferida. Efetiva {carga['carga_efetiva']}% e declarada {carga['carga_nominal']}% "
+                    "coincidem; o enquadramento no benefício exige conclusão própria.")
+        if carga.get("estado") == "predbc_invertido":
+            return (f"Divergência de preenchimento. pRedBC {carga['pRedBC']}% corresponde à base aplicada; "
+                    f"a redução coerente seria {carga['predbc_esperado']}%. Carga efetiva {carga['carga_efetiva']}%, "
+                    f"declarada {carga['carga_nominal']}%.")
+        return (f"Divergência identificada. Carga efetiva {carga.get('carga_efetiva')}% e declarada "
+                f"{carga.get('carga_nominal')}%; confira vBC e a composição da base.")
     if regra in CONFERENCIAS_ICMS:
         chave, campo, _ = CONFERENCIAS_ICMS[regra]
         conferencia = item.get(chave, {})
@@ -114,7 +136,8 @@ def gerar_fundamentos(dados: dict[str, Any]) -> str:
                 f"Conclusão: {_conclusao(estado, regra_id, item)}",
             ))
     for achado in dados.get("achados", []):
-        if not isinstance(achado, dict) or achado.get("regra") not in REGRAS_DETERMINISTICAS:
+        if (not isinstance(achado, dict) or achado.get("regra") not in REGRAS_DETERMINISTICAS
+                or achado.get("severidade") == "cobertura"):
             continue
         decisao = dados.get("decisoes_alertas", {}).get(achado.get("mensagem"))
         if not decisao and achado.get("item") is not None and achado.get("regra") in COBERTURAS_DETERMINISTICAS.values():
@@ -160,5 +183,5 @@ def contexto_interpretativo(dados: dict[str, Any]) -> dict[str, Any]:
     for campo in ("erros", "alertas"):
         contexto[campo] = [mensagem for mensagem in dados.get(campo, []) if interpretar(mensagem)]
     contexto["achados"] = [a for a in dados.get("achados", [])
-                            if a.get("regra") not in REGRAS_DETERMINISTICAS]
+                            if a.get("regra") not in REGRAS_DETERMINISTICAS and a.get("severidade") != "cobertura"]
     return contexto

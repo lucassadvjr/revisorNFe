@@ -147,3 +147,45 @@ def alertas_item(
         if item.csosn and item.cbenef in beneficios and beneficios[item.cbenef].simples:
             alertas.append("A tabela indica aplicabilidade ao Simples. Confirme o CSOSN e a operação.")
     return alertas
+
+
+CV142 = "Convênio ICMS 142/18"
+CST_ST = frozenset({"10", "30", "60", "70"})
+CSOSN_ST = frozenset({"201", "202", "203", "500"})
+
+
+def indica_st(item: Item) -> bool:
+    """Indica ST pelo CFOP, pelo CST/CSOSN ou por valores de ST declarados no item."""
+    return (item.cfop in CFOP_ST or item.cst in CST_ST or item.csosn in CSOSN_ST
+            or item.icms_st is not None or item.icms_st_retido is not None)
+
+
+def alertas_cest(item: Item, registros: list, correspondencias: list[str],
+                 dados: dict[str, object]) -> list[str]:
+    """Um único apontamento de CEST por item, proporcional ao que o snapshot permite afirmar.
+
+    O documento fiscal com mercadoria dos Anexos II a XXVI do Convênio ICMS 142/18 deve conter
+    o CEST ainda que a operação não esteja sujeita à ST. Sem ST e sem candidato local, não há o
+    que conferir. Limite: candidatos vêm de prefixos NCM e dependem da descrição do anexo.
+    """
+    if item.cest:
+        if correspondencias:
+            return []
+        dados["pesquisa_cest"] = "Consulta restrita ao snapshot CEST local; nenhuma correspondência confirmada."
+        if registros:
+            return [f"O NCM não coincide com as linhas do snapshot local para o CEST {item.cest} informado. "
+                    f"Confira o anexo, a descrição e a vigência ({CV142})."]
+        return [f"CEST {item.cest} ausente do recorte local consultado. Confira o código no anexo vigente ({CV142})."]
+    if correspondencias:
+        candidatos = ", ".join(correspondencias[:4]) + ("…" if len(correspondencias) > 4 else "")
+        if indica_st(item):
+            return [f"CEST ausente em item com ST (CFOP {item.cfop}). Candidatos pelo NCM: {candidatos}. "
+                    f"Confira a descrição do anexo ({CV142})."]
+        return [f"CEST não informado. Há registros candidatos para este NCM: {candidatos}. Se a mercadoria "
+                f"corresponder à descrição do anexo, o CEST é exigido mesmo sem ST ({CV142})."]
+    dados["pesquisa_cest"] = "Consulta restrita ao snapshot CEST local; nenhuma correspondência confirmada."
+    dados["candidatos_cest"] = []
+    if indica_st(item):
+        return [f"CEST ausente em item com ST (CFOP {item.cfop}) e nenhum candidato no snapshot local "
+                f"para o NCM. Confira o anexo vigente ({CV142})."]
+    return []

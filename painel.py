@@ -36,6 +36,8 @@ from revisor_fiscal.reviewer import revisar
 RAIZ = Path(__file__).resolve().parent
 CATALOGO_OFICIAL = RAIZ / "cbenef-sp-20260901.json"
 LIMITE_XML = 5 * 1024 * 1024
+# Finalidade da compra pela loja: muda o CFOP de entrada e o direito ao crédito no ERP.
+FINALIDADES = frozenset({"", "revenda", "uso_consumo", "ativo", "industrializacao"})
 ARQUIVOS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/estilo.css": ("estilo.css", "text/css; charset=utf-8"),
@@ -150,6 +152,72 @@ class PainelHTTP(BaseHTTPRequestHandler):
         """Registra apenas o status e o tamanho da resposta HTTP."""
         self.log_message("HTTP %s (%s bytes)", code, size)
 
+    def _aplicar_perfis(self, nota, destinatario: Regime, contexto: Contexto, finalidade: str
+                        ) -> tuple[Regime, Contexto, str, dict[str, dict]]:
+        """Completa o que o usuário deixou em branco com o último contexto declarado por CNPJ.
+
+        O valor informado no formulário sempre prevalece. O resultado registra o que foi reaproveitado
+        e quando, para que a premissa fique visível na revisão e no parecer.
+        """
+        if self.historico is None:
+            return destinatario, contexto, finalidade, {}
+        aplicados: dict[str, dict] = {}
+        try:
+            perfil_dest = self.historico.perfil(nota.cnpj_destinatario, "destinatario") or {}
+            perfil_forn = self.historico.perfil(nota.cnpj_emitente, "fornecedor") or {}
+        except sqlite3.Error:
+            return destinatario, contexto, finalidade, {}
+        if destinatario == Regime.A_CONFIRMAR and perfil_dest.get("regime"):
+            try:
+                destinatario = Regime(perfil_dest["regime"])
+                aplicados.setdefault("destinatario", {})["regime"] = perfil_dest["regime"]
+            except ValueError:
+                pass
+        if not finalidade and perfil_dest.get("finalidade") in FINALIDADES:
+            finalidade = perfil_dest["finalidade"]
+            aplicados.setdefault("destinatario", {})["finalidade"] = finalidade
+        campos = {}
+        if not contexto.cnae and perfil_forn.get("cnae"):
+            campos["cnae"] = perfil_forn["cnae"]
+        if not contexto.atividade and perfil_forn.get("atividade"):
+            campos["atividade"] = perfil_forn["atividade"]
+        if campos:
+            try:
+                contexto = Contexto(**{**asdict(contexto), **campos})
+                aplicados["fornecedor"] = campos
+            except ValueError:
+                pass
+        for papel, perfil in (("destinatario", perfil_dest), ("fornecedor", perfil_forn)):
+            if papel in aplicados:
+                aplicados[papel] |= {"atualizado_em": perfil.get("atualizado_em"),
+                                     "revisao_origem": perfil.get("revisao_origem")}
+        return destinatario, contexto, finalidade, aplicados
+
+    def _guardar_perfis(self, nota, destinatario: Regime, contexto: Contexto, finalidade: str,
+                        revisao: int | None, aplicados: dict[str, dict]) -> None:
+        """Grava apenas o que o usuário declarou nesta revisão; valores reaproveitados não renovam a origem."""
+        if self.historico is None:
+            return
+        declarados = {
+            "destinatario": {"regime": destinatario.value, "finalidade": finalidade},
+            "fornecedor": asdict(contexto),
+        }
+        try:
+            for papel, cnpj in (("destinatario", nota.cnpj_destinatario), ("fornecedor", nota.cnpj_emitente)):
+                campos = {c: v for c, v in declarados[papel].items() if c not in aplicados.get(papel, {})}
+                self.historico.salvar_perfil(cnpj, papel, campos, revisao)
+        except sqlite3.Error:
+            pass
+
+    def _consultar_perfis(self, emitente: str, destinatario: str) -> None:
+        try:
+            dados = {"fornecedor": self.historico.perfil(emitente, "fornecedor") if self.historico else None,
+                     "destinatario": self.historico.perfil(destinatario, "destinatario") if self.historico else None}
+        except sqlite3.Error:
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Histórico indisponível."})
+            return
+        self._json(HTTPStatus.OK, dados)
+
     def _cadastro_com_cache(self, cnpj: str, fonte: str) -> dict:
         if self.historico is None:
             return consultar_cadastro(cnpj, fonte)
@@ -189,6 +257,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 self._json(HTTPStatus.BAD_GATEWAY, {"mensagem": "Resposta cadastral inválida. Informe o CNAE manualmente."})
             else:
                 self._json(HTTPStatus.OK, dados)
+            return
+        if perfis := re.fullmatch(r"/api/perfis/([0-9]{14})/([0-9]{14})", self.path):
+            self._consultar_perfis(perfis[1], perfis[2])
             return
         if self.path == "/api/configuracao-ia":
             self._json(HTTPStatus.OK, self.configuracao.publica())
@@ -442,10 +513,17 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 destinatario = Regime(parametros.get("destinatario", [""])[0])
             except ValueError:
                 raise ValueError("Informe o regime do destinatário na data da emissão.") from None
+            finalidade = parametros.get("finalidade", [""])[0]
+            if finalidade not in FINALIDADES:
+                raise ValueError("Finalidade da compra inválida.")
             informado = parametros.get("emitente", ["auto"])[0]
             emitente = nota.regime_emitente_xml() if informado == "auto" else Regime(informado)
             demonstracao = self.demonstracao or destino.path == "/api/exemplo"
             contexto = Contexto(**{campo: parametros.get(campo, [""])[0] for campo in Contexto.__dataclass_fields__})
+            perfis_aplicados = {}
+            if not demonstracao:
+                destinatario, contexto, finalidade, perfis_aplicados = self._aplicar_perfis(
+                    nota, destinatario, contexto, finalidade)
             fichas = json.loads(unquote(self.headers.get("X-Fichas", "{}")))
             inicio_motor = perf_counter()
             resultado = revisar(
@@ -464,6 +542,16 @@ class PainelHTTP(BaseHTTPRequestHandler):
             dados["tempos_segundos"] = {"motor": round(perf_counter() - inicio_motor, 3)}
         if resultado.status == "revisada" and contexto != Contexto():
             dados["contexto_declarado"] = asdict(contexto)
+        if resultado.status == "revisada":
+            dados["finalidade_compra"] = finalidade or None
+            if perfis_aplicados:
+                dados["perfis_aplicados"] = perfis_aplicados
+            dados["operacao"] = {
+                "tipo": nota.tipo_operacao, "natureza": nota.natureza_operacao, "destino": nota.destino_operacao,
+                "ind_ie_destinatario": nota.ind_ie_destinatario, "destinatario": nota.nome_destinatario,
+                "cnpj_destinatario": nota.cnpj_destinatario, "emitente": nota.nome_emitente,
+                "informacoes_complementares": nota.informacoes_complementares,
+            }
         if resultado.status == "revisada":
             dados["documento"] = {"numero": nota.numero_nota, "serie": nota.serie, "chave": nota.chave}
             dados.update(
@@ -516,6 +604,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 return
             except sqlite3.Error:
                 dados["aviso_historico"] = "Revisão concluída. O histórico está indisponível para gravação."
+            else:
+                self._guardar_perfis(nota, destinatario, contexto, finalidade, dados["id_historico"], perfis_aplicados)
         if self.configuracao.analisador and resultado.status == "revisada":
             if dados.get("id_historico") and dados.get("fila_ia"):
                 self._json(HTTPStatus.OK, dados)

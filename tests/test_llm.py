@@ -319,3 +319,42 @@ def test_conclusao_da_base_nomeia_campo_e_diferenca():
     texto = gerar_fundamentos(dados)
     assert "Conclusão: Divergência identificada. vBC no XML: R$ 120,40. Calculado: R$ 189,20." in texto
     assert "Diferença (XML menos cálculo): R$ -68,80. Limite usado: R$ 0,04." in texto
+
+
+def test_resposta_truncada_divide_o_grupo_em_vez_de_interromper():
+    from revisor_fiscal.llm_analyzer import RespostaTruncada
+    from revisor_fiscal.lotes_parecer import gerar_por_grupos
+
+    class Modelo:
+        modelo = provedor = "teste"
+        def gerar_contextual(self, dados):
+            numeros = [i["numero"] for i in dados["itens"]]
+            if len(numeros) > 1:
+                raise RespostaTruncada("limite de saída")
+            return f"Item {numeros[0]}", []
+
+    dados = {"itens": [{"numero": 1}, {"numero": 2}]}
+    parecer, _ = gerar_por_grupos(dados, Modelo(), lambda: None, concorrencia=1)
+    assert parecer == "Item 1\n\nItem 2"
+
+
+@pytest.mark.parametrize("motivo,classe", [("MAX_TOKENS", "RespostaTruncada"), ("SAFETY", "ParecerIndisponivel")])
+def test_gemini_distingue_truncamento(monkeypatch, motivo, classe):
+    from revisor_fiscal import llm_analyzer
+
+    class Conexao:
+        def __init__(self, *args, **kwargs):
+            self.status = 200
+        def request(self, *args):
+            pass
+        def getresponse(self):
+            return self
+        def read(self, limite):
+            return json.dumps({"candidates": [{"finishReason": motivo, "content": {"parts": []}}]}).encode()
+        def close(self):
+            pass
+
+    monkeypatch.setattr(llm_analyzer, "HTTPSConnection", Conexao)
+    with pytest.raises(llm_analyzer.ParecerIndisponivel) as erro:
+        llm_analyzer.AnalisadorGemini("chave").gerar_contextual({"itens": [{"numero": 1}]})
+    assert type(erro.value).__name__ == classe

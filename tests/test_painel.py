@@ -390,3 +390,62 @@ def test_importacao_com_mesma_chave_oferece_revisao_anterior(conexao):
             anterior = dados["id_historico"]
         else:
             assert dados["revisao_existente"] == anterior
+
+
+@pytest.fixture
+def conexao_real(tmp_path: Path) -> Iterator[HTTPConnection]:
+    handler = partial(PainelHTTP, historico=Historico(tmp_path / "real.sqlite3"), demonstracao=False)
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as servidor:
+        thread = Thread(target=servidor.serve_forever, kwargs={"poll_interval": 0.01})
+        thread.start()
+        cliente = HTTPConnection("127.0.0.1", servidor.server_port, timeout=5)
+        try:
+            yield cliente
+        finally:
+            cliente.close()
+            servidor.shutdown()
+            thread.join()
+
+
+def _revisar_fixture(conexao: HTTPConnection, consulta: str, numero: str) -> dict:
+    xml = (Path(__file__).parent / "fixtures" / "predbc_invertido.xml").read_text(encoding="utf-8")
+    conexao.request("POST", "/api/revisar?" + consulta,
+                    xml.replace("<nNF>8973</nNF>", f"<nNF>{numero}</nNF>").encode(), XML)
+    resposta = conexao.getresponse()
+    corpo = json.loads(resposta.read())
+    assert resposta.status == 200, corpo
+    return corpo
+
+
+def test_perfis_reaproveitam_regime_finalidade_e_atividade(conexao_real: HTTPConnection) -> None:
+    primeira = _revisar_fixture(conexao_real, "emitente=auto&destinatario=lucro_real&finalidade=revenda"
+                                "&atividade=atacadista&cnae=4639701", "1")
+    assert "perfis_aplicados" not in primeira
+    assert primeira["finalidade_compra"] == "revenda"
+
+    segunda = _revisar_fixture(conexao_real, "emitente=auto&destinatario=a_confirmar", "2")
+    assert segunda["regime_destinatario"] == "lucro_real"
+    assert segunda["finalidade_compra"] == "revenda"
+    assert segunda["contexto_declarado"] == {"cnae": "4639701", "atividade": "atacadista"}
+    assert segunda["perfis_aplicados"]["destinatario"]["revisao_origem"] == primeira["id_historico"]
+    assert not any("Regime do destinatário pendente" in a for a in segunda["alertas"])
+
+    conexao_real.request("GET", "/api/perfis/11222333000181/11444777000161")
+    perfis = json.loads(conexao_real.getresponse().read())
+    assert perfis["destinatario"]["regime"] == "lucro_real"
+    assert perfis["fornecedor"]["atividade"] == "atacadista"
+
+
+def test_formulario_prevalece_sobre_perfil(conexao_real: HTTPConnection) -> None:
+    _revisar_fixture(conexao_real, "emitente=auto&destinatario=lucro_real", "1")
+    segunda = _revisar_fixture(conexao_real, "emitente=auto&destinatario=simples_nacional", "2")
+    assert segunda["regime_destinatario"] == "simples_nacional"
+    assert "destinatario" not in segunda.get("perfis_aplicados", {})
+
+
+def test_finalidade_invalida_recusada(conexao_real: HTTPConnection) -> None:
+    xml = (Path(__file__).parent / "fixtures" / "predbc_invertido.xml").read_bytes()
+    conexao_real.request("POST", "/api/revisar?destinatario=lucro_real&finalidade=doacao", xml, XML)
+    resposta = conexao_real.getresponse()
+    assert resposta.status == 400
+    resposta.read()
