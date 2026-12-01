@@ -3,6 +3,15 @@
 Revisa NF-e modelo 55 destinada a empresa paulista. O painel e o CLI compartilham o motor fiscal. O painel acrescenta histórico, conferência manual, consultas cadastrais e parecer por IA.
 
 
+## Início rápido
+
+1. Instale Python 3.11 ou superior e, na pasta do projeto, rode `python -m pip install -r requirements.txt` (só o pytest; o painel usa a biblioteca padrão).
+2. Abra o painel com **Iniciar-Revisor.cmd** (ou `python painel.py`) e acesse http://127.0.0.1:8771.
+3. Selecione o XML, informe o regime da loja e a finalidade da compra e clique em **Revisar NF-e**.
+4. Leia a conclusão, decida os **Alertas pendentes**, confira a **Entrada no Bluesoft** e, se precisar, a **Memória de cálculo**.
+
+Para conferir a instalação: `pytest -q` e `python main.py --real --xml exemplo.xml`. A cada push, o GitHub Actions roda os testes em Linux e Windows com Python 3.11 e 3.13.
+
 ## Instalação e execução
 
 Requer Python 3.11 ou superior. O CLI usa a biblioteca padrão. A instalação abaixo adiciona o pytest.
