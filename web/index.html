@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Revisor Fiscal — São Paulo</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/estilo.css">
   <script src="/painel.js" defer></script>
 </head>
@@ -58,6 +59,7 @@
           <label class="field" for="xml-colado">Ou cole o conteúdo do XML
             <textarea id="xml-colado" rows="4" spellcheck="false" autocomplete="off" aria-describedby="limite-arquivo"></textarea>
           </label>
+          <p class="etapa"><span>1</span> Documento</p>
           <label class="field">Regime do emitente
             <select id="emitente" aria-describedby="regime-xml"><option value="">Selecione se o XML não informar</option><option value="regime_normal">Regime normal</option>
               <option value="lucro_presumido">Lucro Presumido</option>
@@ -67,6 +69,8 @@
             </select>
           </label>
           <p id="regime-xml" role="status"></p>
+          <p class="etapa"><span>2</span> Loja destinatária</p>
+          <p class="hint perfil" id="perfil-destinatario" role="status" hidden></p>
           <label class="field">Regime do destinatário na emissão
             <select id="destinatario"><option value="a_confirmar">A confirmar — prosseguir com análise parcial</option><option value="regime_normal">Regime normal (fora do Simples)</option>
               <option value="simples_nacional">Simples Nacional</option>
@@ -75,13 +79,26 @@
               <option value="mei">MEI</option>
             </select>
           </label>
-          <fieldset><legend>Enquadramento do emitente na emissão</legend>
-            <button class="example" type="button" id="consulta-cnpj" disabled>Consultar CNAE novamente</button>
-            <small>Para buscar o CNAE, o CNPJ do emitente é enviado à BrasilAPI quando necessário. A consulta alternativa envia o CNPJ ao CNPJ.ws.</small>
-            <button type="button" class="example" id="alternativa-cnpj" hidden>Consultar este CNPJ no CNPJ.ws</button>
-            <div id="cadastro-status" role="status"></div>
-            <label>CNAE principal <input id="cnae" pattern="[0-9]{7}" maxlength="7" placeholder="7 dígitos"></label>
-            <label>Atividade efetiva do fornecedor <select id="atividade"><option value="">A confirmar</option><option value="atacadista">Atacadista</option><option value="fabricante">Fabricante</option><option value="varejista">Varejista</option><option value="outra">Outra</option></select></label>
+          <label class="field">Finalidade da compra
+            <select id="finalidade" aria-describedby="finalidade-dica"><option value="">A confirmar</option>
+              <option value="revenda">Revenda</option>
+              <option value="uso_consumo">Uso e consumo</option>
+              <option value="industrializacao">Industrialização</option>
+              <option value="ativo">Ativo imobilizado</option>
+            </select>
+            <span class="hint" id="finalidade-dica">Define o CFOP de entrada e o crédito sugeridos para o Bluesoft.</span>
+          </label>
+          <p class="etapa"><span>3</span> Fornecedor</p>
+          <p class="hint perfil" id="perfil-fornecedor" role="status" hidden></p>
+          <fieldset class="fornecedor"><legend class="visually-hidden">Enquadramento do emitente na emissão</legend>
+            <div id="cadastro-status" class="hint" role="status"></div>
+            <div class="acoes-cadastro">
+              <button class="example" type="button" id="consulta-cnpj" disabled>Consultar CNAE</button>
+              <button type="button" class="example" id="alternativa-cnpj" hidden>Consultar no CNPJ.ws</button>
+            </div>
+            <small class="hint">A consulta envia somente o CNPJ do emitente à BrasilAPI (ou ao CNPJ.ws, na alternativa).</small>
+            <label class="field">CNAE principal <input id="cnae" pattern="[0-9]{7}" maxlength="7" inputmode="numeric" placeholder="7 dígitos"></label>
+            <label class="field">Atividade efetiva do fornecedor <select id="atividade"><option value="">A confirmar</option><option value="atacadista">Atacadista</option><option value="fabricante">Fabricante</option><option value="varejista">Varejista</option><option value="outra">Outra</option></select></label>
             <details id="aprofundada" hidden><summary>Análise aprofundada dos produtos</summary><div id="fichas"></div></details>
           </fieldset>
           <button class="primary" id="revisar" type="submit">Revisar NF-e <span aria-hidden="true">→</span></button>
@@ -103,17 +120,35 @@
         </div>
         <div id="relatorio" hidden>
           <section aria-labelledby="titulo-conclusao">
-            <h3 id="titulo-conclusao">Conclusão da revisão</h3>
-            <p><strong id="conclusao-nota"></strong></p>
+            <h3 id="titulo-conclusao" class="visually-hidden">Conclusão da revisão</h3>
+            <p class="conclusao" id="conclusao-nota"></p>
             <ul id="conclusao-itens"></ul>
-            <section id="orientacao-entrada" hidden>
-              <h3>Como dar entrada no Bluesoft</h3>
-              <p id="entrada-acao"></p>
-              <ul id="entrada-grupos"></ul>
-              <p>Na Consulta e Processamento da NF-e, vincule o pedido e abra o confronto NF-e × Pedido. Confira o CFOP, a regra de ICMS e o crédito configurados para a loja antes de concluir o recebimento.</p>
-              <a href="https://ajuda.bluesoft.com.br/sistema/melhoria/melhoria-estoques-e-nf-e-tela-de-confronto-nf-e-x-pedido/104238" target="_blank" rel="noopener noreferrer">Confronto no Bluesoft</a> ·
-              <a href="https://www.fazenda.sp.gov.br/vdtit/consultarvotos.aspx?cdvoto=4343175" target="_blank" rel="noopener noreferrer">Referência dos CFOPs de compra em SP</a>
-            </section>
+          </section>
+          <dl class="summary">
+            <div><dt>Itens</dt><dd id="total-itens"></dd></div>
+            <div data-tom="erro"><dt>Divergências</dt><dd id="total-erros"></dd></div>
+            <div data-tom="aviso"><dt>Alertas pendentes</dt><dd id="total-alertas"></dd></div>
+            <div data-tom="ok"><dt>Conferidos</dt><dd id="total-conferidos">0</dd></div>
+          </dl>
+          <details id="secao-cobertura" class="cobertura" hidden>
+            <summary>Limites desta revisão (<span id="qtd-cobertura">0</span>) <span class="hint">· catálogos, janelas e recortes; não exigem decisão</span></summary>
+            <ul id="lista-cobertura"></ul>
+          </details>
+          <section id="orientacao-entrada" hidden aria-labelledby="titulo-entrada">
+            <div class="secao-cabecalho">
+              <h3 id="titulo-entrada">Entrada no Bluesoft</h3>
+              <p class="hint" id="entrada-contexto"></p>
+            </div>
+            <p id="entrada-acao" class="entrada-acao"></p>
+            <div class="table-wrap entrada-wrap" tabindex="0" role="region" aria-labelledby="titulo-entrada">
+              <table class="entrada">
+                <thead><tr><th scope="col">Itens</th><th scope="col">Fornecedor declarou</th><th scope="col">Entrada na loja</th><th scope="col">Conferir no pedido</th></tr></thead>
+                <tbody id="entrada-grupos"></tbody>
+              </table>
+            </div>
+            <p class="hint">Na Consulta e Processamento da NF-e, vincule o pedido e abra o confronto NF-e × Pedido. O Revisor orienta a conferência; não lança a entrada. <span id="entrada-limites"></span></p>
+            <p class="links-entrada"><a href="https://ajuda.bluesoft.com.br/sistema/melhoria/melhoria-estoques-e-nf-e-tela-de-confronto-nf-e-x-pedido/104238" target="_blank" rel="noopener noreferrer">Confronto no Bluesoft</a>
+              <a href="https://www.fazenda.sp.gov.br/vdtit/consultarvotos.aspx?cdvoto=4343175" target="_blank" rel="noopener noreferrer">CFOPs de compra em SP</a></p>
           </section>
           <button id="abrir-gabarito" class="subtle" type="button" hidden>Preparar gabarito de conferência</button>
           <dialog id="gabarito-dialogo" aria-labelledby="titulo-gabarito">
@@ -125,21 +160,16 @@
             <button id="gabarito-cancelar" autofocus type="button">Fechar</button>
           </dialog>
           <p id="tabela-cbenef" class="hint" hidden></p>
-          <dl class="summary">
-            <div><dt>Itens</dt><dd id="total-itens"></dd></div>
-            <div><dt>Divergências</dt><dd id="total-erros"></dd></div>
-            <div><dt>Alertas pendentes</dt><dd id="total-alertas"></dd></div>
-          </dl>
-          <section id="secao-erros" hidden><h3>Divergências</h3><ul id="erros"></ul></section>
-          <section id="secao-alertas" hidden><h3>Alertas pendentes</h3>
+          <section id="secao-erros" hidden><div class="secao-cabecalho"><h3>Divergências</h3><p class="hint">Apontadas pelo motor. Resolva antes de concluir a entrada.</p></div><ul id="erros"></ul></section>
+          <section id="secao-alertas" hidden><div class="secao-cabecalho"><h3>Alertas pendentes</h3><p class="hint">Agrupados por apontamento. Registre a decisão para o grupo ou escolha os itens.</p></div>
           <div id="acoes-lote" hidden><label><input type="checkbox" id="todos-alertas"> Selecionar todos</label>
           <button type="button" id="conferir-lote" class="subtle" disabled>Conferir selecionados</button></div>
           <ul id="alertas"></ul>
           <details id="conferidos"><summary>Conferências registradas (<span id="qtd-confirmados">0</span>)</summary><h4>XML considerado correto</h4><ul id="lista-confirmados"></ul><h4>Divergências constatadas pelo revisor</h4><ul id="lista-divergentes"></ul><h4>Conferências anteriores sem decisão explícita</h4><ul id="lista-anteriores"></ul></details>
           <button type="button" id="parecer-conferencias" class="subtle" hidden>Gerar parecer com as conferências</button><p id="estado-conferencias" role="status"></p>
           <dialog id="conferencia" aria-labelledby="pergunta" aria-describedby="alerta-texto"><h3 id="pergunta"></h3><p id="alerta-texto"></p><div id="opcoes-alerta"></div>
-          <label id="escolha-resposta">Fundamento da decisão (opcional)<select id="resposta-conferencia"></select></label>
           <label id="escolha-decisao">Resultado da conferência<select id="decisao"><option value="">Selecione o resultado</option><option value="correto">Os dados do XML estão corretos neste ponto</option><option value="divergente">Há divergência no XML neste ponto</option></select></label>
+          <label id="escolha-resposta">Fundamento da decisão (opcional)<select id="resposta-conferencia"></select></label>
           <p id="status-conferencia" role="status"></p><button type="button" id="salvar-conferencia" class="primary">Confirmar</button>
           <button type="button" id="cancelar-conferencia" autofocus>Sair sem alterar</button></dialog></section>
           <details id="secao-achados" hidden><summary>Rastreabilidade das regras aplicadas</summary>

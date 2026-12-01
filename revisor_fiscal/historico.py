@@ -338,6 +338,10 @@ class Historico:
         versao = hashlib.sha256(assinatura.encode("utf-8")).hexdigest()
         return (cnpj, *campos, codigo, regra_id, versao, numero)
 
+    def sugestoes_memoria(self, resultado: dict, revisao_atual: int) -> list[dict]:
+        """Decisões anteriores do mesmo fornecedor e produto para os alertas pendentes (não as aplica)."""
+        return self._sugestoes_memoria(resultado, revisao_atual)
+
     def _sugestoes_memoria(self, resultado: dict, revisao_atual: int) -> list[dict]:
         confirmados = set(resultado.get("alertas_confirmados", []))
         pendentes = [alerta for alerta in resultado.get("alertas", []) if alerta not in confirmados]

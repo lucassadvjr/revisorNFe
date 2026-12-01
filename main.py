@@ -11,6 +11,7 @@ from revisor_fiscal.catalogs import carregar_ncm_cest
 from revisor_fiscal.cadastro import Contexto
 from revisor_fiscal.fichas import validar_fichas
 from revisor_fiscal.cest import CatalogoCEST
+from revisor_fiscal.entrada import FINALIDADES, orientar_entrada
 from revisor_fiscal.cbenef import carregar_edicoes
 from revisor_fiscal.homologacao import comparar
 from revisor_fiscal.models import Regime
@@ -30,6 +31,8 @@ def main(argv: list[str] | None = None) -> int:
     cli.add_argument("--cbenef-json", type=Path, help="Catálogo local de edições cBenef SP.")
     cli.add_argument("--validade-cest-dias", type=int, default=90,
                      help="Idade máxima do snapshot CEST em dias (padrão: 90).")
+    cli.add_argument("--finalidade", choices=sorted(FINALIDADES),
+                     help="Finalidade da compra pela loja; orienta o CFOP de entrada e o crédito.")
     cli.add_argument("--gabarito", type=Path, help="Compara a revisão real com critérios por item em JSON.")
     args = cli.parse_args(argv)
 
@@ -74,6 +77,9 @@ def main(argv: list[str] | None = None) -> int:
             ncm_cest=catalogo, edicoes_cbenef=edicoes, demonstracao=not args.real, catalogo_cest=cest,
         )
         saida = {**asdict(resultado), "modo_analise": "real" if args.real else "demonstracao"}
+        if args.real and resultado.status == "revisada":
+            saida.update(uf_emitente=nota.uf_emitente, finalidade_compra=args.finalidade)
+            saida["orientacao_entrada"] = orientar_entrada(saida)
         if args.gabarito:
             saida["homologacao"] = comparar(resultado, gabarito, hash_xml)
     except (ValueError, OSError, csv.Error) as exc:

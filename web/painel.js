@@ -241,8 +241,46 @@ arquivo.addEventListener("change", () => {
   xmlColado = null;
   consultaAtual = prepararArquivo();
 });
+function descreverPerfil(perfil) {
+  const data = perfil?.atualizado_em ? new Date(perfil.atualizado_em).toLocaleDateString("pt-BR") : "";
+  return [perfil?.revisao_origem && "revisão #" + perfil.revisao_origem, data].filter(Boolean).join(", ");
+}
+
+async function carregarPerfis(xml, emitenteCnpj, destinatarioCnpj) {
+  for (const id of ["perfil-destinatario", "perfil-fornecedor"]) el(id).hidden = true;
+  if (!/^[0-9]{14}$/.test(emitenteCnpj) || !/^[0-9]{14}$/.test(destinatarioCnpj)) return;
+  try {
+    const resposta = await fetch(`/api/perfis/${emitenteCnpj}/${destinatarioCnpj}`);
+    if (!resposta.ok || xmlSelecionado() !== xml) return;
+    const {destinatario, fornecedor} = await resposta.json();
+    const rotulos = {regime: el("destinatario"), finalidade: el("finalidade")};
+    const usados = [];
+    for (const [campo, controle] of Object.entries(rotulos)) {
+      if (destinatario?.[campo] && [...controle.options].some(o => o.value === destinatario[campo])) {
+        controle.value = destinatario[campo];
+        usados.push(controle.selectedOptions[0].textContent.split(" (")[0].split(" —")[0]);
+      }
+    }
+    if (usados.length) {
+      el("perfil-destinatario").textContent = "Preenchido com o último registro desta loja (" +
+        descreverPerfil(destinatario) + "): " + usados.join(" · ") + ". Altere se mudou.";
+      el("perfil-destinatario").hidden = false;
+    }
+    const fornecedorUsado = [];
+    if (fornecedor?.atividade) { el("atividade").value = fornecedor.atividade; fornecedorUsado.push(el("atividade").selectedOptions[0].textContent); }
+    if (fornecedor?.cnae && !el("cnae").value) { el("cnae").value = fornecedor.cnae; fornecedorUsado.push("CNAE " + fornecedor.cnae); }
+    if (fornecedorUsado.length) {
+      el("perfil-fornecedor").textContent = "Declarado em revisão anterior deste fornecedor (" +
+        descreverPerfil(fornecedor) + "): " + fornecedorUsado.join(" · ") + ".";
+      el("perfil-fornecedor").hidden = false;
+    }
+  } catch { /* O formulário segue utilizável sem perfis. */ }
+}
+
 async function prepararArquivo() {
   cnpjSelecionado = "";
+  el("finalidade").value = "";
+  for (const id of ["perfil-destinatario", "perfil-fornecedor"]) el(id).hidden = true;
   el("emitente").value = "";
   el("emitente").disabled = false;
   el("destinatario").value = "a_confirmar";
@@ -279,6 +317,8 @@ async function prepararArquivo() {
       el("regime-xml").textContent = "O XML não identifica o regime do emitente. Informe o regime do emitente. O do destinatário pode ficar a confirmar.";
     }
     cnpjSelecionado = inf.querySelector("emit > CNPJ")?.textContent.trim() || "";
+    await carregarPerfis(xml, cnpjSelecionado, inf.querySelector("dest > CNPJ")?.textContent.trim() || "");
+    if (xmlSelecionado() !== xml) return;
     for (const det of doc.querySelectorAll("infNFe > det")) {
       const ncm = det.querySelector("prod > NCM")?.textContent.trim();
       if (!["07122000", "07032090"].includes(ncm)) continue;
@@ -461,6 +501,30 @@ el("conferir-lote").onclick = () => {
   if (ocorrencias.length) conferirGrupo({texto: "Conferência em lote", ocorrencias, lote: true}, true);
 };
 
+// Mantém o texto do achado e troca URLs longas por links curtos para a fonte oficial.
+function textoComFontes(texto) {
+  const span = document.createElement("span");
+  span.className = "texto-apontamento";
+  const partes = texto.split(/(https?:\/\/\S+)/);
+  const fontes = [];
+  for (const parte of partes) {
+    if (/^https?:\/\//.test(parte)) fontes.push(parte.replace(/[.,;)]+$/, ""));
+    else if (parte.trim()) span.append(parte.trim() + " ");
+  }
+  for (const url of fontes) {
+    const link = document.createElement("a");
+    link.className = "fonte";
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    const nome = decodeURIComponent(url.split("/").pop() || url).replace(/\.aspx$/i, "").replace(/[_-]/g, " ");
+    link.textContent = "Fonte: " + (/an2art0*(\d+)/i.exec(url) ? "art. " + /an2art0*(\d+)/i.exec(url)[1] + " do Anexo II" : nome);
+    link.title = url;
+    span.append(link, " ");
+  }
+  return span;
+}
+
 function preencherLista(id, valores, resultado = resultadoAtual) {
   const selecionados = id === "alertas"
     ? new Set([...el(id).querySelectorAll("input:checked")]
@@ -478,7 +542,7 @@ function preencherLista(id, valores, resultado = resultadoAtual) {
       caixa.onchange = atualizarSelecaoAlertas;
       item.append(caixa, " ");
     }
-    item.append(grupo.texto + " ");
+    item.append(textoComFontes(grupo.texto));
     for (const {numero} of grupo.ocorrencias) {
       if (!numero) continue;
       const linha = linhasItens.get(Number(numero))?.linha;
@@ -494,7 +558,9 @@ function preencherLista(id, valores, resultado = resultadoAtual) {
       for (const sugestao of sugestoes) {
         const memoria = document.createElement("small");
         const data = sugestao.criada_em ? new Date(sugestao.criada_em).toLocaleDateString("pt-BR") : "data desconhecida";
-        memoria.textContent = `Sugestão anterior: ${sugestao.decisao} na revisão #${sugestao.origem.revisao}, item ${sugestao.origem.item} (${data}). Confirme manualmente.`;
+        const decisao = sugestao.decisao === "correto" ? "XML considerado correto" : "divergência confirmada";
+        const motivo = sugestao.resposta ? ` — “${sugestao.resposta}”` : "";
+        memoria.textContent = `Mesmo produto deste fornecedor: ${decisao} na revisão #${sugestao.origem.revisao}, item ${sugestao.origem.item} (${data})${motivo}. Confira e registre.`;
         item.append(memoria, " ");
       }
     }
@@ -525,6 +591,8 @@ function mostrarAlertas(resultado) {
     el(id).previousElementSibling.hidden = !valores.length;
   }
   exibirConclusao(resultado);
+  exibirEntrada(resultado);
+  el("total-conferidos").textContent = feitos.size;
   el("parecer-conferencias").hidden = !feitos.size || !resultado.id_historico || resultado.modo_analise !== "real"
     || ["pendente", "executando", "aguardando"].includes(resultado.fila_ia?.estado);
   filtrarItens();
@@ -610,60 +678,79 @@ function acompanharFila(resultado, nome) {
   }, 3000);
 }
 
+// O código estável do achado (regras.py) decide a pergunta; o texto só é usado em revisões antigas.
+function codigoAlerta(texto) {
+  const achados = resultadoAtual?.achados ?? [];
+  return achados.find(a => a.mensagem === texto || a.mensagem?.endsWith(": " + texto))?.codigo ?? null;
+}
+
+function categoriaAlerta(texto) {
+  const codigo = codigoAlerta(texto);
+  if (codigo) {
+    if (codigo === "ART39_HIPOTESE") return "art39";
+    if (codigo === "PREDBC_INVERTIDO") return "predbc";
+    if (codigo === "ALIQUOTA_INTERESTADUAL_DIVERGE") return "origem";
+    if (codigo === "ST_ENTRADA_SEM_RETENCAO") return "st_entrada";
+    if (codigo.startsWith("CEST")) return "cest";
+    if (codigo.startsWith("CBENEF") || codigo.startsWith("CESTA")) return "cbenef";
+    if (codigo.startsWith("REGIME") || codigo === "ART39_DESTINATARIO_PENDENTE") return "regime";
+    if (["ART39_DADOS_INSUFICIENTES", "CARGA_DADOS_INSUFICIENTES"].includes(codigo)) return "carga";
+    return "geral";
+  }
+  if (/Hipótese SP020390/i.test(texto)) return "art39";
+  if (/CEST/i.test(texto)) return "cest";
+  if (/cBenef|benefício/i.test(texto)) return "cbenef";
+  if (/regime|Simples/i.test(texto)) return "regime";
+  if (/comparar a carga/i.test(texto)) return "carga";
+  return "geral";
+}
+
 function orientarConferencia(texto) {
   const inciso = texto.match(/inciso ([IVX]+)/i)?.[1];
-  if (/Hipótese SP020390/i.test(texto)) return {
-    pergunta: "A descrição da ficha técnica corresponde à mercadoria prevista no inciso?",
-    motivo: "O art. 39 trata de saídas internas de produtos alimentícios especificados. O inciso "
-      + (inciso ?? "indicado") + " é a hipótese examinada. O NCM e a carga de 12% são indícios para essa verificação.",
-    exemplo: "Informe o produto, sua composição, o uso na operação e a ficha ou dispositivo consultado.",
-    fonte: "https://legislacao.fazenda.sp.gov.br/Paginas/an2art039.aspx"
-  };
-  if (/CEST/i.test(texto)) return {
-    pergunta: "Qual descrição do catálogo de CEST corresponde à mercadoria?",
-    motivo: "O Revisor compara o NCM e o CEST do XML. A descrição e o segmento ajudam a distinguir os candidatos.",
-    exemplo: "Informe o código, o segmento e a descrição correspondente, ou explique a diferença encontrada."
-  };
-  if (/cBenef|benefício/i.test(texto)) return {
-    pergunta: "Qual dispositivo sustenta o código de benefício para este produto e esta operação?",
-    motivo: "A localização do código na tabela é uma etapa. A descrição do produto e as condições da operação permitem avaliar sua aplicação.",
-    exemplo: "Informe o artigo ou inciso consultado e o fato que confirma ou afasta sua aplicação."
-  };
-  if (/regime|Simples/i.test(texto)) return {
-    pergunta: "Qual era o regime do estabelecimento na data de emissão?",
-    motivo: "O regime usado na revisão pode alterar o resultado desta conferência.",
-    exemplo: "Informe o regime, a data de referência e a origem da informação."
-  };
-  return {
-    pergunta: "Qual dado permite esclarecer este apontamento?",
-    motivo: texto.split(/https?:/)[0].trim(),
-    exemplo: "Informe o campo conferido, o valor encontrado e onde você o verificou."
-  };
+  switch (categoriaAlerta(texto)) {
+    case "art39": return {
+      pergunta: "A descrição da ficha técnica corresponde à mercadoria prevista no inciso " + (inciso ?? "indicado") + "?",
+      motivo: "O art. 39 trata de saídas internas de produtos alimentícios especificados. O NCM e a carga de 12% são indícios para essa verificação.",
+      fonte: "https://legislacao.fazenda.sp.gov.br/Paginas/an2art039.aspx"
+    };
+    case "predbc": return {pergunta: "A carga efetiva corresponde ao benefício que o fornecedor declarou?",
+      motivo: "O ICMS destacado confere com vBC × pICMS, mas o pRedBC traz a base aplicada. A decisão é sobre a carga, não sobre o campo."};
+    case "origem": return {pergunta: "A origem declarada confere com a mercadoria e a FCI?",
+      motivo: "A alíquota interestadual de 4% depende da origem (importado ou conteúdo de importação acima de 40%)."};
+    case "st_entrada": return {pergunta: "A mercadoria está sujeita à ST em SP na data da entrada?",
+      motivo: "O item tem CEST e veio de outra UF sem retenção. Se houver ST em SP, o recolhimento pode caber à loja."};
+    case "cest": return {pergunta: "Qual descrição do catálogo de CEST corresponde à mercadoria?",
+      motivo: "O Revisor compara o NCM e o CEST do XML. A descrição e o segmento distinguem os candidatos."};
+    case "cbenef": return {pergunta: "Qual dispositivo sustenta o código de benefício para este produto e esta operação?",
+      motivo: "Localizar o código na tabela é uma etapa. A descrição do produto e as condições da operação decidem a aplicação."};
+    case "regime": return {pergunta: "Qual era o regime do estabelecimento na data de emissão?",
+      motivo: "O regime usado na revisão pode alterar o resultado desta conferência."};
+    default: return {pergunta: "Qual dado permite esclarecer este apontamento?", motivo: texto.split(/https?:/)[0].trim()};
+  }
 }
 
 function opcoesConferencia(texto, item) {
   const pendente = "Ainda não tenho documentação suficiente.";
-  if (/Hipótese SP020390/i.test(texto)) return [
-    "A ficha confirma a descrição prevista no inciso.",
-    "A descrição da ficha difere da prevista no inciso.",
-    "Há outro benefício fiscal a verificar para esta operação.", pendente
-  ];
-  if (/CEST/i.test(texto)) {
-    const candidatos = [...new Set([...(item.referencias_cest ?? []), ...(item.candidatos_cest ?? [])])];
-    return [...candidatos.map(c => "Correspondência indicada no catálogo: " + c),
-      "Nenhuma das referências consultadas corresponde à mercadoria.", pendente];
+  switch (categoriaAlerta(texto)) {
+    case "art39": return ["A ficha confirma a descrição prevista no inciso.",
+      "A descrição da ficha difere da prevista no inciso.", "Há outro benefício fiscal a verificar para esta operação.", pendente];
+    case "predbc": return ["A carga efetiva corresponde ao benefício declarado; só o pRedBC está preenchido errado.",
+      "A carga efetiva não corresponde ao benefício declarado.", "Solicitei ao fornecedor a correção ou a carta de correção.", pendente];
+    case "origem": return ["A FCI ou o cadastro confirma a origem declarada.", "A origem declarada não confere com a mercadoria.", pendente];
+    case "st_entrada": return ["A mercadoria não está sujeita à ST em SP nesta data.",
+      "A mercadoria está sujeita à ST; o recolhimento na entrada foi providenciado.", pendente];
+    case "cest": {
+      const candidatos = [...new Set([...(item.referencias_cest ?? []), ...(item.candidatos_cest ?? [])])];
+      return [...candidatos.map(c => "Correspondência indicada no catálogo: " + c),
+        "Nenhuma das referências consultadas corresponde à mercadoria.", pendente];
+    }
+    case "cbenef": return ["O documento consultado sustenta o benefício declarado.",
+      "O documento consultado indica tratamento diferente do declarado.", pendente];
+    case "regime": return ["Optante pelo Simples Nacional na emissão.", "MEI na emissão.", "Regime normal na emissão.", pendente];
+    case "carga": return ["O XML contém a alíquota e a redução. Solicito revisão da leitura.",
+      "O XML não traz os dois percentuais necessários.", pendente];
+    default: return ["Conferi a documentação e ela confirma o dado do XML.", "A documentação consultada diverge do XML.", pendente];
   }
-  if (/cBenef|benefício/i.test(texto)) return [
-    "O documento consultado sustenta o benefício declarado.",
-    "O documento consultado indica tratamento diferente do declarado.", pendente];
-  if (/regime|Simples/i.test(texto)) return [
-    "Optante pelo Simples Nacional na emissão.", "MEI na emissão.",
-    "Regime normal na emissão.", pendente];
-  if (/comparar a carga/i.test(texto)) return [
-    "O XML contém a alíquota e a redução. Solicito revisão da leitura.",
-    "O XML não traz os dois percentuais necessários.", pendente];
-  return ["Conferi a documentação e ela confirma o dado do XML.",
-    "A documentação consultada diverge do XML.", pendente];
 }
 
 function estadoRevisao(resultado) {
@@ -679,50 +766,133 @@ function estadoRevisao(resultado) {
     return {tipo: "fora-escopo", mensagem: resultado.mensagem || "Nota fora do escopo da revisão."};
   }
   if (erros.length || divergentes.length) {
-    return {tipo: "divergente", mensagem: "Revisar antes da entrada. O motor apontou "
-      + erros.length + " erro(s) e a conferência registrou " + divergentes.length
-      + " alerta(s) divergente(s)."};
+    const partes = [erros.length && erros.length + " divergência(s) do motor",
+      divergentes.length && divergentes.length + " divergência(s) confirmada(s) na conferência"].filter(Boolean);
+    return {tipo: "divergente", mensagem: "Revisar antes da entrada: " + partes.join(" e ") + "."};
   }
   if (pendentes.length || anteriores.length) {
-    return {tipo: "pendente", mensagem: "Conclusão pendente de comprovação. Alertas pendentes: "
-      + pendentes.length + ". Conferências antigas sem decisão: " + anteriores.length + "."};
+    return {tipo: "pendente", mensagem: "Conclusão pendente de comprovação: " + pendentes.length
+      + (pendentes.length === 1 ? " alerta aguarda" : " alertas aguardam") + " decisão"
+      + (anteriores.length ? " e " + anteriores.length + " conferência(s) antiga(s) estão sem decisão explícita." : ".")};
   }
   return {tipo: "sem-divergencias", mensagem: "Sem divergências nas verificações executadas."};
 }
 
+function pendenciasPorItem(resultado) {
+  const feitos = new Set(resultado.alertas_confirmados ?? []);
+  const decisoes = resultado.decisoes_alertas ?? {};
+  const porItem = new Map();
+  const marcar = (numero, tipo) => {
+    if (!porItem.has(numero)) porItem.set(numero, {erros: 0, pendentes: 0, divergentes: 0});
+    porItem.get(numero)[tipo]++;
+  };
+  for (const erro of resultado.erros ?? []) {
+    const n = /^Item (\d+):/.exec(erro)?.[1];
+    if (n) marcar(Number(n), "erros");
+  }
+  for (const alerta of new Set(resultado.alertas ?? [])) {
+    const n = /^Item (\d+):/.exec(alerta)?.[1];
+    if (!n) continue;
+    if (!feitos.has(alerta)) marcar(Number(n), "pendentes");
+    else if (decisoes[alerta] === "divergente") marcar(Number(n), "divergentes");
+  }
+  return porItem;
+}
+
+function selo(texto, tom) {
+  const marca = document.createElement("span");
+  marca.className = "selo";
+  marca.dataset.tom = tom;
+  marca.textContent = texto;
+  return marca;
+}
+
 function exibirEntrada(resultado) {
-  const real = resultado.modo_analise === "real";
-  el("orientacao-entrada").hidden = !real;
-  if (!real) return;
-  const lista = el("entrada-grupos");
-  lista.replaceChildren();
+  const orientacao = resultado.orientacao_entrada;
+  el("orientacao-entrada").hidden = !orientacao;
+  if (!orientacao) return;
   const estado = estadoRevisao(resultado);
   el("entrada-acao").textContent = estado.tipo === "divergente"
-    ? "Resolva as divergências registradas antes de fechar a entrada."
+    ? "Resolva as divergências marcadas antes de concluir o recebimento."
     : estado.tipo === "pendente"
-      ? "Conclua as conferências pendentes antes de fechar a entrada."
-      : "Confirme a finalidade da compra no pedido. As indicações abaixo consideram compra para revenda.";
+      ? "Os itens com alertas pendentes precisam de decisão antes de concluir o recebimento."
+      : "Sem pendências nas verificações executadas. Confronte cada item com o pedido.";
+  el("entrada-acao").dataset.tom = {divergente: "erro", pendente: "aviso"}[estado.tipo] ?? "ok";
+  const regimes = {lucro_real: "Lucro Real", lucro_presumido: "Lucro Presumido", regime_normal: "Regime normal",
+    simples_nacional: "Simples Nacional", mei: "MEI", a_confirmar: "regime a confirmar"};
+  el("entrada-contexto").textContent = ["Finalidade: " + orientacao.rotulo_finalidade,
+    "Loja: " + (regimes[orientacao.regime_destinatario] ?? "regime a confirmar"),
+    "Operação " + orientacao.operacao].join(" · ");
+  el("entrada-limites").textContent = orientacao.limites ?? "";
+  const pendencias = pendenciasPorItem(resultado);
   const grupos = new Map();
-  for (const item of resultado.itens ?? []) {
-    // Recorte de revenda interna. Demais finalidades e o direito a crédito exigem a regra do destinatário.
-    const interna = resultado.uf_emitente === "SP" && resultado.uf_destinatario === "SP" && resultado.ind_final === "0";
-    let texto = "Verifique a natureza da operação e a regra de entrada no pedido. CFOP de entrada a definir.";
-    if (interna && item.cfop === "5405" && item.cst === "60") {
-      texto = "Se a compra é para revenda e a ST se aplica na data da operação, confira o CFOP de entrada 1.403. O fornecedor declarou ICMS cobrado anteriormente por ST.";
-    } else if (interna && ["5101", "5102"].includes(item.cfop) && ["00","20","40","41"].includes(item.cst)) {
-      texto = "Se a compra é para revenda em operação comum, confira o CFOP de entrada 1.102. ";
-      texto += ["40","41"].includes(item.cst)
-        ? "O XML indica isenção ou não tributação. Confira o benefício cadastrado para o produto."
-        : "Confronte base, alíquota e ICMS do XML com a regra do pedido. A apropriação de crédito depende da situação da loja.";
+  for (const item of orientacao.itens) {
+    const chave = JSON.stringify([item.fornecedor, item.cfop_entrada, item.motivo, item.credito,
+      item.conferir.filter(c => !c.startsWith("Quantidade"))]);
+    if (!grupos.has(chave)) grupos.set(chave, {item, numeros: []});
+    grupos.get(chave).numeros.push(item.numero);
+  }
+  const corpo = document.createDocumentFragment();
+  for (const {item, numeros} of grupos.values()) {
+    const linha = document.createElement("tr");
+    const celulaItens = document.createElement("td");
+    const rotulo = document.createElement("strong");
+    rotulo.textContent = numeros.length > 1 ? "Itens " + numeros.join(", ") : "Item " + numeros[0];
+    celulaItens.append(rotulo);
+    if (numeros.length === 1) {
+      const descricao = document.createElement("span");
+      descricao.className = "descricao-curta";
+      descricao.textContent = item.descricao;
+      celulaItens.append(descricao);
     }
-    if (!grupos.has(texto)) grupos.set(texto, []);
-    grupos.get(texto).push(item.numero);
+    const soma = numeros.map(n => pendencias.get(n)).filter(Boolean)
+      .reduce((a, b) => ({erros: a.erros + b.erros, pendentes: a.pendentes + b.pendentes, divergentes: a.divergentes + b.divergentes}),
+        {erros: 0, pendentes: 0, divergentes: 0});
+    const situacao = document.createElement("span");
+    situacao.className = "selos";
+    if (soma.erros || soma.divergentes) situacao.append(selo((soma.erros + soma.divergentes) + " divergência(s)", "erro"));
+    if (soma.pendentes) situacao.append(selo(soma.pendentes + " pendente(s)", "aviso"));
+    if (!soma.erros && !soma.divergentes && !soma.pendentes) situacao.append(selo("Sem pendências", "ok"));
+    celulaItens.append(situacao);
+    const declarado = document.createElement("td");
+    declarado.className = "codigo";
+    declarado.textContent = item.fornecedor;
+    const entrada = document.createElement("td");
+    const cfop = document.createElement("strong");
+    cfop.className = "cfop-entrada";
+    cfop.textContent = item.cfop_entrada ? "CFOP " + item.cfop_entrada : "CFOP a definir";
+    const motivo = document.createElement("p");
+    motivo.textContent = item.motivo;
+    const credito = document.createElement("p");
+    credito.className = "credito";
+    credito.textContent = item.credito;
+    entrada.append(cfop, motivo, credito);
+    const conferir = document.createElement("td");
+    const lista = document.createElement("ul");
+    for (const texto of item.conferir) {
+      if (numeros.length > 1 && texto.startsWith("Quantidade")) continue;
+      const li = document.createElement("li");
+      li.textContent = texto;
+      lista.append(li);
+    }
+    conferir.append(lista);
+    for (const [celula, titulo] of [[celulaItens, "Itens"], [declarado, "Fornecedor declarou"],
+      [entrada, "Entrada na loja"], [conferir, "Conferir no pedido"]]) celula.dataset.rotulo = titulo;
+    linha.append(celulaItens, declarado, entrada, conferir);
+    corpo.append(linha);
   }
-  for (const [texto, numeros] of grupos) {
-    const linha = document.createElement("li");
-    linha.textContent = "Itens " + numeros.join(", ") + " — " + texto;
-    lista.append(linha);
-  }
+  el("entrada-grupos").replaceChildren(corpo);
+}
+
+function exibirCobertura(resultado) {
+  const avisos = resultado.avisos_cobertura ?? [];
+  el("secao-cobertura").hidden = !avisos.length;
+  el("qtd-cobertura").textContent = avisos.length;
+  el("lista-cobertura").replaceChildren(...avisos.map(texto => {
+    const li = document.createElement("li");
+    li.textContent = texto;
+    return li;
+  }));
 }
 
 function exibirConclusao(resultado) {
@@ -737,6 +907,12 @@ function exibirConclusao(resultado) {
     lista.append(linha);
   }
   if (resultado.modo_analise === "real" || resultado.premissa_alimentacao_humana) adicionar("Premissa da revisão: os produtos alimentícios destinam-se à alimentação humana.");
+  const aplicados = resultado.perfis_aplicados ?? {};
+  const nomes = {regime: "regime da loja", finalidade: "finalidade da compra", cnae: "CNAE do fornecedor", atividade: "atividade do fornecedor"};
+  for (const [papel, perfil] of Object.entries(aplicados)) {
+    const campos = Object.keys(perfil).filter(c => c in nomes).map(c => nomes[c] + " (" + perfil[c] + ")");
+    if (campos.length) adicionar("Reaproveitado da " + descreverPerfil(perfil) + ": " + campos.join(", ") + ". Confirme se continua válido.");
+  }
   const presumidos = (resultado.itens ?? []).filter(item => item.premissa_art39).map(item => item.numero);
   if (presumidos.length) adicionar("Fornecedor declarado atacadista. Art. 39 adotado como tratamento esperado na triagem dos itens " + presumidos.join(", ") + ".");
   if (resultado.itens_art39_compativeis?.length) {
@@ -1046,6 +1222,7 @@ function exibirResultado(resultado, nome) {
   if (!revisada) return;
   exibirEntrada(resultado);
   exibirConclusao(resultado);
+  exibirCobertura(resultado);
   exibirFontesLegais(resultado);
   const casos = resultado.casos_semelhantes ?? [];
   el("secao-semelhantes").hidden = !resultado.casos_semelhantes && !resultado.aviso_similaridade;
@@ -1080,6 +1257,7 @@ function exibirResultado(resultado, nome) {
   tabela.textContent = resultado.tabela_cbenef ? "Tabela cBenef SP · " + resultado.tabela_cbenef.versao : "";
   el("total-itens").textContent = resultado.itens.length;
   el("total-erros").textContent = resultado.erros.length;
+  el("total-erros").toggleAttribute("data-zero", !resultado.erros.length);
   el("total-alertas").textContent = resultado.alertas.length;
   buscaItens.value = "";
   linhasItens.clear();
@@ -1198,8 +1376,35 @@ function exibirResultado(resultado, nome) {
         if (item.carga_nominal_xml != null) {
           const memoria = document.createElement("p");
           memoria.textContent = "Carga nominal pelos campos do XML: " + item.aliquota +
-            "% × (1 − " + item.reducao + "/100) = " + item.carga_nominal_xml + "%.";
+            "% × (1 − " + (item.reducao ?? 0) + "/100) = " + item.carga_nominal_xml + "%.";
           detalhes.append(memoria);
+        }
+        const carga = item.conferencia_carga;
+        if (carga) {
+          const efetiva = document.createElement("p");
+          efetiva.dataset.situacao = carga.estado === "coerente" ? "verificado" : "divergente";
+          efetiva.textContent = "Carga efetiva: vICMS R$ " + item.valor_icms + " ÷ base integral R$ " + carga.base_integral +
+            " = " + carga.carga_efetiva + "%" + (carga.estado === "coerente" ? " (coincide com a declarada)."
+              : carga.estado === "predbc_invertido" ? ". A base aplicada é " + carga.base_aplicada_percentual +
+                "% da integral: o pRedBC coerente seria " + carga.predbc_esperado + "%." : " (diverge da declarada).");
+          detalhes.append(efetiva);
+        }
+        const interestadual = item.conferencia_aliquota_interestadual;
+        if (interestadual) {
+          const p = document.createElement("p");
+          p.textContent = "Alíquota interestadual: origem " + interestadual.origem + " · XML " + interestadual.pICMS +
+            "% · esperada " + interestadual.esperada + "%.";
+          detalhes.append(p);
+        }
+        if (item.pedido) {
+          const p = document.createElement("p");
+          p.textContent = "Pedido de compra (xPed) " + item.pedido + (item.item_pedido ? " · item " + item.item_pedido : "");
+          detalhes.append(p);
+        }
+        if (item.ibscbs && Object.keys(item.ibscbs).length) {
+          const p = document.createElement("p");
+          p.textContent = "IBS/CBS (informativo) · " + Object.entries(item.ibscbs).map(([k, v]) => k + " " + v).join(" · ");
+          detalhes.append(p);
         }
         const icms = item.conferencia_icms;
         if (icms) {
@@ -1280,6 +1485,7 @@ async function revisar(exemplo) {
   });
   if (!exemplo) parametros.set("parecer", "posterior");
   if (!exemplo) for (const campo of camposCadastro) parametros.set(campo, el(campo).value);
+  if (!exemplo) parametros.set("finalidade", el("finalidade").value);
   const origem = exemplo ? "exemplo" : "revisar";
   ++operacao;
   historicoEstado.textContent = "";
@@ -1447,6 +1653,9 @@ function prepararEspelho() {
       ["credito_simples","Crédito do Simples (R$)"]];
     escrever("p", campos.filter(([k]) => item[k] != null).map(([k,label]) => label + " " + item[k]).join(" · "));
     if (item.carga_nominal_xml != null) escrever("p", "Carga nominal calculada pelos percentuais do XML · " + item.carga_nominal_xml + "%");
+    if (item.carga_efetiva_xml != null) escrever("p", "Carga efetiva (vICMS ÷ base integral) · " + item.carga_efetiva_xml + "%");
+    const entrada = r.orientacao_entrada?.itens?.find(e => e.numero === item.numero);
+    if (entrada) escrever("p", "Entrada · " + (entrada.cfop_entrada ? "CFOP " + entrada.cfop_entrada : "CFOP a definir") + " · " + entrada.credito);
     if (!r.parecer && item.conferencia_pmpf) {
       const pmpf = pesquisaPrecoSt(item, r.emissao);
       if (pmpf) folha.append(pmpf);

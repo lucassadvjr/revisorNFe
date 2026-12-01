@@ -1,0 +1,70 @@
+"""Orientação de entrada: declarado pelo fornecedor, regra da loja e confronto com o pedido."""
+import pytest
+
+from revisor_fiscal.entrada import orientar_entrada
+
+
+def _dados(item=None, **extras):
+    base = {"numero": 1, "descricao": "PRODUTO", "cfop": "5102", "cst": "00", "valor_icms": "18.00",
+            "v_prod": "100.00", "q_com": "2.0000", "u_com": "CX", "q_trib": "2.0000", "u_trib": "CX"}
+    return {"status": "revisada", "uf_emitente": "SP", "uf_destinatario": "SP",
+            "regime_destinatario": "lucro_real", "finalidade_compra": "revenda",
+            "itens": [{**base, **(item or {})}], **extras}
+
+
+@pytest.mark.parametrize("finalidade,item,uf,cfop", [
+    ("revenda", {}, "SP", "1.102"),
+    ("revenda", {"cfop": "5405", "cst": "60"}, "SP", "1.403"),
+    ("revenda", {"cfop": "6102"}, "MG", "2.102"),
+    ("revenda", {"cfop": "6403", "cst": "10"}, "MG", "2.403"),
+    ("uso_consumo", {}, "SP", "1.556"),
+    ("uso_consumo", {"cfop": "5405", "cst": "60"}, "SP", "1.407"),
+    ("ativo", {"cfop": "6102"}, "RJ", "2.551"),
+    ("industrializacao", {}, "SP", "1.101"),
+    ("revenda", {"cfop": "5910"}, "SP", "1.910"),
+])
+def test_cfop_de_entrada_pela_finalidade_e_st(finalidade, item, uf, cfop):
+    orientacao = orientar_entrada(_dados(item, finalidade_compra=finalidade, uf_emitente=uf))
+    assert orientacao["itens"][0]["cfop_entrada"] == cfop
+
+
+def test_sem_finalidade_pede_a_informacao_e_sugere_hipotese():
+    item = orientar_entrada(_dados(finalidade_compra=None))["itens"][0]
+    assert item["cfop_entrada"] is None
+    assert "Informe a finalidade" in item["motivo"] and "1.102" in item["motivo"]
+
+
+def test_cfop_que_nao_e_venda_fica_a_definir():
+    item = orientar_entrada(_dados({"cfop": "5949"}))["itens"][0]
+    assert item["cfop_entrada"] is None and "não é de venda" in item["motivo"]
+
+
+@pytest.mark.parametrize("contexto,trecho", [
+    ({}, "Crédito do ICMS destacado: R$ 18,00"),
+    ({"finalidade_compra": "uso_consumo"}, "art. 33, I"),
+    ({"regime_destinatario": "simples_nacional"}, "Simples Nacional"),
+    ({"finalidade_compra": "ativo"}, "CIAP"),
+])
+def test_credito_conforme_loja(contexto, trecho):
+    assert trecho in orientar_entrada(_dados(**contexto))["itens"][0]["credito"]
+
+
+def test_credito_sem_destaque_st_e_simples():
+    assert "ICMS-ST" in orientar_entrada(_dados({"cfop": "5405", "cst": "60"}))["itens"][0]["credito"]
+    assert "Sem ICMS destacado" in orientar_entrada(_dados({"cst": "40", "valor_icms": None}))["itens"][0]["credito"]
+    assert "sem permissão" in orientar_entrada(_dados({"cst": None, "csosn": "102"}))["itens"][0]["credito"]
+
+
+def test_confronto_com_pedido_unidades_e_carga_efetiva():
+    item = orientar_entrada(_dados({
+        "pedido": "PC-9", "item_pedido": "3", "u_trib": "KG", "q_trib": "5.4000",
+        "conferencia_carga": {"estado": "predbc_invertido", "carga_efetiva": "7.00", "pRedBC": "38.89"},
+    }))["itens"][0]
+    texto = " ".join(item["conferir"])
+    assert "Pedido PC-9, item 3" in texto
+    assert "2 CX comercial × 5,4 KG" in texto
+    assert "carga efetiva 7,00%" in texto
+
+
+def test_fora_do_escopo_nao_orienta():
+    assert orientar_entrada({"status": "ignorada"}) is None

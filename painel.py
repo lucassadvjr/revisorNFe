@@ -30,6 +30,7 @@ from revisor_fiscal.lotes_parecer import gerar_por_grupos
 from revisor_fiscal.base_legal import BaseLegal
 from revisor_fiscal.cbenef import Edicao, carregar_edicoes
 from revisor_fiscal.cest import CatalogoCEST
+from revisor_fiscal.entrada import FINALIDADES as ROTULOS_FINALIDADE, orientar_entrada
 from revisor_fiscal.parser import XMLInvalido, ler_nfe
 from revisor_fiscal.reviewer import revisar
 
@@ -37,11 +38,12 @@ RAIZ = Path(__file__).resolve().parent
 CATALOGO_OFICIAL = RAIZ / "cbenef-sp-20260901.json"
 LIMITE_XML = 5 * 1024 * 1024
 # Finalidade da compra pela loja: muda o CFOP de entrada e o direito ao crédito no ERP.
-FINALIDADES = frozenset({"", "revenda", "uso_consumo", "ativo", "industrializacao"})
+FINALIDADES = frozenset({"", *ROTULOS_FINALIDADE})
 ARQUIVOS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/estilo.css": ("estilo.css", "text/css; charset=utf-8"),
     "/painel.js": ("painel.js", "text/javascript; charset=utf-8"),
+    "/favicon.svg": ("favicon.svg", "image/svg+xml"),
 }
 
 
@@ -288,6 +290,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if resultado is None:
             self._json(HTTPStatus.NOT_FOUND, {"mensagem": "Revisão não encontrada."})
             return
+        if resultado.get("modo_analise") == "real" and "orientacao_entrada" not in resultado:
+            resultado["orientacao_entrada"] = orientar_entrada(resultado)
         if fila := resultado.get("fila_ia"):
             if aviso := fila_ia.aviso_configuracao(fila, self.configuracao.analisador):
                 resultado["aviso_configuracao_fila"] = aviso
@@ -562,6 +566,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
             )
             if not demonstracao:
                 dados["aviso_parecer"] = "Parecer pendente. Configure um provedor de IA para gerar."
+        if resultado.status == "revisada" and not demonstracao:
+            dados["orientacao_entrada"] = orientar_entrada(dados)
         if self.base_legal and resultado.status == "revisada":
             try:
                 dados["fontes_legais"] = self.base_legal.buscar(nota)
@@ -605,6 +611,11 @@ class PainelHTTP(BaseHTTPRequestHandler):
             except sqlite3.Error:
                 dados["aviso_historico"] = "Revisão concluída. O histórico está indisponível para gravação."
             else:
+                try:
+                    if sugestoes := self.historico.sugestoes_memoria(dados, dados["id_historico"]):
+                        dados["sugestoes_memoria"] = sugestoes
+                except sqlite3.Error:
+                    pass
                 self._guardar_perfis(nota, destinatario, contexto, finalidade, dados["id_historico"], perfis_aplicados)
         if self.configuracao.analisador and resultado.status == "revisada":
             if dados.get("id_historico") and dados.get("fila_ia"):
