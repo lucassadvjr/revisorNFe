@@ -358,3 +358,15 @@ def test_gemini_distingue_truncamento(monkeypatch, motivo, classe):
     with pytest.raises(llm_analyzer.ParecerIndisponivel) as erro:
         llm_analyzer.AnalisadorGemini("chave").gerar_contextual({"itens": [{"numero": 1}]})
     assert type(erro.value).__name__ == classe
+
+
+def test_conclusao_catalogo_sem_fonte_usa_decisao_do_revisor():
+    alerta = "CEST não informado. Há registros candidatos para este NCM: 1707900."
+    dados = {"itens": [{"numero": 3, "cobertura": {"CEST": "referências candidatas"}}], "fontes_legais": [],
+             "alertas": [f"Item 3: {alerta}"], "decisoes_alertas": {f"Item 3: {alerta}": "correto"}}
+    fundamento = {"item": 3, "regra": "CEST", "conclusao": "Ficha confirma o CEST 1707900.", "fontes": [],
+                  "evidencia": "", "criterio": "", "apontamentos": ["alertas-1"]}
+    resposta = {"parecer": "x", "fontes_citadas": [], "fundamentos": [fundamento]}
+    texto, _ = llm_analyzer._ler_parecer(json.dumps(resposta), dados)
+    assert "Decisão registrada pelo revisor: correto" in texto
+    assert "Ficha confirma" in texto and "inconclusivo" not in texto

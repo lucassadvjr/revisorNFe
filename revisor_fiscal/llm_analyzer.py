@@ -261,7 +261,17 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
             cobertos.add(f["item"])
             usadas.update(refs)
             detalhe = ", ".join(refs) if refs else "dados do motor"
-            if regra in {"CEST", "Correspondência cBenef na edição"} and not refs:
+            decisoes_registradas = {
+                decisao for identificador in ids
+                if (decisao := dados.get("decisoes_alertas", {}).get(f"Item {f['item']}: {achados[identificador][1]}"))
+                in {"correto", "divergente"}
+            }
+            if regra in {"CEST", "Correspondência cBenef na edição"} and not refs and len(decisoes_registradas) == 1:
+                # A declaração do revisor resolve a pendência documental; a falta de fonte fica explícita.
+                detalhe = "decisão do revisor; fonte legal não vinculada ao item"
+                conclusao = (f"Decisão registrada pelo revisor: {decisoes_registradas.pop()}. "
+                             "Sem fonte legal vinculada ao item, a conclusão se apoia nessa declaração. " + conclusao)
+            elif regra in {"CEST", "Correspondência cBenef na edição"} and not refs:
                 detalhe = "conferência documental pendente"
                 conclusao = ("Enquadramento fiscal inconclusivo. Confira a descrição do produto, "
                              "a operação e a vigência de uma fonte aplicável na emissão.")
@@ -270,7 +280,7 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                 decisoes.get(f"Item {f['item']}: {achados[identificador][1]}") == "divergente"
                 for identificador in ids
             )
-            if divergencia_confirmada:
+            if divergencia_confirmada and not conclusao.startswith("Decisão registrada pelo revisor"):
                 conclusao = "Decisão registrada pelo revisor: divergente. " + conclusao
             cabecalho = f"Item {f['item']} · {regra} ({cobertura[regra]}) · {detalhe}."
             partes = [cabecalho]

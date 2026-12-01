@@ -57,7 +57,7 @@ Correção concluída. Cada alerta omitido aparece no relatório com o texto do 
 ## Rodada 2 — backlog com checkpoint
 Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqui. Ao retomar, comece pelo primeiro `[ ]`.
 - [x] R2.1 CEST: candidatos sem repetir o mesmo código (snapshot traz linhas duplicadas por anexo).
-- [ ] R2.2 Parecer: conclusão de CEST/cBenef sem fonte respeita a decisão registrada pelo revisor.
+- [x] R2.2 Parecer: conclusão de CEST/cBenef sem fonte respeita a decisão registrada pelo revisor.
 - [ ] R2.3 Painel: aceitar `localhost:<porta>` além de 127.0.0.1; rotas GET ignoram query string.
 - [ ] R2.4 Teste de segurança: toda mensagem gerada nas fixtures tem código estável.
 - [ ] R2.5 Cesta: comparação de descrição sem acento/pontuação (CEBOLA, ALHO).
