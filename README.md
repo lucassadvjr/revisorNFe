@@ -120,6 +120,10 @@ O motor gera evidências, critérios e conclusões para verificações mecânica
 
 O parser lê os campos usados pela revisão. A validação do XML contra XSD, a assinatura digital e a autorização ficam fora do escopo.
 
+## Memória de cálculo
+
+Em revisões reais, a seção **Memória de cálculo** mostra, por item e para a nota, cada conta feita pelo motor com os valores do XML: base integral e redução, ICMS próprio, carga declarada × efetiva, alíquota interestadual, ICMS-ST, base por MVA ou PMPF, FCP, diferimento, IBS/CBS, soma dos itens contra ICMSTot e recomposição do vNF. Cada linha traz o valor do XML, o calculado, a diferença, o resultado (confere, diverge ou inconclusivo) e a fonte. O filtro **Mostrar só o que não confere** reduz a lista às contas com problema. O JSON da revisão traz o mesmo conteúdo em `memoria_calculo`, e a impressão inclui as contas de cada item. A memória apresenta as conferências já feitas; não recalcula regras nem conclui o enquadramento fiscal.
+
 ## Entrada no Bluesoft e reaproveitamento
 
 Informe a **finalidade da compra** no painel (revenda, uso e consumo, industrialização ou ativo). A seção **Entrada no Bluesoft** mostra, por item: o que o fornecedor declarou, o CFOP de entrada e o crédito sugeridos para a loja (pela finalidade, pelo regime e pela ST) e o que confrontar com o pedido (xPed/nItemPed, unidades comercial × tributável, carga efetiva). É orientação de conferência; CFOPs especiais, ressarcimento de ST e regras próprias da loja no ERP não são avaliados. Fontes: Tabela de CFOP e LC 87/1996, arts. 20 e 33.

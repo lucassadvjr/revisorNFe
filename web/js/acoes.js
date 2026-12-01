@@ -195,10 +195,18 @@ function prepararEspelho() {
       if (pmpf) folha.append(pmpf);
     }
     if (!r.parecer && item.conferencia_base_mva) folha.append(conferenciaMvaSt(item));
+    const contas = r.memoria_calculo?.itens?.find(m => m.numero === item.numero)?.passos ?? [];
+    for (const passo of contas) {
+      escrever("p", passo.titulo + " · " + passo.formula + (passo.xml ? " · XML " + passo.xml : "") + " · " + passo.estado);
+    }
     for (const obs of observacoes.get(String(item.numero)) ?? []) escrever("p", obs);
   }
   if (observacoes.has("")) escrever("h2", "Observações gerais e compartilhadas");
   for (const obs of observacoes.get("") ?? []) escrever("p", obs);
+  if (r.memoria_calculo?.nota?.length) {
+    escrever("h2", "Totais da nota");
+    for (const passo of r.memoria_calculo.nota) escrever("p", passo.titulo + " · " + passo.formula + " · XML " + (passo.xml ?? "—") + " · " + passo.estado);
+  }
   if (r.avisos_cobertura?.length) {
     escrever("h2", "Limites desta revisão");
     for (const aviso of r.avisos_cobertura) escrever("p", aviso);

@@ -338,3 +338,94 @@ function exibirParecer(resultado) {
     relatorio.append(secao);
   }
 }
+
+// Memória de cálculo montada pelo motor (revisor_fiscal/memoria_calculo.py).
+const TOM_ESTADO = {confere: "ok", diverge: "erro", inconclusivo: "aviso"};
+
+function tabelaPassos(passos) {
+  const tabela = document.createElement("table");
+  tabela.className = "memoria";
+  tabela.innerHTML = "<thead><tr><th scope='col'>Conta</th><th scope='col'>Cálculo com os valores do XML</th>" +
+    "<th scope='col'>XML</th><th scope='col'>Calculado</th><th scope='col'>Diferença</th><th scope='col'>Resultado</th></tr></thead>";
+  const corpo = document.createElement("tbody");
+  for (const passo of passos) {
+    const linha = corpo.insertRow();
+    linha.dataset.estado = passo.estado;
+    const titulo = linha.insertCell();
+    const fonte = document.createElement("a");
+    fonte.href = passo.fonte;
+    fonte.target = "_blank";
+    fonte.rel = "noopener noreferrer";
+    fonte.textContent = passo.titulo;
+    titulo.append(fonte);
+    const formula = linha.insertCell();
+    formula.className = "formula";
+    formula.textContent = passo.formula;
+    if (passo.observacao) {
+      const obs = document.createElement("small");
+      obs.textContent = passo.observacao;
+      formula.append(obs);
+    }
+    for (const campo of ["xml", "calculado", "diferenca"]) {
+      const celula = linha.insertCell();
+      celula.className = "valor";
+      celula.textContent = passo[campo] ?? "—";
+      if (campo === "diferenca" && passo.tolerancia) celula.title = "Tolerância " + passo.tolerancia;
+    }
+    linha.insertCell().append(selo(passo.estado, TOM_ESTADO[passo.estado] ?? "aviso"));
+    const rotulos = ["Conta", "Cálculo", "XML", "Calculado", "Diferença", "Resultado"];
+    [...linha.cells].forEach((celula, i) => { celula.dataset.rotulo = rotulos[i]; });
+  }
+  tabela.append(corpo);
+  return tabela;
+}
+
+function blocoMemoria(id, titulo, passos) {
+  const bloco = document.createElement("details");
+  bloco.className = "memoria-bloco";
+  bloco.id = id;
+  const resumo = document.createElement("summary");
+  const nome = document.createElement("strong");
+  nome.textContent = titulo;
+  const selos = document.createElement("span");
+  selos.className = "selos";
+  for (const estado of ["diverge", "inconclusivo", "confere"]) {
+    const total = passos.filter(p => p.estado === estado).length;
+    const plural = {confere: "conferem", diverge: "divergem", inconclusivo: "inconclusivas"}[estado];
+    if (total) selos.append(selo(total + " " + (total > 1 ? plural : estado), TOM_ESTADO[estado]));
+  }
+  resumo.append(nome, selos);
+  bloco.open = passos.some(p => p.estado !== "confere");
+  bloco.append(resumo, tabelaPassos(passos));
+  return bloco;
+}
+
+function exibirMemoria(resultado) {
+  const memoria = resultado.memoria_calculo;
+  el("secao-memoria").hidden = !memoria;
+  if (!memoria) return;
+  const resumo = memoria.resumo ?? {};
+  el("memoria-resumo").textContent = ["confere", "diverge", "inconclusivo"].filter(e => resumo[e])
+    .map(e => resumo[e] + " " + (e === "confere" ? "conferem" : e === "diverge" ? "divergem" : "inconclusivas")).join(" · ");
+  const conteudo = document.createDocumentFragment();
+  if (memoria.nota?.length) conteudo.append(blocoMemoria("memoria-nota", "Totais da nota", memoria.nota));
+  for (const item of memoria.itens ?? []) {
+    conteudo.append(blocoMemoria("memoria-item-" + item.numero, "Item " + item.numero + " · " + (item.descricao ?? ""), item.passos));
+  }
+  el("memoria-conteudo").replaceChildren(conteudo);
+  aplicarFiltroMemoria();
+}
+
+function aplicarFiltroMemoria() {
+  const somente = el("memoria-so-divergencias").checked;
+  for (const bloco of el("memoria-conteudo").querySelectorAll(".memoria-bloco")) {
+    let visiveis = 0;
+    for (const linha of bloco.querySelectorAll("tbody tr")) {
+      linha.hidden = somente && linha.dataset.estado === "confere";
+      if (!linha.hidden) visiveis++;
+    }
+    bloco.hidden = !visiveis;
+    if (somente && visiveis) bloco.open = true;
+  }
+}
+el("memoria-so-divergencias").addEventListener("change", aplicarFiltroMemoria);

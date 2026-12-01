@@ -469,3 +469,31 @@ dialog h3 { font-size: 19px; margin-bottom: 6px; }
   #espelho p { margin: .4em 0; white-space: pre-line; }
 }
 #regime-xml { margin: 8px 0 0; font-size: 13.5px; color: var(--suave); }
+
+/* Memória de cálculo */
+.filtro-memoria { display: inline-flex; gap: 8px; align-items: center; margin: 4px 0 10px; font-size: 14px; }
+.memoria-bloco { margin-top: 10px; border: 1px solid var(--linha); border-radius: var(--raio-p); background: var(--papel); }
+.memoria-bloco > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 14px; }
+.memoria-bloco > summary .selos { margin: 0; }
+.memoria-bloco[open] > summary { border-bottom: 1px solid var(--linha); }
+.memoria-bloco { container: memoria / inline-size; }
+table.memoria { font-size: 14px; }
+table.memoria th { position: static; white-space: nowrap; }
+table.memoria td:first-child { min-width: 9rem; }
+table.memoria td { font-family: var(--sans); white-space: normal; }
+table.memoria td:first-child a { font-weight: 600; text-decoration: none; }
+table.memoria td:first-child a:hover { text-decoration: underline; }
+table.memoria .formula { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+table.memoria .formula small { display: block; margin-top: 3px; font-family: var(--sans); color: var(--suave); }
+table.memoria .valor { font-family: var(--mono); white-space: nowrap; text-align: right; }
+table.memoria tr[data-estado="diverge"] { background: var(--erro-fundo); }
+table.memoria tr[data-estado="inconclusivo"] { background: var(--aviso-fundo); }
+@container memoria (max-width: 46rem) {
+  table.memoria, table.memoria tbody, table.memoria tr, table.memoria td { display: block; }
+  table.memoria thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.memoria tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; padding: 10px 14px; border-bottom: 1px solid var(--linha); }
+  table.memoria td { padding: 0; border: 0; text-align: left; }
+  table.memoria td.valor { text-align: left; }
+  table.memoria td:nth-child(-n+2) { grid-column: 1 / -1; }
+  table.memoria td:nth-child(n+3)::before { content: attr(data-rotulo); display: block; font: 600 11.5px var(--sans); color: var(--suave); }
+}

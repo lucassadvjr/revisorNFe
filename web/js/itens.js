@@ -269,6 +269,13 @@ function exibirResultado(resultado, nome) {
         const titulo = document.createElement("summary");
         titulo.textContent = "Conferências e evidências";
         detalhes.append(titulo);
+        if (resultado.memoria_calculo?.itens?.some(m => m.numero === item.numero)) {
+          const contas = document.createElement("a");
+          contas.href = "#memoria-item-" + item.numero;
+          contas.textContent = "Ver as contas deste item";
+          contas.onclick = () => { const alvo = el("memoria-item-" + item.numero); if (alvo) alvo.open = true; };
+          detalhes.append(contas);
+        }
         for (const [regra, estado] of Object.entries(item.cobertura)) {
           const p = document.createElement("p");
           p.textContent = regra + " · " + estado;
@@ -345,6 +352,7 @@ function exibirResultado(resultado, nome) {
   exibirAchados(resultado);
   mostrarAlertas(resultado);
   el("secao-itens").hidden = !resultado.itens.length;
+  exibirMemoria(resultado);
   exibirParecer(resultado);
   const rotulo = {ollama: "Ollama local", gemini: "Google Gemini", freellm: "FreeLLMAPI", motor: "Motor determinístico"}[resultado.origem_parecer];
   if (rotulo) {

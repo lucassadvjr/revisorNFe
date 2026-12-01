@@ -2,6 +2,7 @@
 from datetime import date
 from .diferimento import conferir_diferimento
 from .fcp import conferir_fcp
+from .memoria_calculo import montar_memoria
 from .ibscbs import conferir_ibscbs, conferir_totais_ibscbs
 from .vigencias import avisos_janelas
 from collections.abc import Mapping
@@ -52,6 +53,8 @@ class Resultado:
     itens_art39_compativeis: list[int] = field(default_factory=list)
     # Limites da própria revisão (catálogos, janelas, recortes). Informam, mas não pedem decisão.
     avisos_cobertura: list[str] = field(default_factory=list)
+    # Contas da revisão com os valores do XML, por item e da nota (modo real).
+    memoria_calculo: dict[str, object] | None = None
 
 
 def revisar(
@@ -167,6 +170,8 @@ def revisar(
             "Portaria SRE 27/2026; a vBCST declarada não foi comparada com a referência.")
     resultado.premissa_alimentacao_humana = not demonstracao
     resultado.status = "revisada"
+    if not demonstracao:
+        resultado.memoria_calculo = montar_memoria(resultado.itens, nota.totais)
     resultado.achados = [asdict(achado) for achado in montar_achados(
         resultado.erros, resultado.alertas, resultado.avisos_cobertura)]
     motor = analisador if analisador is not None else (AnalisadorSimulado() if demonstracao else None)

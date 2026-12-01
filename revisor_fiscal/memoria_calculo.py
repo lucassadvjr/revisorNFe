@@ -1,0 +1,185 @@
+"""Memória de cálculo: cada conferência numérica do motor escrita como conta, com os valores do XML.
+
+Não recalcula regras: apresenta as evidências que as conferências já registraram (conferencia_*)
+e acrescenta a composição da base e os totais da nota. Serve à tela, ao JSON e à impressão.
+Fontes: as de cada conferência (MOC, Anexo I; NT 2025.002; Portaria SRE 27/2026; RSF 13/2012).
+"""
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+MOC = "https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf"
+ROTULOS_ESTADO = {"verificado": "confere", "coerente": "confere", "divergente": "diverge",
+                  "predbc_invertido": "diverge", "inconclusivo": "inconclusivo"}
+
+
+def _dec(valor: Any) -> Decimal | None:
+    try:
+        return Decimal(str(valor)) if valor not in (None, "") else None
+    except (InvalidOperation, ValueError):
+        return None
+
+
+def moeda(valor: Any) -> str:
+    """R$ no formato brasileiro; texto original quando não é número."""
+    numero = _dec(valor)
+    if numero is None:
+        return str(valor)
+    return "R$ " + f"{numero:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def pct(valor: Any) -> str:
+    numero = _dec(valor)
+    return (f"{numero.normalize():f}".replace(".", ",") if numero is not None else str(valor)) + "%"
+
+
+def _passo(titulo: str, formula: str, estado: str, *, xml: Any = None, calculado: Any = None,
+           diferenca: Any = None, tolerancia: Any = None, nota: str = "", fonte: str = MOC) -> dict[str, str]:
+    passo = {"titulo": titulo, "formula": formula, "estado": ROTULOS_ESTADO.get(estado, estado), "fonte": fonte}
+    for chave, valor in (("xml", xml), ("calculado", calculado), ("diferenca", diferenca), ("tolerancia", tolerancia)):
+        if valor not in (None, ""):
+            passo[chave] = moeda(valor)
+    if nota:
+        passo["observacao"] = nota
+    return passo
+
+
+def _base_integral(item: dict) -> tuple[str, Decimal] | None:
+    partes = [("vProd", item.get("v_prod"), 1), ("vFrete", item.get("v_frete"), 1), ("vSeg", item.get("v_seg"), 1),
+              ("vOutro", item.get("v_outro"), 1), ("vDesc", item.get("v_desc"), -1)]
+    if item.get("conferencia_base_icms", {}).get("ipi_na_base"):
+        partes.append(("vIPI", item.get("v_ipi"), 1))
+    termos, total = [], Decimal(0)
+    for nome, valor, sinal in partes:
+        numero = _dec(valor)
+        if numero is None or (nome != "vProd" and numero == 0):
+            continue
+        total += sinal * numero
+        termos.append(("− " if sinal < 0 else "+ ") + f"{moeda(numero)} ({nome})")
+    if not termos:
+        return None
+    return " ".join(termos).removeprefix("+ "), total
+
+
+def passos_item(item: dict, nota: dict) -> list[dict[str, str]]:
+    """Contas do item na ordem em que um conferente as faria."""
+    passos = []
+    base = item.get("conferencia_base_icms") or {}
+    integral = _base_integral(item)
+    if base.get("estado") in ("verificado", "divergente") and integral:
+        texto, total = integral
+        reducao = _dec(item.get("reducao")) or Decimal(0)
+        composta = " + " in texto or " − " in texto
+        formula = f"Base integral: {texto} = {moeda(total)}" if composta else f"Base integral: {texto}"
+        if reducao:
+            formula += f" → × (1 − {pct(reducao)}) = {moeda(base['calculado'])}"
+        passos.append(_passo("Base de cálculo do ICMS", formula, base["estado"], xml=base.get("vBC"),
+                             calculado=base.get("calculado"), diferenca=base.get("diferenca"),
+                             tolerancia=base.get("tolerancia"), nota=base.get("ipi_na_base", "")))
+    icms = item.get("conferencia_icms") or {}
+    if icms.get("estado") in ("verificado", "divergente"):
+        passos.append(_passo("ICMS próprio", f"{moeda(icms['vBC'])} × {pct(icms['pICMS'])} = {moeda(icms['calculado'])}",
+                             icms["estado"], xml=icms.get("vICMS"), calculado=icms.get("calculado"),
+                             diferenca=icms.get("diferenca"), tolerancia=icms.get("tolerancia")))
+    carga = item.get("conferencia_carga") or {}
+    if carga:
+        formula = (f"Declarada: {pct(carga['pICMS'])} × (1 − {pct(carga['pRedBC'])}) = {pct(carga['carga_nominal'])} · "
+                   f"Efetiva: {moeda(item.get('valor_icms'))} ÷ {moeda(carga['base_integral'])} = {pct(carga['carga_efetiva'])}")
+        nota_carga = (f"vBC é {pct(carga['base_aplicada_percentual'])} da base integral; o pRedBC coerente seria "
+                      f"{pct(carga['predbc_esperado'])}." if carga["estado"] == "predbc_invertido" else "")
+        passos.append(_passo("Carga tributária do item", formula, carga["estado"], nota=nota_carga))
+    inter = item.get("conferencia_aliquota_interestadual") or {}
+    if inter:
+        passos.append(_passo("Alíquota interestadual", f"Origem {inter['origem']} → esperada {pct(inter['esperada'])}; "
+                             f"XML {pct(inter['pICMS'])}", inter["estado"], fonte=inter.get("fonte", MOC)))
+    st = item.get("conferencia_icms_st") or {}
+    if st.get("estado") in ("verificado", "divergente"):
+        proprio = f" − {moeda(st['vICMS'])} (ICMS próprio)" if "vICMS" in st else ""
+        passos.append(_passo("ICMS-ST", f"{moeda(st['vBCST'])} × {pct(st['pICMSST'])}{proprio} = {moeda(st['calculado'])}",
+                             st["estado"], xml=st.get("vICMSST"), calculado=st.get("calculado"),
+                             diferenca=st.get("diferenca"), tolerancia=st.get("tolerancia")))
+    mva = item.get("conferencia_base_mva") or {}
+    if mva.get("estado") in ("verificado", "divergente"):
+        passos.append(_passo("Base da ST pela MVA", f"{moeda(mva['base_operacao'])} × (1 + {pct(mva['pMVAST'])}) × "
+                             f"(1 − {pct(mva['pRedBCST'])}) = {moeda(mva['calculado'])}", mva["estado"],
+                             xml=mva.get("vBCST"), calculado=mva.get("calculado"), diferenca=mva.get("diferenca"),
+                             tolerancia=mva.get("tolerancia")))
+    pmpf = item.get("conferencia_pmpf") or {}
+    if pmpf.get("base_referencia"):
+        passos.append(_passo("Base da ST pelo PMPF", f"{pmpf['quantidade_packs']} packs × {moeda(pmpf['preco'])} = "
+                             f"{moeda(pmpf['base_referencia'])}", pmpf["estado"], xml=pmpf.get("base_xml"),
+                             calculado=pmpf.get("base_referencia"), diferenca=pmpf.get("diferenca"),
+                             tolerancia=pmpf.get("tolerancia"), fonte=pmpf.get("fonte", MOC)))
+    for nome, fcp in (item.get("conferencia_fcp") or {}).items():
+        campos = fcp.get("campos", {})
+        valores = list(campos.values())
+        if fcp.get("estado") in ("verificado", "divergente") and len(valores) >= 3:
+            deducao = f" − {moeda(campos['vFCP'])} (FCP próprio)" if _dec(campos.get("vFCP")) else ""
+            passos.append(_passo(nome, f"{moeda(valores[0])} × {pct(valores[1])}{deducao} = {moeda(fcp['calculado'])}",
+                                 fcp["estado"], xml=valores[2], calculado=fcp.get("calculado"),
+                                 diferenca=fcp.get("diferenca"), tolerancia="0.01"))
+    dif = item.get("conferencia_diferimento") or {}
+    if dif.get("estado") in ("verificado", "divergente"):
+        c = dif["campos"]
+        passos.append(_passo("ICMS diferido", f"{moeda(c['vICMSOp'])} × {pct(c['pDif'])} = {moeda(dif['vICMSDif_calculado'])}; "
+                             f"devido {moeda(c['vICMSOp'])} − {moeda(c['vICMSDif'])} = {moeda(dif['vICMS_calculado'])}",
+                             dif["estado"], xml=c.get("vICMSDif"), calculado=dif.get("vICMSDif_calculado")))
+    ibs = item.get("conferencia_ibscbs") or {}
+    for nome, parcela in (ibs.get("parcelas") or {}).items():
+        reducao = (f" (alíquota cheia {pct(parcela['aliquota_cheia'])}, redução {pct(parcela['reducao'])})"
+                   if "aliquota_cheia" in parcela else "")
+        passos.append(_passo(nome, f"{moeda(ibs['base'])} × {pct(parcela['aliquota'])}{reducao} = {moeda(parcela['calculado'])}",
+                             "divergente" if any(d.startswith(nome) for d in ibs.get("divergencias", [])) else "verificado",
+                             xml=parcela["xml"], calculado=parcela["calculado"], tolerancia="0.01",
+                             diferenca=_dec(parcela["xml"]) - _dec(parcela["calculado"]),
+                             fonte=ibs.get("fonte", MOC)))
+    return passos
+
+
+CAMPOS_TOTAIS = (("vProd", "v_prod", "Produtos (indTot=1)"), ("vBC", "base_icms", "Base do ICMS"),
+                 ("vICMS", "valor_icms", "ICMS"), ("vST", "icms_st", "ICMS-ST"), ("vIPI", "v_ipi", "IPI"),
+                 ("vFrete", "v_frete", "Frete"), ("vOutro", "v_outro", "Outras despesas"), ("vDesc", "v_desc", "Desconto"))
+PARCELAS_VNF = (("vProd", 1), ("vST", 1), ("vFCPST", 1), ("vFrete", 1), ("vSeg", 1), ("vOutro", 1), ("vII", 1),
+                ("vIPI", 1), ("vIPIDevol", 1), ("vServ", 1), ("vDesc", -1))
+
+
+def passos_nota(itens: list[dict], totais: dict[str, str]) -> list[dict[str, str]]:
+    """Soma dos itens contra ICMSTot e recomposição do vNF (MOC W16)."""
+    passos = []
+    for total, campo, titulo in CAMPOS_TOTAIS:
+        declarado = _dec(totais.get(total))
+        if declarado is None:
+            continue
+        valores = [(_dec(i.get(campo)) or Decimal(0)) for i in itens
+                   if total != "vProd" or i.get("ind_tot") == "1"]
+        if not any(valores) and not declarado:
+            continue
+        soma = sum(valores, Decimal(0))
+        diferenca = declarado - soma
+        passos.append(_passo(f"Total · {titulo}", " + ".join(moeda(v) for v in valores) + f" = {moeda(soma)}",
+                             "verificado" if abs(diferenca) <= Decimal("0.01") else "divergente",
+                             xml=declarado, calculado=soma, diferenca=diferenca, tolerancia="0.01"))
+    vnf = _dec(totais.get("vNF"))
+    if vnf is not None:
+        termos, soma = [], Decimal(0)
+        for campo, sinal in PARCELAS_VNF:
+            numero = _dec(totais.get(campo))
+            if numero:
+                soma += sinal * numero
+                termos.append(("− " if sinal < 0 else "+ ") + f"{moeda(numero)} ({campo})")
+        deson = _dec(totais.get("vICMSDeson")) or Decimal(0)
+        confere = abs(vnf - soma) <= Decimal("0.01") or (deson and abs(vnf - soma + deson) <= Decimal("0.01"))
+        passos.append(_passo("Total da nota (vNF)", " ".join(termos).removeprefix("+ ") + f" = {moeda(soma)}",
+                             "verificado" if confere else "divergente", xml=vnf, calculado=soma,
+                             diferenca=vnf - soma, tolerancia="0.01",
+                             nota=f"Desoneração declarada: {moeda(deson)}." if deson else ""))
+    return passos
+
+
+def montar_memoria(itens: list[dict], totais: dict[str, str]) -> dict[str, Any]:
+    """Memória de cálculo da revisão: contas por item e da nota, com contagem por estado."""
+    por_item = [{"numero": item.get("numero"), "descricao": item.get("descricao"), "passos": passos_item(item, {})}
+                for item in itens]
+    nota = passos_nota(itens, totais)
+    estados = [p["estado"] for grupo in por_item for p in grupo["passos"]] + [p["estado"] for p in nota]
+    return {"itens": [i for i in por_item if i["passos"]], "nota": nota,
+            "resumo": {estado: estados.count(estado) for estado in ("confere", "diverge", "inconclusivo") if estado in estados}}
