@@ -69,6 +69,6 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R3.4 (maior) Decompor revisar() em etapas nomeadas, com saída idêntica nas fixtures.
 - [ ] R4.1 Nota Ambev (pauta, FCP-ST, IPI, IBS/CBS): aguardando o XML para virar fixture sintética.
 - [ ] R4.2 Dividir web/painel.js (~1.700 linhas) em módulos ES (CSP 'self' permite).
-- [ ] R4.3 Teste de regressão "golden" das fixtures (script de comparação em uso: gera 540 combinações).
+- [x] R4.3 Teste de regressão "golden" das fixtures (script de comparação em uso: gera 540 combinações).
 - [ ] R4.4 Validar com contador: CFOP de entrada/crédito, ST na entrada em SP, exceções da RSF 13/2012.
 - [ ] R4.5 FCP diferido e desoneração na base, com fonte oficial.

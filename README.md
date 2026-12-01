@@ -83,6 +83,8 @@ Para usar um catálogo de cBenef versionado, acrescente `--cbenef-json arquivo.j
 
 Se nenhuma edição importada cobrir a data de emissão, o painel indica a lacuna. As checagens gerais continuam e os códigos ficam sem confronto com uma edição. O exemplo é um recorte para demonstrar a importação. A tabela completa pode ser obtida no [portal da SEFAZ-SP](https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cBenef.aspx).
 
+O teste `tests/test_golden.py` compara o comportamento do motor nas fixtures (códigos por item, coberturas, cargas e CFOP de entrada) com `tests/golden/fixtures.json`. Se a mudança for intencional, regrave com `python tools/atualizar_golden.py` e revise o diff.
+
 ```powershell
 python -m pip install -r requirements.txt
 pytest -v
