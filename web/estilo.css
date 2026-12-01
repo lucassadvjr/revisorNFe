@@ -400,7 +400,8 @@ tbody tr:focus { background: color-mix(in srgb, var(--ouro) 18%, var(--papel)); 
 #fontes-legais li, #semelhantes li { padding: 8px 10px; border-radius: var(--raio-p); background: var(--papel-2); font-size: 14.5px; }
 #semelhantes p { margin: 4px 0 0; font-size: 13.5px; color: var(--suave); }
 #historico-lista { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); margin-top: 10px; }
-#historico-lista .subtle { width: 100%; text-align: left; white-space: normal; }
+#historico-lista .subtle { display: grid; gap: 2px; width: 100%; text-align: left; white-space: normal; color: var(--tinta); }
+#historico-lista .subtle strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Configuração de IA */
 #configuracao-ia { margin-top: 18px; padding-block: 14px; }

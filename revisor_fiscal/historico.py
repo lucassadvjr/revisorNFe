@@ -254,8 +254,14 @@ class Historico:
         with closing(conectar(self.caminho)) as banco:
             banco.row_factory = sqlite3.Row
             linhas = banco.execute("""
-                SELECT id, criada_em, emissao, uf_emitente
-                FROM revisoes ORDER BY id DESC LIMIT 50
+                SELECT r.id, r.criada_em, r.emissao, r.uf_emitente,
+                       json_extract(r.resultado, '$.documento.numero') AS numero,
+                       COALESCE(json_extract(r.resultado, '$.operacao.emitente'),
+                                json_extract(r.resultado, '$.cnpj_emitente')) AS emitente,
+                       COALESCE(json_array_length(r.resultado, '$.erros'), 0) AS erros,
+                       MAX(0, COALESCE(json_array_length(r.resultado, '$.alertas'), 0)
+                           - (SELECT COUNT(*) FROM conferencias c WHERE c.revisao = r.id)) AS pendentes
+                FROM revisoes r ORDER BY r.id DESC LIMIT 50
             """)
             return [dict(linha) for linha in linhas]
 

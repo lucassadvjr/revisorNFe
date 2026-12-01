@@ -114,3 +114,15 @@ def test_divergencia_aritmetica_nao_vira_sugestao_em_outra_nota(tmp_path):
     historico.conferir(origem, [alerta], True, "correto", "")
     atual = historico.salvar(_resultado(alerta), "2026-11-15", "SP")
     assert historico.obter(atual).get("sugestoes_memoria", []) == []
+
+
+def test_lista_recente_mostra_nf_emitente_e_pendencias(tmp_path):
+    historico = Historico(tmp_path / "historico.sqlite3")
+    alerta = "Item 1: cBenef ausente para CST 20."
+    dados = _resultado(alerta) | {"documento": {"numero": "8973"}, "operacao": {"emitente": "FORNECEDOR"},
+                                   "erros": ["Item 1: x"]}
+    identificador = historico.salvar(dados, "2026-11-01", "SP")
+    registro, = historico.recentes()
+    assert (registro["numero"], registro["emitente"], registro["erros"], registro["pendentes"]) == ("8973", "FORNECEDOR", 1, 1)
+    historico.conferir(identificador, [alerta], True, "correto")
+    assert historico.recentes()[0]["pendentes"] == 0

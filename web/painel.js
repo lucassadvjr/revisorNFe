@@ -156,8 +156,19 @@ async function carregarHistorico() {
       const botao = document.createElement("button");
       botao.type = "button";
       botao.className = "subtle";
-      const horario = new Date(registro.criada_em).toLocaleString("pt-BR");
-      botao.textContent = `Revisão ${registro.id} · ${horario} · Emitente ${registro.uf_emitente}`;
+      const horario = new Date(registro.criada_em).toLocaleString("pt-BR", {dateStyle: "short", timeStyle: "short"});
+      const titulo = document.createElement("strong");
+      titulo.textContent = (registro.numero ? "NF " + registro.numero : "Revisão " + registro.id) +
+        (registro.emitente ? " · " + registro.emitente : "");
+      const detalhe = document.createElement("span");
+      detalhe.className = "hint";
+      detalhe.textContent = `Revisão ${registro.id} · ${horario} · emitente ${registro.uf_emitente}`;
+      const selos = document.createElement("span");
+      selos.className = "selos";
+      if (registro.erros) selos.append(selo(registro.erros + " divergência(s)", "erro"));
+      if (registro.pendentes) selos.append(selo(registro.pendentes + " pendente(s)", "aviso"));
+      if (registro.erros === 0 && registro.pendentes === 0) selos.append(selo("Sem pendências", "ok"));
+      botao.append(titulo, detalhe, selos);
       botao.addEventListener("click", () => abrirRevisao(registro));
       item.append(botao);
       historicoLista.append(item);
