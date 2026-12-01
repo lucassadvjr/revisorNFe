@@ -7,6 +7,7 @@ import os
 import re
 import sqlite3
 import subprocess
+import traceback
 from dataclasses import asdict, dataclass, field
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -243,8 +244,46 @@ class PainelHTTP(BaseHTTPRequestHandler):
             pass
         return cadastro
 
+    def _metodo_nao_permitido(self) -> None:
+        """Métodos fora do contrato respondem 405 em JSON, sem a página HTML padrão do servidor."""
+        self.send_response(HTTPStatus.METHOD_NOT_ALLOWED)
+        corpo = json.dumps({"mensagem": "Método não permitido."}, ensure_ascii=False).encode("utf-8")
+        self.send_header("Allow", "GET, POST")
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(corpo)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    do_PUT = do_DELETE = do_PATCH = do_OPTIONS = _metodo_nao_permitido
+
+    def do_HEAD(self) -> None:
+        """HEAD também é recusado: o painel não expõe metadados sem corpo."""
+        self._metodo_nao_permitido()
+
     def do_GET(self) -> None:
         """Entrega os arquivos estáticos do painel e as consultas de leitura."""
+        self._protegido(self._get)
+
+    def do_POST(self) -> None:
+        """Revisa XML, registra conferências, configura e aciona a IA."""
+        self._protegido(self._post)
+
+    def _protegido(self, tratar) -> None:
+        """Rede de segurança: falha inesperada vira 500 em JSON e o detalhe fica só no terminal."""
+        try:
+            tratar()
+        except (BrokenPipeError, ConnectionResetError):
+            raise
+        except Exception:  # noqa: BLE001 - última barreira antes da resposta HTTP
+            traceback.print_exc()
+            try:
+                self._json(HTTPStatus.INTERNAL_SERVER_ERROR,
+                           {"mensagem": "Falha interna no painel. O detalhe foi registrado no terminal."})
+            except OSError:
+                pass
+
+    def _get(self) -> None:
         self.path = urlsplit(self.path).path  # parâmetros de consulta não alteram as rotas GET
         if consulta := re.fullmatch(r"/api/cnpj/([0-9]{14})(/alternativa)?", self.path):
             fonte = "CNPJ.ws" if consulta[2] else "BrasilAPI"
@@ -481,7 +520,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
         else:
             self._json(HTTPStatus.OK, {"salvo": True})
 
-    def do_POST(self) -> None:
+    def _post(self) -> None:
         """Revisa um XML enviado pelo formulário ou usa o exemplo local."""
         destino = urlsplit(self.path)
         tentativa = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/parecer", destino.path)

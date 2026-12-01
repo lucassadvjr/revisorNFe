@@ -465,3 +465,60 @@ def test_painel_aceita_localhost_e_query_string(conexao):
     resposta = conexao.getresponse()
     resposta.read()
     assert resposta.status == 403
+
+
+ENTRADAS_INVALIDAS = [
+    ("POST", "/api/revisar?destinatario=lucro_real", b"nao e xml", {"Content-Type": "application/xml"}),
+    ("POST", "/api/revisar?destinatario=lucro_real", b"<NFe><infNFe>", {"Content-Type": "application/xml"}),
+    ("POST", "/api/revisar?destinatario=lucro_real",
+     b'<?xml version="1.0"?><!DOCTYPE a [<!ENTITY b "c">]><nfeProc/>', {"Content-Type": "application/xml"}),
+    ("POST", "/api/revisar?destinatario=lucro_real", b"<x/>", {"Content-Type": "application/xml", "Content-Length": "abc"}),
+    ("POST", "/api/revisar?destinatario=lucro_real", "FIXTURE", {"Content-Type": "application/xml", "X-Fichas": "%7Bquebrado"}),
+    ("POST", "/api/revisar?destinatario=lucro_real", "FIXTURE", {"Content-Type": "application/xml", "X-Fichas": "%5B1%2C2%5D"}),
+    ("POST", "/api/revisar?destinatario=lucro_real", "FIXTURE", {"Content-Type": "application/xml", "X-Fichas": "%7B%2299%22%3A%22x%22%7D"}),
+    ("POST", "/api/revisar?destinatario=lucro_real&emitente=rei", "FIXTURE", {"Content-Type": "application/xml"}),
+    ("POST", "/api/revisar?destinatario=lucro_real&cnae=12", "FIXTURE", {"Content-Type": "application/xml"}),
+    ("POST", "/api/revisar?destinatario=lucro_real&atividade=pirata", "FIXTURE", {"Content-Type": "application/xml"}),
+    ("POST", "/api/revisar?destinatario=imperio", "FIXTURE", {"Content-Type": "application/xml"}),
+    ("POST", "/api/revisar", "FIXTURE", {"Content-Type": "text/plain"}),
+    ("POST", "/api/historico/999/conferencia", b'{"confirmar": true, "alertas": ["x"]}', {"Content-Type": "application/json"}),
+    ("POST", "/api/historico/1/conferencia", b"{nao json", {"Content-Type": "application/json"}),
+    ("POST", "/api/historico/1/conferencia", b'{"confirmar": "sim", "alertas": []}', {"Content-Type": "application/json"}),
+    ("POST", "/api/historico/999/parecer", b"", {}),
+    ("POST", "/api/configuracao-ia", b"[]", {"Content-Type": "application/json"}),
+    ("POST", "/api/configuracao-ia", b'{"provedor": "ollama", "porta": "x"}', {"Content-Type": "application/json"}),
+    ("POST", "/api/configuracao-ia", b"x" * 5000, {"Content-Type": "application/json"}),
+    ("GET", "/api/historico/999", None, {}),
+    ("GET", "/api/historico/abc", None, {}),
+    ("GET", "/api/perfis/123/456", None, {}),
+    ("GET", "/../painel.py", None, {}),
+    ("DELETE", "/api/historico/1", None, {}),
+]
+
+
+@pytest.mark.parametrize("metodo,rota,corpo,cabecalhos", ENTRADAS_INVALIDAS)
+def test_entradas_invalidas_respondem_4xx(conexao_real, metodo, rota, corpo, cabecalhos):
+    if corpo == "FIXTURE":
+        corpo = (Path(__file__).parent / "fixtures" / "predbc_invertido.xml").read_bytes()
+    conexao_real.request(metodo, rota, corpo, cabecalhos)
+    resposta = conexao_real.getresponse()
+    conteudo = resposta.read()
+    assert 400 <= resposta.status < 500, (resposta.status, conteudo[:200])
+    assert b"Traceback" not in conteudo
+    conexao_real.request("GET", "/api/historico")
+    seguinte = conexao_real.getresponse()
+    seguinte.read()
+    assert seguinte.status == 200
+
+
+def test_falha_inesperada_vira_500_em_json(conexao_real, monkeypatch, capsys):
+    import painel
+    def quebrar(*args, **kwargs):
+        raise RuntimeError("segredo interno")
+    monkeypatch.setattr(painel, "revisar", quebrar)
+    xml = (Path(__file__).parent / "fixtures" / "predbc_invertido.xml").read_bytes()
+    conexao_real.request("POST", "/api/revisar?destinatario=lucro_real", xml, XML)
+    resposta = conexao_real.getresponse()
+    corpo = resposta.read()
+    assert resposta.status == 500 and b"segredo" not in corpo
+    assert json.loads(corpo)["mensagem"].startswith("Falha interna")

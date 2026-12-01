@@ -84,6 +84,6 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 ## Rodada 5 — solidez
 - [x] R8.1 Suíte completa aprovada em Python 3.11 e 3.12 (446 testes), sem mudança de código.
 - [x] R8.2 Robustez: XMLs mutados (valores vazios, negativos, texto, enormes, campos faltando) não derrubam a revisão; toda mensagem com código.
-- [ ] R8.3 Painel: entradas HTTP inválidas respondem 4xx, nunca 500 nem traceback.
+- [x] R8.3 Painel: entradas HTTP inválidas respondem 4xx, nunca 500 nem traceback.
 - [ ] R8.4 Desempenho: nota com 1.000 itens dentro de limite de tempo.
 - [ ] R8.5 CI no GitHub Actions (Windows e Linux; 3.11 e 3.13).
