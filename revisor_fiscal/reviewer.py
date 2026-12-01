@@ -121,7 +121,8 @@ def revisar(
             }
         elif edicoes_cbenef or not demonstracao:
             catalogo = {}
-            resultado.avisos_cobertura.append("Nenhuma edição de cBenef cobre a data de emissão.")
+            if any(item.cbenef for item in nota.itens):  # sem cBenef declarado, não há o que conferir
+                resultado.avisos_cobertura.append("Nenhuma edição de cBenef cobre a data de emissão.")
         elif beneficios is BENEFICIOS_SP:
             resultado.tabela_cbenef = {
                 "versao": "Amostra demonstrativa (20260901)",

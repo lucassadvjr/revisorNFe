@@ -60,17 +60,28 @@ def aviso_sem_vigencia(regra: str, emissao: date, vigencias: dict[str, Vigencia]
 
 
 def avisos_janelas(hoje: date, vigencias: dict[str, Vigencia] | None = None) -> list[str]:
-    """Avisa sobre janelas locais próximas do fim ou sem cobertura no dia da revisão."""
+    """Avisa sobre janelas locais próximas do fim ou sem cobertura no dia da revisão.
+
+    Janelas com a mesma situação e a mesma data final viram um único aviso, para não repetir
+    o mesmo recado por regra.
+    """
     tabela = _padrao() if vigencias is None else vigencias
-    avisos = []
+    grupos: dict[tuple[str, date, int], list[str]] = {}
     for nome, janela in sorted(tabela.items()):
         if janela.fim is None:
             continue
         dias = (janela.fim - hoje).days
         if dias < 0:
-            avisos.append(f"Janela local vencida ({nome}): terminou em {janela.fim:%d/%m/%Y}. "
-                          "Conferir a edição oficial e validar com contador.")
+            grupos.setdefault(("vencida", janela.fim, 0), []).append(nome)
         elif dias < 60 and janela.cobre(hoje):
-            avisos.append(f"Janela local a vencer ({nome}): termina em {janela.fim:%d/%m/%Y} "
+            grupos.setdefault(("a vencer", janela.fim, dias), []).append(nome)
+    avisos = []
+    for (situacao, fim, dias), nomes in grupos.items():
+        lista = ", ".join(nomes)
+        if situacao == "vencida":
+            avisos.append(f"Janela local vencida ({lista}): terminou em {fim:%d/%m/%Y}. "
+                          "Conferir a edição oficial e validar com contador.")
+        else:
+            avisos.append(f"Janela local a vencer ({lista}): termina em {fim:%d/%m/%Y} "
                           f"({dias} dia(s)). Conferir a próxima edição oficial.")
     return avisos

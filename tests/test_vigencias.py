@@ -104,4 +104,4 @@ def test_aviso_janela_local_no_resultado(hoje, codigo):
     resultado = revisar(_nota(date(2026, 12, 31)), Regime.NORMAL, Regime.LUCRO_REAL,
                         demonstracao=False, hoje=hoje)
     codigos = [a["codigo"] for a in resultado.achados if a["mensagem"].startswith("Janela local")]
-    assert codigos == ([codigo, codigo] if codigo else [])
+    assert codigos == ([codigo] if codigo else [])  # as duas janelas coincidem e viram um aviso
