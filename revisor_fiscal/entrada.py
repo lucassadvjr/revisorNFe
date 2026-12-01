@@ -38,6 +38,8 @@ def _moeda(valor: Any) -> str | None:
         numero = Decimal(str(valor))
     except (InvalidOperation, ValueError):
         return None
+    if not numero.is_finite():
+        return None
     return f"R$ {numero:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
@@ -45,6 +47,8 @@ def _quantidade(valor: Any) -> str:
     try:
         numero = Decimal(str(valor)).normalize()
     except (InvalidOperation, ValueError):
+        return str(valor)
+    if not numero.is_finite():
         return str(valor)
     return f"{numero:f}".replace(".", ",")
 

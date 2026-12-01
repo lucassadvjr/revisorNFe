@@ -4,6 +4,7 @@ Não recalcula regras: apresenta as evidências que as conferências já registr
 e acrescenta a composição da base e os totais da nota. Serve à tela, ao JSON e à impressão.
 Fontes: as de cada conferência (MOC, Anexo I; NT 2025.002; Portaria SRE 27/2026; RSF 13/2012).
 """
+import re
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -13,9 +14,12 @@ ROTULOS_ESTADO = {"verificado": "confere", "coerente": "confere", "divergente": 
 
 
 def _dec(valor: Any) -> Decimal | None:
+    """Número finito ou None: NaN, infinito e notação científica não entram nas contas."""
+    if valor is None or not re.fullmatch(r"-?[0-9]+(?:\.[0-9]+)?", str(valor).strip()):
+        return None
     try:
-        return Decimal(str(valor)) if valor not in (None, "") else None
-    except (InvalidOperation, ValueError):
+        return Decimal(str(valor).strip())
+    except InvalidOperation:
         return None
 
 

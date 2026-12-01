@@ -115,7 +115,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("NCM_FORMATO", "NCM_CEST", r"^NCM deve conter oito dígitos"),
     _p("CEST_FORMATO", "NCM_CEST", r"^CEST deve conter sete dígitos"),
     _p("CEST_INCOMPATIVEL_NCM", "NCM_CEST", r"^CEST \d+ incompatível com NCM"),
-    _p("NCM_SEM_COBERTURA", "NCM_CEST", r"^NCM \d+ sem cobertura no catálogo NCM/CEST"),
+    _p("NCM_SEM_COBERTURA", "NCM_CEST", r"^NCM \S+ sem cobertura no catálogo NCM/CEST"),
     _p("CEST_CATALOGO_PARCIAL", "NCM_CEST", r"^O catálogo NCM × CEST é um recorte"),
     _p("CEST_AUSENTE_CFOP_ST", "NCM_CEST", r"^CEST ausente para o CFOP de ST"),
     _p("CEST_AUSENTE_CANDIDATOS", "NCM_CEST", r"^CEST não informado\. Há registros"),

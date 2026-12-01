@@ -80,3 +80,10 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R6.4 IBS/CBS com redução de alíquota (gRed/pAliqEfet): achado na nota Polico (cClassTrib 200014, redução de 100%) que gerava falso alerta.
 - [x] R7.1 Memória de cálculo (revisor_fiscal/memoria_calculo.py): por item, cada conta com fórmula, valores do XML, resultado, diferença, tolerância e fonte; totais da nota (soma dos itens × ICMSTot e vNF).
 - [x] R7.2 Painel: seção "Memória de cálculo" por item e da nota; espelho de impressão.
+
+## Rodada 5 — solidez
+- [x] R8.1 Suíte completa aprovada em Python 3.11 e 3.12 (446 testes), sem mudança de código.
+- [x] R8.2 Robustez: XMLs mutados (valores vazios, negativos, texto, enormes, campos faltando) não derrubam a revisão; toda mensagem com código.
+- [ ] R8.3 Painel: entradas HTTP inválidas respondem 4xx, nunca 500 nem traceback.
+- [ ] R8.4 Desempenho: nota com 1.000 itens dentro de limite de tempo.
+- [ ] R8.5 CI no GitHub Actions (Windows e Linux; 3.11 e 3.13).
