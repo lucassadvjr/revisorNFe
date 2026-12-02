@@ -123,3 +123,8 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - A memória de decisões já incluía `codigo_produto` e `gtin` na assinatura (`versao_regra`), então a sugestão de decisão continua restrita ao mesmo produto. Nada mudou ali.
 - Limite: GTIN reaproveitado ou cProd reciclado parece o mesmo produto; por isso a sugestão segue exigindo confirmação.
 - Não verificado: XML real; o campo novo no navegador (só `node --check`).
+
+## Branch feature/espelho-bluesoft (fatia 1, somente leitura)
+- Modelo observado nas telas do Bluesoft: produto → figura fiscal → várias regras (CFOP de entrada, UF origem/destino, ramo do fornecedor, ramo da loja, regime, vigência → CST/CSOSN). O ERP avisa que as regras valem, por ora, só para a entrada.
+- `revisor_fiscal/espelho_bluesoft.py`: importa o texto copiado da grade, lista as regras que casam com a operação e compara o CST/CSOSN esperado com o do XML (compatível / divergente / ambíguo / sem regra). Não escolhe entre regras que casam ao mesmo tempo e não escreve no ERP.
+- Ainda NÃO ligado ao painel nem a `entrada.py`. Premissas pendentes listadas no módulo (regime = do fornecedor; coluna "Não" sem significado conhecido; precedência e fim de vigência).
