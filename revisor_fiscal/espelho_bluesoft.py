@@ -27,7 +27,10 @@ import re
 import unicodedata
 
 _CFOP = re.compile(r"^(\d\.\d{3}) - ")
-_TRIBUTACAO = re.compile(r"^(\d{2,3}) - (?:SN (\d{3}) - )?")
+# Formas vistas na coluna ICMS: "040 - Isento", "090 - SN 900 - Outros", "041 - SN 400 - Não Trib." e
+# "000 - CSOSN 102 - ICMS 4,00%" (a alíquota, quando existe, vem no fim do texto).
+_TRIBUTACAO = re.compile(r"^(\d{2,3}) - (?:(?:CSOSN|SN) (\d{3}) - )?")
+_ALIQUOTA = re.compile(r"ICMS (\d+(?:,\d+)?)%")
 CAMPOS_BLOCO_LEGADO = 9
 PENDENCIAS_BASE = (
     "Regime tributário da regra tratado como o do fornecedor (a confirmar).",
@@ -66,6 +69,7 @@ class RegraFigura:
     destinacao: str = ""
     fornecedor_cliente: str = ""
     basica: bool | None = None
+    aliquota: str | None = None  # percentual escrito na coluna ICMS, ex.: "4,00"
     status: str | None = None  # "aprovado" etc.; None quando a coluna não veio
     ativa: bool | None = None  # None quando a coluna não veio
 
@@ -129,7 +133,8 @@ def _regra(campos: dict[str, str]) -> RegraFigura:
         codigo=campos.get("codigo", "").strip() or None, tipo_regra=campos.get("tipo_regra", "Entrada").strip() or "Entrada",
         operacao_fiscal=campos.get("operacao_fiscal", "").strip(), tipo_operacao=campos.get("tipo_operacao", "").strip(),
         destinacao=campos.get("destinacao", "").strip(), fornecedor_cliente=campos.get("fornecedor_cliente", "").strip(),
-        basica=_sim_nao(campos.get("basica", "")), status=_chave(campos["status"]) if campos.get("status", "").strip() else None,
+        basica=_sim_nao(campos.get("basica", "")), aliquota=(a[1] if (a := _ALIQUOTA.search(campos["tributacao"])) else None),
+        status=_chave(campos["status"]) if campos.get("status", "").strip() else None,
         ativa=_sim_nao(campos.get("ativa", "")))
 
 
@@ -180,6 +185,8 @@ def regras_aplicaveis(regras: list[RegraFigura], *, cfop: str, uf_origem: str, u
     casadas, dependentes = [], []
     descartadas = {"inativas": 0, "não aprovadas": 0, "fora da vigência": 0}
     for r in regras:
+        if _chave(r.tipo_regra) != "entrada":
+            continue
         if r.ativa is False:
             descartadas["inativas"] += 1
         elif r.status is not None and r.status != "aprovado":

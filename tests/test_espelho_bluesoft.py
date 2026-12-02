@@ -118,3 +118,22 @@ def test_grade_sem_cabecalho_ou_com_coluna_faltando_e_recusada():
         importar_grade("1.102 - Compra no Estado")
     with pytest.raises(ValueError, match="obrigatórias"):
         importar_grade("Código\tCFOP\n1\t1.102 - X")
+
+
+def test_formas_de_tributacao_vistas_na_grade_real():
+    grade = _grade(
+        _linha("1", "Simples", "041 - SN 400 - Não Trib."),
+        _linha("2", "Simples", "000 - CSOSN 102 - ICMS 4,00%"),
+        _linha("3", "Regime Normal", "090 - Outras"))
+    a, b, c = importar_grade(grade)
+    assert (a.cst, a.csosn, a.aliquota) == ("41", "400", None)
+    assert (b.cst, b.csosn, b.aliquota) == ("0", "102", "4,00")
+    assert (c.cst, c.csosn) == ("90", None)
+
+
+def test_regra_de_venda_nao_entra_na_conferencia_de_entrada():
+    linha = _linha("9", "Simples", "000 - CSOSN 102 - ICMS 4,00%")
+    linha[1] = "Venda"
+    r = regras_aplicaveis(importar_grade(_grade(linha)), cfop="1.102", uf_origem="SP", uf_destino="SP", data=HOJE,
+                          regime_fornecedor="simples")
+    assert r["regras"] == [] and r["dependentes"] == []
