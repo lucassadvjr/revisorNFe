@@ -203,6 +203,7 @@ function exibirResultado(resultado, nome) {
         pesquisa.target = "_blank";
         pesquisa.rel = "noopener noreferrer";
         pesquisa.textContent = "Pesquisar base legal";
+        pesquisa.setAttribute("aria-label", `Pesquisar base legal do item ${item.numero}`);
         pesquisa.title = "Abrir busca no Google restrita à legislação paulista e ao CONFAZ";
         celula.append(pesquisa);
       }
@@ -288,6 +289,7 @@ function exibirResultado(resultado, nome) {
           const contas = document.createElement("a");
           contas.href = "#memoria-item-" + item.numero;
           contas.textContent = "Ver as contas deste item";
+          contas.setAttribute("aria-label", `Ver as contas do item ${item.numero}`);
           contas.onclick = () => { const alvo = el("memoria-item-" + item.numero); if (alvo) alvo.open = true; };
           detalhes.append(contas);
         }

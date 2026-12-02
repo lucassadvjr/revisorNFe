@@ -113,3 +113,7 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 ## Branch feature/cest-anexo-derivado
 - [x] 425 dos 1.475 registros do `cest-confaz.json` vinham com anexo "não identificado". `CatalogoCEST` agora deriva o anexo pelo segmento do CEST (dois primeiros dígitos) quando o mapa é unívoco no próprio snapshot (1:1 em todos os 1.050 registros identificados); a referência sai como "Anexo XVII, derivado do segmento". O arquivo e o hash do snapshot não mudam. Segmento ambíguo ou sem anexo conhecido continua "não identificado". Limite: é inferência estrutural, não leitura do anexo oficial; refazer a extração com o anexo na origem segue desejável.
 - [x] Item na tela: quatro candidatos de CEST à vista e "+N candidatos" recolhido.
+
+## Auditoria do front (acessibilidade)
+- Corrigido: rolagem horizontal a 320 px na configuração de IA; rótulos acessíveis distintos em "Conferir/Reabrir", "Pesquisar base legal" e "Ver as contas deste item"; alvos mínimos de 24 px em resumos e links isolados; contraste do botão dentro do aviso de erro no tema escuro.
+- Não corrigido: links dentro de frases (17 px, exceção do WCAG 2.2 para links em linha); nomes repetidos dos resumos de memória de cálculo por item; página mobile longa (~20 mil px); leitor de tela real não testado.

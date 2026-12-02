@@ -238,6 +238,8 @@ function preencherLista(id, valores, resultado = estadoPainel.resultado) {
       botao.type = "button";
       botao.className = "subtle";
       botao.textContent = id === "alertas" ? "Conferir" : "Reabrir";
+      const assunto = String(grupo.texto ?? "").replace(/\s+/g, " ").slice(0, 80);
+      botao.setAttribute("aria-label", `${botao.textContent}: ${assunto}`);
       botao.onclick = () => conferirGrupo(grupo, id === "alertas");
       item.append(botao);
     }
