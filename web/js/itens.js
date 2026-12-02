@@ -203,6 +203,7 @@ function exibirResultado(resultado, nome) {
         pesquisa.target = "_blank";
         pesquisa.rel = "noopener noreferrer";
         pesquisa.textContent = "Pesquisar base legal";
+        pesquisa.setAttribute("aria-label", `Pesquisar base legal do item ${item.numero}`);
         pesquisa.title = "Abrir busca no Google restrita à legislação paulista e ao CONFAZ";
         celula.append(pesquisa);
       }
@@ -212,8 +213,23 @@ function exibirResultado(resultado, nome) {
         referencia.href = resultado.tabela_cest.fonte;
         referencia.target = "_blank";
         referencia.rel = "noopener noreferrer";
-        referencia.textContent = item.referencias_cest.join(" · ");
+        // Muitos candidatos viram um bloco de texto ilegível: quatro à vista, o resto sob demanda.
+        const LIMITE_CANDIDATOS = 4;
+        const todas = item.referencias_cest;
+        referencia.textContent = todas.slice(0, LIMITE_CANDIDATOS).join(" · ");
         celula.append(referencia);
+        if (todas.length > LIMITE_CANDIDATOS) {
+          const mais = document.createElement("details");
+          const rotulo = document.createElement("summary");
+          rotulo.textContent = "+" + (todas.length - LIMITE_CANDIDATOS) + " candidatos";
+          mais.append(rotulo);
+          for (const extra of todas.slice(LIMITE_CANDIDATOS)) {
+            const linha = document.createElement("div");
+            linha.textContent = extra;
+            mais.append(linha);
+          }
+          celula.append(mais);
+        }
       }
       if (campo === "cest" && item.pesquisa_cest) {
         const detalhes = document.createElement("details");
@@ -273,6 +289,7 @@ function exibirResultado(resultado, nome) {
           const contas = document.createElement("a");
           contas.href = "#memoria-item-" + item.numero;
           contas.textContent = "Ver as contas deste item";
+          contas.setAttribute("aria-label", `Ver as contas do item ${item.numero}`);
           contas.onclick = () => { const alvo = el("memoria-item-" + item.numero); if (alvo) alvo.open = true; };
           detalhes.append(contas);
         }

@@ -189,7 +189,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .subtle:hover:not(:disabled) { background: var(--papel-3); border-color: var(--marca); }
 .subtle[aria-pressed="true"] { color: var(--papel); background: var(--marca); border-color: var(--marca); }
 .error { color: var(--erro); padding: 10px 12px; border-radius: var(--raio-p); background: var(--erro-fundo); }
-.error button { margin-left: 6px; }
+.error button { margin-left: 6px; color: var(--tinta); background: var(--papel); border-color: var(--linha-forte); }
 
 /* Relatório */
 .report-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -505,3 +505,10 @@ table.memoria tr[data-estado="inconclusivo"] { background: var(--aviso-fundo); }
   table.memoria td:nth-child(-n+2) { grid-column: 1 / -1; }
   table.memoria td:nth-child(n+3)::before { content: attr(data-rotulo); display: block; font: 600 11.5px var(--sans); color: var(--suave); }
 }
+
+/* Alvos de toque e leitura em telas estreitas */
+details > summary { min-height: 24px; padding-block: 2px; }
+#alertas a[href^="#"], .dispositivo { display: inline-block; min-height: 24px; padding-block: 2px; }
+#form-ia, #form-ia .field, #form-ia select, #form-ia input, #form-ia button { min-width: 0; max-width: 100%; }
+#form-ia button { white-space: normal; }
+.links-entrada a, #fontes-legais a { display: inline-block; min-height: 24px; padding-block: 3px; }

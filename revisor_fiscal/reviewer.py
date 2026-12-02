@@ -295,7 +295,7 @@ def _consultar_cest(item: Item, t: _Trabalho, catalogo_cest: CatalogoCEST | None
     if catalogo_cest and len(item.ncm) == 8 and item.ncm.isascii() and item.ncm.isdecimal():
         registros = catalogo_cest.buscar(item.ncm, item.cest)
         correspondencias = list(dict.fromkeys(
-            f"{registro.cest} (Anexo {registro.anexo}, item {registro.item})"
+            registro.rotulo
             for registro in registros if item.ncm.startswith(registro.prefixos)
         ))
         t.dados["referencias_cest"] = correspondencias

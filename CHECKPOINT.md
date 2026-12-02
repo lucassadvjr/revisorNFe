@@ -109,3 +109,11 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - `MemoriaParecer` (texto de parecer reaproveitado): **não portar por ora.** A assinatura inclui valores e numeração dos itens, o que reduz a chance de acerto entre notas diferentes a quase zero; só ajuda a regerar a mesma nota. Além disso, `item, = dados["itens"]` quebra em grupos com 2 itens (o limite atual é 2) e a tabela usa `sqlite3.connect` sem `PRAGMA foreign_keys` (o CASCADE não vale) e fica fora da retenção.
 - Pendentes que ainda valem o porte, nesta ordem: (1) impressão de produto (cProd do fornecedor/GTIN válido) para achar o mesmo produto mesmo com NCM corrigido; (2) FTS5 na descrição e vetores float32, só se o benchmark com histórico grande mostrar ganho sobre os 0,5 s atuais; (3) cartões de comparação e filtros da interface, adaptados aos arquivos de `web/js`.
 - Observações da tela: a lista de CEST candidatos é longa e traz "Anexo não identificado" em vários registros; vale revisar a qualidade do snapshot e resumir a lista na tela.
+
+## Branch feature/cest-anexo-derivado
+- [x] 425 dos 1.475 registros do `cest-confaz.json` vinham com anexo "não identificado". `CatalogoCEST` agora deriva o anexo pelo segmento do CEST (dois primeiros dígitos) quando o mapa é unívoco no próprio snapshot (1:1 em todos os 1.050 registros identificados); a referência sai como "Anexo XVII, derivado do segmento". O arquivo e o hash do snapshot não mudam. Segmento ambíguo ou sem anexo conhecido continua "não identificado". Limite: é inferência estrutural, não leitura do anexo oficial; refazer a extração com o anexo na origem segue desejável.
+- [x] Item na tela: quatro candidatos de CEST à vista e "+N candidatos" recolhido.
+
+## Auditoria do front (acessibilidade)
+- Corrigido: rolagem horizontal a 320 px na configuração de IA; rótulos acessíveis distintos em "Conferir/Reabrir", "Pesquisar base legal" e "Ver as contas deste item"; alvos mínimos de 24 px em resumos e links isolados; contraste do botão dentro do aviso de erro no tema escuro.
+- Não corrigido: links dentro de frases (17 px, exceção do WCAG 2.2 para links em linha); nomes repetidos dos resumos de memória de cálculo por item; página mobile longa (~20 mil px); leitor de tela real não testado.
