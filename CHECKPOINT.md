@@ -128,3 +128,10 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Modelo observado nas telas do Bluesoft: produto → figura fiscal → várias regras (CFOP de entrada, UF origem/destino, ramo do fornecedor, ramo da loja, regime, vigência → CST/CSOSN). O ERP avisa que as regras valem, por ora, só para a entrada.
 - `revisor_fiscal/espelho_bluesoft.py`: importa o texto copiado da grade, lista as regras que casam com a operação e compara o CST/CSOSN esperado com o do XML (compatível / divergente / ambíguo / sem regra). Não escolhe entre regras que casam ao mesmo tempo e não escreve no ERP.
 - Ainda NÃO ligado ao painel nem a `entrada.py`. Premissas pendentes listadas no módulo (regime = do fornecedor; coluna "Não" sem significado conhecido; precedência e fim de vigência).
+
+### Espelho Bluesoft: grade completa (fatia 1b)
+- Colunas da grade confirmadas pelos prints: Código, Tipo de Regra, CFOP, UF Origem/Destino, Ramo do Fornecedor, Ramo da Loja, Regime Tributário (aceita mais de um, ex. "Regime Normal, Simples"), Operação Fiscal, Tipo de Operação, Destinação, Fornecedor/Cliente, ICMS (CST/CSOSN), Básica, Vigência Inicial/Final, Status, Ativa.
+- A coluna "Não" do texto antigo é **Básica**. Vigente ≠ Ativa: há regras vigentes e inativas (ex.: 13135, 17755, 12640).
+- `importar_grade` lê a grade copiada com cabeçalho (tabulação); ignora regras inativas, não aprovadas e fora da vigência; regras com restrição por operação, destinação ou fornecedor ficam em `dependentes` até o critério ser informado. O texto legado de 9 linhas continua aceito, mas avisa que Status/Ativa são desconhecidos.
+- Removida a heurística "vigência mais recente vence": agora o módulo expõe a ambiguidade em vez de escolher.
+- Falta: ligar ao painel/entrada.py; vocabulário de Destinação/Operação Fiscal; precedência real do ERP; regras por NCM (aba "NCM Entrada") e pauta.
