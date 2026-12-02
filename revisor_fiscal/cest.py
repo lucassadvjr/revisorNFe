@@ -21,6 +21,31 @@ class RegistroCEST:
     prefixos: tuple[str, ...]
     vigencia_inicio: str | None = None
     vigencia_fim: str | None = None
+    anexo_derivado: bool = False  # anexo inferido pelo segmento do CEST; o snapshot não o trazia
+
+    @property
+    def rotulo(self) -> str:
+        """Texto usado nas referências: anexo (marcado quando derivado) e item."""
+        anexo = f"Anexo {self.anexo}" + (", derivado do segmento" if self.anexo_derivado else "")
+        return f"{self.cest} ({anexo}, item {self.item})"
+
+
+ANEXO_NAO_IDENTIFICADO = "não identificado"
+
+
+def anexos_por_segmento(registros: list[dict]) -> dict[str, str]:
+    """Mapeia o segmento do CEST (dois primeiros dígitos) ao anexo, só quando a relação é unívoca.
+
+    No Convênio ICMS 142/18 cada segmento pertence a um único anexo. A extração do CONFAZ perdeu o
+    anexo de parte dos registros; o segmento permite recuperá-lo sem inventar dado. Se o snapshot
+    trouxer dois anexos para o mesmo segmento, o segmento fica fora do mapa (sem derivação).
+    """
+    vistos: dict[str, set[str]] = {}
+    for linha in registros:
+        anexo = linha.get("anexo")
+        if anexo and anexo != ANEXO_NAO_IDENTIFICADO and len(str(linha.get("cest", ""))) == 7:
+            vistos.setdefault(str(linha["cest"])[:2], set()).add(anexo)
+    return {segmento: next(iter(anexos)) for segmento, anexos in vistos.items() if len(anexos) == 1}
 
 
 @dataclass(frozen=True)
@@ -55,10 +80,15 @@ class CatalogoCEST:
             raise ValueError("Hash do snapshot CEST inválido. Atualize com python -m revisor_fiscal.atualizar_cest.")
         por_cest: dict[str, list[RegistroCEST]] = {}
         por_prefixo: dict[str, list[RegistroCEST]] = {}
+        segmentos = anexos_por_segmento(dados["registros"])
         for linha in dados["registros"]:
+            anexo = linha["anexo"]
+            derivado = anexo == ANEXO_NAO_IDENTIFICADO and str(linha["cest"])[:2] in segmentos
+            if derivado:
+                anexo = segmentos[str(linha["cest"])[:2]]
             registro = RegistroCEST(
-                linha["anexo"], linha["item"], linha["cest"], tuple(linha["prefixos"]),
-                linha.get("vigencia_inicio"), linha.get("vigencia_fim"),
+                anexo, linha["item"], linha["cest"], tuple(linha["prefixos"]),
+                linha.get("vigencia_inicio"), linha.get("vigencia_fim"), derivado,
             )
             por_cest.setdefault(registro.cest, []).append(registro)
             for prefixo in registro.prefixos:
