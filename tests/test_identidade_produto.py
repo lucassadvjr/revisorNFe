@@ -1,0 +1,52 @@
+from dataclasses import replace
+from pathlib import Path
+
+from revisor_fiscal.historico import Historico, identidade_produto
+from revisor_fiscal.models import Regime
+from revisor_fiscal.parser import ler_nfe
+
+GTIN = "7891000100103"
+
+
+def test_gtin_valido_identifica_entre_fornecedores():
+    assert identidade_produto({"gtin": GTIN}, {"gtin": GTIN}, False) == "GTIN"
+
+
+def test_gtin_ausente_ou_zerado_nao_identifica():
+    for gtin in ("SEM GTIN", "", "0000000000000", "123"):
+        assert identidade_produto({"gtin": gtin}, {"gtin": gtin}, True) is None
+
+
+def test_codigo_do_fornecedor_so_vale_no_mesmo_cnpj():
+    atual, anterior = {"codigo_produto": "ab-1"}, {"codigo_produto": "AB-1"}
+    assert identidade_produto(atual, anterior, True) == "código do fornecedor"
+    assert identidade_produto(atual, anterior, False) is None
+
+
+def _casos(tmp_path, anterior_item, anterior_cnpj, atual_item, atual_cnpj):
+    base = ler_nfe(Path(__file__).resolve().parents[1] / "exemplo.xml")
+    modelo = base.itens[0]
+    antiga = replace(base, cnpj_emitente=anterior_cnpj,
+                     itens=(replace(modelo, descricao="carne suína", **anterior_item),))
+    nova = replace(base, cnpj_emitente=atual_cnpj,
+                   itens=(replace(modelo, descricao="linguiça defumada", **atual_item),))
+    banco = Historico(tmp_path / "h.sqlite3")
+    emitente, destinatario = Regime.LUCRO_REAL, Regime.SIMPLES_NACIONAL
+    dados = {"modo_analise": "real", "hash_xml": "anterior", "regime_emitente": emitente,
+             "regime_destinatario": destinatario, "cnpj_emitente": anterior_cnpj,
+             "itens": [{"numero": modelo.numero, **{k: getattr(antiga.itens[0], k) for k in
+                       ("codigo_produto", "gtin", "cst", "csosn", "cest", "cbenef", "aliquota", "reducao")}}]}
+    banco.salvar(dados, antiga.emissao.isoformat(), antiga.uf_emitente, nota=antiga)
+    return banco.semelhantes(nova, emitente, destinatario, "novo")
+
+
+def test_mesmo_gtin_aparece_como_mesmo_produto_mesmo_com_descricao_diferente(tmp_path):
+    casos = _casos(tmp_path, {"gtin": GTIN, "codigo_produto": "A"}, "11222333000181",
+                   {"gtin": GTIN, "codigo_produto": "Z"}, "45997418000153")
+    assert casos and casos[0]["mesmo_produto"] == "GTIN"
+
+
+def test_codigo_igual_em_outro_fornecedor_nao_e_mesmo_produto(tmp_path):
+    casos = _casos(tmp_path, {"gtin": "SEM GTIN", "codigo_produto": "X1"}, "11222333000181",
+                   {"gtin": "SEM GTIN", "codigo_produto": "X1"}, "45997418000153")
+    assert all(c["mesmo_produto"] is None for c in casos)

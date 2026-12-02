@@ -41,6 +41,27 @@ class RevisaoDuplicada(Exception):
         self.identificador = identificador
 
 
+def _digitos(valor: object) -> str:
+    return re.sub(r"\D", "", str(valor or ""))
+
+
+def identidade_produto(atual: dict, anterior: dict, mesmo_emitente: bool) -> str | None:
+    """Diz por qual identificador o item anterior é o mesmo produto, sem inferir por descrição.
+
+    GTIN válido (8, 12, 13 ou 14 dígitos, não zerado) vale entre fornecedores; o código interno (cProd)
+    só identifica o produto dentro do mesmo CNPJ emitente. Limite: um GTIN reaproveitado pelo fabricante
+    ou um cProd reciclado pelo fornecedor ainda pareceria o mesmo produto; por isso a sugestão segue
+    dependendo de confirmação do analista.
+    """
+    gtin = _digitos(atual.get("gtin"))
+    if len(gtin) in (8, 12, 13, 14) and set(gtin) != {"0"} and gtin == _digitos(anterior.get("gtin")):
+        return "GTIN"
+    codigo = str(atual.get("codigo_produto") or "").strip().casefold()
+    if mesmo_emitente and codigo and codigo == str(anterior.get("codigo_produto") or "").strip().casefold():
+        return "código do fornecedor"
+    return None
+
+
 class Historico:
     def __init__(self, caminho: Path) -> None:
         self.caminho = caminho
@@ -233,6 +254,7 @@ class Historico:
                 return []
             consultas: dict[tuple, list] = {}
             itens_anteriores: dict[int, dict[int, dict]] = {}
+            cnpjs_anteriores: dict[int, str] = {}
             for item in nota.itens:
                 vetor = vetor_descricao(item.descricao)
                 subposicao = item.ncm[:6] if len(item.ncm) == 8 and item.ncm.isascii() and item.ncm.isdigit() else None
@@ -255,19 +277,28 @@ class Historico:
                     usa_embedding = bool(semantico and embedding and len(embedding) == len(semantico))
                     score = cosseno_denso(semantico, embedding) if usa_embedding else similaridade(vetor, json.loads(salvo))
                     exato = ncm == item.ncm
+                    if rid not in itens_anteriores:
+                        linha = banco.execute("""SELECT json_extract(resultado, '$.itens'),
+                            json_extract(resultado, '$.cnpj_emitente') FROM revisoes WHERE id = ?""", (rid,)).fetchone()
+                        itens_anteriores[rid] = {i.get("numero"): i for i in json.loads(linha[0] or "[]")} if linha else {}
+                        cnpjs_anteriores[rid] = _digitos(linha[1]) if linha else ""
+                    produto = identidade_produto(
+                        {"gtin": item.gtin, "codigo_produto": item.codigo_produto},
+                        itens_anteriores[rid].get(numero, {}),
+                        bool(_digitos(nota.cnpj_emitente)) and _digitos(nota.cnpj_emitente) == cnpjs_anteriores[rid])
                     limite = (0.65 if usa_embedding else 0.35) if exato else 0.80
-                    if score >= limite:
-                        ranking.append((exato, score, rid, numero, emissao, ncm, usa_embedding))
-                for exato, score, rid, numero, emissao, ncm, sem in sorted(ranking, reverse=True)[:3]:
+                    if produto and exato:
+                        # Mesmo produto por identificador: a descrição pode variar entre notas.
+                        ranking.append((True, 1.0 + score, rid, numero, emissao, ncm, usa_embedding, produto))
+                    elif score >= limite:
+                        ranking.append((exato, score, rid, numero, emissao, ncm, usa_embedding, produto))
+                for exato, score, rid, numero, emissao, ncm, sem, produto in sorted(
+                        ranking, key=lambda r: (r[7] is not None, r[0], r[1], r[2]), reverse=True)[:3]:
                     prefixo = f"Item {numero}: "
                     decisoes = banco.execute(
                         "SELECT alerta, decisao, codigo FROM conferencias WHERE revisao=? AND alerta LIKE ? ORDER BY alerta",
                         (rid, prefixo + "%"),
                     )
-                    if rid not in itens_anteriores:
-                        linha = banco.execute("SELECT json_extract(resultado, '$.itens') FROM revisoes WHERE id = ?",
-                                              (rid,)).fetchone()
-                        itens_anteriores[rid] = {i.get("numero"): i for i in json.loads(linha[0] or "[]")} if linha else {}
                     anterior = itens_anteriores[rid].get(numero, {})
                     diferencas = {campo: {"atual": getattr(item, campo), "anterior": anterior.get(campo)}
                                   for campo in ("cst", "csosn", "cest", "cbenef", "aliquota", "reducao")
@@ -277,6 +308,7 @@ class Historico:
                         "emissao": emissao, "similaridade": round(score, 3),
                         "metodo": "semantico" if sem else "lexical", "ncm_historico": ncm,
                         "correspondencia": "mesmo NCM" if exato else "mesma subposição (6 dígitos)",
+                        "mesmo_produto": produto,
                         "conferencias": [{"alerta": alerta[len(prefixo):], "decisao": decisao, "codigo": codigo or codigo_de(alerta)}
                                          for alerta, decisao, codigo in decisoes if decisao in ("correto", "divergente")],
                     })

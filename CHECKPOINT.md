@@ -117,3 +117,9 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 ## Auditoria do front (acessibilidade)
 - Corrigido: rolagem horizontal a 320 px na configuração de IA; rótulos acessíveis distintos em "Conferir/Reabrir", "Pesquisar base legal" e "Ver as contas deste item"; alvos mínimos de 24 px em resumos e links isolados; contraste do botão dentro do aviso de erro no tema escuro.
 - Não corrigido: links dentro de frases (17 px, exceção do WCAG 2.2 para links em linha); nomes repetidos dos resumos de memória de cálculo por item; página mobile longa (~20 mil px); leitor de tela real não testado.
+
+## Branch feature/impressao-produto
+- Casos semelhantes do histórico indicam `mesmo_produto` ("GTIN" ou "código do fornecedor") e sobem na ordenação, mesmo com descrição diferente; o painel mostra "Mesmo produto (…)". GTIN vale entre fornecedores (8/12/13/14 dígitos, não zerado); cProd só vale no mesmo CNPJ emitente.
+- A memória de decisões já incluía `codigo_produto` e `gtin` na assinatura (`versao_regra`), então a sugestão de decisão continua restrita ao mesmo produto. Nada mudou ali.
+- Limite: GTIN reaproveitado ou cProd reciclado parece o mesmo produto; por isso a sugestão segue exigindo confirmação.
+- Não verificado: XML real; o campo novo no navegador (só `node --check`).

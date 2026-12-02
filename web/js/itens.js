@@ -147,6 +147,7 @@ function exibirResultado(resultado, nome) {
     abrir.addEventListener("click", () => abrirRevisao({id: caso.revisao_id}));
     const metodo = caso.metodo === "semantico" ? " · Semântico" : " · Lexical";
     linha.append(`Item ${caso.item} · `, abrir, ` · Emissão ${caso.emissao}`, metodo);
+    if (caso.mesmo_produto) linha.append(" · Mesmo produto (" + caso.mesmo_produto + ")");
     if (caso.correspondencia) linha.append(" · " + caso.correspondencia + " · NCM " + caso.ncm_historico);
     for (const [campo, valores] of Object.entries(caso.diferencas_xml ?? {})) {
       const detalhe = document.createElement("p");
