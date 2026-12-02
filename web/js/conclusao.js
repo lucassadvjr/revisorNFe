@@ -370,7 +370,12 @@ function tabelaPassos(passos) {
       const celula = linha.insertCell();
       celula.className = "valor";
       celula.textContent = passo[campo] ?? "—";
-      if (campo === "diferenca" && passo.tolerancia) celula.title = "Tolerância " + passo.tolerancia;
+      if (campo === "diferenca" && passo.tolerancia) {
+        // Visível (não só no title): o limite explica por que a diferença conferiu ou divergiu.
+        const limite = document.createElement("small");
+        limite.textContent = "limite " + passo.tolerancia;
+        celula.append(limite);
+      }
     }
     linha.insertCell().append(selo(passo.estado, TOM_ESTADO[passo.estado] ?? "aviso"));
     const rotulos = ["Conta", "Cálculo", "XML", "Calculado", "Diferença", "Resultado"];

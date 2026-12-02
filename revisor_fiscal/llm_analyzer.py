@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 from typing import Protocol
 
+from .tolerancias import premissa_tolerancias
+
 
 class Analisador(Protocol):
     def gerar(self, erros: Sequence[str], alertas: Sequence[str]) -> str:
@@ -154,8 +156,11 @@ def _formato(dados: dict[str, object]) -> dict:
 def _preparar_contexto(dados: dict[str, object]) -> str:
     contexto = {campo: dados[campo] for campo in (
         "emissao", "uf_emitente", "regime_emitente", "regime_destinatario",
-            "premissa_alimentacao_humana", "contexto_declarado", "finalidade_compra", "perfis_aplicados", "ind_final", "erros", "alertas", "tabela_cbenef", "tabela_cest", "fontes_legais", "casos_semelhantes", "itens_art39_compativeis",
+            "premissa_alimentacao_humana", "contexto_declarado", "finalidade_compra", "perfis_aplicados", "ind_final", "erros", "alertas", "tabela_cbenef", "tabela_cest", "fontes_legais", "casos_semelhantes", "itens_art39_compativeis", "tolerancias",
     ) if campo in dados}
+    # A margem aceita nas contas muda o que é divergência; a IA precisa dela para explicar o resultado.
+    if "tolerancias" in dados:
+        contexto["premissa_tolerancias"] = premissa_tolerancias(dados)
     if dados.get("modo_analise") == "real":
         contexto["premissa_alimentacao_humana"] = True
     contexto["itens"] = [

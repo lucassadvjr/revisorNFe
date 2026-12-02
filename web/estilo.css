@@ -493,6 +493,7 @@ table.memoria td:first-child a:hover { text-decoration: underline; }
 table.memoria .formula { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
 table.memoria .formula small { display: block; margin-top: 3px; font-family: var(--sans); color: var(--suave); }
 table.memoria .valor { font-family: var(--mono); white-space: nowrap; text-align: right; }
+table.memoria .valor small { display: block; font-family: inherit; }
 table.memoria tr[data-estado="diverge"] { background: var(--erro-fundo); }
 table.memoria tr[data-estado="inconclusivo"] { background: var(--aviso-fundo); }
 @container memoria (max-width: 46rem) {

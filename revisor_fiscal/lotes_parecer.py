@@ -7,6 +7,7 @@ import re
 
 from .llm_analyzer import INSTRUCOES, PARAMETROS_PARECER, AnalisadorContextual, ParecerInconsistente, ParecerIndisponivel, _preparar_contexto
 from .fundamentos_deterministicos import contexto_interpretativo, gerar_fundamentos
+from .tolerancias import premissa_tolerancias, tolerancias_da_revisao
 
 
 def _reunir_fundamentos(*textos: str) -> str:
@@ -58,6 +59,17 @@ def grupos(dados: dict, limite: int = 2) -> Iterator[dict]:
                                   for f in dados.get("fontes_legais", []) if numeros.intersection(f.get("itens", []))]
         grupo["casos_semelhantes"] = [c for c in dados.get("casos_semelhantes", []) if c["item"] in numeros]
         yield from grupos(grupo, limite)
+
+
+def parametros_do_parecer(dados: dict) -> dict:
+    """Premissas aplicadas ao parecer e a identificação SHA-256 do conjunto.
+
+    O texto inclui os parâmetros fixos do projeto e as tolerâncias usadas nesta revisão, de modo que
+    a mesma nota revisada com margens diferentes gere identificações diferentes.
+    """
+    conteudo = PARAMETROS_PARECER.rstrip() + "\n\n## Tolerâncias desta revisão\n" + premissa_tolerancias(dados) + "\n"
+    return {"sha256": hashlib.sha256(conteudo.encode("utf-8")).hexdigest(), "conteudo": conteudo,
+            "tolerancias": tolerancias_da_revisao(dados).valores()}
 
 
 def _gerar_por_grupos_ia(dados: dict, analisador: AnalisadorContextual, salvar: Callable[[], None], *, concorrencia: int = 2) -> tuple[str, list[str]]:
@@ -126,10 +138,7 @@ def _gerar_por_grupos_ia(dados: dict, analisador: AnalisadorContextual, salvar: 
     chaves = sorted(ordem, key=ordem.__getitem__)
     textos = [parciais[chave][0] for chave in chaves]
     referencias = [fonte for chave in chaves for fonte in parciais[chave][1]]
-    dados["parametros_parecer"] = {
-        "sha256": hashlib.sha256(PARAMETROS_PARECER.encode("utf-8")).hexdigest(),
-        "conteudo": PARAMETROS_PARECER,
-    }
+    dados["parametros_parecer"] = parametros_do_parecer(dados)
     dados.pop("grupos_subdivididos", None)
     dados.pop("pareceres_parciais", None)
     return "\n\n".join(textos), list(dict.fromkeys(referencias))
@@ -153,10 +162,7 @@ def gerar_por_grupos(dados: dict, analisador: AnalisadorContextual | None, salva
             salvar()
 
     if not contexto.get("itens"):
-        dados["parametros_parecer"] = {
-            "sha256": hashlib.sha256(PARAMETROS_PARECER.encode("utf-8")).hexdigest(),
-            "conteudo": PARAMETROS_PARECER,
-        }
+        dados["parametros_parecer"] = parametros_do_parecer(dados)
         salvar()
         return fundamento or "Não há cobertura determinística ou pendência interpretativa para fundamentar.", []
 

@@ -325,7 +325,8 @@ function exibirResultado(resultado, nome) {
         if (icms) {
           const p = document.createElement("p");
           p.textContent = icms.motivo ?? ("vBC R$ " + icms.vBC + " × " + icms.pICMS + "% = R$ " +
-            icms.calculado + ". XML R$ " + icms.vICMS + ". Diferença R$ " + icms.diferenca + ".");
+            icms.calculado + ". XML R$ " + icms.vICMS + ". Diferença R$ " + icms.diferenca +
+            (icms.tolerancia ? " (limite aceito R$ " + icms.tolerancia.replace(".", ",") + ")" : "") + ".");
           const link = document.createElement("a");
           link.href = icms.fonte;
           link.textContent = icms.regra;

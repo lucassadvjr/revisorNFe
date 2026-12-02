@@ -109,3 +109,33 @@ def test_revisao_registra_e_usa_a_tolerancia():
     assert not any("ICMS destacado" in e for e in custom.erros)
     limites = [p["tolerancia"] for g in custom.memoria_calculo["itens"] for p in g["passos"] if p.get("tolerancia")]
     assert "R$ 0,02" in limites  # ICMS próprio; a base soma a parte relativa (R$ 0,03)
+
+
+def _dados(**tolerancias):
+    from revisor_fiscal.reviewer import Resultado  # noqa: F401  (garante o contrato do campo)
+    registro = {**PADRAO.valores(), **tolerancias}
+    return {"ind_final": "0", "itens": [], "tolerancias": {**registro, "personalizada": registro != PADRAO.valores()}}
+
+
+def test_parecer_registra_tolerancia_e_muda_o_sha():
+    from revisor_fiscal.lotes_parecer import parametros_do_parecer
+
+    padrao = parametros_do_parecer(_dados())
+    custom = parametros_do_parecer(_dados(valor_reais="0.03"))
+    assert "Tolerância padrão" in padrao["conteudo"] and "Tolerância personalizada" in custom["conteudo"]
+    assert "0,03 R$" in custom["conteudo"] and custom["tolerancias"]["valor_reais"] == "0.03"
+    assert padrao["sha256"] != custom["sha256"] and len(custom["sha256"]) == 64
+    assert parametros_do_parecer(_dados())["sha256"] == padrao["sha256"]  # determinístico
+    antiga = parametros_do_parecer({"itens": []})  # revisão anterior à configuração
+    assert "Tolerância padrão" in antiga["conteudo"]
+
+
+def test_contexto_da_ia_recebe_a_tolerancia_e_a_chave_do_cache_muda():
+    from revisor_fiscal.llm_analyzer import _preparar_contexto
+
+    padrao = json.loads(_preparar_contexto(_dados()))
+    custom = json.loads(_preparar_contexto(_dados(valor_reais="0.03")))
+    assert custom["tolerancias"]["valor_reais"] == "0.03" and "personalizada" in custom["premissa_tolerancias"]
+    assert _preparar_contexto(_dados()) != _preparar_contexto(_dados(valor_reais="0.03"))
+    assert "tolerancias" not in json.loads(_preparar_contexto({"ind_final": "0", "itens": []}))
+    assert padrao["premissa_tolerancias"].startswith("Tolerância padrão")
