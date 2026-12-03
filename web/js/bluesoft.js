@@ -61,6 +61,7 @@ function resumirReferencias(r) {
   p.push(r.catalogo ? r.catalogo.produtos + " produtos" : "sem catálogo");
   p.push(r.figuras ? r.figuras.total + " figuras" : "sem figuras");
   p.push(r.regras.length + " figura(s) com regras");
+  el("ramo-loja").value = r.ramo_loja ?? "";
   el("selo-referencias").textContent = "· " + p.join(", ");
 }
 
@@ -85,6 +86,19 @@ el("form-referencias").addEventListener("submit", async (evento) => {
     const avisos = dados.avisos?.length ? " " + dados.avisos.length + " nome(s) com anomalia: " + dados.avisos.slice(0, 3).join("; ") : "";
     estadoReferencias.textContent = "Importado. Vale para as próximas consultas." + avisos;
     el("texto-referencia").value = "";
+  } catch (erro) {
+    estadoReferencias.textContent = erro.message;
+  }
+});
+
+el("ramo-loja").addEventListener("change", async () => {
+  try {
+    const resposta = await fetch("/api/bluesoft/importar", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({tipo: "ramo_loja", texto: el("ramo-loja").value})});
+    const dados = await resposta.json();
+    if (!resposta.ok) throw new Error(dados.mensagem ?? "Falha ao salvar o ramo.");
+    resumirReferencias(dados.resumo);
+    estadoReferencias.textContent = "Ramo da loja salvo. Vale para as próximas consultas.";
   } catch (erro) {
     estadoReferencias.textContent = erro.message;
   }

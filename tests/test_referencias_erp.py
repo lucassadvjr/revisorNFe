@@ -94,7 +94,7 @@ def test_importacoes_invalidas_sao_recusadas_sem_gravar(tmp_path):
         referencias.importar_regras(NOMES[0], "texto qualquer")
     with pytest.raises(ValueError):
         referencias.importar_catalogo("Código\tGTIN\n1\t789")
-    assert referencias.resumo() == {"catalogo": None, "figuras": None, "regras": []}
+    assert referencias.resumo() == {"catalogo": None, "figuras": None, "ramo_loja": None, "regras": []}
 
 
 def test_figuras_aceitam_html_do_select2():
@@ -153,3 +153,20 @@ def test_rotas_importam_e_resumem(conexao):
 ])
 def test_rotas_recusam_entrada_invalida(conexao, corpo, tipo, status):
     assert _enviar(conexao, corpo, tipo)[0] == status
+
+
+def test_ramo_da_loja_e_persistido_validado_e_usado_nas_regras(tmp_path):
+    referencias = ReferenciasERP(tmp_path / "r.sqlite3")
+    assert referencias.resumo()["ramo_loja"] is None
+    with pytest.raises(ValueError):
+        referencias.definir_ramo_loja("Mercearia")
+    assert referencias.definir_ramo_loja("Varejo") == {"ramo_loja": "Varejo"}
+    assert ReferenciasERP(tmp_path / "r.sqlite3").carregar()["ramo_loja"] == "Varejo"
+    referencias.importar_figuras(NOMES[0])
+    referencias.importar_regras(NOMES[0], TEXTO_REGRAS)
+    c = referencias.carregar()
+    bloco = espelho_erp.montar_bloco(_resultado(), catalogo=None, figuras=c["figuras"], regras_por_figura=c["regras_por_figura"],
+                                     hoje=date(2026, 12, 2), ramo_loja=c["ramo_loja"])
+    assert "ramo da loja" not in bloco["itens"][0]["regras"][0]["criterios_nao_informados"]
+    referencias.definir_ramo_loja("")
+    assert referencias.resumo()["ramo_loja"] is None

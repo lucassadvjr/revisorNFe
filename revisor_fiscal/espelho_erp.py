@@ -18,7 +18,7 @@ def _regime_fornecedor(resultado: dict) -> str:
 
 
 def montar_bloco(resultado: dict, *, catalogo: CatalogoERP | None, figuras: list[Figura],
-                 regras_por_figura: dict[str, list[RegraFigura]], hoje: date) -> dict | None:
+                 regras_por_figura: dict[str, list[RegraFigura]], hoje: date, ramo_loja: str | None = None) -> dict | None:
     """Bloco por item, ou None quando não há orientação de entrada ou nenhuma referência importada."""
     orientacao = resultado.get("orientacao_entrada")
     if not orientacao or not (catalogo or figuras or regras_por_figura):
@@ -40,7 +40,7 @@ def montar_bloco(resultado: dict, *, catalogo: CatalogoERP | None, figuras: list
                 aplicaveis = regras_aplicaveis(
                     regras_por_figura[nome], cfop=cfops[item["numero"]], uf_origem=str(resultado.get("uf_emitente") or ""),
                     uf_destino=str(resultado.get("uf_destinatario") or ""), data=hoje,
-                    regime_fornecedor=_regime_fornecedor(resultado), ramo_fornecedor=ramo)
+                    regime_fornecedor=_regime_fornecedor(resultado), ramo_fornecedor=ramo, ramo_loja=ramo_loja)
                 bloco["regras"].append({"figura": nome, **conferir_com_xml(aplicaveis, item)})
         itens.append(bloco)
     return {"itens": itens, "referencias": {

@@ -352,7 +352,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
             if referencias := self._referencias():
                 carregado = referencias.carregar()
                 if bloco := espelho_erp.montar_bloco(dados, catalogo=carregado["catalogo"], figuras=carregado["figuras"],
-                                                     regras_por_figura=carregado["regras_por_figura"], hoje=date.today()):
+                                                     regras_por_figura=carregado["regras_por_figura"], hoje=date.today(),
+                                                     ramo_loja=carregado["ramo_loja"]):
                     dados["bluesoft"] = bloco
                     return
         except (sqlite3.Error, ValueError, KeyError):
@@ -395,6 +396,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 resposta = referencias.importar_regras(str(dados.get("figura", "")), texto)
             elif tipo == "catalogo":
                 resposta = referencias.importar_catalogo(texto)
+            elif tipo == "ramo_loja":
+                resposta = referencias.definir_ramo_loja(texto)
             else:
                 raise ValueError("Tipo desconhecido: use figuras, regras ou catalogo.")
         except (UnicodeError, json.JSONDecodeError):

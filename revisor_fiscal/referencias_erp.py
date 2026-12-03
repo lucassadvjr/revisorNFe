@@ -12,6 +12,8 @@ from .banco import conectar
 from . import catalogo_erp, espelho_bluesoft, figuras_bluesoft
 
 LIMITE_TEXTO = 12 * 1024 * 1024
+# Ramos de atividade da loja como o Bluesoft os lista nas regras observadas.
+RAMOS_LOJA = ("Varejo", "Atacado", "Distribuidor")
 
 
 def _nomes_de_figuras(texto: str) -> list[str]:
@@ -79,6 +81,19 @@ class ReferenciasERP:
         return {"produtos": catalogo.total, "com_gtin_valido": catalogo.com_gtin_valido,
                 "ncm_concentrados": {n: round(f, 3) for n, f in catalogo.ncm_concentrados.items()}}
 
+    def definir_ramo_loja(self, ramo: str) -> dict:
+        """Ramo de atividade da loja que recebe; vazio volta a "não informado"."""
+        ramo = ramo.strip()
+        if ramo and ramo not in RAMOS_LOJA:
+            raise ValueError("Ramo da loja desconhecido: use " + ", ".join(RAMOS_LOJA) + " ou deixe em branco.")
+        with closing(conectar(self.caminho)) as banco, banco:
+            if ramo:
+                self._gravar(banco, "ramo_loja", {"ramo": ramo})
+            else:
+                banco.execute("DELETE FROM referencias_erp WHERE chave='ramo_loja'")
+        self._cache = None
+        return {"ramo_loja": ramo or None}
+
     def apagar(self, tipo: str, figura: str = "") -> None:
         with closing(conectar(self.caminho)) as banco, banco:
             if tipo == "catalogo":
@@ -97,6 +112,7 @@ class ReferenciasERP:
             linhas = dict((c, (json.loads(v), a)) for c, v, a in banco.execute("SELECT chave, valor, atualizado_em FROM referencias_erp"))
         return {"catalogo": {"produtos": linhas["catalogo"][0]["produtos"], "atualizado_em": linhas["catalogo"][1]} if "catalogo" in linhas else None,
                 "figuras": {"total": len(linhas["figuras"][0]["nomes"]), "atualizado_em": linhas["figuras"][1]} if "figuras" in linhas else None,
+                "ramo_loja": linhas["ramo_loja"][0]["ramo"] if "ramo_loja" in linhas else None,
                 "regras": [{"figura": c[len("regras:"):], "atualizado_em": a} for c, (_, a) in sorted(linhas.items()) if c.startswith("regras:")]}
 
     def carregar(self) -> dict:
@@ -110,7 +126,8 @@ class ReferenciasERP:
                 if "catalogo" in linhas else []
         leitores = {"json": espelho_bluesoft.importar_json, "grade": espelho_bluesoft.importar_grade,
                     "legado": espelho_bluesoft.importar_regras}
-        dados = {"catalogo": catalogo_erp.CatalogoERP(produtos) if produtos else None,
+        dados = {"ramo_loja": linhas.get("ramo_loja", {}).get("ramo"),
+                 "catalogo": catalogo_erp.CatalogoERP(produtos) if produtos else None,
                  "figuras": [figuras_bluesoft.ler_nome(n) for n in linhas.get("figuras", {}).get("nomes", [])],
                  "regras_por_figura": {c[len("regras:"):]: leitores[v["formato"]](v["texto"])
                                        for c, v in linhas.items() if c.startswith("regras:")}}
