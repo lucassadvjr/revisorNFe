@@ -186,3 +186,14 @@ def test_rota_de_diagnostico_exige_catalogo_e_entrega_json_e_csv(conexao):
     resposta = conexao.getresponse()
     assert resposta.status == 200 and resposta.headers["Content-Type"].startswith("text/csv")
     assert resposta.read().decode("utf-8").startswith("﻿Código;Produto")
+
+
+def test_rota_do_cest_exige_cadastro_e_recorte(conexao):
+    conexao.request("GET", "/api/bluesoft/diagnostico-cest")
+    resposta = conexao.getresponse()
+    resposta.read()
+    assert resposta.status == 409
+    _enviar(conexao, {"tipo": "catalogo", "texto": "Código\tProduto\tGTIN\tNCM\n1\tBISCOITO\t\t19059090\n"})
+    conexao.request("GET", "/api/bluesoft/diagnostico-cest")
+    resposta = conexao.getresponse()
+    assert resposta.status == 409 and "recorte do CEST" in json.loads(resposta.read())["mensagem"]

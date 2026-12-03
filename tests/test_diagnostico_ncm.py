@@ -68,3 +68,17 @@ def test_csv_abre_no_excel_e_traz_evidencia():
 def test_tabela_com_coluna_produto_preenche_o_nome():
     produtos = importar("Código\tProduto\tGTIN\tNCM\tCEST\n10\tBUCHA 6MM\t\t69041000\t\n")
     assert produtos == [ProdutoERP("10", "", "69041000", "", "BUCHA 6MM")]
+
+
+def test_ncm_padrao_usa_o_cest_do_cadastro_como_evidencia_oficial(tmp_path):
+    import json as _json
+    from revisor_fiscal.cest import CatalogoCEST, hash_snapshot
+    dados = {"fonte": "teste", "consulta": "2026-11-29", "registros_lidos": 1, "registros_fora_extracao": 0,
+             "registros": [{"anexo": "X", "item": "1.0", "cest": "0801800", "prefixos": ["8213"], "descricao": "Tesouras"}]}
+    dados["snapshot_sha256"] = hash_snapshot(dados)
+    (tmp_path / "c.json").write_text(_json.dumps(dados), encoding="utf-8")
+    produtos = _cadastro() + [ProdutoERP("T1", "", "69041000", "0801800", "TESOURA USO GERAL")]
+    d = diagnosticar(produtos, catalogo_cest=CatalogoCEST.carregar(tmp_path / "c.json"))
+    t1 = next(s for s in d["suspeitos"] if s["codigo"] == "T1")
+    assert (t1["confianca"], t1["ncm_sugerido"], t1["ncm_pelo_cest"]) == ("pelo CEST", "8213", ["8213"])
+    assert "Convênio ICMS 142/18" in t1["motivo"] and d["suspeitos"][0]["codigo"] == "T1" and d["resumo"]["pelo_cest"] == 1

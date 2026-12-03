@@ -163,3 +163,10 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Dados reais: 2.640 para revisar, 2.565 no NCM 69041000, 422 com capítulo diferente do sugerido, 8.229 sem GTIN válido, 0 GTIN repetido.
 - Precisão: amostra manual de 25 suspeitos de capítulo diferente deu cerca de 60% de acerto no apontamento. Marcas confundem a sugestão (Dolce Gusto/Nescafé, NCM de café correto, sugerido como chocolate). É lista de revisão, não correção.
 - Não verificado: leitor de tela, outros navegadores, classificação contra a TIPI oficial.
+
+### Diagnóstico de CEST e evidência oficial (fatia 3b)
+
+- `diagnostico_cest.py` confere o cadastro contra `cest-confaz.json` (Convênio ICMS 142/18): produtos sem CEST cujo NCM consta no Convênio, CEST incompatível com o NCM (mostrando o NCM que o Convênio associa ao CEST) e CEST ausente do recorte. Rotas `GET /api/bluesoft/diagnostico-cest` (+`?formato=csv`). `RegistroCEST` ganhou `descricao`.
+- No diagnóstico de NCM, produtos do NCM padrão que têm CEST conhecido recebem NCM sugerido pelo CEST (fonte oficial, confiança "pelo CEST"), antes da sugestão por nome.
+- Dados reais: 6.588 produtos sem CEST em 306 NCMs, 907 com CEST incompatível com o NCM, 294 com CEST fora do recorte; 511 dos 2.565 do NCM 69041000 têm CEST conhecido.
+- Limites: o snapshot não tem vigência por registro e a obrigatoriedade do CEST depende da descrição no anexo; "sem CEST" é triagem e tem muito falso positivo (ex.: NCM 19059090 casa com CEST de pão, mas o produto pode ser outro).

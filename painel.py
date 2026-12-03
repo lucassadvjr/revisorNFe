@@ -33,7 +33,7 @@ from revisor_fiscal.base_legal import BaseLegal
 from revisor_fiscal.cbenef import Edicao, carregar_edicoes
 from revisor_fiscal.cest import CatalogoCEST
 from datetime import date
-from revisor_fiscal import diagnostico_ncm, espelho_erp
+from revisor_fiscal import diagnostico_cest, diagnostico_ncm, espelho_erp
 from revisor_fiscal.referencias_erp import ReferenciasERP, LIMITE_TEXTO
 from revisor_fiscal.entrada import FINALIDADES as ROTULOS_FINALIDADE, orientar_entrada
 from revisor_fiscal.parser import XMLInvalido, ler_nfe
@@ -336,6 +336,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if self.path == "/api/bluesoft/diagnostico-ncm":
             self._diagnostico_ncm()
             return
+        if self.path == "/api/bluesoft/diagnostico-cest":
+            self._diagnostico_cest()
+            return
         if arquivo is None:
             self._json(HTTPStatus.NOT_FOUND, {"mensagem": "Página inexistente."})
             return
@@ -385,13 +388,36 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if catalogo is None:
             self._json(HTTPStatus.CONFLICT, {"mensagem": "Importe o cadastro de produtos antes de pedir o diagnóstico."})
             return
-        diagnostico = diagnostico_ncm.diagnosticar(catalogo.produtos)
+        diagnostico = diagnostico_ncm.diagnosticar(catalogo.produtos, catalogo_cest=self.catalogo_cest)
         if parse_qs(self.consulta).get("formato") == ["csv"]:
             self._responder(HTTPStatus.OK, diagnostico_ncm.para_csv(diagnostico).encode("utf-8"), "text/csv; charset=utf-8")
             return
         diagnostico["suspeitos_total"] = len(diagnostico["suspeitos"])
         diagnostico["suspeitos"] = [s for s in diagnostico["suspeitos"] if s["nivel"] == "capitulo"][:50]
         diagnostico["gtin_duplicados"] = diagnostico["gtin_duplicados"][:20]
+        self._json(HTTPStatus.OK, diagnostico)
+
+    def _diagnostico_cest(self) -> None:
+        """CEST do cadastro importado contra o recorte do Convênio ICMS 142/18. ?formato=csv baixa a planilha."""
+        referencias = self._referencias()
+        try:
+            catalogo = referencias.carregar()["catalogo"] if referencias else None
+        except (sqlite3.Error, ValueError, KeyError):
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "As referências do Bluesoft estão ilegíveis. Importe-as novamente."})
+            return
+        if catalogo is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Importe o cadastro de produtos antes de pedir o diagnóstico."})
+            return
+        if self.catalogo_cest is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "O recorte do CEST não está carregado neste painel."})
+            return
+        diagnostico = diagnostico_cest.conferir_cest_cadastro(catalogo.produtos, self.catalogo_cest)
+        if parse_qs(self.consulta).get("formato") == ["csv"]:
+            self._responder(HTTPStatus.OK, diagnostico_cest.para_csv(diagnostico).encode("utf-8"), "text/csv; charset=utf-8")
+            return
+        diagnostico["sem_cest"] = diagnostico["sem_cest"][:30]
+        diagnostico["cest_incompativel"] = diagnostico["cest_incompativel"][:30]
+        diagnostico["cest_inexistente"] = diagnostico["cest_inexistente"][:10]
         self._json(HTTPStatus.OK, diagnostico)
 
     def _importar_bluesoft(self) -> None:

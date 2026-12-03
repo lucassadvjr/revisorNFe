@@ -22,6 +22,7 @@ class RegistroCEST:
     vigencia_inicio: str | None = None
     vigencia_fim: str | None = None
     anexo_derivado: bool = False  # anexo inferido pelo segmento do CEST; o snapshot não o trazia
+    descricao: str = ""  # descrição do item no anexo, como extraída do Convênio
 
     @property
     def rotulo(self) -> str:
@@ -88,7 +89,7 @@ class CatalogoCEST:
                 anexo = segmentos[str(linha["cest"])[:2]]
             registro = RegistroCEST(
                 anexo, linha["item"], linha["cest"], tuple(linha["prefixos"]),
-                linha.get("vigencia_inicio"), linha.get("vigencia_fim"), derivado,
+                linha.get("vigencia_inicio"), linha.get("vigencia_fim"), derivado, linha.get("descricao", ""),
             )
             por_cest.setdefault(registro.cest, []).append(registro)
             for prefixo in registro.prefixos:

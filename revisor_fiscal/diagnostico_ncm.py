@@ -13,6 +13,7 @@ import math
 import re
 import unicodedata
 
+from .cest import CatalogoCEST
 from .catalogo_erp import LIMITE_CONCENTRACAO_NCM, ProdutoERP
 from .gtin import gtin_valido
 
@@ -34,7 +35,8 @@ def _nivel(atual: str, sugerido: str) -> str:
     return "capitulo" if atual[:2] != sugerido[:2] else "posicao" if atual[:4] != sugerido[:4] else "subitem"
 
 
-def diagnosticar(produtos: list[ProdutoERP], *, limite_concentracao: float = LIMITE_CONCENTRACAO_NCM) -> dict:
+def diagnosticar(produtos: list[ProdutoERP], *, limite_concentracao: float = LIMITE_CONCENTRACAO_NCM,
+                 catalogo_cest: CatalogoCEST | None = None) -> dict:
     """Resumo, NCMs concentrados, produtos suspeitos com sugestão e problemas de GTIN do cadastro."""
     total = len(produtos)
     por_ncm = Counter(p.ncm for p in produtos)
@@ -67,6 +69,14 @@ def diagnosticar(produtos: list[ProdutoERP], *, limite_concentracao: float = LIM
             evidencias[ncm].append({"palavra": palavra, "apoio": apoio, "no_ncm_sugerido": qtd,
                                     "exemplos": exemplos[(palavra, ncm)]})
         concentrado = p.ncm in concentrados
+        # O CEST do cadastro vem de tabela oficial (Convênio ICMS 142/18) e diz a que NCM o item pertence.
+        if concentrado and catalogo_cest and p.cest in catalogo_cest.por_cest:
+            prefixos = list(dict.fromkeys(f for r in catalogo_cest.por_cest[p.cest] for f in r.prefixos))
+            suspeitos.append({"codigo": p.codigo, "nome": p.nome, "ncm_atual": p.ncm, "ncm_sugerido": prefixos[0],
+                              "ncm_pelo_cest": prefixos[:5], "confianca": "pelo CEST", "nivel": _nivel(p.ncm, prefixos[0]),
+                              "evidencia": [], "motivo": (f"NCM {p.ncm} é valor padrão do cadastro e o CEST {p.cest} do produto "
+                                                          f"pertence ao NCM {', '.join(prefixos[:5])} no Convênio ICMS 142/18.")})
+            continue
         if not candidatos:
             if concentrado:  # todo produto do NCM padrão vai para revisão, mesmo sem sugestão
                 suspeitos.append({"codigo": p.codigo, "nome": p.nome, "ncm_atual": p.ncm, "ncm_sugerido": None,
@@ -89,7 +99,7 @@ def diagnosticar(produtos: list[ProdutoERP], *, limite_concentracao: float = LIM
         })
     # Capítulo diferente é o erro grosseiro (bala com NCM de plástico); só o subitem difere costuma ser variação legítima.
     ordem = {"capitulo": 0, "posicao": 1, "subitem": 2, None: 3}
-    ranking = {"alta": 0, "média": 1, "sem sugestão": 2}
+    ranking = {"pelo CEST": -1, "alta": 0, "média": 1, "sem sugestão": 2}
     suspeitos.sort(key=lambda s: (ordem[s["nivel"]], ranking[s["confianca"]], s["ncm_atual"], s["nome"]))
     sem_valido = [p for p in produtos if not gtin_valido(p.gtin)]
     por_gtin: dict[str, list[str]] = defaultdict(list)
@@ -99,7 +109,7 @@ def diagnosticar(produtos: list[ProdutoERP], *, limite_concentracao: float = LIM
     duplicados = [{"gtin": g, "produtos": c} for g, c in por_gtin.items() if len(c) > 1]
     return {
         "resumo": {"produtos": total, "ncm_concentrados": len(concentrados), "suspeitos": len(suspeitos),
-                   "suspeitos_em_concentrados": sum(s["ncm_atual"] in concentrados for s in suspeitos),
+                   "pelo_cest": sum(s["confianca"] == "pelo CEST" for s in suspeitos), "suspeitos_em_concentrados": sum(s["ncm_atual"] in concentrados for s in suspeitos),
                    "sem_nome": sum(not p.nome for p in produtos),
                    "capitulo_diferente": sum(s["nivel"] == "capitulo" for s in suspeitos), "sem_gtin_valido": len(sem_valido),
                    "gtin_duplicados": len(duplicados), "suspeitos_truncados": max(0, len(suspeitos) - MAX_SUSPEITOS)},

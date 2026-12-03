@@ -128,7 +128,7 @@ el("diagnosticar-cadastro").addEventListener("click", async () => {
     if (!resposta.ok) throw new Error(d.mensagem ?? "Falha no diagnóstico.");
     const r = d.resumo;
     estado.textContent = r.produtos + " produtos. " + r.suspeitos + " para revisar de NCM (" + r.capitulo_diferente
-      + " com capítulo diferente do sugerido), " + r.sem_gtin_valido + " sem GTIN válido, " + r.gtin_duplicados + " GTIN repetido(s).";
+      + " com capítulo diferente do sugerido; " + r.pelo_cest + " com NCM sugerido pelo CEST), " + r.sem_gtin_valido + " sem GTIN válido, " + r.gtin_duplicados + " GTIN repetido(s).";
     el("baixar-diagnostico").hidden = false;
     for (const c of d.concentrados) {
       const bloco = criar("p");
@@ -140,11 +140,46 @@ el("diagnosticar-cadastro").addEventListener("click", async () => {
     for (const s of d.suspeitos) {
       const item = criar("li", undefined, "bluesoft-item");
       item.append(criar("strong", s.codigo + " · " + s.nome), criar("span", "NCM atual " + s.ncm_atual + " → sugerido " + s.ncm_sugerido
-        + " (" + s.confianca + ")", "hint bloco-detalhe"), criar("span", s.evidencia.map(e => e.palavra + ": " + e.no_ncm_sugerido + " de "
-        + e.apoio + " produtos").join("; "), "hint bloco-detalhe"));
+        + " (" + s.confianca + ")", "hint bloco-detalhe"), criar("span", s.evidencia.length ? s.evidencia.map(e => e.palavra + ": " + e.no_ncm_sugerido + " de "
+        + e.apoio + " produtos").join("; ") : s.motivo, "hint bloco-detalhe"));
       lista.append(item);
     }
     if (d.suspeitos.length) saida.append(criar("p", "Primeiros " + d.suspeitos.length + " com capítulo do NCM diferente do sugerido:"), lista);
+  } catch (erro) {
+    estado.textContent = erro.message;
+  }
+});
+
+// CEST do cadastro contra o Convênio ICMS 142/18: sem CEST que pode exigir e CEST que não combina com o NCM.
+el("diagnosticar-cest").addEventListener("click", async () => {
+  const estado = el("estado-diagnostico");
+  const saida = el("resultado-diagnostico");
+  estado.textContent = "Conferindo o CEST…";
+  saida.replaceChildren();
+  try {
+    const resposta = await fetch("/api/bluesoft/diagnostico-cest");
+    const d = await resposta.json();
+    if (!resposta.ok) throw new Error(d.mensagem ?? "Falha na conferência do CEST.");
+    const r = d.resumo;
+    estado.textContent = r.sem_cest_que_pode_exigir + " produtos sem CEST em " + r.ncms_sem_cest + " NCMs que constam no Convênio 142/18; "
+      + r.cest_incompativel_com_ncm + " com CEST que não combina com o NCM; " + r.cest_inexistente_no_snapshot + " com CEST ausente do recorte.";
+    el("baixar-diagnostico-cest").hidden = false;
+    saida.append(criar("p", d.limites, "hint"));
+    const lista = criar("ul", undefined, "bluesoft-lista");
+    for (const p of d.cest_incompativel) {
+      const item = criar("li", undefined, "bluesoft-item");
+      item.append(criar("strong", p.codigo + " · " + p.nome),
+        criar("span", "NCM " + p.ncm + " com CEST " + p.cest + (p.ncm_do_cest.length ? "; o Convênio associa esse CEST a " + p.ncm_do_cest.join(", ") : ""), "hint bloco-detalhe"));
+      lista.append(item);
+    }
+    for (const g of d.sem_cest) {
+      const item = criar("li", undefined, "bluesoft-item");
+      item.append(criar("strong", "NCM " + g.ncm + " · " + g.produtos + " produto(s) sem CEST"),
+        criar("span", "Ex.: " + g.exemplos.join("; "), "hint bloco-detalhe"),
+        criar("span", "Candidatos: " + g.candidatos.map(c => c.cest + (c.descricao ? " — " + c.descricao : "")).join(" | "), "hint bloco-detalhe"));
+      lista.append(item);
+    }
+    saida.append(lista);
   } catch (erro) {
     estado.textContent = erro.message;
   }

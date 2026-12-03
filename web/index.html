@@ -90,6 +90,8 @@
         <p class="hint">Aponta NCM que parece errado no cadastro importado, GTIN inválido e GTIN repetido. É triagem pelo próprio cadastro: não prova erro nem define o NCM correto. Confirme com o contador antes de alterar o ERP.</p>
         <div class="acoes">
           <button type="button" class="subtle" id="diagnosticar-cadastro">Diagnosticar o cadastro</button>
+          <button type="button" class="subtle" id="diagnosticar-cest">Conferir CEST do cadastro</button>
+          <a id="baixar-diagnostico-cest" class="subtle" href="/api/bluesoft/diagnostico-cest?formato=csv" download="diagnostico-cest.csv" hidden>Baixar CEST (CSV)</a>
           <a id="baixar-diagnostico" class="subtle" href="/api/bluesoft/diagnostico-ncm?formato=csv" download="diagnostico-ncm.csv" hidden>Baixar planilha completa (CSV)</a>
         </div>
         <p class="hint" id="estado-diagnostico" role="status"></p>
