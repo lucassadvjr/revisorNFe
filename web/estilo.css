@@ -512,3 +512,8 @@ details > summary { min-height: 24px; padding-block: 2px; }
 #form-ia, #form-ia .field, #form-ia select, #form-ia input, #form-ia button { min-width: 0; max-width: 100%; }
 #form-ia button { white-space: normal; }
 .links-entrada a, #fontes-legais a { display: inline-block; min-height: 24px; padding-block: 3px; }
+
+.bluesoft-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.bluesoft-item { border-left: 3px solid var(--borda, currentColor); padding-left: .75rem; }
+.bluesoft-item ul { margin: .25rem 0 0; padding-left: 1.1rem; }
+.bloco-detalhe { display: block; overflow-wrap: anywhere; }

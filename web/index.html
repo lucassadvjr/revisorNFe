@@ -13,6 +13,7 @@
   <script src="/js/conclusao.js" defer></script>
   <script src="/js/itens.js" defer></script>
   <script src="/js/acoes.js" defer></script>
+  <script src="/js/bluesoft.js" defer></script>
 </head>
 <body>
   <a class="pular-resultado" href="#resultado">Pular para o resultado</a>
@@ -59,6 +60,30 @@
           <button type="button" class="subtle" id="restaurar-tolerancias">Restaurar padrão</button>
         </div>
         <p class="hint" id="estado-tolerancias" role="status"></p>
+      </form>
+    </details>
+    <details class="sheet history" id="referencias-bluesoft">
+      <summary>Referências do Bluesoft <span id="selo-referencias" class="hint"></span></summary>
+      <form id="form-referencias" novalidate>
+        <p class="hint">Cole o que você exporta do ERP: a lista de figuras (um nome por linha), as regras de uma figura (JSON da grade, texto da grade ou texto copiado) ou o cadastro de produtos. Fica só neste banco local. Cada importação substitui a anterior do mesmo tipo.</p>
+        <label for="ramo-loja">Ramo de atividade da loja no Bluesoft <span class="hint">(escolhe entre regras de ramos diferentes)</span></label>
+        <select id="ramo-loja"><option value="">Não informado</option><option>Varejo</option><option>Atacado</option><option>Distribuidor</option></select>
+        <label for="tipo-referencia">O que você vai colar</label>
+        <select id="tipo-referencia">
+          <option value="figuras">Lista de figuras fiscais</option>
+          <option value="regras">Regras de uma figura</option>
+          <option value="catalogo">Cadastro de produtos</option>
+        </select>
+        <div id="campo-figura" hidden>
+          <label for="figura-referencia">Nome da figura</label>
+          <input id="figura-referencia" type="text" autocomplete="off">
+        </div>
+        <label for="arquivo-referencia">Ou escolha um arquivo de texto</label>
+        <input id="arquivo-referencia" type="file" accept=".txt,.tsv,.csv,.json,.html">
+        <label for="texto-referencia">Conteúdo</label>
+        <textarea id="texto-referencia" rows="6" spellcheck="false"></textarea>
+        <div class="acoes"><button type="submit" class="subtle">Importar referências</button></div>
+        <p class="hint" id="estado-referencias" role="status"></p>
       </form>
     </details>
     <section class="intro" aria-labelledby="titulo">
@@ -165,7 +190,14 @@
               </table>
             </div>
             <p class="hint">Na Consulta e Processamento da NF-e, vincule o pedido e abra o confronto NF-e × Pedido. O Revisor orienta a conferência; não lança a entrada. <span id="entrada-limites"></span></p>
-            <button type="button" class="subtle" id="baixar-entrada">Baixar planilha da entrada (CSV)</button>
+            <section id="bluesoft-espelho" hidden aria-labelledby="titulo-espelho">
+            <h4 id="titulo-espelho">No Bluesoft</h4>
+            <p class="hint">Produto, figura fiscal e regra esperados segundo as referências importadas. Conferência de triagem: a figura vinculada ao produto e a regra vigente valem as do ERP.</p>
+            <p class="hint" id="aviso-bluesoft" role="status"></p>
+            <ul id="bluesoft-itens" class="bluesoft-lista"></ul>
+            <ul id="bluesoft-pendencias" class="hint"></ul>
+          </section>
+          <button type="button" class="subtle" id="baixar-entrada">Baixar planilha da entrada (CSV)</button>
             <p class="links-entrada"><a href="https://ajuda.bluesoft.com.br/sistema/melhoria/melhoria-estoques-e-nf-e-tela-de-confronto-nf-e-x-pedido/104238" target="_blank" rel="noopener noreferrer">Confronto no Bluesoft</a>
               <a href="https://www.fazenda.sp.gov.br/vdtit/consultarvotos.aspx?cdvoto=4343175" target="_blank" rel="noopener noreferrer">CFOPs de compra em SP</a></p>
           </section>

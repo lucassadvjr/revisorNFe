@@ -32,6 +32,9 @@ from revisor_fiscal.lotes_parecer import gerar_por_grupos
 from revisor_fiscal.base_legal import BaseLegal
 from revisor_fiscal.cbenef import Edicao, carregar_edicoes
 from revisor_fiscal.cest import CatalogoCEST
+from datetime import date
+from revisor_fiscal import espelho_erp
+from revisor_fiscal.referencias_erp import ReferenciasERP, LIMITE_TEXTO
 from revisor_fiscal.entrada import FINALIDADES as ROTULOS_FINALIDADE, orientar_entrada
 from revisor_fiscal.parser import XMLInvalido, ler_nfe
 from revisor_fiscal.reviewer import revisar
@@ -52,6 +55,7 @@ ARQUIVOS = {
     "/js/conclusao.js": ("js/conclusao.js", "text/javascript; charset=utf-8"),
     "/js/itens.js": ("js/itens.js", "text/javascript; charset=utf-8"),
     "/js/acoes.js": ("js/acoes.js", "text/javascript; charset=utf-8"),
+    "/js/bluesoft.js": ("js/bluesoft.js", "text/javascript; charset=utf-8"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
 }
 
@@ -325,11 +329,87 @@ class PainelHTTP(BaseHTTPRequestHandler):
             self._consultar_historico()
             return
         arquivo = ARQUIVOS.get(self.path)
+        if self.path == "/api/bluesoft/referencias":
+            self._consultar_bluesoft()
+            return
         if arquivo is None:
             self._json(HTTPStatus.NOT_FOUND, {"mensagem": "Página inexistente."})
             return
         nome, tipo = arquivo
         self._responder(HTTPStatus.OK, (RAIZ / "web" / nome).read_bytes(), tipo)
+
+    def _referencias(self) -> ReferenciasERP | None:
+        """Referências do Bluesoft no mesmo banco do histórico; None sem banco."""
+        if self.historico is None:
+            return None
+        if getattr(self.historico, "_referencias_erp", None) is None:
+            self.historico._referencias_erp = ReferenciasERP(self.historico.caminho)
+        return self.historico._referencias_erp
+
+    def _anexar_bluesoft(self, dados: dict) -> None:
+        """Calcula o bloco "No Bluesoft" na hora; falha das referências nunca derruba a revisão."""
+        try:
+            if referencias := self._referencias():
+                carregado = referencias.carregar()
+                if bloco := espelho_erp.montar_bloco(dados, catalogo=carregado["catalogo"], figuras=carregado["figuras"],
+                                                     regras_por_figura=carregado["regras_por_figura"], hoje=date.today(),
+                                                     ramo_loja=carregado["ramo_loja"]):
+                    dados["bluesoft"] = bloco
+                    return
+        except (sqlite3.Error, ValueError, KeyError):
+            dados["aviso_bluesoft"] = "As referências do Bluesoft estão ilegíveis. Importe-as novamente."
+        dados.pop("bluesoft", None)
+
+    def _consultar_bluesoft(self) -> None:
+        referencias = self._referencias()
+        if referencias is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Não há banco para guardar as referências."})
+            return
+        try:
+            self._json(HTTPStatus.OK, referencias.resumo())
+        except sqlite3.Error:
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Referências indisponíveis."})
+
+    def _importar_bluesoft(self) -> None:
+        """Importa figuras, regras de uma figura ou catálogo de produtos; cada tipo substitui o anterior."""
+        referencias = self._referencias()
+        if referencias is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Não há banco para guardar as referências."})
+            return
+        if self.headers.get_content_type() != "application/json":
+            self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"mensagem": "Envie os dados em JSON."})
+            return
+        try:
+            tamanho = int(self.headers.get("Content-Length", "0"))
+            if not 0 < tamanho <= LIMITE_TEXTO:
+                raise ValueError("Tamanho da importação inválido (máximo 12 MB).")
+            dados = json.loads(self.rfile.read(tamanho).decode("utf-8"))
+            if not isinstance(dados, dict) or not isinstance(dados.get("texto", ""), str):
+                raise ValueError("Envie {\"tipo\": ..., \"texto\": ...}.")
+            tipo, texto = dados.get("tipo"), dados.get("texto", "")
+            if dados.get("apagar"):
+                referencias.apagar(tipo, str(dados.get("figura", "")))
+                resposta = {"apagado": tipo}
+            elif tipo == "figuras":
+                resposta = referencias.importar_figuras(texto)
+            elif tipo == "regras":
+                resposta = referencias.importar_regras(str(dados.get("figura", "")), texto)
+            elif tipo == "catalogo":
+                resposta = referencias.importar_catalogo(texto)
+            elif tipo == "ramo_loja":
+                resposta = referencias.definir_ramo_loja(texto)
+            else:
+                raise ValueError("Tipo desconhecido: use figuras, regras ou catalogo.")
+        except (UnicodeError, json.JSONDecodeError):
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "JSON de importação inválido."})
+            return
+        except ValueError as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc)})
+            return
+        except sqlite3.Error:
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Não foi possível gravar as referências."})
+            return
+        self._json(HTTPStatus.OK, {**resposta, "resumo": referencias.resumo()})
 
     def _consultar_historico(self) -> None:
         try:
@@ -347,6 +427,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
             return
         if resultado.get("modo_analise") == "real" and "orientacao_entrada" not in resultado:
             resultado["orientacao_entrada"] = orientar_entrada(resultado)
+        self._anexar_bluesoft(resultado)
         if fila := resultado.get("fila_ia"):
             if aviso := fila_ia.aviso_configuracao(fila, self.configuracao.analisador):
                 resultado["aviso_configuracao_fila"] = aviso
@@ -593,8 +674,10 @@ class PainelHTTP(BaseHTTPRequestHandler):
         destino = urlsplit(self.path)
         tentativa = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/parecer", destino.path)
         conferencia = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/conferencia", destino.path)
-        if destino.path in {"/api/configuracao-ia", "/api/testar-ia", "/api/configuracao-tolerancias"} or tentativa or conferencia:
-            if destino.path == "/api/configuracao-tolerancias":
+        if destino.path in {"/api/configuracao-ia", "/api/testar-ia", "/api/configuracao-tolerancias", "/api/bluesoft/importar"} or tentativa or conferencia:
+            if destino.path == "/api/bluesoft/importar":
+                self._importar_bluesoft()
+            elif destino.path == "/api/configuracao-tolerancias":
                 self._salvar_tolerancias()
             elif destino.path == "/api/testar-ia":
                 self._testar_ia()
@@ -686,6 +769,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 dados["aviso_parecer"] = "Parecer pendente. Configure um provedor de IA para gerar."
         if resultado.status == "revisada" and not demonstracao:
             dados["orientacao_entrada"] = orientar_entrada(dados)
+        if resultado.status == "revisada" and not demonstracao:
+            self._anexar_bluesoft(dados)
         if self.base_legal and resultado.status == "revisada":
             try:
                 dados["fontes_legais"] = self.base_legal.buscar(nota)

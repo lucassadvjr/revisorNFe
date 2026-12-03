@@ -55,6 +55,7 @@ function selo(texto, tom) {
 }
 
 function exibirEntrada(resultado) {
+  exibirBluesoft(resultado);
   const orientacao = resultado.orientacao_entrada;
   el("orientacao-entrada").hidden = !orientacao;
   if (!orientacao) return;
