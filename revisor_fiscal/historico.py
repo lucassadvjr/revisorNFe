@@ -45,6 +45,23 @@ def _digitos(valor: object) -> str:
     return re.sub(r"\D", "", str(valor or ""))
 
 
+def gtin_valido(valor: object) -> bool:
+    """GTIN-8/12/13/14 com dígito verificador correto e fora das faixas de uso restrito (códigos internos de loja).
+
+    Os relatórios do ERP mostram códigos internos no campo GTIN (ex.: 2000001005149, 375658). Os prefixos
+    GS1 02x e 2xx são de circulação restrita e não identificam o produto fora da empresa.
+    """
+    digitos = _digitos(valor)
+    if len(digitos) not in (8, 12, 13, 14) or set(digitos) == {"0"}:
+        return False
+    completo = digitos.zfill(14)
+    soma = sum(int(d) * (3 if i % 2 == 0 else 1) for i, d in enumerate(completo[:-1]))
+    if (10 - soma % 10) % 10 != int(completo[-1]):
+        return False
+    nucleo = completo[1:]
+    return not (nucleo[0] == "2" or nucleo[:2] == "02")
+
+
 def identidade_produto(atual: dict, anterior: dict, mesmo_emitente: bool) -> str | None:
     """Diz por qual identificador o item anterior é o mesmo produto, sem inferir por descrição.
 
@@ -54,7 +71,7 @@ def identidade_produto(atual: dict, anterior: dict, mesmo_emitente: bool) -> str
     dependendo de confirmação do analista.
     """
     gtin = _digitos(atual.get("gtin"))
-    if len(gtin) in (8, 12, 13, 14) and set(gtin) != {"0"} and gtin == _digitos(anterior.get("gtin")):
+    if gtin_valido(gtin) and gtin == _digitos(anterior.get("gtin")):
         return "GTIN"
     codigo = str(atual.get("codigo_produto") or "").strip().casefold()
     if mesmo_emitente and codigo and codigo == str(anterior.get("codigo_produto") or "").strip().casefold():
