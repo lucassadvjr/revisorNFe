@@ -1040,6 +1040,2574 @@
    }
   }
  },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_mg_eletro_4pct_iest.xml|atacadista|a_confirmar": {
+  "achados": [
+   [
+    0,
+    "CBENEF_FORA_UF",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "REGIME_DESTINATARIO_PENDENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    1,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ],
+   [
+    2,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "2.102",
+   "2.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "4.00",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "4.01",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_mg_eletro_4pct_iest.xml|atacadista|lucro_real": {
+  "achados": [
+   [
+    0,
+    "CBENEF_FORA_UF",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    1,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ],
+   [
+    2,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "2.102",
+   "2.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "4.00",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "4.01",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_mg_eletro_4pct_iest.xml|atacadista|simples_nacional": {
+  "achados": [
+   [
+    0,
+    "CBENEF_FORA_UF",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    1,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ],
+   [
+    2,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "2.102",
+   "2.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "4.00",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "4.01",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_mg_eletro_4pct_iest.xml|sem|a_confirmar": {
+  "achados": [
+   [
+    0,
+    "CBENEF_FORA_UF",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "REGIME_DESTINATARIO_PENDENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    1,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ],
+   [
+    2,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "2.102",
+   "2.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "4.00",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "4.01",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_mg_eletro_4pct_iest.xml|sem|lucro_real": {
+  "achados": [
+   [
+    0,
+    "CBENEF_FORA_UF",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    1,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ],
+   [
+    2,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "2.102",
+   "2.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "4.00",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "4.01",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_mg_eletro_4pct_iest.xml|sem|simples_nacional": {
+  "achados": [
+   [
+    0,
+    "CBENEF_FORA_UF",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    1,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ],
+   [
+    2,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "2.102",
+   "2.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "4.00",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "4.01",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_mg_eletro_4pct_iest.xml|varejista|a_confirmar": {
+  "achados": [
+   [
+    0,
+    "CBENEF_FORA_UF",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "REGIME_DESTINATARIO_PENDENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    1,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ],
+   [
+    2,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "2.102",
+   "2.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "4.00",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "4.01",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_mg_eletro_4pct_iest.xml|varejista|lucro_real": {
+  "achados": [
+   [
+    0,
+    "CBENEF_FORA_UF",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    1,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ],
+   [
+    2,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "2.102",
+   "2.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "4.00",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "4.01",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_mg_eletro_4pct_iest.xml|varejista|simples_nacional": {
+  "achados": [
+   [
+    0,
+    "CBENEF_FORA_UF",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    1,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ],
+   [
+    2,
+    "ST_ENTRADA_SEM_RETENCAO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "2.102",
+   "2.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "4.00",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "4.01",
+    "carga_nominal": "4.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "fora do escopo paulista",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_batedeira_modbc0.xml|atacadista|a_confirmar": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "REGIME_DESTINATARIO_PENDENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_batedeira_modbc0.xml|atacadista|lucro_real": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_batedeira_modbc0.xml|atacadista|simples_nacional": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_batedeira_modbc0.xml|sem|a_confirmar": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "REGIME_DESTINATARIO_PENDENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_batedeira_modbc0.xml|sem|lucro_real": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_batedeira_modbc0.xml|sem|simples_nacional": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_batedeira_modbc0.xml|varejista|a_confirmar": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "REGIME_DESTINATARIO_PENDENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_batedeira_modbc0.xml|varejista|lucro_real": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_batedeira_modbc0.xml|varejista|simples_nacional": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_degustacao_ecomercial.xml|atacadista|a_confirmar": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "CONTEXTO_ATACADISTA_PREMISSA",
+    "alerta"
+   ],
+   [
+    0,
+    "CONTEXTO_ATIVIDADE",
+    "alerta"
+   ],
+   [
+    0,
+    "CONTEXTO_CNAE",
+    "alerta"
+   ],
+   [
+    0,
+    "REGIME_DESTINATARIO_PENDENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    0,
+    "XML_CORRIGIDO",
+    "alerta"
+   ],
+   [
+    1,
+    "ART39_IMPEDIMENTO_DESTINATARIO",
+    "alerta"
+   ],
+   [
+    2,
+    "ART39_IMPEDIMENTO_DESTINATARIO",
+    "alerta"
+   ],
+   [
+    3,
+    "ART39_IMPEDIMENTO_DESTINATARIO",
+    "alerta"
+   ],
+   [
+    4,
+    "ART39_IMPEDIMENTO_DESTINATARIO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.02",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "17.99",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "3": {
+    "carga_efetiva": "18.01",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "4": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "sem correspondência no recorte",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_degustacao_ecomercial.xml|atacadista|lucro_real": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "CONTEXTO_ATACADISTA_PREMISSA",
+    "alerta"
+   ],
+   [
+    0,
+    "CONTEXTO_ATIVIDADE",
+    "alerta"
+   ],
+   [
+    0,
+    "CONTEXTO_CNAE",
+    "alerta"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    0,
+    "XML_CORRIGIDO",
+    "alerta"
+   ],
+   [
+    1,
+    "ART39_IMPEDIMENTO_DESTINATARIO",
+    "alerta"
+   ],
+   [
+    2,
+    "ART39_IMPEDIMENTO_DESTINATARIO",
+    "alerta"
+   ],
+   [
+    3,
+    "ART39_IMPEDIMENTO_DESTINATARIO",
+    "alerta"
+   ],
+   [
+    4,
+    "ART39_IMPEDIMENTO_DESTINATARIO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.02",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "17.99",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "3": {
+    "carga_efetiva": "18.01",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "4": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "sem correspondência no recorte",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_degustacao_ecomercial.xml|atacadista|simples_nacional": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "CONTEXTO_ATACADISTA_PREMISSA",
+    "alerta"
+   ],
+   [
+    0,
+    "CONTEXTO_ATIVIDADE",
+    "alerta"
+   ],
+   [
+    0,
+    "CONTEXTO_CNAE",
+    "alerta"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    0,
+    "XML_CORRIGIDO",
+    "alerta"
+   ],
+   [
+    1,
+    "ART39_IMPEDIMENTO_DESTINATARIO",
+    "alerta"
+   ],
+   [
+    2,
+    "ART39_IMPEDIMENTO_DESTINATARIO",
+    "alerta"
+   ],
+   [
+    3,
+    "ART39_IMPEDIMENTO_DESTINATARIO",
+    "alerta"
+   ],
+   [
+    4,
+    "ART39_IMPEDIMENTO_DESTINATARIO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.02",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "17.99",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "3": {
+    "carga_efetiva": "18.01",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "4": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "sem correspondência no recorte",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_degustacao_ecomercial.xml|sem|a_confirmar": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "REGIME_DESTINATARIO_PENDENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    0,
+    "XML_CORRIGIDO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.02",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "17.99",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "3": {
+    "carga_efetiva": "18.01",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "4": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "sem correspondência no recorte",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_degustacao_ecomercial.xml|sem|lucro_real": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    0,
+    "XML_CORRIGIDO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.02",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "17.99",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "3": {
+    "carga_efetiva": "18.01",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "4": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "sem correspondência no recorte",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_degustacao_ecomercial.xml|sem|simples_nacional": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    0,
+    "XML_CORRIGIDO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.02",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "17.99",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "3": {
+    "carga_efetiva": "18.01",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "4": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "sem correspondência no recorte",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_degustacao_ecomercial.xml|varejista|a_confirmar": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "REGIME_DESTINATARIO_PENDENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    0,
+    "XML_CORRIGIDO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.02",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "17.99",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "3": {
+    "carga_efetiva": "18.01",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "4": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "sem correspondência no recorte",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_degustacao_ecomercial.xml|varejista|lucro_real": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    0,
+    "XML_CORRIGIDO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.02",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "17.99",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "3": {
+    "carga_efetiva": "18.01",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "4": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "sem correspondência no recorte",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_degustacao_ecomercial.xml|varejista|simples_nacional": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ],
+   [
+    0,
+    "XML_CORRIGIDO",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.02",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "17.99",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "3": {
+    "carga_efetiva": "18.01",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "4": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "sem correspondência no recorte",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_facas_cst00.xml|atacadista|a_confirmar": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "REGIME_DESTINATARIO_PENDENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102",
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_facas_cst00.xml|atacadista|lucro_real": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102",
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_facas_cst00.xml|atacadista|simples_nacional": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102",
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_facas_cst00.xml|sem|a_confirmar": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "REGIME_DESTINATARIO_PENDENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102",
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_facas_cst00.xml|sem|lucro_real": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102",
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_facas_cst00.xml|sem|simples_nacional": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102",
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_facas_cst00.xml|varejista|a_confirmar": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "REGIME_DESTINATARIO_PENDENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102",
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_facas_cst00.xml|varejista|lucro_real": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102",
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/nfe_reais_anonimizadas/nfe_sp_facas_cst00.xml|varejista|simples_nacional": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "VIGENCIA_A_VENCER",
+    "cobertura"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [
+   "1.102",
+   "1.102"
+  ],
+  "itens": {
+   "1": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   },
+   "2": {
+    "carga_efetiva": "18.00",
+    "carga_nominal": "18.00",
+    "cobertura": {
+     "Base do ICMS": "verificado",
+     "CEST": "CEST do XML localizado",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "sem código no item",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "IBS/CBS (cálculo)": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
  "tests/fixtures/predbc_invertido.xml|atacadista|a_confirmar": {
   "achados": [
    [

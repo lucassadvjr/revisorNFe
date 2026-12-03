@@ -155,3 +155,41 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Verificado: `pytest -v` (1117 aprovados), JSON do exemplo do README (`revisada`, 2 itens), `node --check`, e fluxo real com servidor loopback: importar figuras → revisar `exemplo.xml` → bloco presente na resposta e no GET, ausente do JSON gravado.
 - Não verificado: tela no navegador (só `node --check`), importação de dados reais do ERP (JSON de 86 regras, PDF do cadastro; o PDF precisa virar texto/TSV na máquina do analista), Windows/Python 3.11, precedência entre regras ativas conflitantes no ERP, significado de "PC 10%", chave do fornecedor → CNPJ.
 - Ramo da loja (Varejo/Atacado/Distribuidor) é guardado com as referências e passado a `regras_aplicaveis`. Com os dados reais (IST CST 40, CFOP 1.102, fornecedor normal/atacado, SP→SP): sem ramo = ambíguo (3 regras); Varejo → 748 "040 - Isento"; Distribuidor → 13005 "040 - Isento"; Atacado → 10044 "090 - Outras". Seletor de arquivo na importação.
+
+## Diagnóstico do cadastro do Bluesoft (fatia 3)
+
+- `tools/extrair_catalogo_relatorio.py` converte o PDF do relatório em TSV (Código, Produto, GTIN, NCM, CEST) por coordenadas (`pdftotext -bbox`): 20.952 produtos (a leitura por texto perdia 16 e 2.293 GTINs). O importador do painel aceita a coluna Produto; a tabela `catalogo_erp` ganhou `nome` (migração por `ALTER TABLE`).
+- `diagnostico_ncm.py` (puro): NCM concentrado (≥10%) lista todos os seus produtos; sugestão por palavras do nome que quase sempre usam o mesmo NCM em outros produtos (apoio ≥5, pureza ≥70%, duas palavras fora do NCM padrão); divergência por capítulo/posição/subitem; GTIN inválido e repetido. Rotas `GET /api/bluesoft/diagnostico-ncm` (JSON) e `?formato=csv`.
+- Dados reais: 2.640 para revisar, 2.565 no NCM 69041000, 422 com capítulo diferente do sugerido, 8.229 sem GTIN válido, 0 GTIN repetido.
+- Precisão: amostra manual de 25 suspeitos de capítulo diferente deu cerca de 60% de acerto no apontamento. Marcas confundem a sugestão (Dolce Gusto/Nescafé, NCM de café correto, sugerido como chocolate). É lista de revisão, não correção.
+- Não verificado: leitor de tela, outros navegadores, classificação contra a TIPI oficial.
+
+### Diagnóstico de CEST e evidência oficial (fatia 3b)
+
+- `diagnostico_cest.py` confere o cadastro contra `cest-confaz.json` (Convênio ICMS 142/18): produtos sem CEST cujo NCM consta no Convênio, CEST incompatível com o NCM (mostrando o NCM que o Convênio associa ao CEST) e CEST ausente do recorte. Rotas `GET /api/bluesoft/diagnostico-cest` (+`?formato=csv`). `RegistroCEST` ganhou `descricao`.
+- No diagnóstico de NCM, produtos do NCM padrão que têm CEST conhecido recebem NCM sugerido pelo CEST (fonte oficial, confiança "pelo CEST"), antes da sugestão por nome.
+- Dados reais: 6.588 produtos sem CEST em 306 NCMs, 907 com CEST incompatível com o NCM, 294 com CEST fora do recorte; 511 dos 2.565 do NCM 69041000 têm CEST conhecido.
+- Limites: o snapshot não tem vigência por registro e a obrigatoriedade do CEST depende da descrição no anexo; "sem CEST" é triagem e tem muito falso positivo (ex.: NCM 19059090 casa com CEST de pão, mas o produto pode ser outro).
+
+### Rascunho de cadastro para produto não localizado (fatia 3c)
+
+- No bloco "No Bluesoft", item com GTIN ausente/inválido ou fora do cadastro ganha `cadastro_sugerido`: nome, GTIN (só se válido), NCM, CEST, unidade e código do fornecedor do XML, figuras sugeridas, CEST possíveis do Convênio 142/18 quando o XML não traz CEST, produtos parecidos por nome (`CatalogoERP.parecidos`, cosseno de termos, mínimo 0,5) e avisos (NCM concentrado, CEST incompatível, GTIN inválido).
+- É rascunho de conferência: os dados são do fornecedor e a figura é só sugerida; nada é gravado no ERP nem no histórico.
+- Verificado com o cadastro real importado pela tela: o item 1 do `exemplo.xml` mostrou "Já existe parecido (58%)": LINGUICA SUINA SEARA KG, e o item 2 listou os CEST possíveis. Não verificado: qualidade dos parecidos em XMLs reais (nome do XML costuma ser mais longo que o do ERP), leitor de tela.
+
+## Validação com 4 NF-e reais (03/12/2026)
+
+- Fixtures anonimizadas em `tests/fixtures/nfe_reais_anonimizadas/` (gerador `tools/anonimizar_xml.py`: CNPJ/chave válidos fictícios, sem assinatura, transportadora, responsável técnico nem infCpl). Teste de regressão `tests/test_nfes_reais_anonimizadas.py`; golden regravado (só inserções).
+- Achados e correções:
+  1. XML com `&` sem escape em `xProd` (Aurora) era rejeitado. Agora é lido, corrigido só na leitura, com alerta `XML_CORRIGIDO` (assinatura do original não confere). Outros defeitos continuam rejeitando.
+  2. Emitente de MG com IEST (substituto em SP) e itens com CEST sem ST: o alerta de ST agora cita a IEST (`Nota.ie_st_emitente`).
+  3. Figura sugerida para CST 00 interestadual (CFOP 6/7) não compara a alíquota (4%) com o nome da figura: estado `depende_da_regra`, porque a alíquota vem da regra por UF de origem.
+  4. Divergência de NCM/CEST entre XML e cadastro mostra qual par combina no Convênio 142/18 (`evidencia_cest`), com a descrição do anexo. Caso real: BISC WAFFLE — ERP 19053100/1705300, XML 19053200/1705800 "Waffles e wafers".
+  5. "PC 10%" nas figuras é "PIS COFINS 10%" (confirmado pelo nome completo da figura); o significado do 10% continua por confirmar.
+- Fora do alcance atual: ST em SP para os CEST 21.xxx (eletroeletrônicos) em SP→SP e `modBC=0` em CST 00 não geram alerta; precisam de decisão fiscal.
+
+### Memória das decisões do cadastro e busca de parecidos indexada (fatia 3d)
+
+- O fiscal pode marcar "Manter: está correto" num apontamento de NCM, de CEST incompatível ou de NCM sem CEST. A decisão é gravada (`decisoes_cadastro`) para o valor decidido: se o NCM/CEST do produto mudar numa nova importação, o apontamento volta. Dá para desfazer na própria tela. Rota: `POST /api/bluesoft/importar` com `tipo=decisao`. O resumo mostra `mantidos_pelo_fiscal`.
+- `CatalogoERP.parecidos` usa índice invertido: de 75 ms para menos de 1 ms por item não localizado (cadastro de 20.952 produtos), então nota grande não trava a consulta.
+- Verificado no navegador com o cadastro real: marcar o 1º apontamento reduz a lista de 2.640 para 2.639 e o item some do diagnóstico seguinte. Não verificado: uso por leitor de tela, aprendizado automático a partir das decisões (ainda não há).

@@ -99,6 +99,7 @@ def revisar(
         raise ValueError("Informe o regime do emitente ou utilize o CRT do XML.")
     if regime_destinatario == Regime.A_CONFIRMAR:
         resultado.alertas.append("Regime do destinatário pendente. Confirme o enquadramento na data da emissão.")
+    resultado.alertas.extend(nota.avisos_leitura)
     resultado.erros.extend(validar_crt(regime_emitente, nota.crt))
     if nota.uf_emitente != "SP":
         resultado.avisos_cobertura.append(f"Tabela cBenef SP fora da análise para emitente de {nota.uf_emitente}.")
@@ -247,7 +248,9 @@ def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho, tolerancias: Tole
             and item.cfop.startswith("6") and not indica_st(item)):
         t.alertas.append(
             f"Item com CEST {item.cest} recebido de {nota.uf_emitente} sem ICMS-ST retido. Confirme se a "
-            "mercadoria está sujeita à ST em SP na data da entrada e, se estiver, quem recolhe o imposto.")
+            "mercadoria está sujeita à ST em SP na data da entrada e, se estiver, quem recolhe o imposto."
+            + (f" O emitente informa IEST {nota.ie_st_emitente} (substituto tributário na UF de destino): "
+               "pergunte por que este item veio sem ST retido." if nota.ie_st_emitente else ""))
     icms_st = t.dados["conferencia_icms_st"] = conferir_icms_st(item, tolerancias)
     if icms_st["estado"] == "divergente":
         t.erros.append(f"ICMS-ST destacado R$ {item.icms_st}, calculado R$ {icms_st['calculado']}; "

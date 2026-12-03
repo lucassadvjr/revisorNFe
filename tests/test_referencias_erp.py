@@ -170,3 +170,110 @@ def test_ramo_da_loja_e_persistido_validado_e_usado_nas_regras(tmp_path):
     assert "ramo da loja" not in bloco["itens"][0]["regras"][0]["criterios_nao_informados"]
     referencias.definir_ramo_loja("")
     assert referencias.resumo()["ramo_loja"] is None
+
+
+def test_rota_de_diagnostico_exige_catalogo_e_entrega_json_e_csv(conexao):
+    conexao.request("GET", "/api/bluesoft/diagnostico-ncm")
+    resposta = conexao.getresponse()
+    resposta.read()
+    assert resposta.status == 409
+    _enviar(conexao, {"tipo": "catalogo", "texto": f"Código\tProduto\tGTIN\tNCM\n1\tBISCOITO\t{GTIN_OK}\t19059090\n"})
+    conexao.request("GET", "/api/bluesoft/diagnostico-ncm")
+    resposta = conexao.getresponse()
+    dados = json.loads(resposta.read())
+    assert resposta.status == 200 and dados["resumo"]["produtos"] == 1 and "limites" in dados
+    conexao.request("GET", "/api/bluesoft/diagnostico-ncm?formato=csv")
+    resposta = conexao.getresponse()
+    assert resposta.status == 200 and resposta.headers["Content-Type"].startswith("text/csv")
+    assert resposta.read().decode("utf-8").startswith("﻿Código;Produto")
+
+
+def test_rota_do_cest_exige_cadastro_e_recorte(conexao):
+    conexao.request("GET", "/api/bluesoft/diagnostico-cest")
+    resposta = conexao.getresponse()
+    resposta.read()
+    assert resposta.status == 409
+    _enviar(conexao, {"tipo": "catalogo", "texto": "Código\tProduto\tGTIN\tNCM\n1\tBISCOITO\t\t19059090\n"})
+    conexao.request("GET", "/api/bluesoft/diagnostico-cest")
+    resposta = conexao.getresponse()
+    assert resposta.status == 409 and "recorte do CEST" in json.loads(resposta.read())["mensagem"]
+
+
+def _resultado_novo(gtin="", ncm="19059090", cest=""):
+    r = _resultado()
+    r["itens"][0].update({"gtin": gtin, "ncm": ncm, "cest": cest, "descricao": "BISCOITO RECHEADO CHOCOLATE 100G",
+                          "u_com": "UN", "codigo_produto": "F-77", "origem": "0"})
+    return r
+
+
+def test_produto_nao_localizado_gera_rascunho_de_cadastro_com_parecidos_e_avisos(tmp_path):
+    import json as _json
+    from revisor_fiscal.cest import CatalogoCEST, hash_snapshot
+    dados = {"fonte": "teste", "consulta": "2026-11-29", "registros_lidos": 1, "registros_fora_extracao": 0,
+             "registros": [{"anexo": "XVII", "item": "1.0", "cest": "1700100", "prefixos": ["19059090"], "descricao": "Padaria"}]}
+    dados["snapshot_sha256"] = hash_snapshot(dados)
+    (tmp_path / "c.json").write_text(_json.dumps(dados), encoding="utf-8")
+    catalogo = CatalogoERP([ProdutoERP("1", GTIN_OK, "19059090", "", "BISCOITO RECHEADO CHOCOLATE 90G"),
+                            ProdutoERP("2", "", "22021000", "", "REFRIGERANTE COLA LATA")])
+    bloco = espelho_erp.montar_bloco(_resultado_novo(), catalogo=catalogo, figuras=FIGURAS, regras_por_figura={}, hoje=date(2026, 12, 3),
+                                     catalogo_cest=CatalogoCEST.carregar(tmp_path / "c.json"))
+    ficha = bloco["itens"][0]["cadastro_sugerido"]
+    assert (ficha["nome"], ficha["gtin"], ficha["ncm"], ficha["unidade"]) == ("BISCOITO RECHEADO CHOCOLATE 100G", None, "19059090", "UN")
+    assert [p["codigo"] for p in ficha["parecidos"]] == ["1"]
+    assert ficha["cest_candidatos"][0]["descricao"] == "Padaria"
+    assert any("GTIN" in a for a in ficha["avisos"]) and any("não traz CEST" in a for a in ficha["avisos"])
+    json.dumps(bloco)
+
+
+def test_produto_localizado_nao_gera_rascunho(tmp_path):
+    catalogo = CatalogoERP([ProdutoERP("1", GTIN_OK, "19059090", "", "BISCOITO")])
+    bloco = espelho_erp.montar_bloco(_resultado_novo(gtin=GTIN_OK), catalogo=catalogo, figuras=[], regras_por_figura={}, hoje=date(2026, 12, 3))
+    assert "cadastro_sugerido" not in bloco["itens"][0]
+
+
+def test_figura_interestadual_nao_compara_a_aliquota_com_o_nome_da_figura():
+    figuras = [ler_nome("TB 18% CST 00 - TRIB 18% CST 00"), ler_nome("TB 12% CST 00 - TRIB 12% CST 00")]
+    interna = figuras_compativeis(figuras, {"cst": "00", "aliquota": "4", "cfop": "5102"})
+    interestadual = figuras_compativeis(figuras, {"cst": "00", "aliquota": "4", "cfop": "6102"})
+    assert interna["estado"] == "inexistente"
+    assert interestadual["estado"] == "depende_da_regra" and len(interestadual["figuras"]) == 2
+    assert "UF de origem" in interestadual["resumo"]
+
+
+def test_divergencia_de_ncm_cest_mostra_qual_par_combina_no_convenio(tmp_path):
+    import json as _json
+    from revisor_fiscal.cest import CatalogoCEST, hash_snapshot
+    dados = {"fonte": "teste", "consulta": "2026-11-29", "registros_lidos": 2, "registros_fora_extracao": 0,
+             "registros": [{"anexo": "XVII", "item": "5.8", "cest": "1705800", "prefixos": ["190532"], "descricao": "Waffles e wafers"},
+                           {"anexo": "XVII", "item": "5.3", "cest": "1705300", "prefixos": ["190531"], "descricao": "Biscoitos doces"}]}
+    dados["snapshot_sha256"] = hash_snapshot(dados)
+    (tmp_path / "c.json").write_text(_json.dumps(dados), encoding="utf-8")
+    cest = CatalogoCEST.carregar(tmp_path / "c.json")
+    produto = {"ncm": {"xml": "19053200", "erp": "19053100"}, "cest": {"xml": "1705800", "erp": "1705400"}}
+    ev = espelho_erp.evidencia_divergencia(produto, cest)
+    assert ev["xml"]["combina"] is True and ev["xml"]["descricao"] == "Waffles e wafers"
+    assert ev["erp"]["combina"] is None  # 1705400 não está no recorte
+    produto["cest"]["erp"] = "1705800"
+    assert espelho_erp.evidencia_divergencia(produto, cest)["erp"]["combina"] is False  # NCM do ERP não casa com esse CEST
+
+
+def test_decisoes_do_cadastro_persistem_desfazem_e_validam(tmp_path):
+    referencias = ReferenciasERP(tmp_path / "r.sqlite3")
+    referencias.decidir("ncm", "42", "69041000", "mantido")
+    assert ReferenciasERP(tmp_path / "r.sqlite3").mantidos("ncm") == {("42", "69041000")}
+    assert referencias.mantidos("cest") == set()
+    referencias.decidir("ncm", "42", "69041000", "desfazer")
+    assert referencias.mantidos("ncm") == set()
+    for dominio, codigo, decisao in (("xyz", "1", "mantido"), ("ncm", "", "mantido"), ("ncm", "1", "talvez"), ("ncm", "9" * 41, "mantido")):
+        with pytest.raises(ValueError):
+            referencias.decidir(dominio, codigo, "1", decisao)
+
+
+def test_rota_de_decisao_afeta_o_diagnostico(conexao):
+    produtos = "".join(f"{i}\tBISCOITO RECHEADO {i}\t\t19059090\n" for i in range(30)) + "99\tBISCOITO RECHEADO X\t\t39232190\n"
+    _enviar(conexao, {"tipo": "catalogo", "texto": "Código\tProduto\tGTIN\tNCM\n" + produtos})
+    status, _ = _enviar(conexao, {"tipo": "decisao", "dominio": "ncm", "codigo": "99", "valor": "39232190", "decisao": "mantido"})
+    assert status == 200
+    conexao.request("GET", "/api/bluesoft/diagnostico-ncm")
+    dados = json.loads(conexao.getresponse().read())
+    assert _enviar(conexao, {"tipo": "decisao", "dominio": "ncm", "codigo": "99", "valor": "1", "decisao": "talvez"})[0] == 400

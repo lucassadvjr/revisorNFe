@@ -1,5 +1,7 @@
 """Leitura da estrutura relevante da NF-e com ElementTree."""
 from datetime import date, datetime
+import re
+from io import BytesIO
 from typing import BinaryIO
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -100,10 +102,32 @@ def _ibscbs(det: ET.Element) -> dict[str, str]:
     return campos
 
 
+_E_COMERCIAL_SOLTO = re.compile(rb"&(?!(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-fA-F]+);)")
+
+
+def _analisar(conteudo: bytes | Path | BinaryIO) -> ET.Element:
+    return ET.parse(conteudo, parser=ET.XMLParser(target=_SemDTD())).getroot()
+
+
 def ler_nfe(caminho: Path | BinaryIO) -> Nota:
-    """Lê uma NFe avulsa ou nfeProc a partir de um caminho ou fluxo binário."""
+    """Lê uma NFe avulsa ou nfeProc a partir de um caminho ou fluxo binário.
+
+    Um único defeito é tolerado: "&" sem escape no texto (ex.: "HARVEY & SONS"), comum em XML copiado de sistemas
+    de fornecedores. Ele é corrigido só na leitura e registrado em ``avisos_leitura``; qualquer outro erro rejeita o XML.
+    """
+    avisos: tuple[str, ...] = ()
     try:
-        raiz = ET.parse(caminho, parser=ET.XMLParser(target=_SemDTD())).getroot()
+        bruto = caminho.read_bytes() if isinstance(caminho, Path) else caminho.read() if hasattr(caminho, "read") else Path(caminho).read_bytes()
+        try:
+            raiz = _analisar(BytesIO(bruto))
+        except ET.ParseError:
+            reparado, quantidade = _E_COMERCIAL_SOLTO.subn(b"&amp;", bruto)
+            if not quantidade:
+                raise
+            raiz = _analisar(BytesIO(reparado))
+            avisos = (f"O XML recebido tem {quantidade} \"&\" sem escape e foi corrigido só para esta leitura. "
+                      "A assinatura digital do arquivo original não confere com o texto corrigido: confirme a autorização "
+                      "pela chave de acesso e peça o arquivo original ao fornecedor se necessário.",)
     except (OSError, ET.ParseError) as exc:
         raise XMLInvalido(f"Falha na leitura do XML: {exc}") from exc
 
@@ -149,7 +173,8 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
                 tipo_operacao=_texto(inf, "ide/tpNF"), natureza_operacao=_texto(inf, "ide/natOp"),
                 destino_operacao=_texto(inf, "ide/idDest"), ind_ie_destinatario=_texto(inf, "dest/indIEDest"),
                 informacoes_complementares=(_texto(inf, "infAdic/infCpl") or "")[:2000] or None,
-                nome_destinatario=_texto(inf, "dest/xNome"))
+                nome_destinatario=_texto(inf, "dest/xNome"), ie_st_emitente=_texto(inf, "emit/IEST"),
+                avisos_leitura=avisos)
 
 
 def _data(inf: ET.Element) -> date:

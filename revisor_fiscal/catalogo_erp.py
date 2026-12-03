@@ -13,6 +13,7 @@ from dataclasses import dataclass
 import re
 import unicodedata
 
+from .similaridade import similaridade, vetor_descricao
 from .gtin import gtin_valido
 
 # NCM presente em mais que esta fração do cadastro é apontado como concentração (heurística, não prova de erro).
@@ -25,6 +26,7 @@ class ProdutoERP:
     gtin: str
     ncm: str
     cest: str = ""
+    nome: str = ""
 
 
 def importar_relatorio(texto: str) -> list[ProdutoERP]:
@@ -60,11 +62,12 @@ def importar_tabela(texto: str) -> list[ProdutoERP]:
     def coluna(*opcoes: str) -> int | None:
         return next((i for i, n in enumerate(nomes) if n in opcoes), None)
     codigo, gtin, ncm, cest = coluna("codigo", "codigointerno", "cod"), coluna("gtin", "ean"), coluna("ncm"), coluna("cest", "cestcodigo")
+    nome = coluna("produto", "descricao", "nome")
     if None in (codigo, ncm) or gtin is None:
         raise ValueError("O cabeçalho precisa ter Código, GTIN e NCM (CEST é opcional).")
     pegar = lambda linha, i: linha[i].strip() if i is not None and i < len(linha) else ""
     return [ProdutoERP(pegar(l, codigo), re.sub(r"\D", "", pegar(l, gtin)), re.sub(r"\D", "", pegar(l, ncm)),
-                       re.sub(r"\D", "", pegar(l, cest))) for l in linhas[1:] if pegar(l, codigo)]
+                       re.sub(r"\D", "", pegar(l, cest)), pegar(l, nome)) for l in linhas[1:] if pegar(l, codigo)]
 
 
 def importar(texto: str) -> list[ProdutoERP]:
@@ -80,6 +83,7 @@ class CatalogoERP:
     """Índice por GTIN válido. Só consulta; não altera o cadastro."""
 
     def __init__(self, produtos: list[ProdutoERP]) -> None:
+        self.produtos = produtos
         self.total = len(produtos)
         self._por_gtin: dict[str, list[ProdutoERP]] = {}
         for p in produtos:
@@ -89,6 +93,25 @@ class CatalogoERP:
         contagem = Counter(p.ncm for p in produtos)
         self.ncm_concentrados = {ncm: n / self.total for ncm, n in contagem.items()
                                  if self.total and n / self.total >= LIMITE_CONCENTRACAO_NCM}
+
+    def parecidos(self, descricao: str, *, limite: int = 3, minimo: float = 0.5) -> list[dict]:
+        """Produtos do cadastro com nome parecido (cosseno de termos); pista para achar cadastro já existente.
+
+        Só compara nomes: não prova que é o mesmo produto, e o nome do XML costuma ser mais longo que o do ERP.
+        """
+        if not hasattr(self, "_vetores"):
+            self._vetores = [(p, vetor_descricao(p.nome)) for p in self.produtos if p.nome]
+            self._postings: dict[str, list[int]] = {}
+            for indice, (_, vetor) in enumerate(self._vetores):
+                for termo in vetor:
+                    self._postings.setdefault(termo, []).append(indice)
+        alvo = vetor_descricao(descricao)
+        # Só compara com produtos que dividem algum termo (índice invertido); termos em milhares de produtos não ajudam.
+        candidatos = {i for termo in alvo if len(self._postings.get(termo, ())) <= 2000 for i in self._postings.get(termo, ())}
+        pontuados = sorted(((similaridade(alvo, self._vetores[i][1]), self._vetores[i][0]) for i in candidatos),
+                           key=lambda t: -t[0])[:limite]
+        return [{"codigo": p.codigo, "nome": p.nome, "ncm": p.ncm, "cest": p.cest, "gtin": p.gtin, "similaridade": round(n, 2)}
+                for n, p in pontuados if n >= minimo]
 
     def conferir_item(self, item: dict) -> dict:
         """Compara NCM e CEST do XML com o produto da loja localizado pelo GTIN comercial do item."""

@@ -34,6 +34,11 @@ class ReferenciasERP:
                 chave TEXT PRIMARY KEY, valor TEXT NOT NULL, atualizado_em TEXT NOT NULL)""")
             banco.execute("""CREATE TABLE IF NOT EXISTS catalogo_erp (
                 codigo TEXT PRIMARY KEY, gtin TEXT NOT NULL, ncm TEXT NOT NULL, cest TEXT NOT NULL)""")
+            banco.execute("""CREATE TABLE IF NOT EXISTS decisoes_cadastro (
+                dominio TEXT NOT NULL, codigo TEXT NOT NULL, valor TEXT NOT NULL, decidido_em TEXT NOT NULL,
+                PRIMARY KEY (dominio, codigo, valor))""")
+            if "nome" not in {c[1] for c in banco.execute("PRAGMA table_info(catalogo_erp)")}:
+                banco.execute("ALTER TABLE catalogo_erp ADD COLUMN nome TEXT NOT NULL DEFAULT ''")
         self._cache: tuple | None = None
 
     def _gravar(self, banco, chave: str, valor: dict) -> None:
@@ -73,8 +78,8 @@ class ReferenciasERP:
         produtos = catalogo_erp.importar(texto)
         with closing(conectar(self.caminho)) as banco, banco:
             banco.execute("DELETE FROM catalogo_erp")
-            banco.executemany("INSERT OR REPLACE INTO catalogo_erp VALUES (?,?,?,?)",
-                              [(p.codigo, p.gtin, p.ncm, p.cest) for p in produtos])
+            banco.executemany("INSERT OR REPLACE INTO catalogo_erp (codigo, gtin, ncm, cest, nome) VALUES (?,?,?,?,?)",
+                              [(p.codigo, p.gtin, p.ncm, p.cest, p.nome) for p in produtos])
             self._gravar(banco, "catalogo", {"produtos": len(produtos)})
         self._cache = None
         catalogo = catalogo_erp.CatalogoERP(produtos)
@@ -93,6 +98,28 @@ class ReferenciasERP:
                 banco.execute("DELETE FROM referencias_erp WHERE chave='ramo_loja'")
         self._cache = None
         return {"ramo_loja": ramo or None}
+
+    def decidir(self, dominio: str, codigo: str, valor: str, decisao: str) -> dict:
+        """Guarda que o fiscal considerou correto o NCM/CEST do produto ("mantido") ou desfaz a decisão.
+
+        A decisão vale só para o valor decidido: se o NCM/CEST do produto mudar numa nova importação, o apontamento volta.
+        """
+        if dominio not in ("ncm", "cest", "sem_cest") or decisao not in ("mantido", "desfazer"):
+            raise ValueError("Decisão inválida: use domínio ncm, cest ou sem_cest e decisão mantido ou desfazer.")
+        codigo, valor = codigo.strip(), valor.strip()
+        if not codigo or len(codigo) > 40 or len(valor) > 40:
+            raise ValueError("Informe o código do produto (ou NCM, em sem_cest) e o valor decidido.")
+        with closing(conectar(self.caminho)) as banco, banco:
+            if decisao == "mantido":
+                banco.execute("INSERT OR REPLACE INTO decisoes_cadastro VALUES (?,?,?,?)",
+                              (dominio, codigo, valor, datetime.now(timezone.utc).isoformat(timespec="seconds")))
+            else:
+                banco.execute("DELETE FROM decisoes_cadastro WHERE dominio=? AND codigo=? AND valor=?", (dominio, codigo, valor))
+        return {"dominio": dominio, "codigo": codigo, "valor": valor, "decisao": decisao}
+
+    def mantidos(self, dominio: str) -> set[tuple[str, str]]:
+        with closing(conectar(self.caminho)) as banco:
+            return {(c, v) for c, v in banco.execute("SELECT codigo, valor FROM decisoes_cadastro WHERE dominio=?", (dominio,))}
 
     def apagar(self, tipo: str, figura: str = "") -> None:
         with closing(conectar(self.caminho)) as banco, banco:
@@ -122,7 +149,7 @@ class ReferenciasERP:
             if self._cache and self._cache[0] == token:
                 return self._cache[1]
             linhas = {c: json.loads(v) for c, v in banco.execute("SELECT chave, valor FROM referencias_erp")}
-            produtos = [catalogo_erp.ProdutoERP(*r) for r in banco.execute("SELECT codigo, gtin, ncm, cest FROM catalogo_erp")] \
+            produtos = [catalogo_erp.ProdutoERP(*r) for r in banco.execute("SELECT codigo, gtin, ncm, cest, nome FROM catalogo_erp")] \
                 if "catalogo" in linhas else []
         leitores = {"json": espelho_bluesoft.importar_json, "grade": espelho_bluesoft.importar_grade,
                     "legado": espelho_bluesoft.importar_regras}

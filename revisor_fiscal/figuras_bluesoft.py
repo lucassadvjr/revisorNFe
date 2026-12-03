@@ -169,6 +169,16 @@ def _figuras_sem_st(figuras: list[Figura], item: dict, cst: str) -> dict:
     reducao = Decimal(str(item["reducao"])) if item.get("reducao") not in (None, "") else None
     if cst in ("40", "41", "50"):
         achadas = [f for f in figuras if f.familia == "ISENTA"]
+    elif cst == "00" and str(item.get("cfop") or "").startswith(("6", "7")):
+        # Operação interestadual: a alíquota (4%, 7%, 12%) vem da regra da figura por UF de origem, não do nome da figura.
+        achadas = [f for f in figuras if f.familia == "TRIBUTADA" and f.cst == "00" and f.compra_cst is None]
+        lista = [{"nome": f.nome, "pis_cofins": f.pis_cofins, "complemento": f.complemento, "avisos": list(f.avisos)} for f in achadas]
+        if lista:
+            return {"estado": "depende_da_regra", "figuras": lista, "pendencias": list(PENDENCIAS),
+                    "resumo": "Operação interestadual: a alíquota vem das regras da figura por UF de origem. Confira a regra, "
+                              "não o percentual do nome da figura."}
+        return {"estado": "inexistente", "figuras": [], "pendencias": list(PENDENCIAS),
+                "resumo": "Não há figura tributada com CST 00: solicite o cadastro da figura."}
     elif cst == "00" and aliquota is not None:
         achadas = [f for f in figuras if f.familia == "TRIBUTADA" and f.cst == "00" and f.compra_cst is None
                    and f.aliquota_efetiva == aliquota]
