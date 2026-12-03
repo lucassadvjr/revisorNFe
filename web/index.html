@@ -19,14 +19,18 @@
   <a class="pular-resultado" href="#resultado">Pular para o resultado</a>
   <header class="masthead">
     <div class="wrap masthead-content">
-      <div class="brand"><span class="monogram" aria-hidden="true">RF</span><span>Revisor Fiscal</span></div>
-      <span class="edition">SÃO PAULO <span aria-hidden="true">·</span> NF-e MODELO 55</span>
+      <div class="brand">
+        <svg class="monogram" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="3" y="3" width="26" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M9 17.5l5.2 5.3L31 5" fill="none" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Revisor Fiscal</span>
+      </div>
+      <span class="edition">NF-e modelo 55 para destinatários de São Paulo</span>
       <label class="tema-controle">Tema <select id="tema-painel"><option value="auto">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
     </div>
   </header>
   <main class="wrap">
-    <details class="sheet history" id="configuracao-ia">
-      <summary>Configuração de IA</summary>
+    <div class="ajustes" role="group" aria-label="Ajustes do painel">
+    <details class="ajuste" id="configuracao-ia">
+      <summary>Parecer por IA</summary>
       <form id="form-ia">
         <label class="field">Provedor
           <select id="provedor-ia">
@@ -50,7 +54,7 @@
         <p class="hint" id="estado-ia" role="status"></p>
       </form>
     </details>
-    <details class="sheet history" id="configuracao-tolerancias">
+    <details class="ajuste" id="configuracao-tolerancias">
       <summary>Tolerâncias de arredondamento <span id="selo-tolerancias" class="hint"></span></summary>
       <form id="form-tolerancias" novalidate>
         <p class="hint">Margem aceita nas contas do motor antes de apontar divergência. O padrão é um centavo. Valores maiores escondem diferenças reais: confirme com o contador antes de aumentar. Valem para as próximas revisões e ficam registrados em cada uma.</p>
@@ -62,7 +66,7 @@
         <p class="hint" id="estado-tolerancias" role="status"></p>
       </form>
     </details>
-    <details class="sheet history" id="referencias-bluesoft">
+    <details class="ajuste" id="referencias-bluesoft">
       <summary>Referências do Bluesoft <span id="selo-referencias" class="hint"></span></summary>
       <form id="form-referencias" novalidate>
         <p class="hint">Cole o que você exporta do ERP: a lista de figuras (um nome por linha), as regras de uma figura (JSON da grade, texto da grade ou texto copiado) ou o cadastro de produtos. Fica só neste banco local. Cada importação substitui a anterior do mesmo tipo.</p>
@@ -98,6 +102,7 @@
         <div id="resultado-diagnostico"></div>
       </section>
     </details>
+    </div>
     <section class="intro" aria-labelledby="titulo">
       <h1 id="titulo">Revisão de NF-e</h1>
       <p>Confira a classificação e os registros de ICMS de notas destinadas a empresas de São Paulo.</p>

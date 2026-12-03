@@ -57,6 +57,12 @@ ARQUIVOS = {
     "/js/acoes.js": ("js/acoes.js", "text/javascript; charset=utf-8"),
     "/js/bluesoft.js": ("js/bluesoft.js", "text/javascript; charset=utf-8"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+    # Fontes autohospedadas (SIL OFL 1.1; ver web/fontes/LICENCAS.txt). O painel não faz requisição externa.
+    "/fontes/BricolageGrotesque-var.woff2": ("fontes/BricolageGrotesque-var.woff2", "font/woff2"),
+    "/fontes/AtkinsonHyperlegibleNext-var.woff2": ("fontes/AtkinsonHyperlegibleNext-var.woff2", "font/woff2"),
+    "/fontes/AtkinsonHyperlegibleNext-Italic-var.woff2": ("fontes/AtkinsonHyperlegibleNext-Italic-var.woff2", "font/woff2"),
+    "/fontes/AtkinsonHyperlegibleMono-var.woff2": ("fontes/AtkinsonHyperlegibleMono-var.woff2", "font/woff2"),
+    "/fontes/LICENCAS.txt": ("fontes/LICENCAS.txt", "text/plain; charset=utf-8"),
 }
 
 
