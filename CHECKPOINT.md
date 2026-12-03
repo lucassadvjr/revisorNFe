@@ -176,3 +176,14 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - No bloco "No Bluesoft", item com GTIN ausente/inválido ou fora do cadastro ganha `cadastro_sugerido`: nome, GTIN (só se válido), NCM, CEST, unidade e código do fornecedor do XML, figuras sugeridas, CEST possíveis do Convênio 142/18 quando o XML não traz CEST, produtos parecidos por nome (`CatalogoERP.parecidos`, cosseno de termos, mínimo 0,5) e avisos (NCM concentrado, CEST incompatível, GTIN inválido).
 - É rascunho de conferência: os dados são do fornecedor e a figura é só sugerida; nada é gravado no ERP nem no histórico.
 - Verificado com o cadastro real importado pela tela: o item 1 do `exemplo.xml` mostrou "Já existe parecido (58%)": LINGUICA SUINA SEARA KG, e o item 2 listou os CEST possíveis. Não verificado: qualidade dos parecidos em XMLs reais (nome do XML costuma ser mais longo que o do ERP), leitor de tela.
+
+## Validação com 4 NF-e reais (03/12/2026)
+
+- Fixtures anonimizadas em `tests/fixtures/nfe_reais_anonimizadas/` (gerador `tools/anonimizar_xml.py`: CNPJ/chave válidos fictícios, sem assinatura, transportadora, responsável técnico nem infCpl). Teste de regressão `tests/test_nfes_reais_anonimizadas.py`; golden regravado (só inserções).
+- Achados e correções:
+  1. XML com `&` sem escape em `xProd` (Aurora) era rejeitado. Agora é lido, corrigido só na leitura, com alerta `XML_CORRIGIDO` (assinatura do original não confere). Outros defeitos continuam rejeitando.
+  2. Emitente de MG com IEST (substituto em SP) e itens com CEST sem ST: o alerta de ST agora cita a IEST (`Nota.ie_st_emitente`).
+  3. Figura sugerida para CST 00 interestadual (CFOP 6/7) não compara a alíquota (4%) com o nome da figura: estado `depende_da_regra`, porque a alíquota vem da regra por UF de origem.
+  4. Divergência de NCM/CEST entre XML e cadastro mostra qual par combina no Convênio 142/18 (`evidencia_cest`), com a descrição do anexo. Caso real: BISC WAFFLE — ERP 19053100/1705300, XML 19053200/1705800 "Waffles e wafers".
+  5. "PC 10%" nas figuras é "PIS COFINS 10%" (confirmado pelo nome completo da figura); o significado do 10% continua por confirmar.
+- Fora do alcance atual: ST em SP para os CEST 21.xxx (eletroeletrônicos) em SP→SP e `modBC=0` em CST 00 não geram alerta; precisam de decisão fiscal.

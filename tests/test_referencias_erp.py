@@ -229,3 +229,29 @@ def test_produto_localizado_nao_gera_rascunho(tmp_path):
     catalogo = CatalogoERP([ProdutoERP("1", GTIN_OK, "19059090", "", "BISCOITO")])
     bloco = espelho_erp.montar_bloco(_resultado_novo(gtin=GTIN_OK), catalogo=catalogo, figuras=[], regras_por_figura={}, hoje=date(2026, 12, 3))
     assert "cadastro_sugerido" not in bloco["itens"][0]
+
+
+def test_figura_interestadual_nao_compara_a_aliquota_com_o_nome_da_figura():
+    figuras = [ler_nome("TB 18% CST 00 - TRIB 18% CST 00"), ler_nome("TB 12% CST 00 - TRIB 12% CST 00")]
+    interna = figuras_compativeis(figuras, {"cst": "00", "aliquota": "4", "cfop": "5102"})
+    interestadual = figuras_compativeis(figuras, {"cst": "00", "aliquota": "4", "cfop": "6102"})
+    assert interna["estado"] == "inexistente"
+    assert interestadual["estado"] == "depende_da_regra" and len(interestadual["figuras"]) == 2
+    assert "UF de origem" in interestadual["resumo"]
+
+
+def test_divergencia_de_ncm_cest_mostra_qual_par_combina_no_convenio(tmp_path):
+    import json as _json
+    from revisor_fiscal.cest import CatalogoCEST, hash_snapshot
+    dados = {"fonte": "teste", "consulta": "2026-11-29", "registros_lidos": 2, "registros_fora_extracao": 0,
+             "registros": [{"anexo": "XVII", "item": "5.8", "cest": "1705800", "prefixos": ["190532"], "descricao": "Waffles e wafers"},
+                           {"anexo": "XVII", "item": "5.3", "cest": "1705300", "prefixos": ["190531"], "descricao": "Biscoitos doces"}]}
+    dados["snapshot_sha256"] = hash_snapshot(dados)
+    (tmp_path / "c.json").write_text(_json.dumps(dados), encoding="utf-8")
+    cest = CatalogoCEST.carregar(tmp_path / "c.json")
+    produto = {"ncm": {"xml": "19053200", "erp": "19053100"}, "cest": {"xml": "1705800", "erp": "1705400"}}
+    ev = espelho_erp.evidencia_divergencia(produto, cest)
+    assert ev["xml"]["combina"] is True and ev["xml"]["descricao"] == "Waffles e wafers"
+    assert ev["erp"]["combina"] is None  # 1705400 não está no recorte
+    produto["cest"]["erp"] = "1705800"
+    assert espelho_erp.evidencia_divergencia(produto, cest)["erp"]["combina"] is False  # NCM do ERP não casa com esse CEST

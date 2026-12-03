@@ -19,6 +19,27 @@ def _regime_fornecedor(resultado: dict) -> str:
     return "simples" if resultado.get("regime_emitente") in ("simples_nacional", "mei") else "normal"
 
 
+def _par_ncm_cest(ncm: str, cest: str, catalogo_cest: CatalogoCEST) -> dict | None:
+    """O CEST combina com o NCM no Convênio ICMS 142/18? Devolve também a descrição do item no anexo."""
+    if not cest:
+        return None
+    registros = catalogo_cest.por_cest.get(cest)
+    if registros is None:
+        return {"cest": cest, "combina": None, "descricao": "CEST ausente do recorte do Convênio ICMS 142/18."}
+    return {"cest": cest, "combina": any(ncm.startswith(r.prefixos) for r in registros),
+            "descricao": next((r.descricao for r in registros if r.descricao), "")}
+
+
+def evidencia_divergencia(produto: dict, catalogo_cest: CatalogoCEST) -> dict:
+    """Quando XML e cadastro divergem em NCM/CEST, mostra qual par (NCM, CEST) é coerente com o Convênio 142/18.
+
+    É pista, não veredito: o par coerente com a tabela tende a ser o certo, mas só a classificação do produto decide.
+    """
+    ncm, cest = produto.get("ncm") or {}, produto.get("cest") or {}
+    return {"xml": {"ncm": ncm.get("xml"), **(_par_ncm_cest(ncm.get("xml") or "", cest.get("xml") or "", catalogo_cest) or {})},
+            "erp": {"ncm": ncm.get("erp"), **(_par_ncm_cest(ncm.get("erp") or "", cest.get("erp") or "", catalogo_cest) or {})}}
+
+
 def ficha_cadastro(item: dict, catalogo: CatalogoERP, figura: dict | None, catalogo_cest: CatalogoCEST | None) -> dict:
     """Dados do XML para cadastrar um produto que não foi localizado, com as ressalvas que o fiscal precisa ver.
 
@@ -63,6 +84,8 @@ def montar_bloco(resultado: dict, *, catalogo: CatalogoERP | None, figuras: list
             bloco["produto"] = catalogo.conferir_item(item)
         if figuras:
             bloco["figura"] = figuras_compativeis(figuras, item)
+        if catalogo_cest and bloco.get("produto", {}).get("estado") == "divergente":
+            bloco["produto"]["evidencia_cest"] = evidencia_divergencia(bloco["produto"], catalogo_cest)
         if catalogo and bloco["produto"]["estado"] in ("nao_encontrado", "sem_gtin_valido"):
             bloco["cadastro_sugerido"] = ficha_cadastro(item, catalogo, bloco.get("figura"), catalogo_cest)
         # Regras só das figuras sugeridas para o item e com regras importadas.

@@ -37,7 +37,11 @@ function exibirBluesoft(resultado) {
       [b.produto.produto && "Código no ERP: " + b.produto.produto,
        b.produto.ncm && !b.produto.ncm.igual && "NCM: XML " + b.produto.ncm.xml + " × ERP " + b.produto.ncm.erp,
        b.produto.cest && !b.produto.cest.igual && "CEST: XML " + (b.produto.cest.xml || "vazio") + " × ERP " + (b.produto.cest.erp || "vazio"),
-       ...(b.produto.observacoes ?? [])]));
+       ...(b.produto.observacoes ?? []),
+       ...["xml", "erp"].filter(l => b.produto.evidencia_cest?.[l]?.cest).map(l => (l === "xml" ? "XML" : "ERP") + ": NCM "
+         + b.produto.evidencia_cest[l].ncm + " + CEST " + b.produto.evidencia_cest[l].cest
+         + (b.produto.evidencia_cest[l].combina === true ? " combinam no Convênio 142/18" : b.produto.evidencia_cest[l].combina === false
+           ? " NÃO combinam no Convênio 142/18" : " (CEST fora do recorte)") + ". " + b.produto.evidencia_cest[l].descricao)]));
     if (b.figura) partes.append(linhaBluesoft("Figura", b.figura.estado, b.figura.resumo,
       (b.figura.figuras ?? []).map(f => f.nome)));
     for (const p of b.figura?.pendencias ?? []) pendencias.add(p);
