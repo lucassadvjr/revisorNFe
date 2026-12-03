@@ -11,6 +11,7 @@ layout é heurística: confira a contagem importada contra o total do ERP. O mó
 from collections import Counter
 from dataclasses import dataclass
 import re
+import unicodedata
 
 from .gtin import gtin_valido
 
@@ -47,6 +48,31 @@ def importar_relatorio(texto: str) -> list[ProdutoERP]:
         gtin = next((m[1] for t in reversed(tokens[1:posicao]) if (m := re.search(r"(\d{4,14})$", t))), "")
         cest = next((t for t in tokens[posicao + 1:] if re.fullmatch(r"\d{7}", t)), "")
         produtos.append(ProdutoERP(tokens[0], gtin, tokens[posicao], cest))
+    return produtos
+
+
+def importar_tabela(texto: str) -> list[ProdutoERP]:
+    """Lê uma tabela com cabeçalho separada por tabulação (cópia da grade ou planilha salva como texto)."""
+    linhas = [linha.split("\t") for linha in texto.splitlines() if linha.strip()]
+    if not linhas or len(linhas[0]) < 3:
+        raise ValueError("Cole a tabela com cabeçalho, colunas separadas por tabulação.")
+    nomes = [re.sub(r"[^a-z]", "", unicodedata.normalize("NFD", c).encode("ascii", "ignore").decode().casefold()) for c in linhas[0]]
+    def coluna(*opcoes: str) -> int | None:
+        return next((i for i, n in enumerate(nomes) if n in opcoes), None)
+    codigo, gtin, ncm, cest = coluna("codigo", "codigointerno", "cod"), coluna("gtin", "ean"), coluna("ncm"), coluna("cest", "cestcodigo")
+    if None in (codigo, ncm) or gtin is None:
+        raise ValueError("O cabeçalho precisa ter Código, GTIN e NCM (CEST é opcional).")
+    pegar = lambda linha, i: linha[i].strip() if i is not None and i < len(linha) else ""
+    return [ProdutoERP(pegar(l, codigo), re.sub(r"\D", "", pegar(l, gtin)), re.sub(r"\D", "", pegar(l, ncm)),
+                       re.sub(r"\D", "", pegar(l, cest))) for l in linhas[1:] if pegar(l, codigo)]
+
+
+def importar(texto: str) -> list[ProdutoERP]:
+    """Aceita a tabela com cabeçalho ou o texto do PDF; falha se nada for reconhecido."""
+    primeira = next((l for l in texto.splitlines() if l.strip()), "")
+    produtos = importar_tabela(texto) if "\t" in primeira else importar_relatorio(texto)
+    if not produtos:
+        raise ValueError("Nenhum produto reconhecido no texto.")
     return produtos
 
 

@@ -63,6 +63,11 @@ def identidade_produto(atual: dict, anterior: dict, mesmo_emitente: bool) -> str
     return None
 
 
+def _sem_derivados(resultado: dict) -> str:
+    """Serializa a revisão sem blocos recalculados a cada consulta (ex.: o espelho do Bluesoft)."""
+    return json.dumps({k: v for k, v in resultado.items() if k not in {"bluesoft", "aviso_bluesoft"}}, ensure_ascii=False)
+
+
 class Historico:
     def __init__(self, caminho: Path) -> None:
         self.caminho = caminho
@@ -219,7 +224,7 @@ class Historico:
                     raise RevisaoDuplicada(anterior[0])
             cursor = banco.execute(
                 "INSERT INTO revisoes (criada_em, emissao, uf_emitente, resultado) VALUES (?, ?, ?, ?)",
-                (criada_em, emissao, uf_emitente, json.dumps(resultado, ensure_ascii=False)),
+                (criada_em, emissao, uf_emitente, _sem_derivados(resultado)),
             )
             revisao_id = int(cursor.lastrowid)
             if nota:
@@ -452,7 +457,7 @@ class Historico:
                 resultado["estado_validacao_parecer"] = "desatualizado"
             resultado["versao_conferencias"] = resultado.get("versao_conferencias", 0) + 1
             banco.execute("UPDATE revisoes SET resultado=? WHERE id=?",
-                          (json.dumps(resultado, ensure_ascii=False), revisao))
+                          (_sem_derivados(resultado), revisao))
             if confirmar:
                 banco.executemany("INSERT OR REPLACE INTO conferencias(revisao, alerta, decisao, resposta, codigo) VALUES (?,?,?,?,?)",
                                   [(revisao, alerta, decisao, resposta or None, codigo_de(alerta)) for alerta in alertas])
@@ -480,7 +485,7 @@ class Historico:
             "id_historico", "alertas_confirmados", "decisoes_alertas", "respostas_conferencia", "sugestoes_memoria")}
         with closing(conectar(self.caminho)) as banco, banco:
             banco.execute("UPDATE revisoes SET resultado = ? WHERE id = ?",
-                          (json.dumps(dados, ensure_ascii=False), id_revisao))
+                          (_sem_derivados(dados), id_revisao))
 
     def reenfileirar(self, numero: int, pedido: dict) -> None:
         """Reabre apenas trabalhos interrompidos, sem alterar as conferências."""

@@ -124,6 +124,8 @@ def figuras_compativeis(figuras: list[Figura], item: dict) -> dict:
     """
     cst = str(item.get("cst") or "").zfill(2)[-2:] or None
     mva_texto = item.get("mva_st")
+    if cst in ("00", "20", "40", "41", "50") and mva_texto in (None, ""):
+        return _figuras_sem_st(figuras, item, cst)
     if cst not in ("10", "30", "60", "70") or mva_texto in (None, ""):
         return {"estado": "nao_se_aplica", "figuras": [], "pendencias": list(PENDENCIAS),
                 "resumo": "Item sem ST e MVA no XML: a figura precisa ser indicada pelo analista."}
@@ -138,7 +140,7 @@ def figuras_compativeis(figuras: list[Figura], item: dict) -> dict:
         casa = [nome for nome, reducao in xml.items() if valor == reducao]
         if not xml and not valor:
             casa = ["sem redução no XML e na figura"]
-        achadas.append({"nome": f.nome, "pis_cofins": f.pis_cofins, "reducao_figura": f.reducao,
+        achadas.append({"nome": f.nome, "pis_cofins": f.pis_cofins, "reducao_figura": None if f.reducao is None else str(f.reducao),
                         "reducao_coincide_com": casa, "avisos": list(f.avisos)})
     exatas = [a for a in achadas if a["reducao_coincide_com"] and a["reducao_coincide_com"] != ["pRedBC"]]
     so_base_propria = [a for a in achadas if a["reducao_coincide_com"] == ["pRedBC"]]
@@ -155,3 +157,31 @@ def figuras_compativeis(figuras: list[Figura], item: dict) -> dict:
     return {"estado": "inexistente", "figuras": [], "pendencias": list(PENDENCIAS),
             "sugestao_nome": nome_sugerido_st(cst, mva, xml.get("pRedBCST", xml.get("pRedBC", Decimal(0)))),
             "resumo": "Não há figura ST com esse CST e MVA: solicite o cadastro da figura."}
+
+
+def _figuras_sem_st(figuras: list[Figura], item: dict, cst: str) -> dict:
+    """Figuras isentas (CST 40/41/50) e tributadas (CST 00/20) pela carga declarada no XML.
+
+    A figura "IST CST 40" reúne as regras que resultam em 040 e 041 nas regras observadas; por isso CST 40, 41 e 50
+    sugerem as figuras isentas. Para CST 00 compara a alíquota; para CST 20, a alíquota cheia e a redução.
+    """
+    aliquota = Decimal(str(item["aliquota"])) if item.get("aliquota") not in (None, "") else None
+    reducao = Decimal(str(item["reducao"])) if item.get("reducao") not in (None, "") else None
+    if cst in ("40", "41", "50"):
+        achadas = [f for f in figuras if f.familia == "ISENTA"]
+    elif cst == "00" and aliquota is not None:
+        achadas = [f for f in figuras if f.familia == "TRIBUTADA" and f.cst == "00" and f.compra_cst is None
+                   and f.aliquota_efetiva == aliquota]
+    elif cst == "20" and aliquota is not None and reducao is not None:
+        achadas = [f for f in figuras if f.familia == "TRIBUTADA" and f.cst == "20" and f.aliquota_cheia == aliquota
+                   and f.reducao == reducao]
+    else:
+        return {"estado": "nao_se_aplica", "figuras": [], "pendencias": list(PENDENCIAS),
+                "resumo": "Faltam alíquota ou redução no XML para sugerir a figura."}
+    lista = [{"nome": f.nome, "pis_cofins": f.pis_cofins, "complemento": f.complemento, "avisos": list(f.avisos)}
+             for f in achadas]
+    if lista:
+        return {"estado": "encontrada", "figuras": lista, "pendencias": list(PENDENCIAS),
+                "resumo": "Figuras com o mesmo tratamento do XML: confira qual está vinculada ao produto."}
+    return {"estado": "inexistente", "figuras": [], "pendencias": list(PENDENCIAS),
+            "resumo": "Não há figura com esse tratamento: solicite o cadastro da figura."}
