@@ -93,4 +93,11 @@ el("form-referencias").addEventListener("submit", async (evento) => {
 el("tipo-referencia").addEventListener("change", () => {
   el("campo-figura").hidden = el("tipo-referencia").value !== "regras";
 });
+el("arquivo-referencia").addEventListener("change", async (evento) => {
+  const arquivo = evento.target.files[0];
+  if (!arquivo) return;
+  if (arquivo.size > 12 * 1024 * 1024) { estadoReferencias.textContent = "Arquivo acima de 12 MB."; return; }
+  el("texto-referencia").value = await arquivo.text();
+  estadoReferencias.textContent = arquivo.name + " carregado. Confira o tipo e clique em Importar.";
+});
 carregarReferencias();
