@@ -170,3 +170,19 @@ def test_ramo_da_loja_e_persistido_validado_e_usado_nas_regras(tmp_path):
     assert "ramo da loja" not in bloco["itens"][0]["regras"][0]["criterios_nao_informados"]
     referencias.definir_ramo_loja("")
     assert referencias.resumo()["ramo_loja"] is None
+
+
+def test_rota_de_diagnostico_exige_catalogo_e_entrega_json_e_csv(conexao):
+    conexao.request("GET", "/api/bluesoft/diagnostico-ncm")
+    resposta = conexao.getresponse()
+    resposta.read()
+    assert resposta.status == 409
+    _enviar(conexao, {"tipo": "catalogo", "texto": f"Código\tProduto\tGTIN\tNCM\n1\tBISCOITO\t{GTIN_OK}\t19059090\n"})
+    conexao.request("GET", "/api/bluesoft/diagnostico-ncm")
+    resposta = conexao.getresponse()
+    dados = json.loads(resposta.read())
+    assert resposta.status == 200 and dados["resumo"]["produtos"] == 1 and "limites" in dados
+    conexao.request("GET", "/api/bluesoft/diagnostico-ncm?formato=csv")
+    resposta = conexao.getresponse()
+    assert resposta.status == 200 and resposta.headers["Content-Type"].startswith("text/csv")
+    assert resposta.read().decode("utf-8").startswith("﻿Código;Produto")

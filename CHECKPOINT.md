@@ -155,3 +155,11 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Verificado: `pytest -v` (1117 aprovados), JSON do exemplo do README (`revisada`, 2 itens), `node --check`, e fluxo real com servidor loopback: importar figuras → revisar `exemplo.xml` → bloco presente na resposta e no GET, ausente do JSON gravado.
 - Não verificado: tela no navegador (só `node --check`), importação de dados reais do ERP (JSON de 86 regras, PDF do cadastro; o PDF precisa virar texto/TSV na máquina do analista), Windows/Python 3.11, precedência entre regras ativas conflitantes no ERP, significado de "PC 10%", chave do fornecedor → CNPJ.
 - Ramo da loja (Varejo/Atacado/Distribuidor) é guardado com as referências e passado a `regras_aplicaveis`. Com os dados reais (IST CST 40, CFOP 1.102, fornecedor normal/atacado, SP→SP): sem ramo = ambíguo (3 regras); Varejo → 748 "040 - Isento"; Distribuidor → 13005 "040 - Isento"; Atacado → 10044 "090 - Outras". Seletor de arquivo na importação.
+
+## Diagnóstico do cadastro do Bluesoft (fatia 3)
+
+- `tools/extrair_catalogo_relatorio.py` converte o PDF do relatório em TSV (Código, Produto, GTIN, NCM, CEST) por coordenadas (`pdftotext -bbox`): 20.952 produtos (a leitura por texto perdia 16 e 2.293 GTINs). O importador do painel aceita a coluna Produto; a tabela `catalogo_erp` ganhou `nome` (migração por `ALTER TABLE`).
+- `diagnostico_ncm.py` (puro): NCM concentrado (≥10%) lista todos os seus produtos; sugestão por palavras do nome que quase sempre usam o mesmo NCM em outros produtos (apoio ≥5, pureza ≥70%, duas palavras fora do NCM padrão); divergência por capítulo/posição/subitem; GTIN inválido e repetido. Rotas `GET /api/bluesoft/diagnostico-ncm` (JSON) e `?formato=csv`.
+- Dados reais: 2.640 para revisar, 2.565 no NCM 69041000, 422 com capítulo diferente do sugerido, 8.229 sem GTIN válido, 0 GTIN repetido.
+- Precisão: amostra manual de 25 suspeitos de capítulo diferente deu cerca de 60% de acerto no apontamento. Marcas confundem a sugestão (Dolce Gusto/Nescafé, NCM de café correto, sugerido como chocolate). É lista de revisão, não correção.
+- Não verificado: leitor de tela, outros navegadores, classificação contra a TIPI oficial.

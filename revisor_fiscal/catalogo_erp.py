@@ -25,6 +25,7 @@ class ProdutoERP:
     gtin: str
     ncm: str
     cest: str = ""
+    nome: str = ""
 
 
 def importar_relatorio(texto: str) -> list[ProdutoERP]:
@@ -60,11 +61,12 @@ def importar_tabela(texto: str) -> list[ProdutoERP]:
     def coluna(*opcoes: str) -> int | None:
         return next((i for i, n in enumerate(nomes) if n in opcoes), None)
     codigo, gtin, ncm, cest = coluna("codigo", "codigointerno", "cod"), coluna("gtin", "ean"), coluna("ncm"), coluna("cest", "cestcodigo")
+    nome = coluna("produto", "descricao", "nome")
     if None in (codigo, ncm) or gtin is None:
         raise ValueError("O cabeçalho precisa ter Código, GTIN e NCM (CEST é opcional).")
     pegar = lambda linha, i: linha[i].strip() if i is not None and i < len(linha) else ""
     return [ProdutoERP(pegar(l, codigo), re.sub(r"\D", "", pegar(l, gtin)), re.sub(r"\D", "", pegar(l, ncm)),
-                       re.sub(r"\D", "", pegar(l, cest))) for l in linhas[1:] if pegar(l, codigo)]
+                       re.sub(r"\D", "", pegar(l, cest)), pegar(l, nome)) for l in linhas[1:] if pegar(l, codigo)]
 
 
 def importar(texto: str) -> list[ProdutoERP]:
@@ -80,6 +82,7 @@ class CatalogoERP:
     """Índice por GTIN válido. Só consulta; não altera o cadastro."""
 
     def __init__(self, produtos: list[ProdutoERP]) -> None:
+        self.produtos = produtos
         self.total = len(produtos)
         self._por_gtin: dict[str, list[ProdutoERP]] = {}
         for p in produtos:

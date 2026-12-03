@@ -33,7 +33,7 @@ from revisor_fiscal.base_legal import BaseLegal
 from revisor_fiscal.cbenef import Edicao, carregar_edicoes
 from revisor_fiscal.cest import CatalogoCEST
 from datetime import date
-from revisor_fiscal import espelho_erp
+from revisor_fiscal import diagnostico_ncm, espelho_erp
 from revisor_fiscal.referencias_erp import ReferenciasERP, LIMITE_TEXTO
 from revisor_fiscal.entrada import FINALIDADES as ROTULOS_FINALIDADE, orientar_entrada
 from revisor_fiscal.parser import XMLInvalido, ler_nfe
@@ -293,6 +293,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 pass
 
     def _get(self) -> None:
+        self.consulta = urlsplit(self.path).query
         self.path = urlsplit(self.path).path  # parâmetros de consulta não alteram as rotas GET
         if consulta := re.fullmatch(r"/api/cnpj/([0-9]{14})(/alternativa)?", self.path):
             fonte = "CNPJ.ws" if consulta[2] else "BrasilAPI"
@@ -332,6 +333,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if self.path == "/api/bluesoft/referencias":
             self._consultar_bluesoft()
             return
+        if self.path == "/api/bluesoft/diagnostico-ncm":
+            self._diagnostico_ncm()
+            return
         if arquivo is None:
             self._json(HTTPStatus.NOT_FOUND, {"mensagem": "Página inexistente."})
             return
@@ -369,6 +373,26 @@ class PainelHTTP(BaseHTTPRequestHandler):
             self._json(HTTPStatus.OK, referencias.resumo())
         except sqlite3.Error:
             self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Referências indisponíveis."})
+
+    def _diagnostico_ncm(self) -> None:
+        """Triagem do cadastro importado: NCM suspeito, GTIN inválido e duplicado. ?formato=csv baixa a planilha."""
+        referencias = self._referencias()
+        try:
+            catalogo = referencias.carregar()["catalogo"] if referencias else None
+        except (sqlite3.Error, ValueError, KeyError):
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "As referências do Bluesoft estão ilegíveis. Importe-as novamente."})
+            return
+        if catalogo is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Importe o cadastro de produtos antes de pedir o diagnóstico."})
+            return
+        diagnostico = diagnostico_ncm.diagnosticar(catalogo.produtos)
+        if parse_qs(self.consulta).get("formato") == ["csv"]:
+            self._responder(HTTPStatus.OK, diagnostico_ncm.para_csv(diagnostico).encode("utf-8"), "text/csv; charset=utf-8")
+            return
+        diagnostico["suspeitos_total"] = len(diagnostico["suspeitos"])
+        diagnostico["suspeitos"] = [s for s in diagnostico["suspeitos"] if s["nivel"] == "capitulo"][:50]
+        diagnostico["gtin_duplicados"] = diagnostico["gtin_duplicados"][:20]
+        self._json(HTTPStatus.OK, diagnostico)
 
     def _importar_bluesoft(self) -> None:
         """Importa figuras, regras de uma figura ou catálogo de produtos; cada tipo substitui o anterior."""

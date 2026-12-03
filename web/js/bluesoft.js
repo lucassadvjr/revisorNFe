@@ -115,3 +115,37 @@ el("arquivo-referencia").addEventListener("change", async (evento) => {
   estadoReferencias.textContent = arquivo.name + " carregado. Confira o tipo e clique em Importar.";
 });
 carregarReferencias();
+
+// Diagnóstico do cadastro: resumo, NCMs concentrados e os suspeitos de capítulo diferente (a planilha traz todos).
+el("diagnosticar-cadastro").addEventListener("click", async () => {
+  const estado = el("estado-diagnostico");
+  const saida = el("resultado-diagnostico");
+  estado.textContent = "Analisando…";
+  saida.replaceChildren();
+  try {
+    const resposta = await fetch("/api/bluesoft/diagnostico-ncm");
+    const d = await resposta.json();
+    if (!resposta.ok) throw new Error(d.mensagem ?? "Falha no diagnóstico.");
+    const r = d.resumo;
+    estado.textContent = r.produtos + " produtos. " + r.suspeitos + " para revisar de NCM (" + r.capitulo_diferente
+      + " com capítulo diferente do sugerido), " + r.sem_gtin_valido + " sem GTIN válido, " + r.gtin_duplicados + " GTIN repetido(s).";
+    el("baixar-diagnostico").hidden = false;
+    for (const c of d.concentrados) {
+      const bloco = criar("p");
+      bloco.append(criar("strong", "NCM " + c.ncm + " concentra " + Math.round(c.fracao * 100) + "% do cadastro (" + c.produtos + " produtos). "),
+        "Provável valor padrão. Exemplos: " + c.exemplos.join("; ") + ".");
+      saida.append(bloco);
+    }
+    const lista = criar("ul", undefined, "bluesoft-lista");
+    for (const s of d.suspeitos) {
+      const item = criar("li", undefined, "bluesoft-item");
+      item.append(criar("strong", s.codigo + " · " + s.nome), criar("span", "NCM atual " + s.ncm_atual + " → sugerido " + s.ncm_sugerido
+        + " (" + s.confianca + ")", "hint bloco-detalhe"), criar("span", s.evidencia.map(e => e.palavra + ": " + e.no_ncm_sugerido + " de "
+        + e.apoio + " produtos").join("; "), "hint bloco-detalhe"));
+      lista.append(item);
+    }
+    if (d.suspeitos.length) saida.append(criar("p", "Primeiros " + d.suspeitos.length + " com capítulo do NCM diferente do sugerido:"), lista);
+  } catch (erro) {
+    estado.textContent = erro.message;
+  }
+});

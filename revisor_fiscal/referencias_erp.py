@@ -34,6 +34,8 @@ class ReferenciasERP:
                 chave TEXT PRIMARY KEY, valor TEXT NOT NULL, atualizado_em TEXT NOT NULL)""")
             banco.execute("""CREATE TABLE IF NOT EXISTS catalogo_erp (
                 codigo TEXT PRIMARY KEY, gtin TEXT NOT NULL, ncm TEXT NOT NULL, cest TEXT NOT NULL)""")
+            if "nome" not in {c[1] for c in banco.execute("PRAGMA table_info(catalogo_erp)")}:
+                banco.execute("ALTER TABLE catalogo_erp ADD COLUMN nome TEXT NOT NULL DEFAULT ''")
         self._cache: tuple | None = None
 
     def _gravar(self, banco, chave: str, valor: dict) -> None:
@@ -73,8 +75,8 @@ class ReferenciasERP:
         produtos = catalogo_erp.importar(texto)
         with closing(conectar(self.caminho)) as banco, banco:
             banco.execute("DELETE FROM catalogo_erp")
-            banco.executemany("INSERT OR REPLACE INTO catalogo_erp VALUES (?,?,?,?)",
-                              [(p.codigo, p.gtin, p.ncm, p.cest) for p in produtos])
+            banco.executemany("INSERT OR REPLACE INTO catalogo_erp (codigo, gtin, ncm, cest, nome) VALUES (?,?,?,?,?)",
+                              [(p.codigo, p.gtin, p.ncm, p.cest, p.nome) for p in produtos])
             self._gravar(banco, "catalogo", {"produtos": len(produtos)})
         self._cache = None
         catalogo = catalogo_erp.CatalogoERP(produtos)
@@ -122,7 +124,7 @@ class ReferenciasERP:
             if self._cache and self._cache[0] == token:
                 return self._cache[1]
             linhas = {c: json.loads(v) for c, v in banco.execute("SELECT chave, valor FROM referencias_erp")}
-            produtos = [catalogo_erp.ProdutoERP(*r) for r in banco.execute("SELECT codigo, gtin, ncm, cest FROM catalogo_erp")] \
+            produtos = [catalogo_erp.ProdutoERP(*r) for r in banco.execute("SELECT codigo, gtin, ncm, cest, nome FROM catalogo_erp")] \
                 if "catalogo" in linhas else []
         leitores = {"json": espelho_bluesoft.importar_json, "grade": espelho_bluesoft.importar_grade,
                     "legado": espelho_bluesoft.importar_regras}
