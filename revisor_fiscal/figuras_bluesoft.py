@@ -7,8 +7,9 @@ verdade do cálculo está nas regras da figura (campos ivaSt, reducaoBaseST...).
 figura e apontar nomes incoerentes, não para decidir sozinho.
 
 Premissas NÃO confirmadas (aparecem em ``pendencias``):
-- "RED" nas figuras ST é a redução da base; não se sabe se é a de pRedBC ou a de pRedBCST do XML (o módulo informa
-  com qual das duas a figura coincide).
+- "RED" nas figuras ST é lida como a redução da base de ST (pRedBCST). Segundo o usuário, pRedBC é a redução da
+  base própria, não necessariamente de produto ST, e pRedBCST é a dos produtos ST. Coincidir só com pRedBC vira
+  um estado próprio, para o analista confirmar; o módulo informa com qual das duas a figura coincide.
 - "PC 10%"/"PIS COFINS 10%" marca uma variante de PIS/COFINS: o significado do 10% não foi explicado.
 - O "12%" de "TB 12%" é lido como a carga efetiva; a conta alíquota × (1 − redução) confere nos nomes lidos.
 """
@@ -17,7 +18,7 @@ from decimal import Decimal
 import re
 
 PENDENCIAS = (
-    "RED da figura ST comparada com pRedBC e com pRedBCST: confirme a qual delas o ERP se refere.",
+    "RED da figura ST comparada primeiro com pRedBCST; coincidir só com pRedBC pede confirmação do analista.",
     "Variante PC/PIS COFINS 10% não é comparada com o XML (significado não confirmado).",
 )
 _NUM = r"(\d+(?:,\d+)?)"
@@ -127,17 +128,24 @@ def figuras_compativeis(figuras: list[Figura], item: dict) -> dict:
         return {"estado": "nao_se_aplica", "figuras": [], "pendencias": list(PENDENCIAS),
                 "resumo": "Item sem ST e MVA no XML: a figura precisa ser indicada pelo analista."}
     mva = Decimal(str(mva_texto))
-    reducoes = {campo: Decimal(str(item[campo])) for campo in ("reducao", "reducao_st") if item.get(campo) not in (None, "")}
+    xml = {nome: Decimal(str(item[campo])) for nome, campo in (("pRedBC", "reducao"), ("pRedBCST", "reducao_st"))
+           if item.get(campo) not in (None, "")}
     achadas = []
     for f in figuras:
         if f.familia != "ST_MVA" or f.cst != cst or f.mva != mva:
             continue
-        casa = [campo for campo, valor in reducoes.items() if (f.reducao or Decimal(0)) == valor]
-        if not reducoes and not f.reducao:
+        valor = f.reducao or Decimal(0)
+        casa = [nome for nome, reducao in xml.items() if valor == reducao]
+        if not xml and not valor:
             casa = ["sem redução no XML e na figura"]
         achadas.append({"nome": f.nome, "pis_cofins": f.pis_cofins, "reducao_figura": f.reducao,
                         "reducao_coincide_com": casa, "avisos": list(f.avisos)})
-    exatas = [a for a in achadas if a["reducao_coincide_com"]]
+    exatas = [a for a in achadas if a["reducao_coincide_com"] and a["reducao_coincide_com"] != ["pRedBC"]]
+    so_base_propria = [a for a in achadas if a["reducao_coincide_com"] == ["pRedBC"]]
+    if not exatas and so_base_propria:
+        return {"estado": "reducao_so_na_base_propria", "figuras": so_base_propria, "pendencias": list(PENDENCIAS),
+                "resumo": "A redução do XML está na base própria (pRedBC) e a figura ST usa a redução da ST "
+                          "(pRedBCST): confirme o enquadramento antes de vincular."}
     if exatas:
         return {"estado": "encontrada", "figuras": exatas, "pendencias": list(PENDENCIAS),
                 "resumo": "Há figura com o mesmo CST e MVA do XML: confira se é a vinculada ao produto."}
@@ -145,5 +153,5 @@ def figuras_compativeis(figuras: list[Figura], item: dict) -> dict:
         return {"estado": "reducao_diferente", "figuras": achadas, "pendencias": list(PENDENCIAS),
                 "resumo": "Há figura com a MVA do XML, mas a redução da base não coincide: confira antes de vincular."}
     return {"estado": "inexistente", "figuras": [], "pendencias": list(PENDENCIAS),
-            "sugestao_nome": nome_sugerido_st(cst, mva, reducoes.get("reducao", Decimal(0))),
+            "sugestao_nome": nome_sugerido_st(cst, mva, xml.get("pRedBCST", xml.get("pRedBC", Decimal(0)))),
             "resumo": "Não há figura ST com esse CST e MVA: solicite o cadastro da figura."}

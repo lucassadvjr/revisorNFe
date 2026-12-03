@@ -48,11 +48,19 @@ def test_item_st_encontra_a_figura_com_mesmo_cst_e_mva():
     assert r["estado"] == "encontrada" and r["figuras"][0]["nome"].startswith("ST MVA 64,95% CST 10")
 
 
-def test_reducao_de_cst_70_diz_com_qual_campo_do_xml_coincide():
-    r = figuras_compativeis(FIGURAS, {"cst": "70", "mva_st": "41.44", "reducao": "33.33", "reducao_st": "0"})
-    assert r["estado"] == "encontrada" and r["figuras"][0]["reducao_coincide_com"] == ["reducao"]
+def test_reducao_da_figura_st_e_comparada_primeiro_com_a_da_base_de_st():
+    r = figuras_compativeis(FIGURAS, {"cst": "70", "mva_st": "41.44", "reducao": "33.33", "reducao_st": "33.33"})
+    assert r["estado"] == "encontrada" and r["figuras"][0]["reducao_coincide_com"] == ["pRedBC", "pRedBCST"]
+    so_st = figuras_compativeis(FIGURAS, {"cst": "70", "mva_st": "41.44", "reducao_st": "33.33"})
+    assert so_st["estado"] == "encontrada" and so_st["figuras"][0]["reducao_coincide_com"] == ["pRedBCST"]
     diferente = figuras_compativeis(FIGURAS, {"cst": "70", "mva_st": "41.44", "reducao": "20"})
     assert diferente["estado"] == "reducao_diferente"
+
+
+def test_reducao_so_na_base_propria_pede_confirmacao():
+    r = figuras_compativeis(FIGURAS, {"cst": "70", "mva_st": "41.44", "reducao": "33.33"})
+    assert r["estado"] == "reducao_so_na_base_propria" and r["figuras"][0]["reducao_coincide_com"] == ["pRedBC"]
+    assert "pRedBCST" in r["resumo"]
 
 
 def test_mva_inexistente_sugere_o_nome_de_figura_nova_e_item_sem_st_nao_se_aplica():
