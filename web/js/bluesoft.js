@@ -1,5 +1,6 @@
 // Espelho do Bluesoft: importação das referências e bloco "No Bluesoft" por item. Só leitura; nada é lançado no ERP.
-const ESTADOS_BLUESOFT = {compativel: "ok", encontrada: "ok", divergente: "erro", inexistente: "erro", nao_encontrado: "aviso"};
+const ESTADOS_BLUESOFT = {compativel: "ok", encontrada: "ok", divergente: "erro", inexistente: "erro", nao_encontrado: "aviso",
+  nao_se_aplica: "aviso", ambiguo: "aviso", reducao_diferente: "aviso", reducao_so_na_base_propria: "aviso", sem_gtin_valido: "aviso"};
 
 function criar(tag, texto, classe) {
   const no = document.createElement(tag);
@@ -27,6 +28,7 @@ function exibirBluesoft(resultado) {
   const itens = new Map((resultado.itens ?? []).map(i => [i.numero, i]));
   const lista = el("bluesoft-itens");
   lista.replaceChildren();
+  const pendencias = new Set();
   for (const b of bloco.itens) {
     const cartao = criar("li", undefined, "bluesoft-item");
     cartao.append(criar("strong", "Item " + b.numero + (itens.get(b.numero)?.descricao ? " · " + itens.get(b.numero).descricao : "")));
@@ -37,7 +39,8 @@ function exibirBluesoft(resultado) {
        b.produto.cest && !b.produto.cest.igual && "CEST: XML " + (b.produto.cest.xml || "vazio") + " × ERP " + (b.produto.cest.erp || "vazio"),
        ...(b.produto.observacoes ?? [])]));
     if (b.figura) partes.append(linhaBluesoft("Figura", b.figura.estado, b.figura.resumo,
-      (b.figura.figuras ?? []).map(f => f.nome).concat(b.figura.pendencias ?? [])));
+      (b.figura.figuras ?? []).map(f => f.nome)));
+    for (const p of b.figura?.pendencias ?? []) pendencias.add(p);
     for (const r of b.regras ?? []) {
       partes.append(linhaBluesoft("Regra · " + r.figura, r.estado, r.resumo, [
         r.esperado_pelo_erp && "ERP esperaria: " + JSON.stringify(r.esperado_pelo_erp),
@@ -47,6 +50,8 @@ function exibirBluesoft(resultado) {
     cartao.append(partes);
     lista.append(cartao);
   }
+  // As mesmas ressalvas valem para todos os itens: aparecem uma vez só.
+  el("bluesoft-pendencias").replaceChildren(...[...pendencias].map(p => criar("li", p)));
 }
 
 const estadoReferencias = el("estado-referencias");
