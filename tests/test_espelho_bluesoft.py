@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from revisor_fiscal.espelho_bluesoft import conferir_com_xml, importar_grade, importar_regras, regras_aplicaveis
+from revisor_fiscal.espelho_bluesoft import conferir_com_xml, importar_grade, importar_json, importar_regras, regras_aplicaveis
 
 TEXTO = (Path(__file__).parent / "fixtures" / "bluesoft_figura_ist_cst40.txt").read_text(encoding="utf-8")
 HOJE = date(2026, 12, 2)
@@ -137,3 +137,42 @@ def test_regra_de_venda_nao_entra_na_conferencia_de_entrada():
     r = regras_aplicaveis(importar_grade(_grade(linha)), cfop="1.102", uf_origem="SP", uf_destino="SP", data=HOJE,
                           regime_fornecedor="simples")
     assert r["regras"] == [] and r["dependentes"] == []
+
+
+def _entidade(codigo, icms, *, regimes=("SIMPLES",), ativa=True, pessoas=(), ufs=("SP",), cfop="1.102 - Compra no Estado",
+              tipo="Entrada", ramos=("Atacado", "Distribuidor"), loja="Distribuidor", inicio="01/01/2026", **extras):
+    return {"regraFiscalKey": codigo, "cfopDescricao": cfop, "tipoRegra": tipo,
+            "estadosDeOrigem": [{"id": u, "text": u} for u in ufs], "estadosDeDestino": [{"id": "SP", "text": "SP"}],
+            "ramosDeAtividade": [{"text": r} for r in ramos], "ramosDeAtividadeLoja": [{"text": loja}],
+            "regimesTributarios": [{"id": r, "text": r.title() if r == "SIMPLES" else "Regime Normal"} for r in regimes],
+            "pessoasKeys": list(pessoas), "icms": icms, "aliquotaInterna": extras.get("aliquotaInterna", 0),
+            "ivaSt": 0, "baseIcms": 0, "pautaFiscal": 0, "vigenciaInicial": inicio, "basica": False, "ativa": ativa,
+            "status": "APROVADO", "chave": '"operacoesFiscais"="","destinacoesFiscais"="","tipoCliente"=""'}
+
+
+def test_json_interno_usa_ativa_e_excecao_por_fornecedor():
+    import json
+    dados = [_entidade(1, "040 - SN 102 - Aliq. Zero", ativa=False, inicio="15/07/2026"),
+             _entidade(2, "040 - SN 102 - Aliq. Zero"),
+             _entidade(3, "000 - CSOSN 102 - ICMS 4,00%", pessoas=(6140,)),
+             _entidade(4, "040 - Isento", tipo="Saída", cfop="5.102 - Venda"),
+             _entidade(5, "040 - Isento", ufs=("TO", "BA", "SP"), regimes=("NORMAL", "SIMPLES"), aliquotaInterna=12)]
+    regras = importar_json(json.dumps(dados))
+    assert regras[4].calculo == (("aliquotaInterna", 12),) and regras[4].regimes == {"normal", "simples"}
+    base = dict(cfop="1.102", uf_origem="SP", uf_destino="SP", data=HOJE, regime_fornecedor="simples")
+    sem = regras_aplicaveis(regras, **base)
+    # Sem informar o fornecedor, a exceção fica de fora e a regra ativa geral decide.
+    assert {r.codigo for r in sem["regras"]} == {"2", "5"} and [r.codigo for r in sem["dependentes"]] == ["3"]
+    assert sem["descartadas"]["inativas"] == 1
+    com = regras_aplicaveis(regras, **base, fornecedor="6140")
+    assert {r.codigo for r in com["regras"]} == {"3", "5"}
+    # A regra geral de mesmas condições some quando a exceção do fornecedor casa.
+    assert "2" not in {r.codigo for r in com["regras"]}
+
+
+def test_chave_de_fornecedor_compara_por_item_e_nao_por_trecho():
+    import json
+    regras = importar_json(json.dumps([_entidade(1, "040 - Isento", pessoas=(16140,))]))
+    base = dict(cfop="1.102", uf_origem="SP", uf_destino="SP", data=HOJE, regime_fornecedor="simples")
+    assert regras_aplicaveis(regras, **base, fornecedor="6140")["regras"] == []
+    assert [r.codigo for r in regras_aplicaveis(regras, **base, fornecedor="16140")["regras"]] == ["1"]

@@ -23,6 +23,7 @@ O módulo orienta a conferência; não escreve no ERP.
 """
 from dataclasses import dataclass
 from datetime import date, datetime
+import json
 import re
 import unicodedata
 
@@ -70,15 +71,18 @@ class RegraFigura:
     fornecedor_cliente: str = ""
     basica: bool | None = None
     aliquota: str | None = None  # percentual escrito na coluna ICMS, ex.: "4,00"
+    pessoas: frozenset[str] = frozenset()  # chaves de fornecedor/cliente (exceção por pessoa)
+    calculo: tuple[tuple[str, object], ...] = ()  # alíquota interna, IVA-ST, base, pauta etc. quando preenchidos
     status: str | None = None  # "aprovado" etc.; None quando a coluna não veio
     ativa: bool | None = None  # None quando a coluna não veio
 
     @property
     def restricoes(self) -> dict[str, str]:
         """Colunas que só casam quando o critério correspondente é informado."""
+        fornecedor = ",".join(sorted(self.pessoas)) or self.fornecedor_cliente
         return {nome: valor for nome, valor in (
             ("operação fiscal", self.operacao_fiscal), ("tipo de operação", self.tipo_operacao),
-            ("destinação", self.destinacao), ("fornecedor/cliente", self.fornecedor_cliente)) if valor}
+            ("destinação", self.destinacao), ("fornecedor/cliente", fornecedor)) if valor}
 
 
 def _chave(texto: str) -> str:
@@ -158,6 +162,46 @@ def importar_grade(texto: str) -> list[RegraFigura]:
     return regras
 
 
+_CAMPOS_CALCULO = ("aliquotaInterna", "ivaSt", "ivaStAjustado", "ivaStAjustado4", "baseIcms", "pautaFiscal",
+                   "geraGuiaNoRecebimento", "icmsAntecipado", "reducaoBaseST", "beneficiado")
+
+
+def importar_json(texto: str) -> list[RegraFigura]:
+    """Lê as regras no formato interno da grade do Bluesoft (lista de objetos com 30 campos, 02/12/2026).
+
+    Traz o que a grade não mostra: chaves de fornecedor das exceções (``pessoasKeys``), os campos de cálculo
+    e a chave composta ``chave``, de onde saem operação fiscal, destinação e tipo de cliente.
+    """
+    dados = json.loads(texto)
+    if not isinstance(dados, list) or not all(isinstance(x, dict) for x in dados):
+        raise ValueError("Esperava uma lista de regras em JSON.")
+    regras = []
+    for numero, x in enumerate(dados, start=1):
+        try:
+            cfop = _CFOP.match(str(x["cfopDescricao"]))
+            if not cfop:
+                raise ValueError(f"CFOP não reconhecido: {x['cfopDescricao']!r}")
+            cst, csosn = _tributacao(x["icms"])
+            chave = dict(re.findall(r'"(\w+)"="([^"]*)"', x.get("chave", "")))
+            textos = lambda campo: frozenset(str(i.get("text", "")).strip().casefold() for i in x.get(campo) or [])
+            regras.append(RegraFigura(
+                cfop=cfop[1], ufs_origem=frozenset(str(i["id"]).casefold() for i in x.get("estadosDeOrigem") or []),
+                ufs_destino=frozenset(str(i["id"]).casefold() for i in x.get("estadosDeDestino") or []),
+                ramos_fornecedor=textos("ramosDeAtividade"), ramos_loja=textos("ramosDeAtividadeLoja"),
+                regimes=_regimes(",".join(i["text"] for i in x.get("regimesTributarios") or [])),
+                tributacao=x["icms"].strip(), cst=cst, csosn=csosn, vigencia_inicio=_data(x["vigenciaInicial"]) or date.min,
+                codigo=str(x.get("regraFiscalKey") or "") or None, tipo_regra=x.get("tipoRegra", "Entrada"),
+                operacao_fiscal=chave.get("operacoesFiscais", ""), destinacao=chave.get("destinacoesFiscais", ""),
+                fornecedor_cliente=chave.get("tipoCliente", ""), basica=x.get("basica"),
+                aliquota=(a[1] if (a := _ALIQUOTA.search(x["icms"])) else None),
+                pessoas=frozenset(str(k) for k in x.get("pessoasKeys") or []),
+                calculo=tuple((c, x[c]) for c in _CAMPOS_CALCULO if x.get(c) not in (None, 0, False, "")),
+                status=_chave(x["status"]) if x.get("status") else None, ativa=x.get("ativa")))
+        except (KeyError, ValueError) as exc:
+            raise ValueError(f"Regra {numero}: {exc}") from exc
+    return regras
+
+
 def importar_regras(texto: str) -> list[RegraFigura]:
     """Formato legado: 9 linhas por regra (CFOP, UFs, ramos, regime, ICMS, Básica, vigência), sem Status/Ativa."""
     linhas = [linha.strip() for linha in texto.splitlines() if linha.strip()]
@@ -173,6 +217,12 @@ def importar_regras(texto: str) -> list[RegraFigura]:
         regras.append(_regra(dict(zip(("cfop", "ufs_origem", "ufs_destino", "ramos_fornecedor", "ramos_loja", "regimes",
                                        "tributacao", "basica", "vigencia_inicio"), bloco))))
     return regras
+
+
+def _casa(criterio: str, valor: str) -> bool:
+    """Chaves numéricas comparam por igualdade de item da lista; textos livres, por trecho."""
+    itens = {_chave(parte) for parte in valor.split(",")}
+    return _chave(criterio) in itens or (not valor.replace(",", "").strip().isdigit() and _chave(criterio) in _chave(valor))
 
 
 def regras_aplicaveis(regras: list[RegraFigura], *, cfop: str, uf_origem: str, uf_destino: str, data: date,
@@ -202,12 +252,18 @@ def regras_aplicaveis(regras: list[RegraFigura], *, cfop: str, uf_origem: str, u
         else:
             faltando = [nome for nome in r.restricoes if not criterios[nome]]
             diferentes = [nome for nome, valor in r.restricoes.items()
-                          if criterios[nome] and _chave(criterios[nome]) not in _chave(valor)]
+                          if criterios[nome] and not _casa(criterios[nome], valor)]
             if diferentes:
                 continue
             (dependentes if faltando else casadas).append(r)
+    # Premissa: a exceção por fornecedor prevalece sobre a regra geral de mesmas condições.
+    base = lambda r: (r.cfop, r.ufs_origem, r.ufs_destino, r.ramos_fornecedor, r.ramos_loja, r.regimes)
+    excecoes = {base(r) for r in casadas if r.pessoas}
+    casadas = [r for r in casadas if r.pessoas or base(r) not in excecoes]
     unicas = {(r.codigo, r.cst, r.csosn, r.tributacao): r for r in casadas}
     pendencias = list(PENDENCIAS_BASE)
+    if excecoes:
+        pendencias.append("Exceção por fornecedor aplicada sobre a regra geral de mesmas condições (premissa).")
     if any(r.ativa is None or r.status is None for r in unicas.values()):
         pendencias.append("Status/Ativa não vieram no texto importado: regras inativas podem estar sendo consideradas.")
     return {"regras": list(unicas.values()), "dependentes": dependentes, "descartadas": descartadas,
