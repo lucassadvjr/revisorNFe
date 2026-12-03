@@ -193,3 +193,13 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - O fiscal pode marcar "Manter: está correto" num apontamento de NCM, de CEST incompatível ou de NCM sem CEST. A decisão é gravada (`decisoes_cadastro`) para o valor decidido: se o NCM/CEST do produto mudar numa nova importação, o apontamento volta. Dá para desfazer na própria tela. Rota: `POST /api/bluesoft/importar` com `tipo=decisao`. O resumo mostra `mantidos_pelo_fiscal`.
 - `CatalogoERP.parecidos` usa índice invertido: de 75 ms para menos de 1 ms por item não localizado (cadastro de 20.952 produtos), então nota grande não trava a consulta.
 - Verificado no navegador com o cadastro real: marcar o 1º apontamento reduz a lista de 2.640 para 2.639 e o item some do diagnóstico seguinte. Não verificado: uso por leitor de tela, aprendizado automático a partir das decisões (ainda não há).
+
+## Redesenho da interface (papel de trabalho do revisor)
+
+- Análise: espaçamento sem escala (NCM colado no link, rótulo/valor colados, três caixas de configuração empilhadas), visual genérico (verde+dourado, serifado, cartões iguais) e veredito sem destaque.
+- Conceito: tinta de caneta azul (`#16205B`), caneta vermelha (divergente), marca-texto (pendente), tique verde (conferido), carimbo para o veredito, itens como campos de DANFE. Status tem forma além da cor (× ! ✓).
+- Tipografia (autohospedada em `web/fontes`, SIL OFL 1.1, licenças em `LICENCAS.txt`): Bricolage Grotesque (títulos), Atkinson Hyperlegible Next (texto) e Atkinson Hyperlegible Mono (NCM, CEST, CFOP). A família Atkinson foi escolhida por distinguir 0/O e 1/l/I.
+- Escala de espaço 4·8·12·16·24·32·48 (`--e1…--e7`). Ajustes (IA, tolerâncias, referências) numa faixa única. Animação única: o carimbo ao aparecer; respeita `prefers-reduced-motion`.
+- IDs, classes geradas no JS e contratos mantidos. `painel.py` serve `/fontes/*`; CSP continua só `'self'`. Teste novo: `tests/test_interface_estatica.py`.
+- Verificado: Chromium (Playwright) em 1440 e 390 px, claro e escuro, sem erro de JS, sem overflow horizontal, zero requisição externa; `pytest -v` verde; JSON do README (`revisada`, 2 itens, 12 alertas).
+- Não verificado: leitor de tela, Firefox/Safari, Windows, impressão física, contraste medido por ferramenta (valores escolhidos por cálculo, não auditados).
