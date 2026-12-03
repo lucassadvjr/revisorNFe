@@ -41,6 +41,19 @@ function exibirBluesoft(resultado) {
     if (b.figura) partes.append(linhaBluesoft("Figura", b.figura.estado, b.figura.resumo,
       (b.figura.figuras ?? []).map(f => f.nome)));
     for (const p of b.figura?.pendencias ?? []) pendencias.add(p);
+    const ficha = b.cadastro_sugerido;
+    if (ficha) {
+      const dados = criar("li");
+      dados.append(criar("strong", "Cadastrar no ERP "), selo("rascunho", "aviso"), " Dados do XML para conferir antes de cadastrar.");
+      for (const linha of [
+        "Nome: " + ficha.nome, "GTIN: " + (ficha.gtin ?? "sem GTIN válido"), "NCM: " + ficha.ncm + " · CEST: " + (ficha.cest ?? "não informado"),
+        "Unidade: " + (ficha.unidade ?? "?") + " · Código do fornecedor: " + (ficha.codigo_no_fornecedor ?? "?"),
+        ficha.figuras_sugeridas.length ? "Figura sugerida: " + ficha.figuras_sugeridas.join(" | ") : "",
+        ...ficha.cest_candidatos.map(c => "CEST possível: " + c.cest + (c.descricao ? " — " + c.descricao : "")),
+        ...ficha.parecidos.map(p => "Já existe parecido (" + Math.round(p.similaridade * 100) + "%): " + p.codigo + " · " + p.nome + " · NCM " + p.ncm),
+        ...ficha.avisos]) if (linha) dados.append(criar("span", linha, "hint bloco-detalhe"));
+      partes.append(dados);
+    }
     for (const r of b.regras ?? []) {
       partes.append(linhaBluesoft("Regra · " + r.figura, r.estado, r.resumo, [
         r.esperado_pelo_erp && "ERP esperaria: " + JSON.stringify(r.esperado_pelo_erp),

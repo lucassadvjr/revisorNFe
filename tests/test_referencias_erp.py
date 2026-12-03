@@ -197,3 +197,35 @@ def test_rota_do_cest_exige_cadastro_e_recorte(conexao):
     conexao.request("GET", "/api/bluesoft/diagnostico-cest")
     resposta = conexao.getresponse()
     assert resposta.status == 409 and "recorte do CEST" in json.loads(resposta.read())["mensagem"]
+
+
+def _resultado_novo(gtin="", ncm="19059090", cest=""):
+    r = _resultado()
+    r["itens"][0].update({"gtin": gtin, "ncm": ncm, "cest": cest, "descricao": "BISCOITO RECHEADO CHOCOLATE 100G",
+                          "u_com": "UN", "codigo_produto": "F-77", "origem": "0"})
+    return r
+
+
+def test_produto_nao_localizado_gera_rascunho_de_cadastro_com_parecidos_e_avisos(tmp_path):
+    import json as _json
+    from revisor_fiscal.cest import CatalogoCEST, hash_snapshot
+    dados = {"fonte": "teste", "consulta": "2026-11-29", "registros_lidos": 1, "registros_fora_extracao": 0,
+             "registros": [{"anexo": "XVII", "item": "1.0", "cest": "1700100", "prefixos": ["19059090"], "descricao": "Padaria"}]}
+    dados["snapshot_sha256"] = hash_snapshot(dados)
+    (tmp_path / "c.json").write_text(_json.dumps(dados), encoding="utf-8")
+    catalogo = CatalogoERP([ProdutoERP("1", GTIN_OK, "19059090", "", "BISCOITO RECHEADO CHOCOLATE 90G"),
+                            ProdutoERP("2", "", "22021000", "", "REFRIGERANTE COLA LATA")])
+    bloco = espelho_erp.montar_bloco(_resultado_novo(), catalogo=catalogo, figuras=FIGURAS, regras_por_figura={}, hoje=date(2026, 12, 3),
+                                     catalogo_cest=CatalogoCEST.carregar(tmp_path / "c.json"))
+    ficha = bloco["itens"][0]["cadastro_sugerido"]
+    assert (ficha["nome"], ficha["gtin"], ficha["ncm"], ficha["unidade"]) == ("BISCOITO RECHEADO CHOCOLATE 100G", None, "19059090", "UN")
+    assert [p["codigo"] for p in ficha["parecidos"]] == ["1"]
+    assert ficha["cest_candidatos"][0]["descricao"] == "Padaria"
+    assert any("GTIN" in a for a in ficha["avisos"]) and any("não traz CEST" in a for a in ficha["avisos"])
+    json.dumps(bloco)
+
+
+def test_produto_localizado_nao_gera_rascunho(tmp_path):
+    catalogo = CatalogoERP([ProdutoERP("1", GTIN_OK, "19059090", "", "BISCOITO")])
+    bloco = espelho_erp.montar_bloco(_resultado_novo(gtin=GTIN_OK), catalogo=catalogo, figuras=[], regras_por_figura={}, hoje=date(2026, 12, 3))
+    assert "cadastro_sugerido" not in bloco["itens"][0]

@@ -360,7 +360,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 carregado = referencias.carregar()
                 if bloco := espelho_erp.montar_bloco(dados, catalogo=carregado["catalogo"], figuras=carregado["figuras"],
                                                      regras_por_figura=carregado["regras_por_figura"], hoje=date.today(),
-                                                     ramo_loja=carregado["ramo_loja"]):
+                                                     ramo_loja=carregado["ramo_loja"], catalogo_cest=self.catalogo_cest):
                     dados["bluesoft"] = bloco
                     return
         except (sqlite3.Error, ValueError, KeyError):

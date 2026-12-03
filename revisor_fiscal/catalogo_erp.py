@@ -13,6 +13,7 @@ from dataclasses import dataclass
 import re
 import unicodedata
 
+from .similaridade import similaridade, vetor_descricao
 from .gtin import gtin_valido
 
 # NCM presente em mais que esta fração do cadastro é apontado como concentração (heurística, não prova de erro).
@@ -92,6 +93,18 @@ class CatalogoERP:
         contagem = Counter(p.ncm for p in produtos)
         self.ncm_concentrados = {ncm: n / self.total for ncm, n in contagem.items()
                                  if self.total and n / self.total >= LIMITE_CONCENTRACAO_NCM}
+
+    def parecidos(self, descricao: str, *, limite: int = 3, minimo: float = 0.5) -> list[dict]:
+        """Produtos do cadastro com nome parecido (cosseno de termos); pista para achar cadastro já existente.
+
+        Só compara nomes: não prova que é o mesmo produto, e o nome do XML costuma ser mais longo que o do ERP.
+        """
+        if not hasattr(self, "_vetores"):
+            self._vetores = [(p, vetor_descricao(p.nome)) for p in self.produtos if p.nome]
+        alvo = vetor_descricao(descricao)
+        pontuados = sorted(((similaridade(alvo, v), p) for p, v in self._vetores), key=lambda t: -t[0])[:limite]
+        return [{"codigo": p.codigo, "nome": p.nome, "ncm": p.ncm, "cest": p.cest, "gtin": p.gtin, "similaridade": round(n, 2)}
+                for n, p in pontuados if n >= minimo]
 
     def conferir_item(self, item: dict) -> dict:
         """Compara NCM e CEST do XML com o produto da loja localizado pelo GTIN comercial do item."""

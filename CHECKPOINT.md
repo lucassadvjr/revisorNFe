@@ -170,3 +170,9 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - No diagnóstico de NCM, produtos do NCM padrão que têm CEST conhecido recebem NCM sugerido pelo CEST (fonte oficial, confiança "pelo CEST"), antes da sugestão por nome.
 - Dados reais: 6.588 produtos sem CEST em 306 NCMs, 907 com CEST incompatível com o NCM, 294 com CEST fora do recorte; 511 dos 2.565 do NCM 69041000 têm CEST conhecido.
 - Limites: o snapshot não tem vigência por registro e a obrigatoriedade do CEST depende da descrição no anexo; "sem CEST" é triagem e tem muito falso positivo (ex.: NCM 19059090 casa com CEST de pão, mas o produto pode ser outro).
+
+### Rascunho de cadastro para produto não localizado (fatia 3c)
+
+- No bloco "No Bluesoft", item com GTIN ausente/inválido ou fora do cadastro ganha `cadastro_sugerido`: nome, GTIN (só se válido), NCM, CEST, unidade e código do fornecedor do XML, figuras sugeridas, CEST possíveis do Convênio 142/18 quando o XML não traz CEST, produtos parecidos por nome (`CatalogoERP.parecidos`, cosseno de termos, mínimo 0,5) e avisos (NCM concentrado, CEST incompatível, GTIN inválido).
+- É rascunho de conferência: os dados são do fornecedor e a figura é só sugerida; nada é gravado no ERP nem no histórico.
+- Verificado com o cadastro real importado pela tela: o item 1 do `exemplo.xml` mostrou "Já existe parecido (58%)": LINGUICA SUINA SEARA KG, e o item 2 listou os CEST possíveis. Não verificado: qualidade dos parecidos em XMLs reais (nome do XML costuma ser mais longo que o do ERP), leitor de tela.
