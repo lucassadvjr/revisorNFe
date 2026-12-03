@@ -388,7 +388,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if catalogo is None:
             self._json(HTTPStatus.CONFLICT, {"mensagem": "Importe o cadastro de produtos antes de pedir o diagnóstico."})
             return
-        diagnostico = diagnostico_ncm.diagnosticar(catalogo.produtos, catalogo_cest=self.catalogo_cest)
+        diagnostico = diagnostico_ncm.diagnosticar(catalogo.produtos, catalogo_cest=self.catalogo_cest, mantidos=referencias.mantidos("ncm"))
         if parse_qs(self.consulta).get("formato") == ["csv"]:
             self._responder(HTTPStatus.OK, diagnostico_ncm.para_csv(diagnostico).encode("utf-8"), "text/csv; charset=utf-8")
             return
@@ -411,7 +411,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if self.catalogo_cest is None:
             self._json(HTTPStatus.CONFLICT, {"mensagem": "O recorte do CEST não está carregado neste painel."})
             return
-        diagnostico = diagnostico_cest.conferir_cest_cadastro(catalogo.produtos, self.catalogo_cest)
+        diagnostico = diagnostico_cest.conferir_cest_cadastro(
+            catalogo.produtos, self.catalogo_cest, mantidos={d: referencias.mantidos(d) for d in ("cest", "sem_cest")})
         if parse_qs(self.consulta).get("formato") == ["csv"]:
             self._responder(HTTPStatus.OK, diagnostico_cest.para_csv(diagnostico).encode("utf-8"), "text/csv; charset=utf-8")
             return
@@ -446,6 +447,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 resposta = referencias.importar_regras(str(dados.get("figura", "")), texto)
             elif tipo == "catalogo":
                 resposta = referencias.importar_catalogo(texto)
+            elif tipo == "decisao":
+                resposta = referencias.decidir(str(dados.get("dominio", "")), str(dados.get("codigo", "")),
+                                               str(dados.get("valor", "")), str(dados.get("decisao", "")))
             elif tipo == "ramo_loja":
                 resposta = referencias.definir_ramo_loja(texto)
             else:

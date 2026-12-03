@@ -101,8 +101,15 @@ class CatalogoERP:
         """
         if not hasattr(self, "_vetores"):
             self._vetores = [(p, vetor_descricao(p.nome)) for p in self.produtos if p.nome]
+            self._postings: dict[str, list[int]] = {}
+            for indice, (_, vetor) in enumerate(self._vetores):
+                for termo in vetor:
+                    self._postings.setdefault(termo, []).append(indice)
         alvo = vetor_descricao(descricao)
-        pontuados = sorted(((similaridade(alvo, v), p) for p, v in self._vetores), key=lambda t: -t[0])[:limite]
+        # Só compara com produtos que dividem algum termo (índice invertido); termos em milhares de produtos não ajudam.
+        candidatos = {i for termo in alvo if len(self._postings.get(termo, ())) <= 2000 for i in self._postings.get(termo, ())}
+        pontuados = sorted(((similaridade(alvo, self._vetores[i][1]), self._vetores[i][0]) for i in candidatos),
+                           key=lambda t: -t[0])[:limite]
         return [{"codigo": p.codigo, "nome": p.nome, "ncm": p.ncm, "cest": p.cest, "gtin": p.gtin, "similaridade": round(n, 2)}
                 for n, p in pontuados if n >= minimo]
 

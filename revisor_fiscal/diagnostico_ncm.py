@@ -36,7 +36,7 @@ def _nivel(atual: str, sugerido: str) -> str:
 
 
 def diagnosticar(produtos: list[ProdutoERP], *, limite_concentracao: float = LIMITE_CONCENTRACAO_NCM,
-                 catalogo_cest: CatalogoCEST | None = None) -> dict:
+                 catalogo_cest: CatalogoCEST | None = None, mantidos: set[tuple[str, str]] | None = None) -> dict:
     """Resumo, NCMs concentrados, produtos suspeitos com sugestão e problemas de GTIN do cadastro."""
     total = len(produtos)
     por_ncm = Counter(p.ncm for p in produtos)
@@ -100,6 +100,10 @@ def diagnosticar(produtos: list[ProdutoERP], *, limite_concentracao: float = LIM
     # Capítulo diferente é o erro grosseiro (bala com NCM de plástico); só o subitem difere costuma ser variação legítima.
     ordem = {"capitulo": 0, "posicao": 1, "subitem": 2, None: 3}
     ranking = {"pelo CEST": -1, "alta": 0, "média": 1, "sem sugestão": 2}
+    # O fiscal já disse que o NCM atual está certo: some da lista enquanto o NCM do produto for o decidido.
+    mantidos = mantidos or set()
+    ocultos = [s for s in suspeitos if (s["codigo"], s["ncm_atual"]) in mantidos]
+    suspeitos = [s for s in suspeitos if (s["codigo"], s["ncm_atual"]) not in mantidos]
     suspeitos.sort(key=lambda s: (ordem[s["nivel"]], ranking[s["confianca"]], s["ncm_atual"], s["nome"]))
     sem_valido = [p for p in produtos if not gtin_valido(p.gtin)]
     por_gtin: dict[str, list[str]] = defaultdict(list)
@@ -111,7 +115,7 @@ def diagnosticar(produtos: list[ProdutoERP], *, limite_concentracao: float = LIM
         "resumo": {"produtos": total, "ncm_concentrados": len(concentrados), "suspeitos": len(suspeitos),
                    "pelo_cest": sum(s["confianca"] == "pelo CEST" for s in suspeitos), "suspeitos_em_concentrados": sum(s["ncm_atual"] in concentrados for s in suspeitos),
                    "sem_nome": sum(not p.nome for p in produtos),
-                   "capitulo_diferente": sum(s["nivel"] == "capitulo" for s in suspeitos), "sem_gtin_valido": len(sem_valido),
+                   "mantidos_pelo_fiscal": len(ocultos), "capitulo_diferente": sum(s["nivel"] == "capitulo" for s in suspeitos), "sem_gtin_valido": len(sem_valido),
                    "gtin_duplicados": len(duplicados), "suspeitos_truncados": max(0, len(suspeitos) - MAX_SUSPEITOS)},
         "concentrados": [{"ncm": n, "produtos": por_ncm[n], "fracao": round(por_ncm[n] / total, 3),
                           "exemplos": [p.nome for p in produtos if p.ncm == n][:5]}

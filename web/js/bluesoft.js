@@ -159,6 +159,7 @@ el("diagnosticar-cadastro").addEventListener("click", async () => {
       item.append(criar("strong", s.codigo + " · " + s.nome), criar("span", "NCM atual " + s.ncm_atual + " → sugerido " + s.ncm_sugerido
         + " (" + s.confianca + ")", "hint bloco-detalhe"), criar("span", s.evidencia.length ? s.evidencia.map(e => e.palavra + ": " + e.no_ncm_sugerido + " de "
         + e.apoio + " produtos").join("; ") : s.motivo, "hint bloco-detalhe"));
+      item.append(botaoManter(item, [...item.childNodes], "ncm", s.codigo, s.ncm_atual, "NCM " + s.ncm_atual + " do produto " + s.codigo));
       lista.append(item);
     }
     if (d.suspeitos.length) saida.append(criar("p", "Primeiros " + d.suspeitos.length + " com capítulo do NCM diferente do sugerido:"), lista);
@@ -187,6 +188,7 @@ el("diagnosticar-cest").addEventListener("click", async () => {
       const item = criar("li", undefined, "bluesoft-item");
       item.append(criar("strong", p.codigo + " · " + p.nome),
         criar("span", "NCM " + p.ncm + " com CEST " + p.cest + (p.ncm_do_cest.length ? "; o Convênio associa esse CEST a " + p.ncm_do_cest.join(", ") : ""), "hint bloco-detalhe"));
+      item.append(botaoManter(item, [...item.childNodes], "cest", p.codigo, p.cest, "CEST " + p.cest + " do produto " + p.codigo));
       lista.append(item);
     }
     for (const g of d.sem_cest) {
@@ -194,6 +196,7 @@ el("diagnosticar-cest").addEventListener("click", async () => {
       item.append(criar("strong", "NCM " + g.ncm + " · " + g.produtos + " produto(s) sem CEST"),
         criar("span", "Ex.: " + g.exemplos.join("; "), "hint bloco-detalhe"),
         criar("span", "Candidatos: " + g.candidatos.map(c => c.cest + (c.descricao ? " — " + c.descricao : "")).join(" | "), "hint bloco-detalhe"));
+      item.append(botaoManter(item, [...item.childNodes], "sem_cest", g.ncm, "", "NCM " + g.ncm + " sem CEST"));
       lista.append(item);
     }
     saida.append(lista);
@@ -201,3 +204,39 @@ el("diagnosticar-cest").addEventListener("click", async () => {
     estado.textContent = erro.message;
   }
 });
+
+// "Manter": o fiscal confirma que o valor do cadastro está certo. Fica gravado enquanto o valor não mudar; dá para desfazer.
+async function decidirCadastro(dominio, codigo, valor, decisao) {
+  const resposta = await fetch("/api/bluesoft/importar", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({tipo: "decisao", dominio, codigo, valor, decisao})});
+  const dados = await resposta.json();
+  if (!resposta.ok) throw new Error(dados.mensagem ?? "Não foi possível gravar a decisão.");
+}
+
+function botaoManter(item, conteudo, dominio, codigo, valor, rotulo) {
+  const botao = criar("button", "Manter: está correto", "subtle");
+  botao.type = "button";
+  botao.addEventListener("click", async () => {
+    botao.disabled = true;
+    try {
+      await decidirCadastro(dominio, codigo, valor, "mantido");
+      const desfazer = criar("button", "Desfazer", "subtle");
+      desfazer.type = "button";
+      desfazer.addEventListener("click", async () => {
+        desfazer.disabled = true;
+        try {
+          await decidirCadastro(dominio, codigo, valor, "desfazer");
+          item.replaceChildren(...conteudo);
+        } catch (erro) {
+          el("estado-diagnostico").textContent = erro.message;
+          desfazer.disabled = false;
+        }
+      });
+      item.replaceChildren(criar("span", rotulo + " marcado como correto. Some das próximas listas enquanto o valor não mudar. "), desfazer);
+    } catch (erro) {
+      el("estado-diagnostico").textContent = erro.message;
+      botao.disabled = false;
+    }
+  });
+  return botao;
+}

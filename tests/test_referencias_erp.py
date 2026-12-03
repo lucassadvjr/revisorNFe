@@ -255,3 +255,25 @@ def test_divergencia_de_ncm_cest_mostra_qual_par_combina_no_convenio(tmp_path):
     assert ev["erp"]["combina"] is None  # 1705400 não está no recorte
     produto["cest"]["erp"] = "1705800"
     assert espelho_erp.evidencia_divergencia(produto, cest)["erp"]["combina"] is False  # NCM do ERP não casa com esse CEST
+
+
+def test_decisoes_do_cadastro_persistem_desfazem_e_validam(tmp_path):
+    referencias = ReferenciasERP(tmp_path / "r.sqlite3")
+    referencias.decidir("ncm", "42", "69041000", "mantido")
+    assert ReferenciasERP(tmp_path / "r.sqlite3").mantidos("ncm") == {("42", "69041000")}
+    assert referencias.mantidos("cest") == set()
+    referencias.decidir("ncm", "42", "69041000", "desfazer")
+    assert referencias.mantidos("ncm") == set()
+    for dominio, codigo, decisao in (("xyz", "1", "mantido"), ("ncm", "", "mantido"), ("ncm", "1", "talvez"), ("ncm", "9" * 41, "mantido")):
+        with pytest.raises(ValueError):
+            referencias.decidir(dominio, codigo, "1", decisao)
+
+
+def test_rota_de_decisao_afeta_o_diagnostico(conexao):
+    produtos = "".join(f"{i}\tBISCOITO RECHEADO {i}\t\t19059090\n" for i in range(30)) + "99\tBISCOITO RECHEADO X\t\t39232190\n"
+    _enviar(conexao, {"tipo": "catalogo", "texto": "Código\tProduto\tGTIN\tNCM\n" + produtos})
+    status, _ = _enviar(conexao, {"tipo": "decisao", "dominio": "ncm", "codigo": "99", "valor": "39232190", "decisao": "mantido"})
+    assert status == 200
+    conexao.request("GET", "/api/bluesoft/diagnostico-ncm")
+    dados = json.loads(conexao.getresponse().read())
+    assert _enviar(conexao, {"tipo": "decisao", "dominio": "ncm", "codigo": "99", "valor": "1", "decisao": "talvez"})[0] == 400

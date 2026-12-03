@@ -26,10 +26,13 @@ def _correspondentes(catalogo: CatalogoCEST, ncm: str) -> list:
     return [r for r in catalogo.buscar(ncm, None) if ncm.startswith(r.prefixos)]
 
 
-def conferir_cest_cadastro(produtos: list[ProdutoERP], catalogo: CatalogoCEST) -> dict:
+def conferir_cest_cadastro(produtos: list[ProdutoERP], catalogo: CatalogoCEST, *,
+                           mantidos: dict[str, set[tuple[str, str]]] | None = None) -> dict:
     """Produtos sem CEST cujo NCM consta no Convênio 142/18, e CEST informado incompatível com o NCM."""
+    mantidos = mantidos or {}
     sem_cest: dict[str, list[ProdutoERP]] = defaultdict(list)
     incompativeis, inexistentes = [], []
+    ocultos = 0
     com_ncm = 0
     for p in produtos:
         if len(p.ncm) != 8 or not p.ncm.isdecimal():
@@ -37,7 +40,9 @@ def conferir_cest_cadastro(produtos: list[ProdutoERP], catalogo: CatalogoCEST) -
         com_ncm += 1
         if p.cest:
             registros = catalogo.por_cest.get(p.cest)
-            if registros is None:
+            if (p.codigo, p.cest) in mantidos.get("cest", set()):
+                ocultos += 1
+            elif registros is None:
                 inexistentes.append(p)
             elif not any(p.ncm.startswith(r.prefixos) for r in registros):
                 incompativeis.append(p)
@@ -45,6 +50,9 @@ def conferir_cest_cadastro(produtos: list[ProdutoERP], catalogo: CatalogoCEST) -
             sem_cest[p.ncm].append(p)
     grupos = []
     for ncm, lista in sem_cest.items():
+        if (ncm, "") in mantidos.get("sem_cest", set()):
+            ocultos += len(lista)
+            continue
         registros = _correspondentes(catalogo, ncm)
         mais_longo = max(len(prefixo) for r in registros for prefixo in r.prefixos if ncm.startswith(prefixo))
         grupos.append({"ncm": ncm, "produtos": len(lista), "exemplos": [p.nome or p.codigo for p in lista[:3]],
@@ -57,7 +65,8 @@ def conferir_cest_cadastro(produtos: list[ProdutoERP], catalogo: CatalogoCEST) -
     return {
         "resumo": {"produtos_com_ncm": com_ncm, "sem_cest_que_pode_exigir": sum(g["produtos"] for g in grupos),
                    "ncms_sem_cest": len(grupos), "cest_incompativel_com_ncm": len(incompativeis),
-                   "cest_inexistente_no_snapshot": len(inexistentes)},
+                   "cest_inexistente_no_snapshot": len(inexistentes),
+                   "mantidos_pelo_fiscal": ocultos},
         "sem_cest": grupos[:MAX_GRUPOS],
         "cest_incompativel": [_ficha(p, catalogo) for p in incompativeis[:500]],
         "cest_inexistente": [{"codigo": p.codigo, "nome": p.nome, "ncm": p.ncm, "cest": p.cest} for p in inexistentes[:500]],

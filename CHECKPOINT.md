@@ -187,3 +187,9 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
   4. Divergência de NCM/CEST entre XML e cadastro mostra qual par combina no Convênio 142/18 (`evidencia_cest`), com a descrição do anexo. Caso real: BISC WAFFLE — ERP 19053100/1705300, XML 19053200/1705800 "Waffles e wafers".
   5. "PC 10%" nas figuras é "PIS COFINS 10%" (confirmado pelo nome completo da figura); o significado do 10% continua por confirmar.
 - Fora do alcance atual: ST em SP para os CEST 21.xxx (eletroeletrônicos) em SP→SP e `modBC=0` em CST 00 não geram alerta; precisam de decisão fiscal.
+
+### Memória das decisões do cadastro e busca de parecidos indexada (fatia 3d)
+
+- O fiscal pode marcar "Manter: está correto" num apontamento de NCM, de CEST incompatível ou de NCM sem CEST. A decisão é gravada (`decisoes_cadastro`) para o valor decidido: se o NCM/CEST do produto mudar numa nova importação, o apontamento volta. Dá para desfazer na própria tela. Rota: `POST /api/bluesoft/importar` com `tipo=decisao`. O resumo mostra `mantidos_pelo_fiscal`.
+- `CatalogoERP.parecidos` usa índice invertido: de 75 ms para menos de 1 ms por item não localizado (cadastro de 20.952 produtos), então nota grande não trava a consulta.
+- Verificado no navegador com o cadastro real: marcar o 1º apontamento reduz a lista de 2.640 para 2.639 e o item some do diagnóstico seguinte. Não verificado: uso por leitor de tela, aprendizado automático a partir das decisões (ainda não há).
