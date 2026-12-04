@@ -51,7 +51,12 @@ export const estadoIA = el("estado-ia");
 export function camposIA() {
   el("campo-lembrar").hidden = provedorIA.value !== "gemini";
   el("campo-modelo-ia").hidden = provedorIA.value === "simulado";
-  el("campo-chave-ia").hidden = provedorIA.value !== "gemini";
+  const comChave = provedorIA.value === "gemini" || provedorIA.value === "freellm";
+  el("campo-chave-ia").hidden = !comChave;
+  el("rotulo-chave-ia").textContent = provedorIA.value === "freellm" ? "Chave do FreeLLMAPI" : "Chave da API Gemini";
+  el("dica-chave-ia").textContent = provedorIA.value === "freellm"
+    ? "Fica só na memória do painel até você fechá-lo (não é gravada em arquivo). Deixe em branco para usar FREELLM_API_KEY. A chave é gerada no seu FreeLLMAPI; se perdeu, crie outra lá."
+    : "O Gemini recebe as descrições dos produtos e os dados fiscais usados no parecer.";
   el("campo-porta-ia").hidden = provedorIA.value !== "ollama";
   portaIA.disabled = provedorIA.value !== "ollama";
   modeloIA.placeholder = provedorIA.value === "gemini" ? estadoPainel.geminiPadrao : provedorIA.value === "freellm" ? "auto" : "Ex.: qwen3.5:4b";

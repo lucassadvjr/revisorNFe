@@ -288,3 +288,9 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Tutoriais gerados ficam em `blueajuda_tutoriais` (esquema 5), por tema, hash do conteúdo-fonte, provedor e modelo; mudança no material invalida o tutorial antigo.
 - Verificado: `pytest` 1210 (21 novos de ajuda, 1 de navegador a 390 px sem requisição externa); JSON do README `revisada`, 2 itens, 13 alertas.
 - Não verificado: rótulos de tela e menus do seu Bluesoft (passos "conferir na tela" dependem de você), geração com provedor de IA real, leitor de tela.
+
+## Chave do FreeLLMAPI no painel (04/12/2026)
+
+- Campo de chave também para o FreeLLMAPI em "Parecer por IA". A chave digitada fica só na memória do processo (não vai para arquivo nem para as respostas da API); vazio usa FREELLM_API_KEY. Reaplicar com o campo vazio mantém a chave da sessão. Não há opção "lembrar" para o FreeLLMAPI (a gravação protegida existente é do Gemini).
+- Teste do DANFE no navegador estabilizado (esperava o evento `close` de forma síncrona).
+- Não verificado: uso com um FreeLLMAPI real; a chave perdida não pode ser recuperada aqui, só gerada de novo no FreeLLMAPI.

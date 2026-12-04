@@ -523,3 +523,14 @@ def test_falha_inesperada_vira_500_em_json(conexao_real, monkeypatch, capsys):
     corpo = resposta.read()
     assert resposta.status == 500 and b"segredo" not in corpo
     assert json.loads(corpo)["mensagem"].startswith("Falha interna")
+
+
+def test_freellm_aceita_chave_digitada_sem_expo_la(conexao, capsys):
+    corpo = json.dumps({"provedor": "freellm", "modelo": "", "chave": "export FREELLM_API_KEY='sk-digitada-123'"}).encode()
+    conexao.request("POST", "/api/configuracao-ia", corpo, {"Content-Type": "application/json"})
+    resposta = conexao.getresponse()
+    texto = resposta.read().decode()
+    assert resposta.status == 200 and "sk-digitada-123" not in texto
+    conexao.request("GET", "/api/configuracao-ia")
+    assert "sk-digitada-123" not in conexao.getresponse().read().decode()
+    assert "sk-digitada-123" not in capsys.readouterr().err

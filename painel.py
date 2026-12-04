@@ -685,7 +685,14 @@ class PainelHTTP(BaseHTTPRequestHandler):
                     except (OSError, TimeoutError, subprocess.SubprocessError):
                         raise ValueError("Falha ao salvar a chave protegida no perfil Windows.") from None
             elif provedor == "freellm":
-                analisador = AnalisadorFreeLLM(_chave_freellm(), modelo or "auto")
+                chave = dados.get("chave", "").strip()
+                chave = re.sub(r"^(?:\$env:|export\s+)?FREELLM_API_KEY\s*=\s*", "", chave, flags=re.I).strip()
+                if len(chave) >= 2 and chave[0] == chave[-1] and chave[0] in ("'", '"'):
+                    chave = chave[1:-1].strip()
+                if not chave and isinstance(atual, AnalisadorFreeLLM):
+                    chave = atual._chave  # reaplica sem pedir a chave de novo
+                # Chave digitada fica só na memória do processo; nunca em arquivo nem na resposta.
+                analisador = AnalisadorFreeLLM(chave or _chave_freellm(), modelo or "auto")
             elif provedor == "ollama":
                 porta = dados.get("porta", 11434)
                 if not modelo or type(porta) is not int or not 1024 <= porta <= 65535:

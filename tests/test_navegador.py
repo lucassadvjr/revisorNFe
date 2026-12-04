@@ -148,7 +148,7 @@ def test_danfe_dialogo_nativo_e_tabelas_acessiveis(painel_real, navegador):
     pagina.focus("#danfe-fechar")
     pagina.keyboard.press("Escape")
     assert not pagina.eval_on_selector("#danfe-visualizador", "d => d.open")
-    assert pagina.evaluate("document.body.classList.contains('danfe-aberto')") is False
+    pagina.wait_for_function("!document.body.classList.contains('danfe-aberto')", timeout=3000)  # o evento close é assíncrono
     assert pagina.evaluate("document.activeElement.classList.contains('abre-danfe')")
     assert erros == [] and externas == []
 
