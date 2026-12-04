@@ -3,11 +3,13 @@
    destinatário, fatura, cálculo do imposto, transporte, itens, dados adicionais). Representação para conferência:
    não é o documento autorizado. Medidas em mm para a impressão; na tela o papel encolhe com --escala. */
 
+/* <dialog> modal nativo: o navegador cuida do foco, do Esc e do conteúdo inerte atrás. */
 .danfe-visualizador {
-  position: fixed; inset: 0; z-index: 200; display: grid; grid-template-rows: auto minmax(0, 1fr);
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  grid-template-rows: auto minmax(0, 1fr);
   background: color-mix(in srgb, var(--fundo) 88%, #000); color: var(--tinta);
 }
-.danfe-visualizador[hidden] { display: none; }
+.danfe-visualizador[open] { display: grid; }
 .danfe-barra {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e4);
   padding: var(--e3) clamp(16px, 3vw, 32px); background: var(--papel); border-bottom: 2px solid var(--tinta);

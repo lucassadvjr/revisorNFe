@@ -1,4 +1,4 @@
-import {el, erro, estado, estadoPainel} from "./base.js";
+import {el, erro, estado, estadoPainel, manterPapeisTabela} from "./base.js";
 import {bloco, campo, linha, texto} from "./danfe.js";
 import {exibirBluesoft} from "./bluesoft.js";
 import {avisosDaRevisao} from "./tolerancias.js";
@@ -136,6 +136,7 @@ export function exibirEntrada(resultado) {
     corpo.append(linha);
   }
   el("entrada-grupos").replaceChildren(corpo);
+  manterPapeisTabela(el("entrada-grupos").closest("table"));
 }
 
 export function exibirCobertura(resultado) {
@@ -396,6 +397,7 @@ export function tabelaPassos(passos) {
     [...linha.cells].forEach((celula, i) => { celula.dataset.rotulo = rotulos[i]; });
   }
   tabela.append(corpo);
+  manterPapeisTabela(tabela);
   return tabela;
 }
 

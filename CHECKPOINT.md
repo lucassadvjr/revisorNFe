@@ -249,3 +249,11 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Decisão de escopo: o agrupamento continua por apontamento, com itens afetados (como pede a descrição do projeto), e não por produto.
 - Verificado: `pytest` 1180; Playwright com nota real: perguntas de regime e de ST na entrada vieram do motor.
 - Não feito: remover o código de fallback do JS (depende de descartar revisões antigas).
+
+## Front-end, fase 4: DANFE em `<dialog>` e tabelas acessíveis (03/12/2026)
+
+- O visualizador do DANFE é um `<dialog>` nativo aberto com `showModal()`: o navegador cuida do Esc, do fundo inerte e do foco; o armadilha de Tab manual foi removida. O evento `close` limpa `body.danfe-aberto` e devolve o foco ao botão que abriu. O CSS de impressão continua dependendo de o `<dialog>` ser filho direto de `<body>`.
+- `manterPapeisTabela` (base.js) põe papéis ARIA explícitos (table, rowgroup, row, columnheader, cell) nas tabelas de itens, entrada e memória, que viram blocos em telas estreitas e perdem a semântica em alguns leitores de tela.
+- Teste ponta a ponta novo em `tests/test_navegador.py` (painel real + Chromium, 390 px): papéis das tabelas, `:modal`, foco inicial, Tab sem alcançar o fundo, Esc, retorno de foco, zero erro de JS e zero requisição externa.
+- Verificado: `pytest` 1181 aprovados; JSON do README `revisada`, 2 itens, 13 alertas.
+- Não verificado: leitor de tela real (NVDA/VoiceOver), Safari e Firefox (o `<dialog>` modal é padrão nos três, mas não foi testado), impressão física do DANFE.

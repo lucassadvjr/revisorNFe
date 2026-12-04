@@ -103,3 +103,41 @@ def test_fluxo_completo_no_navegador(painel_real, navegador, tmp_path):
     pagina.set_viewport_size({"width": 390, "height": 800})
     assert pagina.evaluate("document.documentElement.scrollWidth") <= 390
     assert erros == [] and externas == []
+
+
+def test_danfe_dialogo_nativo_e_tabelas_acessiveis(painel_real, navegador):
+    """Fase 4: DANFE em <dialog> modal (Esc fecha, foco volta) e papéis ARIA nas tabelas em blocos."""
+    erros, externas = [], []
+    pagina = navegador.new_page(viewport={"width": 390, "height": 800})
+    pagina.on("pageerror", lambda e: erros.append(str(e)))
+    pagina.on("request", lambda r: externas.append(r.url) if not r.url.startswith(painel_real) else None)
+    pagina.goto(painel_real)
+    _revisar(pagina, FIXTURE, destinatario="lucro_real", finalidade="revenda", atividade="atacadista")
+
+    # Tabelas que viram blocos mantêm tabela, linhas e células para os leitores de tela.
+    for seletor in ("#itens", "#entrada-grupos"):
+        papeis = pagina.eval_on_selector(seletor, """corpo => ({
+            tabela: corpo.closest('table').getAttribute('role'),
+            corpo: corpo.getAttribute('role'),
+            linha: corpo.querySelector('tr')?.getAttribute('role'),
+            celula: corpo.querySelector('td')?.getAttribute('role')})""")
+        assert papeis == {"tabela": "table", "corpo": "rowgroup", "linha": "row", "celula": "cell"}, seletor
+    assert pagina.eval_on_selector("#itens", "c => c.closest('table').tHead.rows[0].cells[0].getAttribute('role')") == "columnheader"
+
+    # DANFE: <dialog> nativo, modal, Esc fecha e devolve o foco ao botão de origem.
+    botao = pagina.locator(".abre-danfe:visible").first
+    botao.focus()
+    botao.click()
+    assert pagina.eval_on_selector("#danfe-visualizador", "d => d.tagName === 'DIALOG' && d.open && d.matches(':modal')")
+    assert pagina.evaluate("document.activeElement.id") == "danfe-imprimir"
+    # O fundo fica inerte: o Tab nunca alcança controles da página (pode sair para a interface do navegador).
+    for _ in range(4):
+        pagina.keyboard.press("Tab")
+        assert pagina.eval_on_selector("#danfe-visualizador",
+                                       "d => d.contains(document.activeElement) || document.activeElement === document.body")
+    pagina.focus("#danfe-fechar")
+    pagina.keyboard.press("Escape")
+    assert not pagina.eval_on_selector("#danfe-visualizador", "d => d.open")
+    assert pagina.evaluate("document.body.classList.contains('danfe-aberto')") is False
+    assert pagina.evaluate("document.activeElement.classList.contains('abre-danfe')")
+    assert erros == [] and externas == []

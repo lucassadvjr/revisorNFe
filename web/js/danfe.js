@@ -305,14 +305,17 @@ export async function mostrarDanfe() {
     el("danfe-estado").textContent = falha.message;
   }
   el("espelho").replaceChildren(); // evita que a impressão da conferência esconda o DANFE
-  visualizadorDanfe.hidden = false;
   document.body.classList.add("danfe-aberto");
+  visualizadorDanfe.showModal();
   ajustarEscalaDanfe();
   el("danfe-imprimir").focus();
 }
 
 export function fecharDanfe() {
-  visualizadorDanfe.hidden = true;
+  if (visualizadorDanfe.open) visualizadorDanfe.close();
+}
+
+function aoFecharDanfe() {
   document.body.classList.remove("danfe-aberto");
   document.title = "Revisor Fiscal — São Paulo";
   origemFocoDanfe?.focus?.();
@@ -332,16 +335,9 @@ export function iniciar() {
   for (const botao of abrirDanfe) botao.addEventListener("click", mostrarDanfe);
   el("danfe-fechar").addEventListener("click", fecharDanfe);
   el("danfe-imprimir").addEventListener("click", () => window.print());
-  window.addEventListener("resize", () => { if (!visualizadorDanfe.hidden) ajustarEscalaDanfe(); });
-  visualizadorDanfe.addEventListener("keydown", (evento) => {
-    if (evento.key === "Escape") { evento.preventDefault(); fecharDanfe(); return; }
-    if (evento.key !== "Tab") return;
-    const alvos = [el("danfe-imprimir"), el("danfe-fechar"), el("danfe-rolagem")];
-    const indice = alvos.indexOf(document.activeElement);
-    const proximo = evento.shiftKey ? alvos[(indice <= 0 ? alvos.length : indice) - 1] : alvos[(indice + 1) % alvos.length];
-    evento.preventDefault();
-    proximo.focus();
-  });
+  window.addEventListener("resize", () => { if (visualizadorDanfe.open) ajustarEscalaDanfe(); });
+  // Esc, foco preso e conteúdo inerte atrás ficam por conta do <dialog> modal.
+  visualizadorDanfe.addEventListener("close", aoFecharDanfe);
   arquivo.addEventListener("change", atualizarBotoesDanfe);
   campoXmlColado.addEventListener("input", atualizarBotoesDanfe);
   atualizarBotoesDanfe();
