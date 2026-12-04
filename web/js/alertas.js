@@ -374,7 +374,16 @@ export function categoriaAlerta(texto) {
   return "geral";
 }
 
-export function orientarConferencia(texto) {
+export // Contrato: pergunta, motivo e opções vêm do motor em achado.orientacao. As funções abaixo (orientarConferencia
+// e opcoesConferencia, no ramo final) só atendem a revisões gravadas antes desse campo existir.
+function orientacaoDoAlerta(texto) {
+  const achado = (estadoPainel.resultado?.achados ?? []).find(a => a.mensagem === texto || a.mensagem?.endsWith(": " + texto));
+  return achado?.orientacao?.pergunta ? achado.orientacao : null;
+}
+
+function orientarConferencia(texto) {
+  const doMotor = orientacaoDoAlerta(texto);
+  if (doMotor) return {pergunta: doMotor.pergunta, motivo: doMotor.motivo, fonte: doMotor.fonte};
   const inciso = texto.match(/inciso ([IVXL]+)\b/)?.[1];
   switch (categoriaAlerta(texto)) {
     case "art39": return {
@@ -400,6 +409,12 @@ export function orientarConferencia(texto) {
 }
 
 export function opcoesConferencia(texto, item) {
+  const doMotor = orientacaoDoAlerta(texto);
+  if (doMotor?.opcoes) {
+    if (!doMotor.incluir_candidatos_cest) return doMotor.opcoes;
+    const candidatos = [...new Set([...(item.referencias_cest ?? []), ...(item.candidatos_cest ?? [])])];
+    return [...candidatos.map(c => "Correspondência indicada no catálogo: " + c), ...doMotor.opcoes];
+  }
   const pendente = "Ainda não tenho documentação suficiente.";
   switch (categoriaAlerta(texto)) {
     case "art39": return ["A ficha confirma a descrição prevista no inciso.",

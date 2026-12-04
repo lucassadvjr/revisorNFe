@@ -242,3 +242,10 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - CSP `script-src 'self'` mantida. Nenhuma variável global (`typeof estadoPainel` é `undefined`).
 - Verificado: `pytest` 1177; Playwright (1440 px): revisão, decisão com foco e aviso, DANFE (abrir, Esc), ampliar relatório, inclinação do selo; zero requisição externa; único erro de console é o 502 da BrasilAPI sem rede.
 - Limite: os módulos ainda se importam em ciclo (alertas, conclusão, itens, base); a separação em store e API é da fase 3. Imports gerados incluem nomes não usados (ruído, sem efeito).
+
+## Front-end, fase 3: orientação das decisões vem do motor (03/12/2026)
+
+- Novo `revisor_fiscal/orientacao.py`: pergunta, motivo, fonte e opções de decisão por categoria de alerta. Cada achado traz `orientacao`. O JS exibe esse conteúdo e só usa o texto antigo em revisões gravadas sem o campo. Opções de CEST continuam somando os candidatos do item no cliente (`incluir_candidatos_cest`).
+- Decisão de escopo: o agrupamento continua por apontamento, com itens afetados (como pede a descrição do projeto), e não por produto.
+- Verificado: `pytest` 1180; Playwright com nota real: perguntas de regime e de ST na entrada vieram do motor.
+- Não feito: remover o código de fallback do JS (depende de descartar revisões antigas).

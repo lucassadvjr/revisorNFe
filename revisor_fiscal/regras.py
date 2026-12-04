@@ -7,7 +7,8 @@ passa a depender do código, não do texto.
 """
 import re
 from .pmpf import FONTE as FONTE_PMPF
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from .orientacao import orientacao_de
 from typing import NamedTuple
 
 MOC = "https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf"
@@ -234,6 +235,7 @@ class Achado:
     fonte: str
     vigencia: str
     categoria: str = "geral"
+    orientacao: dict = field(default_factory=dict)
 
 
 def categoria_de(codigo: str) -> str:
@@ -284,7 +286,9 @@ def montar_achados(erros: list[str], alertas: list[str], cobertura: list[str] = 
     for severidade, mensagens in (("erro", erros), ("alerta", alertas), ("cobertura", cobertura)):
         for mensagem in mensagens:
             codigo, regra = classificar(mensagem)
+            categoria = categoria_de(codigo)
             definicao = REGRAS[regra]
             achados.append(Achado(codigo, regra, separar_item(mensagem)[0], severidade, mensagem,
-                                  definicao.fonte, definicao.vigencia, categoria_de(codigo)))
+                                  definicao.fonte, definicao.vigencia, categoria,
+                                  orientacao_de(categoria, separar_item(mensagem)[1])))
     return achados
