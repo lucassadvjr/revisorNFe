@@ -30,6 +30,8 @@ async function revisar(exemplo) {
   el("imprimir").hidden = true;
   estadoPainel.resultado = null;
   el("revisar").disabled = el("exemplo").disabled = true;
+  el("revisar").setAttribute("aria-busy", "true");
+  mostrarScanner("scanner-revisao", true, "Lendo o XML e conferindo as regras fiscais…");
   try {
     const resposta = await fetch("/api/" + origem + "?" + parametros, {
       method: "POST",
@@ -64,6 +66,8 @@ async function revisar(exemplo) {
     erro.hidden = false;
   } finally {
     el("revisar").disabled = el("exemplo").disabled = false;
+    el("revisar").removeAttribute("aria-busy");
+    mostrarScanner("scanner-revisao", false);
   }
 }
 

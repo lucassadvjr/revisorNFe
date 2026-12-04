@@ -1,6 +1,17 @@
 // Painel do Revisor Fiscal · base.js — Utilidades, configuração de IA e nova tentativa do parecer.
 // Scripts clássicos carregados em ordem (defer) e compartilhando o escopo global; ver index.html.
 const el = (id) => document.getElementById(id);
+/** Liga ou desliga um scanner (documento sendo lido). fracao em 0–1; null = progresso indeterminado. */
+function mostrarScanner(id, ligado, mensagem = "", fracao = null) {
+  const caixa = el(id);
+  caixa.hidden = !ligado;
+  if (!ligado) return;
+  caixa.querySelector(".scanner-texto").textContent = mensagem;
+  const barra = caixa.querySelector(".scanner-progresso");
+  barra.classList.toggle("indeterminado", fracao === null);
+  if (fracao === null) barra.style.removeProperty("--p");
+  else barra.style.setProperty("--p", Math.round(Math.min(1, Math.max(0, fracao)) * 100) + "%");
+}
 // Estado único do painel, compartilhado pelos scripts de web/js (carregados em ordem).
 // operacao: contador que invalida respostas de requisições superadas por uma ação mais nova.
 const estadoPainel = {
@@ -111,14 +122,17 @@ tentarParecer.addEventListener("click", async () => {
   const nome = estadoPainel.nome;
   tentarParecer.disabled = true;
   el("tentativa-estado").textContent = "Gerando parecer…";
+  mostrarScanner("parecer-scanner", true, "Gerando o parecer com a IA configurada…");
   try {
     const resposta = await fetch("/api/historico/" + id + "/parecer", {method: "POST"});
     const dados = await resposta.json();
     if (atual !== estadoPainel.operacao) return;
     if (!resposta.ok) throw new Error(dados.mensagem);
     exibirResultado(dados, nome);
+    if (!["pendente", "executando", "aguardando"].includes(dados.fila_ia?.estado)) mostrarScanner("parecer-scanner", false);
     if (!dados.fila_ia && !dados.aviso_parecer) el("tentativa-estado").textContent = "Parecer atualizado no histórico.";
   } catch (falha) {
+    mostrarScanner("parecer-scanner", false);
     if (atual === estadoPainel.operacao) el("tentativa-estado").textContent = falha.message;
   } finally {
     if (atual === estadoPainel.operacao) tentarParecer.disabled = false;

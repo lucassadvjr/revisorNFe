@@ -56,6 +56,9 @@ ARQUIVOS = {
     "/js/itens.js": ("js/itens.js", "text/javascript; charset=utf-8"),
     "/js/acoes.js": ("js/acoes.js", "text/javascript; charset=utf-8"),
     "/js/bluesoft.js": ("js/bluesoft.js", "text/javascript; charset=utf-8"),
+    "/js/danfe.js": ("js/danfe.js", "text/javascript; charset=utf-8"),
+    "/js/efeitos.js": ("js/efeitos.js", "text/javascript; charset=utf-8"),
+    "/danfe.css": ("danfe.css", "text/css; charset=utf-8"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
     # Fontes autohospedadas (SIL OFL 1.1; ver web/fontes/LICENCAS.txt). O painel não faz requisição externa.
     "/fontes/BricolageGrotesque-var.woff2": ("fontes/BricolageGrotesque-var.woff2", "font/woff2"),
