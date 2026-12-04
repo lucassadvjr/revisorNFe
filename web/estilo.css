@@ -1,7 +1,7 @@
 /* Revisor Fiscal — folha única do painel.
-   Conceito: selo de autenticidade. Fundo azul-noite com folha holográfica (iridescente) e guilhochê, como nos
-   selos e papéis de segurança de documentos fiscais. O veredito é um selo holográfico que reage ao ponteiro;
-   status mantém forma (× ! ✓) além da cor. Cada estado tem a sua própria paleta iridescente.
+   Conceito: papel de trabalho calmo. Base neutra (grafite), uma cor de marca (laranja) e cores de status só onde
+   há significado. O veredito é um selo de carimbo, o único destaque da tela; status mantém forma (× ! ✓) além da cor.
+   Movimento só no selo (carimbo), no scanner de revisão/parecer e na inclinação do selo com o ponteiro.
    Tokens no :root; tema do sistema por padrão e escolha manual em [data-theme].
    Fontes autohospedadas em /fontes (SIL OFL 1.1, ver web/fontes/LICENCAS.txt). CSP do painel: somente 'self'.
    Escala de espaço: 4 · 8 · 12 · 16 · 24 · 32 · 48 (--e1 … --e7). */
@@ -25,31 +25,29 @@
 
 :root {
   color-scheme: light dark;
-  --fundo: light-dark(#eceffc, #060917);
-  --papel: light-dark(#ffffff, #0d1226);
-  --papel-2: light-dark(#f4f6ff, #131a35);
-  --papel-3: light-dark(#e6eafc, #1b2447);
-  --tinta: light-dark(#0b1030, #eef2ff);
-  --tinta-escura: #0b1030;
-  --suave: light-dark(#454f82, #a6afd8);
-  --linha: light-dark(#d2d8f1, #222b54);
-  --linha-forte: light-dark(#6f7cb6, #55629f);
-  --acao: light-dark(#4634f0, #8d7dff);
-  --acao-forte: light-dark(#2f1fc4, #b3a8ff);
-  --acao-texto: light-dark(#ffffff, #070a1c);
-  --caneta: light-dark(#d01f49, #ff7390);
-  --caneta-fundo: light-dark(#fff0f3, #34121f);
-  --marca-texto: #ffd45c;
-  --marca-texto-fundo: light-dark(#fff6d6, #35300f);
-  --aviso: light-dark(#7a5200, #ffd45c);
-  --aviso-borda: light-dark(#c79500, #ffd45c);
-  --tique: light-dark(#06845a, #4be3a8);
-  --tique-fundo: light-dark(#e6f8f0, #0f2f29);
-  --info-fundo: light-dark(#edf0ff, #18204a);
-  --foco: light-dark(#4634f0, #ffd45c);
-  /* Folha holográfica: três matizes por estado, usados no selo, no guilhochê e nas linhas finas. */
-  --h1: #4fe3ff; --h2: #8d7dff; --h3: #ff6fd8; --h4: #ffd45c; --h5: #7af2b0;
-  --holo-linha: linear-gradient(90deg, var(--h1), var(--h2), var(--h3), var(--h4), var(--h5));
+  /* Grafite e laranja: base neutra, uma cor de marca (laranja) e cores de status só onde há significado. */
+  --fundo: light-dark(#f4f4f3, #131416);
+  --papel: light-dark(#ffffff, #1c1e21);
+  --papel-2: light-dark(#f1f1ef, #232528);
+  --papel-3: light-dark(#e7e7e4, #2c2e32);
+  --tinta: light-dark(#202327, #ececea);
+  --tinta-escura: #202327;
+  --suave: light-dark(#62666d, #a0a3a9);
+  --linha: light-dark(#dcdcda, #303236);
+  --linha-forte: light-dark(#8a8d93, #5d6066);
+  --acao: light-dark(#bf4a09, #ff8a4c);
+  --acao-forte: light-dark(#9a3a06, #ffb08a);
+  --acao-texto: light-dark(#ffffff, #1a1208);
+  --caneta: light-dark(#b3261e, #ff8f85);
+  --caneta-fundo: light-dark(#fbe5e3, #32151a);
+  --marca-texto: #f2c14e;
+  --marca-texto-fundo: light-dark(#fbf0d4, #2d2410);
+  --aviso: light-dark(#8a5a00, #f2c14e);
+  --aviso-borda: light-dark(#b98200, #f2c14e);
+  --tique: light-dark(#17794a, #5fd39a);
+  --tique-fundo: light-dark(#e3f4ea, #12281d);
+  --info-fundo: light-dark(#fdeadc, #38241a);
+  --foco: light-dark(#bf4a09, #ffb08a);
 
   --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px; --e7: 48px;
   --raio: 12px;
@@ -87,11 +85,7 @@ body {
   margin: 0;
   min-height: 100vh;
   color: var(--tinta);
-  background:
-    radial-gradient(52rem 26rem at 88% -8%, light-dark(#8d7dff2e, #8d7dff33), transparent 70%),
-    radial-gradient(44rem 22rem at 4% -6%, light-dark(#4fe3ff30, #4fe3ff22), transparent 70%),
-    var(--fundo);
-  background-repeat: no-repeat;
+  background: var(--fundo);
   font: 16px/1.6 var(--sans);
   font-variant-numeric: tabular-nums;
 }
@@ -122,17 +116,16 @@ code, .codigo { font-family: var(--mono); font-size: .94em; }
   width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 .masthead {
-  position: relative; color: var(--tinta); background: color-mix(in srgb, var(--papel) 82%, transparent);
-  backdrop-filter: blur(10px); border-bottom: 1px solid var(--linha);
+  position: relative; color: var(--tinta); background: var(--papel);
+  border-bottom: 1px solid var(--linha);
 }
-.masthead::after { content: ""; position: absolute; inset: auto 0 -1px 0; height: 2px; background: var(--holo-linha); }
 .masthead-content {
   display: flex; align-items: center; justify-content: space-between; gap: var(--e3) var(--e5);
   min-height: 68px; padding-block: var(--e3); flex-wrap: wrap;
 }
 .brand { display: flex; align-items: center; gap: var(--e3); font: 800 26px/1 var(--display); font-stretch: 80%; letter-spacing: -.01em; }
 .monogram { width: 36px; height: 36px; flex: none; color: var(--tinta); }
-.monogram path { stroke: var(--h3); }
+.monogram path { stroke: var(--acao); }
 .edition { flex: 1 1 auto; font-size: 15px; color: var(--suave); }
 .tema-controle { display: inline-flex; align-items: center; gap: var(--e2); font-size: 15px; font-weight: 600; }
 .tema-controle select { width: auto; min-height: 40px; padding: var(--e1) var(--e3); }
@@ -157,10 +150,9 @@ code, .codigo { font-family: var(--mono); font-size: .94em; }
 
 /* Superfícies: folha com faixa de tinta no topo, como cabeçalho de formulário */
 .sheet {
-  position: relative; min-width: 0; background: color-mix(in srgb, var(--papel) 92%, transparent);
+  position: relative; min-width: 0; background: var(--papel);
   border: 1px solid var(--linha); border-radius: 14px; padding: clamp(20px, 2.4vw, 32px);
 }
-.sheet::before { content: ""; position: absolute; inset: -1px -1px auto; height: 3px; border-radius: 14px 14px 0 0; background: var(--holo-linha); }
 .workbench { display: grid; grid-template-columns: minmax(300px, 25rem) minmax(0, 1fr); gap: var(--e6); align-items: start; }
 .workbench.leitura-ampliada { grid-template-columns: minmax(0, 1fr); }
 .leitura-ampliada > .setup { display: none; }
@@ -235,14 +227,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   color: var(--acao-texto); background: var(--acao); font-weight: 700; font-size: 17px;
   transition: background .15s;
 }
-.primary { position: relative; isolation: isolate; }
-.primary::before {
-  content: ""; position: absolute; inset: -2px; z-index: -1; border-radius: calc(var(--raio-p) + 2px);
-  background: conic-gradient(from var(--giro, 0deg), var(--h1), var(--h2), var(--h3), var(--h4), var(--h5), var(--h1));
-  opacity: 0; transition: opacity .2s;
-}
-.primary:hover:not(:disabled)::before, .primary:focus-visible::before, .primary[aria-busy="true"]::before { opacity: 1; animation: girar 3s linear infinite; }
-.primary:hover:not(:disabled) { background: var(--acao); color: var(--acao-texto); }
+.primary:hover:not(:disabled) { background: var(--acao-forte); color: var(--acao-texto); }
 .primary:active:not(:disabled) { transform: translateY(1px); }
 .primary[aria-busy="true"] { cursor: progress; }
 .example {
@@ -272,9 +257,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 }
 .report { overflow-wrap: anywhere; }
 .empty {
-  background:
-    repeating-radial-gradient(circle at 15% 130%, transparent 0 8px, color-mix(in srgb, var(--h2) 14%, transparent) 8px 9px),
-    repeating-radial-gradient(circle at 85% -30%, transparent 0 8px, color-mix(in srgb, var(--h1) 14%, transparent) 8px 9px);
   border-radius: 18px; min-height: 360px; display: grid; justify-items: center; align-content: center; gap: var(--e4); text-align: center; color: var(--suave); }
 .empty p { max-width: 36ch; margin: 0; font-size: 17px; }
 .ledger-mark {
@@ -290,35 +272,27 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 
 #relatorio > section, #relatorio > details { margin-top: var(--e7); }
 #relatorio > section + section {
-  padding-top: var(--e5); background: var(--holo-linha) top / 100% 2px no-repeat;
+  padding-top: var(--e5); border-top: 1px solid var(--linha);
 }
 #relatorio > section:first-child { margin-top: var(--e5); }
 .secao-cabecalho { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e1) var(--e4); flex-wrap: wrap; margin-bottom: var(--e4); }
 .secao-cabecalho p { margin: 0; }
 #relatorio h3 + .hint, #relatorio section > .hint { margin: var(--e2) 0 var(--e4); }
 
-/* Conclusão: frase grande e selo holográfico. O guilhochê (dois círculos concêntricos que se cruzam) imita o
-   papel de segurança; --s1..--s3 são as três cores iridescentes do estado. */
+/* Conclusão: frase grande e selo de carimbo. O selo é o único elemento de destaque da tela; --selo é a cor do estado. */
 @property --giro { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes girar { to { --giro: 360deg; } }
 .conclusao {
-  --estado: var(--linha-forte); --fundo-estado: var(--papel-2); --s1: var(--h1); --s2: var(--h2); --s3: var(--h3);
-  --g: color-mix(in srgb, var(--estado) 19%, transparent);
+  --estado: var(--linha-forte); --fundo-estado: var(--papel-2); --selo: var(--suave);
   position: relative; margin: 0; padding: var(--e5) clamp(var(--e4), 3vw, var(--e6));
   padding-right: min(16rem, 32%); border-radius: 18px; border: 1.5px solid var(--estado);
-  background:
-    repeating-radial-gradient(circle at 12% 135%, transparent 0 8px, var(--g) 8px 9px),
-    repeating-radial-gradient(circle at 88% -35%, transparent 0 8px, var(--g) 8px 9px),
-    var(--fundo-estado);
+  background: var(--fundo-estado);
   font: 800 clamp(26px, 2.8vw, 36px)/1.1 var(--display); font-stretch: 80%; letter-spacing: -.01em; color: var(--tinta);
 }
 .conclusao::after {
-  position: absolute; top: var(--e5); right: var(--e5); padding: 10px 18px; border-radius: 14px;
-  font: 800 21px/1.1 var(--display); font-stretch: 78%; letter-spacing: .06em; color: var(--tinta-escura);
-  background:
-    radial-gradient(circle at var(--mx, 25%) var(--my, 20%), #ffffffd9, transparent 42%),
-    conic-gradient(from var(--giro, 20deg), var(--s1), var(--s2), var(--s3), var(--s1));
-  box-shadow: inset 0 0 0 2px #ffffff8c, 0 8px 28px color-mix(in srgb, var(--s2) 45%, transparent);
+  position: absolute; top: var(--e5); right: var(--e5); padding: 10px 18px; border-radius: 8px;
+  font: 800 21px/1.1 var(--display); font-stretch: 78%; letter-spacing: .06em; color: var(--selo);
+  background: var(--fundo-estado); border: 3px double var(--selo);
   transform: perspective(520px) rotate(-5deg) rotateX(var(--ty, 0deg)) rotateY(var(--tx, 0deg));
   animation: carimbar .5s cubic-bezier(.2, .9, .3, 1.25) backwards;
 }
@@ -326,11 +300,11 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   from { opacity: 0; scale: 1.8; rotate: -14deg; }
   to { opacity: 1; scale: 1; rotate: 0deg; }
 }
-.conclusao-divergente { --estado: var(--caneta); --fundo-estado: var(--caneta-fundo); --s1: #ff5c7c; --s2: #ff9f5c; --s3: #e86bff; }
+.conclusao-divergente { --estado: var(--caneta); --fundo-estado: var(--caneta-fundo); --selo: var(--caneta); }
 .conclusao-divergente::after { content: "DIVERGENTE"; }
-.conclusao-pendente { --estado: var(--aviso-borda); --fundo-estado: var(--marca-texto-fundo); --s1: #ffd45c; --s2: #b6f26b; --s3: #ff9f5c; }
+.conclusao-pendente { --estado: var(--aviso-borda); --fundo-estado: var(--marca-texto-fundo); --selo: var(--aviso); }
 .conclusao-pendente::after { content: "PENDENTE"; }
-.conclusao-ok { --estado: var(--tique); --fundo-estado: var(--tique-fundo); --s1: #4be3a8; --s2: #4fe3ff; --s3: #8d7dff; }
+.conclusao-ok { --estado: var(--tique); --fundo-estado: var(--tique-fundo); --selo: var(--tique); }
 .conclusao-ok::after { content: "CONFERIDO"; }
 #conclusao-itens { margin: var(--e4) 0 0; padding: 0; list-style: none; display: grid; gap: var(--e2); }
 #conclusao-itens > li {
@@ -483,7 +457,7 @@ tbody tr:focus { background: var(--marca-texto-fundo); outline: 3px solid var(--
   #secao-itens td { display: block; min-width: 0; padding: var(--e3) var(--e4); border: 0; border-top: 1px solid var(--linha); white-space: normal; }
   #secao-itens td:nth-child(-n+2) { grid-column: 1 / -1; }
   #secao-itens td:first-child {
-    border-top: 0; padding-block: var(--e2); color: var(--papel); background: var(--tinta); font: 700 17px/1.4 var(--display);
+    border-top: 0; padding-block: var(--e2); color: var(--tinta); background: var(--papel-3); font: 700 17px/1.4 var(--display);
   }
   #secao-itens td:nth-child(2) { padding-block: var(--e4); font-size: 17px; }
   #secao-itens td:nth-child(n+4):not(:nth-child(6)) { border-left: 1px solid var(--linha); }
@@ -541,7 +515,7 @@ tbody tr:focus { background: var(--marca-texto-fundo); outline: 3px solid var(--
 #form-referencias > .hint:first-child { margin: 0; }
 #form-referencias .acoes { margin-top: var(--e3); }
 #campo-figura { display: grid; gap: var(--e2); }
-#diagnostico-cadastro { margin-top: var(--e6); padding-top: var(--e5); background: var(--holo-linha) top / 100% 2px no-repeat; }
+#diagnostico-cadastro { margin-top: var(--e6); padding-top: var(--e5); border-top: 1px solid var(--linha); }
 #diagnostico-cadastro > .hint { margin: var(--e2) 0 0; max-width: 70ch; }
 #resultado-diagnostico { margin-top: var(--e4); }
 #form-ia .field, #form-ia select, #form-ia input, #form-ia button { min-width: 0; max-width: 100%; }
@@ -553,7 +527,7 @@ dialog {
   border: 2px solid var(--tinta); border-radius: var(--raio); background: var(--papel); color: var(--tinta);
   box-shadow: 0 24px 64px #00000059;
 }
-dialog::backdrop { background: color-mix(in srgb, #070a1a 62%, transparent); backdrop-filter: blur(2px); }
+dialog::backdrop { background: color-mix(in srgb, #0a0b0d 62%, transparent); }
 dialog h3 { margin-bottom: var(--e3); }
 #alerta-texto { padding: var(--e3) var(--e4); border-radius: var(--raio-p); background: var(--papel-2); color: var(--tinta); font-size: 15px; }
 #opcoes-alerta { display: grid; gap: var(--e1); max-height: 15rem; overflow: auto; margin: var(--e4) 0; }
@@ -664,7 +638,7 @@ table.memoria tr[data-estado="inconclusivo"] { background: var(--marca-texto-fun
 }
 .scanner-folha i {
   display: block; height: 9px; border-radius: 5px; background-size: 240% 100%;
-  background-image: linear-gradient(90deg, var(--linha) 30%, color-mix(in srgb, var(--h2) 38%, var(--papel-3)) 50%, var(--linha) 70%);
+  background-image: linear-gradient(90deg, var(--linha) 30%, color-mix(in srgb, var(--acao) 30%, var(--papel-3)) 50%, var(--linha) 70%);
   animation: brilho 1.6s linear infinite;
 }
 .scanner-folha i:nth-child(1) { width: 55%; } .scanner-folha i:nth-child(2) { width: 100%; animation-delay: .15s; }
@@ -672,13 +646,13 @@ table.memoria tr[data-estado="inconclusivo"] { background: var(--marca-texto-fun
 .scanner-folha i:nth-child(5) { width: 62%; animation-delay: .6s; }
 .scanner-folha::after {
   content: ""; position: absolute; inset: 0 0 auto; height: 46px; top: -46px; pointer-events: none;
-  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--h1) 38%, transparent) 70%, var(--h2) 97%, #fff 100%);
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--acao) 22%, transparent) 70%, var(--acao) 100%);
   animation: varrer 2.1s cubic-bezier(.5, 0, .5, 1) infinite alternate;
 }
 .scanner-texto { margin: 0; max-width: 40ch; font-weight: 700; }
 .scanner-progresso { position: relative; width: min(300px, 100%); height: 6px; border-radius: 3px; background: var(--linha); overflow: hidden; }
 .scanner-progresso::before {
-  content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); border-radius: 3px; background: var(--holo-linha);
+  content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); border-radius: 3px; background: var(--acao);
   transition: width .4s;
 }
 .scanner-progresso.indeterminado::before { width: 40%; animation: indeterminado 1.4s ease-in-out infinite; }

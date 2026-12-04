@@ -1,4 +1,4 @@
-// Painel do Revisor Fiscal · efeitos.js — Selo holográfico do veredito: inclinação e brilho seguem o ponteiro.
+// Painel do Revisor Fiscal · efeitos.js — Selo do veredito: a inclinação segue o ponteiro.
 // Só reage a uma ação da pessoa (mover o ponteiro sobre o veredito) e não roda com movimento reduzido.
 (() => {
   const reduzido = window.matchMedia("(prefers-reduced-motion: reduce)");
