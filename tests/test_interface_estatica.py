@@ -26,3 +26,22 @@ def test_fontes_sao_locais_e_tem_licenca():
 def test_html_nao_carrega_recurso_externo():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     assert not re.search(r"(?:src|href)=[\"']https?://(?!ajuda\.bluesoft|www\.fazenda\.sp)", html)
+
+
+def test_tabela_code128_do_danfe_e_consistente():
+    """Cada padrão do Code 128 soma 11 módulos (a parada soma 13) e nenhum se repete.
+    O código de barras da chave foi conferido, fora do repositório, contra o reportlab (304 chaves)."""
+    js = (WEB / "js" / "danfe.js").read_text(encoding="utf-8")
+    tabela = re.search(r"PADROES_CODE128 = \[(.*?)\];", js, re.S).group(1)
+    padroes = re.findall(r'"(\d+)"', tabela)
+    assert len(padroes) == 107 and len(set(padroes)) == 107
+    assert all(sum(map(int, p)) == 11 for p in padroes[:106])
+    assert sum(map(int, padroes[106])) == 13
+    assert padroes[103:106] == ["211412", "211214", "211232"], "inícios A, B e C"
+
+
+def test_danfe_nao_usa_innerhtml():
+    """Dado do XML só entra no documento por textContent."""
+    for nome in ("danfe.js", "efeitos.js"):
+        codigo = (WEB / "js" / nome).read_text(encoding="utf-8")
+        assert not re.search(r"\.(?:inner|outer)HTML\s*=|insertAdjacentHTML|document\.write", codigo)

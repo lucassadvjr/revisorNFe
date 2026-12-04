@@ -316,9 +316,15 @@ function exibirFontesLegais(resultado) {
 function acompanharFila(resultado, nome) {
   clearTimeout(estadoPainel.temporizadorFila);
   const fila = resultado.fila_ia;
-  if (!fila || !["pendente", "executando", "aguardando"].includes(fila.estado)) return;
+  if (!fila || !["pendente", "executando", "aguardando"].includes(fila.estado)) {
+    mostrarScanner("parecer-scanner", false);
+    return;
+  }
   tentarParecer.hidden = true;
   const feitos = resultado.progresso_parecer?.itens_concluidos?.length ?? 0;
+  mostrarScanner("parecer-scanner", true,
+    fila.estado === "aguardando" ? "Aguardando a próxima tentativa do provedor de IA…" : "Escrevendo o parecer: " + feitos + " de " + resultado.itens.length + " itens",
+    resultado.itens.length ? feitos / resultado.itens.length : null);
   el("tentativa-estado").textContent = "Fila de IA · " + fila.estado + " · " + feitos + " de " +
     resultado.itens.length + " itens · " + fila.provedor + " / " + fila.modelo +
     (fila.estado === "aguardando" ? " · Próxima tentativa a partir de " + new Date(fila.disponivel * 1000).toLocaleTimeString() : "");

@@ -6,6 +6,7 @@
   <title>Revisor Fiscal — São Paulo</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/estilo.css">
+  <link rel="stylesheet" href="/danfe.css">
   <script src="/js/base.js" defer></script>
   <script src="/js/tolerancias.js" defer></script>
   <script src="/js/formulario.js" defer></script>
@@ -14,6 +15,8 @@
   <script src="/js/itens.js" defer></script>
   <script src="/js/acoes.js" defer></script>
   <script src="/js/bluesoft.js" defer></script>
+  <script src="/js/danfe.js" defer></script>
+  <script src="/js/efeitos.js" defer></script>
 </head>
 <body>
   <a class="pular-resultado" href="#resultado">Pular para o resultado</a>
@@ -163,6 +166,7 @@
           </fieldset>
           <button class="primary" id="revisar" type="submit">Revisar NF-e <span aria-hidden="true">→</span></button>
           <button class="example" id="exemplo" type="button">Testar com XML de exemplo</button>
+          <button class="example abre-danfe" id="abrir-danfe-form" type="button" disabled>Ver DANFE deste XML</button>
           <p class="error" id="erro" role="alert" hidden></p>
         </form>
       </section>
@@ -170,6 +174,7 @@
         <div class="report-heading">
           <h2 id="resultado" tabindex="-1">Resultado da revisão</h2>
           <button class="subtle" id="ampliar-relatorio" type="button" aria-pressed="false">Ampliar relatório</button>
+          <button class="subtle abre-danfe" id="abrir-danfe-relatorio" type="button" disabled>DANFE do XML</button>
           <button class="subtle" id="imprimir" type="button" hidden>Imprimir conferência</button>
           <button class="subtle" id="baixar" type="button" hidden>Baixar JSON</button>
         </div>
@@ -178,7 +183,12 @@
           <span class="ledger-mark" aria-hidden="true"><i></i><i></i><i></i></span>
           <p>Selecione um XML para ver os itens, as divergências e o parecer.</p>
         </div>
-        <div id="relatorio" hidden>
+        <div class="scanner" id="scanner-revisao" hidden>
+            <div class="scanner-folha" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <p class="scanner-texto" role="status">Lendo o XML e conferindo as regras fiscais…</p>
+            <div class="scanner-progresso indeterminado" aria-hidden="true"></div>
+          </div>
+          <div id="relatorio" hidden>
           <section aria-labelledby="titulo-conclusao">
             <h3 id="titulo-conclusao" class="visually-hidden">Conclusão da revisão</h3>
             <p class="conclusao" id="conclusao-nota"></p>
@@ -270,7 +280,12 @@
           </section>
           <section id="secao-parecer" hidden>
             <h3>Parecer</h3>
-            <p id="parecer-origem" role="status" class="hint"></p>
+            <div class="scanner" id="parecer-scanner" hidden>
+            <div class="scanner-folha" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <p class="scanner-texto" role="status">Gerando o parecer…</p>
+            <div class="scanner-progresso indeterminado" aria-hidden="true"></div>
+          </div>
+          <p id="parecer-origem" role="status" class="hint"></p>
             <div id="parecer"></div>
             <details id="premissas-parecer" hidden>
               <summary>Premissas usadas neste parecer</summary>
@@ -301,5 +316,16 @@
     <footer>Processamento local <span aria-hidden="true">·</span> Cobertura fiscal parcial</footer>
   </main>
   <article id="espelho"></article>
+  <div id="danfe-visualizador" class="danfe-visualizador" role="dialog" aria-modal="true" aria-labelledby="danfe-titulo-viewer" hidden>
+    <div class="danfe-barra">
+      <h2 id="danfe-titulo-viewer">DANFE de conferência</h2>
+      <p class="hint" id="danfe-estado" role="status">Na janela de impressão, escolha "Salvar como PDF" para gerar o arquivo.</p>
+      <button type="button" class="subtle" id="danfe-imprimir">Imprimir ou salvar PDF</button>
+      <button type="button" class="subtle" id="danfe-fechar">Fechar</button>
+    </div>
+    <div class="danfe-rolagem" id="danfe-rolagem" tabindex="0" role="region" aria-label="Pré-visualização do DANFE">
+      <div class="danfe-papel" id="danfe-papel"></div>
+    </div>
+  </div>
 </body>
 </html>
