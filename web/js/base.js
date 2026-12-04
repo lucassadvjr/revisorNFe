@@ -3,6 +3,17 @@ import {exibirResultado} from "./itens.js";
 // Painel do Revisor Fiscal · base.js — Utilidades, configuração de IA e nova tentativa do parecer.
 // Módulo ES: cada arquivo exporta o que os outros usam e o código de inicialização fica em iniciar(); ver main.js.
 export function el(id) { return document.getElementById(id); }
+
+// Em telas estreitas as tabelas viram blocos (display: block). Alguns leitores de tela
+// descartam a semântica nesse caso; papéis explícitos mantêm tabela, linhas e células.
+const PAPEL_TABELA = {TABLE: "table", THEAD: "rowgroup", TBODY: "rowgroup", TFOOT: "rowgroup", TR: "row", TH: "columnheader", TD: "cell"};
+export function manterPapeisTabela(tabela) {
+  for (const no of [tabela, ...tabela.querySelectorAll("table, thead, tbody, tfoot, tr, th, td")]) {
+    let papel = PAPEL_TABELA[no.tagName];
+    if (no.tagName === "TH" && no.getAttribute("scope") === "row") papel = "rowheader";
+    if (papel && !no.hasAttribute("role")) no.setAttribute("role", papel);
+  }
+}
 /** Liga ou desliga um scanner (documento sendo lido). fracao em 0–1; null = progresso indeterminado. */
 export function mostrarScanner(id, ligado, mensagem = "", fracao = null) {
   const caixa = el(id);

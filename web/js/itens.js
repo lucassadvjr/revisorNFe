@@ -1,5 +1,5 @@
 import {bloco, campo, linha, texto} from "./danfe.js";
-import {baixar, buscaItens, camposItem, el, estado, estadoPainel, linhasItens, tentarParecer} from "./base.js";
+import {baixar, buscaItens, camposItem, el, estado, estadoPainel, linhasItens, manterPapeisTabela, tentarParecer} from "./base.js";
 import {exibirCobertura, exibirConclusao, exibirEntrada, exibirMemoria, exibirParecer} from "./conclusao.js";
 import {acompanharFila, exibirAchados, exibirFontesLegais, filtrarItens, mostrarAlertas, normalizarBusca, preencherLista} from "./alertas.js";
 import {abrirRevisao} from "./formulario.js";
@@ -371,6 +371,7 @@ export function exibirResultado(resultado, nome) {
     const grupo = {linha, texto, numeros};
     for (const numero of numeros) linhasItens.set(numero, grupo);
   }
+  manterPapeisTabela(el("itens").closest("table"));
   filtrarItens();
   preencherLista("erros", resultado.erros);
   el("secao-erros").hidden = !resultado.erros.length;
