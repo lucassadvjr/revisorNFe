@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ajuda do Bluesoft — Revisor Fiscal</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/estilo.css">
+  <link rel="stylesheet" href="/blueajuda/blueajuda.css">
+  <script type="module" src="/blueajuda/blueajuda.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-content">
+      <div class="brand">
+        <svg class="monogram" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="3" y="3" width="26" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M9 17.5l5.2 5.3L31 5" fill="none" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Revisor Fiscal</span>
+      </div>
+      <span class="edition">Ajuda para a entrada no Bluesoft</span>
+      <a class="subtle voltar" href="/">Voltar à revisão</a>
+    </div>
+  </header>
+  <main class="wrap ajuda">
+    <h1 id="titulo-ajuda" tabindex="-1">Como conferir a entrada no Bluesoft</h1>
+    <p class="hint" id="aviso-ajuda" role="note">Carregando o material…</p>
+    <dl class="legenda" id="legenda-confianca" aria-label="Grau de confiança dos passos"></dl>
+    <div class="ajuda-grade">
+      <nav aria-label="Temas" class="ajuda-temas">
+        <ul id="lista-temas"></ul>
+      </nav>
+      <article id="tema" class="ajuda-tema" aria-live="polite" hidden>
+        <h2 id="tema-titulo" tabindex="-1"></h2>
+        <p id="tema-objetivo"></p>
+        <h3>Antes de começar</h3>
+        <ul id="tema-prerequisitos"></ul>
+        <h3>Passos</h3>
+        <ol id="tema-passos" class="passos"></ol>
+        <h3>Atenção fiscal</h3>
+        <ul id="tema-atencao"></ul>
+        <h3>Conferir no XML</h3>
+        <ul id="tema-xml" class="chips-xml"></ul>
+        <section class="ia-bloco" aria-labelledby="titulo-ia">
+          <h3 id="titulo-ia">Versão simplificada com IA</h3>
+          <p class="hint">A IA só reescreve os passos acima em linguagem simples e cita de quais passos tirou cada frase. Ela não consulta o Bluesoft.</p>
+          <button type="button" id="gerar-tutorial" class="primary">Simplificar com IA</button>
+          <p id="estado-tutorial" role="status" class="hint"></p>
+          <div id="tutorial-ia" hidden>
+            <p id="tutorial-resumo"></p>
+            <ol id="tutorial-passos" class="passos"></ol>
+            <p class="hint" id="tutorial-origem"></p>
+          </div>
+        </section>
+        <section class="ia-bloco" aria-labelledby="titulo-pergunta">
+          <h3 id="titulo-pergunta">Pergunte sobre este tema</h3>
+          <form id="form-pergunta">
+            <label class="field" for="pergunta">Sua dúvida (até 500 caracteres)
+              <input id="pergunta" maxlength="500" autocomplete="off" required>
+            </label>
+            <button type="submit" class="primary">Perguntar</button>
+          </form>
+          <p id="estado-pergunta" role="status" class="hint"></p>
+          <div id="resposta" hidden>
+            <p id="resposta-texto"></p>
+            <p id="resposta-trechos" class="hint"></p>
+          </div>
+        </section>
+        <section aria-labelledby="titulo-fontes">
+          <h3 id="titulo-fontes">Fontes deste tema</h3>
+          <ul id="tema-fontes"></ul>
+        </section>
+      </article>
+    </div>
+  </main>
+</body>
+</html>

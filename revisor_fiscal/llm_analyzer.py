@@ -389,6 +389,32 @@ class AnalisadorOllama:
         self.modelo = modelo
         self.porta = porta
 
+    def completar(self, sistema: str, usuario: str, esquema: dict) -> str:
+        """Devolve o JSON bruto de uma instrução livre (usado fora do parecer, como na ajuda do Bluesoft)."""
+        requisicao = {"model": self.modelo, "stream": False, "think": False, "system": sistema, "prompt": usuario,
+                      "format": esquema, "options": {"temperature": 0, "num_predict": LIMITE_SAIDA_TOKENS}}
+        conexao = HTTPConnection("127.0.0.1", self.porta, timeout=120)
+        try:
+            conexao.request("POST", "/api/generate", json.dumps(requisicao).encode("utf-8"),
+                            {"Content-Type": "application/json"})
+            resposta = conexao.getresponse()
+            if resposta.status != 200:
+                raise _falha_http("O Ollama local", resposta.status)
+            envelope = json.loads(resposta.read(1_048_576))
+            if envelope.get("done_reason") == "length":
+                raise RespostaTruncada("O Ollama atingiu o limite de saída.")
+            if envelope.get("done") is not True:
+                raise ParecerIndisponivel("O Ollama entregou uma resposta incompleta.")
+            return str(envelope["response"])
+        except ParecerIndisponivel:
+            raise
+        except TimeoutError as exc:
+            raise FalhaTemporaria("O Ollama demorou mais que o limite de espera de 120 segundos.") from exc
+        except (OSError, HTTPException, ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise ParecerIndisponivel("O Ollama local está indisponível ou a resposta é inválida.") from exc
+        finally:
+            conexao.close()
+
     def gerar_contextual(self, dados: dict[str, object]) -> tuple[str, list[str]]:
         """Pede um parecer ao Ollama local e confere os identificadores citados."""
         prompt = _preparar_contexto(dados)
@@ -434,6 +460,37 @@ class AnalisadorGemini:
             raise ValueError("Informe apenas o identificador do modelo Gemini.")
         self._chave = chave
         self.modelo = modelo
+
+    def completar(self, sistema: str, usuario: str, esquema: dict) -> str:
+        """Devolve o JSON bruto de uma instrução livre (usado fora do parecer, como na ajuda do Bluesoft)."""
+        requisicao = {
+            "systemInstruction": {"parts": [{"text": sistema}]},
+            "contents": [{"role": "user", "parts": [{"text": usuario}]}],
+            "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": esquema,
+                                 "maxOutputTokens": LIMITE_SAIDA_TOKENS, "temperature": 0},
+        }
+        conexao = HTTPSConnection("generativelanguage.googleapis.com", timeout=60)
+        try:
+            conexao.request("POST", f"/v1beta/models/{self.modelo}:generateContent",
+                            json.dumps(requisicao).encode("utf-8"),
+                            {"Content-Type": "application/json", "x-goog-api-key": self._chave})
+            resposta = conexao.getresponse()
+            if resposta.status != 200:
+                raise _falha_http("A API Gemini", resposta.status)
+            candidatos = json.loads(resposta.read(1_048_576)).get("candidates") or []
+            if candidatos and candidatos[0].get("finishReason") == "MAX_TOKENS":
+                raise RespostaTruncada("A API Gemini atingiu o limite de saída.")
+            if not candidatos or candidatos[0].get("finishReason") != "STOP":
+                raise ParecerIndisponivel("A API Gemini não entregou uma resposta completa.")
+            return "".join(p.get("text", "") for p in candidatos[0]["content"]["parts"] if not p.get("thought"))
+        except ParecerIndisponivel:
+            raise
+        except TimeoutError:
+            raise FalhaTemporaria("A API Gemini excedeu o tempo de espera de 60 segundos.") from None
+        except (OSError, HTTPException, ValueError, KeyError, TypeError, AttributeError):
+            raise ParecerIndisponivel("A API Gemini está indisponível ou a resposta é inválida.") from None
+        finally:
+            conexao.close()
 
     def gerar_contextual(self, dados: dict[str, object]) -> tuple[str, list[str]]:
         """Solicita JSON estruturado à API Gemini e valida as fontes."""
@@ -496,6 +553,35 @@ class AnalisadorFreeLLM:
         self._chave = chave
         self.modelo = modelo
 
+    def completar(self, sistema: str, usuario: str, esquema: dict) -> str:
+        """Devolve o JSON bruto de uma instrução livre (usado fora do parecer, como na ajuda do Bluesoft)."""
+        requisicao = {"model": self.modelo, "stream": False, "temperature": 0, "messages": [
+            {"role": "system", "content": sistema + " Responda em JSON conforme o esquema: " + json.dumps(esquema, ensure_ascii=False)},
+            {"role": "user", "content": usuario}]}
+        conexao = HTTPConnection("127.0.0.1", self.porta, timeout=120)
+        try:
+            conexao.request("POST", "/v1/chat/completions", json.dumps(requisicao).encode(),
+                            {"Authorization": f"Bearer {self._chave}", "Content-Type": "application/json"})
+            resposta = conexao.getresponse()
+            if resposta.status == 401:
+                raise ParecerIndisponivel("FreeLLMAPI recusou a chave (HTTP 401). Atualize FREELLM_API_KEY no .env do Revisor e reinicie o painel.")
+            if resposta.status != 200:
+                raise _falha_http("FreeLLMAPI", resposta.status)
+            escolha = json.loads(resposta.read(1_048_576))["choices"][0]
+            if escolha["finish_reason"] == "length":
+                raise RespostaTruncada("O FreeLLMAPI atingiu o limite de saída.")
+            if escolha["finish_reason"] != "stop":
+                raise ParecerIndisponivel("O FreeLLMAPI entregou uma resposta incompleta.")
+            return str(escolha["message"]["content"])
+        except ParecerIndisponivel:
+            raise
+        except (OSError, HTTPException) as exc:
+            raise FalhaTemporaria(f"Falha de conexão com o FreeLLMAPI local na porta {self.porta}.") from exc
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
+            raise ParecerInconsistente("Resposta inválida do FreeLLMAPI.") from exc
+        finally:
+            conexao.close()
+
     def gerar_contextual(self, dados: dict[str, object]) -> tuple[str, list[str]]:
         """Solicita JSON e verifica o parecer com as regras locais."""
         requisicao = {
@@ -541,6 +627,17 @@ class AnalisadorComReserva:
         self.reserva = reserva
         self.provedor = principal.provedor
         self.modelo = principal.modelo
+
+    def completar(self, sistema: str, usuario: str, esquema: dict) -> str:
+        """Instrução livre com a mesma reserva do parecer: só falha temporária aciona o provedor alternativo."""
+        try:
+            return self.principal.completar(sistema, usuario, esquema)
+        except (FalhaTemporaria, ParecerInconsistente) as primeira:
+            try:
+                return self.reserva.completar(sistema, usuario, esquema)
+            except FalhaTemporaria as segunda:
+                raise FalhaTemporaria(f"{primeira} Reserva: {segunda}",
+                                      max(getattr(primeira, "espera", 0), segunda.espera)) from segunda
 
     def gerar_contextual(self, dados: dict[str, object]) -> tuple[str, list[str]]:
         """Tenta uma alternativa para o mesmo grupo e identifica sua contribuição."""

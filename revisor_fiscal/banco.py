@@ -4,8 +4,9 @@ import sqlite3
 
 # Versão do esquema gravada em PRAGMA user_version. Suba ao mudar tabelas ou o formato gravado:
 # o painel copia o banco antes de abrir com uma versão maior. 2 = perfis por CNPJ, cBenef na base legal;
-# 3 = tabela de preferências (tolerâncias aritméticas); 4 = referências importadas do Bluesoft ERP.
-VERSAO_ESQUEMA = 4
+# 3 = tabela de preferências (tolerâncias aritméticas); 4 = referências importadas do Bluesoft ERP;
+# 5 = tutoriais da ajuda do Bluesoft gerados pela IA (tabela blueajuda_tutoriais).
+VERSAO_ESQUEMA = 5
 
 
 def _restringir_permissao(caminho: Path | str) -> None:

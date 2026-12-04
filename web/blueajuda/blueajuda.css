@@ -1,0 +1,43 @@
+/* Ajuda do Bluesoft: usa os tokens de estilo.css (grafite e laranja, claro e escuro). */
+.ajuda { padding-block: var(--e5, 32px) var(--e6, 48px); }
+.ajuda h1 { font: 800 clamp(1.6rem, 3vw, 2.2rem)/1.1 var(--display); margin: 0 0 var(--e3); }
+.voltar { margin-left: auto; text-decoration: none; }
+.legenda { display: flex; flex-wrap: wrap; gap: var(--e2, 8px) var(--e4); margin: var(--e4) 0; }
+.legenda > div { display: flex; align-items: baseline; gap: var(--e2, 8px); min-width: 0; }
+.legenda dd { margin: 0; color: var(--suave); font-size: .9rem; }
+.ajuda-grade { display: grid; grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr); gap: var(--e5, 32px); align-items: start; }
+.ajuda-temas ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e2, 8px); }
+.ajuda-temas button {
+  width: 100%; text-align: left; padding: var(--e3); border: 1px solid var(--linha); border-radius: 8px;
+  background: var(--papel); color: var(--tinta); display: grid; gap: 2px;
+}
+.ajuda-temas button:hover { border-color: var(--tinta); }
+.ajuda-temas button[aria-current="true"] { border-color: var(--acao); box-shadow: inset 3px 0 0 var(--acao); }
+.ajuda-temas small { color: var(--suave); }
+.ajuda-tema {
+  background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; padding: var(--e4) var(--e5, 32px);
+  min-width: 0;
+}
+.ajuda-tema h2 { font: 800 1.5rem/1.15 var(--display); margin: 0 0 var(--e2, 8px); }
+.ajuda-tema h3 { font: 700 1.05rem/1.3 var(--display); margin: var(--e4) 0 var(--e2, 8px); }
+.passos { margin: 0; padding-left: 1.4rem; display: grid; gap: var(--e3); }
+.passos li { padding-left: var(--e2, 8px); }
+.passos .confianca { margin-right: var(--e2, 8px); }
+.confianca {
+  display: inline-block; font-size: .78rem; font-weight: 700; padding: 1px 8px; border-radius: 999px;
+  border: 1px solid currentColor; vertical-align: 1px; white-space: nowrap;
+}
+.confianca[data-grau="confirmado"] { color: var(--tique); }
+.confianca[data-grau="observado_usuario"] { color: var(--caneta); }
+.confianca[data-grau="inferido"] { color: var(--aviso); }
+.confianca[data-grau="a_confirmar"] { color: var(--aviso); border-style: dashed; }
+.passos .fonte-passo, .trechos { display: block; color: var(--suave); font-size: .85rem; margin-top: 2px; }
+.chips-xml { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--e2, 8px); }
+.chips-xml li { font-family: var(--mono); font-size: .85rem; padding: 2px 10px; border: 1px solid var(--linha); border-radius: 6px; background: var(--papel-2); }
+.ia-bloco { margin-top: var(--e5, 32px); padding-top: var(--e4); border-top: 1px solid var(--linha); }
+.ia-bloco .field { display: grid; gap: var(--e2, 8px); margin-bottom: var(--e3); }
+.ia-bloco input { width: 100%; }
+@media (max-width: 900px) {
+  .ajuda-grade { grid-template-columns: minmax(0, 1fr); }
+  .ajuda-tema { padding: var(--e4); }
+}

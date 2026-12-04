@@ -95,6 +95,10 @@ class Historico:
                 cnpj TEXT NOT NULL, fonte TEXT NOT NULL, consultado REAL NOT NULL,
                 dados TEXT NOT NULL, PRIMARY KEY (cnpj, fonte)
             )""")
+            banco.execute("""CREATE TABLE IF NOT EXISTS blueajuda_tutoriais (
+                tema TEXT NOT NULL, hash_fonte TEXT NOT NULL, provedor TEXT NOT NULL, modelo TEXT NOT NULL,
+                gerado_em TEXT NOT NULL, conteudo TEXT NOT NULL, PRIMARY KEY (tema, hash_fonte, provedor, modelo)
+            )""")
             banco.execute("CREATE TABLE IF NOT EXISTS conferencias (revisao INTEGER, alerta TEXT, PRIMARY KEY(revisao, alerta))")
             if "decisao" not in {r[1] for r in banco.execute("PRAGMA table_info(conferencias)")} :
                 banco.execute("ALTER TABLE conferencias ADD COLUMN decisao TEXT DEFAULT 'anterior'")
@@ -160,6 +164,21 @@ class Historico:
     def apagar_preferencia(self, chave: str) -> None:
         with closing(conectar(self.caminho)) as banco, banco:
             banco.execute("DELETE FROM preferencias WHERE chave=?", (chave,))
+
+    def tutorial_blueajuda(self, tema: str, hash_fonte: str) -> dict | None:
+        """Último tutorial gerado para o tema com o conteúdo-fonte atual; None se o material mudou ou nunca foi gerado."""
+        with closing(conectar(self.caminho)) as banco:
+            linha = banco.execute("""SELECT conteudo, provedor, modelo, gerado_em FROM blueajuda_tutoriais
+                                     WHERE tema=? AND hash_fonte=? ORDER BY gerado_em DESC LIMIT 1""",
+                                  (tema, hash_fonte)).fetchone()
+        return None if not linha else {**json.loads(linha[0]), "provedor": linha[1], "modelo": linha[2], "gerado_em": linha[3]}
+
+    def salvar_tutorial_blueajuda(self, tema: str, hash_fonte: str, provedor: str, modelo: str, conteudo: dict) -> None:
+        """Grava (ou substitui) o tutorial do tema para este conteúdo-fonte e este modelo; versões antigas ficam."""
+        with closing(conectar(self.caminho)) as banco, banco:
+            banco.execute("""INSERT OR REPLACE INTO blueajuda_tutoriais VALUES (?, ?, ?, ?, ?, ?)""",
+                          (tema, hash_fonte, provedor, modelo, datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                           json.dumps(conteudo, ensure_ascii=False)))
 
     def perfil(self, cnpj: str | None, papel: str) -> dict | None:
         """Devolve o último contexto declarado para o CNPJ no papel (destinatario ou fornecedor)."""
