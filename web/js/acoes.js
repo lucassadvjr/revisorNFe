@@ -54,6 +54,11 @@ async function revisar(exemplo) {
     }
     if (!resposta.ok) throw new Error(dados.mensagem ?? "Falha na revisão.");
     exibirResultado(dados, exemplo ? "exemplo.xml" : xml.name);
+    // Em tela estreita o formulário vem antes: leva a pessoa direto ao veredito.
+    if (matchMedia("(max-width: 900px)").matches) {
+      // Depois do finally: o scanner some e muda a altura da página.
+      setTimeout(() => el("conclusao-nota").scrollIntoView({block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}), 0);
+    }
     if (dados.gerar_parecer_apos_revisao) tentarParecer.click();
     if (dados.id_historico) carregarHistorico();
     if (dados.aviso_historico) {

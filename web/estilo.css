@@ -34,7 +34,7 @@
   --tinta-escura: #202327;
   --suave: light-dark(#62666d, #a0a3a9);
   --linha: light-dark(#dcdcda, #303236);
-  --linha-forte: light-dark(#8a8d93, #5d6066);
+  --linha-forte: light-dark(#8a8d93, #80848c);
   --acao: light-dark(#bf4a09, #ff8a4c);
   --acao-forte: light-dark(#9a3a06, #ffb08a);
   --acao-texto: light-dark(#ffffff, #1a1208);
@@ -185,7 +185,7 @@ input[type="file"]::file-selector-button {
   min-height: 40px; margin-right: var(--e3); padding: var(--e2) var(--e4); border: 1.5px solid var(--linha-forte);
   border-radius: var(--raio-p); background: var(--papel); color: var(--tinta); font: 700 15px var(--sans); cursor: pointer;
 }
-input[type="checkbox"] { width: 1.2rem; height: 1.2rem; accent-color: var(--acao); vertical-align: -3px; }
+input[type="checkbox"] { width: 1.5rem; height: 1.5rem; accent-color: var(--acao); vertical-align: -3px; }
 label:has(> input[type="checkbox"]) { display: inline-flex; align-items: flex-start; gap: var(--e2); }
 #xml-colado { resize: vertical; font-family: var(--mono); font-size: 14px; }
 fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -393,7 +393,7 @@ table.entrada li + li { margin-top: var(--e1); }
   display: inline-block; margin-top: var(--e1); padding: 0; border-radius: 0; background: none;
   font-size: 14px; font-weight: 600; text-decoration: underline;
 }
-#alertas > li > input[type="checkbox"] { align-self: flex-start; margin-top: 3px; }
+#alertas > li > input[type="checkbox"] { align-self: flex-start; margin-top: 0; }
 #alertas > li > button, #lista-confirmados > li > button, #lista-divergentes > li > button, #lista-anteriores > li > button { margin-left: auto; }
 #erros a, #alertas a, #conferidos a {
   display: inline-block; padding: 1px var(--e3); border-radius: 999px; font-size: 14px; font-weight: 700;
@@ -657,3 +657,7 @@ table.memoria tr[data-estado="inconclusivo"] { background: var(--marca-texto-fun
 }
 .scanner-progresso.indeterminado::before { width: 40%; animation: indeterminado 1.4s ease-in-out infinite; }
 .primary[aria-busy="true"]:disabled { opacity: 1; }
+
+/* Alvos de toque: WCAG 2.2, critério 2.5.8 (mínimo de 24 × 24 px) para links isolados e botões de texto. */
+.example, .acoes a, .hint a, summary { min-height: 24px; }
+.example, .acoes a { display: inline-flex; align-items: center; }

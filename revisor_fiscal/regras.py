@@ -233,6 +233,29 @@ class Achado:
     mensagem: str
     fonte: str
     vigencia: str
+    categoria: str = "geral"
+
+
+def categoria_de(codigo: str) -> str:
+    """Tipo de pergunta que o painel faz ao analista para este código. Contrato com a interface:
+    o front usa este valor em vez de reconhecer o texto da mensagem."""
+    if codigo == "ART39_HIPOTESE":
+        return "art39"
+    if codigo == "PREDBC_INVERTIDO":
+        return "predbc"
+    if codigo == "ALIQUOTA_INTERESTADUAL_DIVERGE":
+        return "origem"
+    if codigo == "ST_ENTRADA_SEM_RETENCAO":
+        return "st_entrada"
+    if codigo.startswith("CEST"):
+        return "cest"
+    if codigo.startswith(("CBENEF", "CESTA")):
+        return "cbenef"
+    if codigo.startswith("REGIME") or codigo == "ART39_DESTINATARIO_PENDENTE":
+        return "regime"
+    if codigo in ("ART39_DADOS_INSUFICIENTES", "CARGA_DADOS_INSUFICIENTES"):
+        return "carga"
+    return "geral"
 
 
 def separar_item(mensagem: str) -> tuple[int | None, str]:
@@ -263,5 +286,5 @@ def montar_achados(erros: list[str], alertas: list[str], cobertura: list[str] = 
             codigo, regra = classificar(mensagem)
             definicao = REGRAS[regra]
             achados.append(Achado(codigo, regra, separar_item(mensagem)[0], severidade, mensagem,
-                                  definicao.fonte, definicao.vigencia))
+                                  definicao.fonte, definicao.vigencia, categoria_de(codigo)))
     return achados

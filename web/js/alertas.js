@@ -129,6 +129,11 @@ function conferirGrupo(grupo, confirmar) {
         if (resultado.parecer) exibirParecer(resultado);
       }
       dialogo.close();
+      // A lista é recriada: sem isto o foco cai no <body> e o leitor de tela não anuncia nada.
+      el("estado-conferencias").textContent = confirmar
+        ? "Decisão registrada para " + alertas.length + (alertas.length === 1 ? " alerta." : " alertas.")
+        : "Alerta reaberto.";
+      el("titulo-alertas").focus();
     } catch { el("status-conferencia").textContent = "Falha ao salvar. Tente novamente."; }
     finally { salvar.disabled = false; }
   };
@@ -361,6 +366,9 @@ function codigoAlerta(texto) {
 }
 
 function categoriaAlerta(texto) {
+  // Contrato: o motor envia a categoria em cada achado; o código e o texto só valem para revisões antigas.
+  const achado = (estadoPainel.resultado?.achados ?? []).find(a => a.mensagem === texto || a.mensagem?.endsWith(": " + texto));
+  if (achado?.categoria) return achado.categoria;
   const codigo = codigoAlerta(texto);
   if (codigo) {
     if (codigo === "ART39_HIPOTESE") return "art39";
