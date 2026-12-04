@@ -123,6 +123,16 @@ def _credito(item: dict, finalidade: str, regime_destinatario: str) -> str:
     return prefixo + "Sem valor de ICMS no item; confira a regra de crédito no pedido."
 
 
+def _ressalva_credito(item: dict, erros: list[str]) -> str:
+    """Aviso de que o motor registrou divergência no item; o valor do crédito vem do XML e não foi validado."""
+    numero = item.get("numero")
+    com_erro = any(str(msg).startswith(f"Item {numero}: ") for msg in erros)
+    carga_invertida = (item.get("conferencia_carga") or {}).get("estado") == "predbc_invertido"
+    if com_erro or carga_invertida:
+        return " Atenção: o motor registrou divergência neste item. Confirme o valor do crédito antes de lançar."
+    return ""
+
+
 def _confrontos(item: dict) -> list[str]:
     conferir = []
     if item.get("pedido"):
@@ -160,7 +170,8 @@ def orientar_entrada(dados: dict[str, Any]) -> dict[str, Any] | None:
         itens.append({
             "numero": item.get("numero"), "descricao": item.get("descricao"),
             "fornecedor": _declarado(item), "cfop_entrada": cfop, "motivo": motivo,
-            "credito": _credito(item, finalidade, regime), "conferir": _confrontos(item),
+            "credito": _credito(item, finalidade, regime) + _ressalva_credito(item, dados.get("erros", [])),
+            "conferir": _confrontos(item),
         })
     return {
         "finalidade": finalidade or None,

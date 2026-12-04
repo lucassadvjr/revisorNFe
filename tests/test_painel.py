@@ -487,6 +487,7 @@ ENTRADAS_INVALIDAS = [
     ("POST", "/api/historico/999/parecer", b"", {}),
     ("POST", "/api/configuracao-ia", b"[]", {"Content-Type": "application/json"}),
     ("POST", "/api/configuracao-ia", b'{"provedor": "ollama", "porta": "x"}', {"Content-Type": "application/json"}),
+    ("POST", "/api/configuracao-ia", b'{"provedor": "ollama", "modelo": "m", "porta": 22}', {"Content-Type": "application/json"}),
     ("POST", "/api/configuracao-ia", b"x" * 5000, {"Content-Type": "application/json"}),
     ("GET", "/api/historico/999", None, {}),
     ("GET", "/api/historico/abc", None, {}),

@@ -370,3 +370,33 @@ def test_conclusao_catalogo_sem_fonte_usa_decisao_do_revisor():
     texto, _ = llm_analyzer._ler_parecer(json.dumps(resposta), dados)
     assert "Decisão registrada pelo revisor: correto" in texto
     assert "Ficha confirma" in texto and "inconclusivo" not in texto
+
+
+def _resposta_conclusao(conclusao):
+    return json.dumps({"parecer": "Conferido.", "fontes_citadas": [], "fundamentos": [
+        {"item": 1, "regra": "ICMS em reais", "evidencia": "vICMS 12.00.", "criterio": "MOC.",
+         "conclusao": conclusao, "fontes": [], "apontamentos": ["alertas-1"]}]})
+
+
+@pytest.mark.parametrize("estado", ["divergente", "inconclusivo"])
+def test_parecer_nao_conclui_compativel_em_regra_divergente_ou_inconclusiva(estado):
+    dados = _dados_com_valores()
+    dados["itens"][0]["cobertura"]["ICMS em reais"] = estado
+    with pytest.raises(llm_analyzer.ParecerInconsistente, match=estado):
+        llm_analyzer._ler_parecer(_resposta_conclusao("Compatível nas verificações executadas."), dados)
+
+
+@pytest.mark.parametrize("conclusao", [
+    "Pendente de comprovação: falta o pedido de compra.",
+    "Divergência identificada: o vICMS difere do calculado.",
+    "Não compatível com a regra; confira o XML.",
+])
+def test_parecer_aceita_conclusao_que_preserva_a_pendencia(conclusao):
+    dados = _dados_com_valores()
+    dados["itens"][0]["cobertura"]["ICMS em reais"] = "inconclusivo"
+    assert llm_analyzer._ler_parecer(_resposta_conclusao(conclusao), dados)[0]
+
+
+def test_parecer_aceita_compativel_em_regra_verificada():
+    assert llm_analyzer._ler_parecer(
+        _resposta_conclusao("Compatível nas verificações executadas."), _dados_com_valores())[0]

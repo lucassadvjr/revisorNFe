@@ -484,6 +484,16 @@ class Historico:
         dados = {campo: valor for campo, valor in resultado.items() if campo not in (
             "id_historico", "alertas_confirmados", "decisoes_alertas", "respostas_conferencia", "sugestoes_memoria")}
         with closing(conectar(self.caminho)) as banco, banco:
+            banco.execute("BEGIN IMMEDIATE")
+            linha = banco.execute("SELECT resultado FROM revisoes WHERE id=?", (id_revisao,)).fetchone()
+            if linha:
+                # Uma decisão registrada depois da leitura (outra aba) não pode sumir: preserva a versão do banco
+                # e mantém o parecer como desatualizado, em vez de gravá-lo como consistente.
+                versao_banco = json.loads(linha[0]).get("versao_conferencias", 0)
+                if versao_banco != dados.get("versao_conferencias", 0):
+                    dados["versao_conferencias"] = versao_banco
+                    if dados.get("parecer"):
+                        dados["estado_validacao_parecer"] = "desatualizado"
             banco.execute("UPDATE revisoes SET resultado = ? WHERE id = ?",
                           (_sem_derivados(dados), id_revisao))
 

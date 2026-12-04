@@ -119,6 +119,8 @@ class ConfiguracaoIA:
 
 
 class PainelHTTP(BaseHTTPRequestHandler):
+    timeout = 60  # segundos sem tráfego: uma conexão parada não prende a thread do servidor
+
     def __init__(
         self, *args, edicoes_cbenef: tuple[Edicao, ...] = (),
         historico: Historico | None = None, base_legal: BaseLegal | None = None,
@@ -598,8 +600,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 analisador = AnalisadorFreeLLM(_chave_freellm(), modelo or "auto")
             elif provedor == "ollama":
                 porta = dados.get("porta", 11434)
-                if not modelo or type(porta) is not int or not 1 <= porta <= 65535:
-                    raise ValueError("Informe o modelo Ollama e uma porta entre 1 e 65535.")
+                if not modelo or type(porta) is not int or not 1024 <= porta <= 65535:
+                    raise ValueError("Informe o modelo Ollama e uma porta entre 1024 e 65535.")
                 analisador = AnalisadorOllama(modelo, porta)
             elif provedor == "simulado":
                 analisador = None
@@ -938,8 +940,8 @@ def main() -> None:
             base_legal.importar(args.base_legal_json)
     except (OSError, ValueError, sqlite3.Error) as exc:
         cli.error(str(exc))
-    if not 1 <= args.porta_ollama <= 65535:
-        cli.error("A porta do Ollama deve estar entre 1 e 65535.")
+    if not 1024 <= args.porta_ollama <= 65535:
+        cli.error("A porta do Ollama deve estar entre 1024 e 65535.")
     chave = _chave_gemini()
     modelo_salvo = None
     try:

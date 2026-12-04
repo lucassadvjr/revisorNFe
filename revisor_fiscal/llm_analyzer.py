@@ -206,6 +206,20 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
     return prompt
 
 
+
+# Estados de cobertura em que o motor não sustenta conformidade; o parecer não pode concluir "compatível".
+ESTADOS_SEM_CONFORMIDADE = frozenset({"divergente", "diverge", "inconclusivo", "predbc_invertido"})
+
+
+def _conclusao_compativel(conclusao: str) -> bool:
+    """Reconhece a conclusão positiva que o próprio prompt manda usar ("compatível nas verificações executadas")."""
+    achado = re.search(r"(?<![\w])compat[ií]vel\b", conclusao)
+    if not achado:
+        return False
+    antes = conclusao[max(0, achado.start() - 24):achado.start()]
+    return not re.search(r"\b(n[aã]o|parcialmente|pendente|inconclusiv[oa])\b", antes)
+
+
 def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, list[str]]:
     codigos = {fonte["codigo"] for fonte in dados.get("fontes_legais", [])}
     parecer = json.loads(resposta_json)
@@ -250,6 +264,12 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                 r"\b(n[aã]o|inconclusiv[oa]|pendente)\b",
                 conclusao_normalizada[max(0, conclusao_positiva.start() - 24):conclusao_positiva.start()],
             )
+            estado_regra = str(cobertura.get(regra, "")).casefold()
+            if estado_regra in ESTADOS_SEM_CONFORMIDADE and _conclusao_compativel(conclusao_normalizada):
+                raise ParecerInconsistente(
+                    f"Item {f['item']}: parecer declara compatibilidade em regra que o motor marcou como "
+                    f"{estado_regra} ({regra})."
+                )
             if erros_item and conclusao_positiva and not negacao_proxima:
                 raise ParecerInconsistente(
                     f"Item {f['item']}: parecer declara conformidade apesar de erro registrado pelo motor."

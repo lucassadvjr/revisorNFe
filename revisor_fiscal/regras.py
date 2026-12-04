@@ -212,6 +212,8 @@ PADROES: tuple[_Padrao, ...] = (
     _p("IBSCBS_DIVERGE", "IBSCBS", r"^IBS/CBS: valor destacado difere"),
     _p("IBSCBS_TOTAL_DIVERGE", "IBSCBS", r"^IBSCBSTot/"),
     _p("TOTAL_VNF_INCONCLUSIVO", "TOTAIS", r"^ICMSTot/vNF inconclusivo"),
+    _p("TOTAL_AUSENTE", "TOTAIS", r"^ICMSTot ausente"),
+    _p("TOTAL_VNF_AUSENTE", "TOTAIS", r"^ICMSTot/vNF ausente"),
     _p("TOTAL_VNF_DIVERGE", "TOTAIS", r"^ICMSTot/vNF R\$"),
     _p("TOTAL_DIVERGE", "TOTAIS", r"^ICMSTot/"),
     _p("PRODUTO_QCOM_VUNCOM", "PRODUTO", r"^vProd R\$ \S+ difere de qCom"),

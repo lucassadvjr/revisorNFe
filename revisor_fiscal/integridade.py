@@ -109,7 +109,8 @@ def conferir_totais(nota: Nota, tolerancias: Tolerancias = PADRAO) -> list[str]:
     Nos demais campos, valores ausentes entram como zero. vNF segue fora do recorte.
     """
     if not nota.totais:
-        return []
+        # ICMSTot é obrigatório no leiaute da NF-e: sem ele a soma dos itens e o vNF não foram conferidos.
+        return ["ICMSTot ausente no XML: a soma dos itens e o vNF não foram conferidos. Confira os totais no DANFE ou na SEFAZ."]
     soma_itens = {
         "vProd": [i.v_prod for i in nota.itens if i.ind_tot == "1"], "vBC": [i.base_icms for i in nota.itens],
         "vICMS": [i.valor_icms for i in nota.itens], "vST": [i.icms_st for i in nota.itens],
@@ -146,9 +147,11 @@ def conferir_vnf(nota: Nota, tolerancias: Tolerancias = PADRAO) -> list[str]:
     + vIPIDevol + vServ. (*) A dedução da desoneração segue indDeduzDeson dos itens (NT 2023.004);
     sem o indicador, aceitam-se as duas composições. Limite: grupos da Reforma Tributária (vNFTot) ficam fora.
     """
+    if not nota.totais:
+        return []  # a ausência de ICMSTot já foi apontada por conferir_totais
     total = _dec(nota.totais.get("vNF"))
     if total is None:
-        return []
+        return ["ICMSTot/vNF ausente ou inválido: a recomposição do valor da nota não foi conferida."]
     valores = {campo: _dec(nota.totais.get(campo, "0")) for campo in (*PARCELAS_VNF_SOMA, "vDesc", "vICMSDeson")}
     invalidos = [campo for campo, valor in valores.items() if valor is None]
     if invalidos:
