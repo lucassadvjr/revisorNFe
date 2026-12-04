@@ -1,6 +1,11 @@
+import {arquivo, el, erro, estado, estadoPainel, historicoEstado, historicoLista, nomeArquivo} from "./base.js";
+import {exibirResultado} from "./itens.js";
+import {selo} from "./conclusao.js";
+import {campo, texto} from "./danfe.js";
+
 // Painel do Revisor Fiscal · formulario.js — Histórico, seleção do XML, cadastro do emitente e perfis por CNPJ.
-// Scripts clássicos carregados em ordem (defer) e compartilhando o escopo global; ver index.html.
-async function abrirRevisao(registro) {
+// Módulo ES: exporta o que os outros usam; o código de inicialização está em iniciar(), chamado por main.js.
+export async function abrirRevisao(registro) {
   if (el("revisar").disabled) return;
   const atual = ++estadoPainel.operacao;
   historicoEstado.textContent = "Abrindo revisão…";
@@ -19,7 +24,7 @@ async function abrirRevisao(registro) {
   }
 }
 
-async function carregarHistorico() {
+export async function carregarHistorico() {
   try {
     const resposta = await fetch("/api/historico");
     if (!resposta.ok) throw new Error();
@@ -53,8 +58,8 @@ async function carregarHistorico() {
   }
 }
 
-const camposCadastro = ["cnae", "atividade"];
-async function consultarEmitente(xml, cnpj, alternativa = false) {
+export const camposCadastro = ["cnae", "atividade"];
+export async function consultarEmitente(xml, cnpj, alternativa = false) {
   const status = el("cadastro-status");
   const valorAnterior = el("cnae").value;
   try {
@@ -98,38 +103,23 @@ async function consultarEmitente(xml, cnpj, alternativa = false) {
 
   }
 }
-el("alternativa-cnpj").addEventListener("click", () => {
-  estadoPainel.consultaCadastro = consultarEmitente(xmlSelecionado(), estadoPainel.cnpjEmitente, true);
-});
-el("consulta-cnpj").addEventListener("click", () => {
-  estadoPainel.consultaCadastro = consultarEmitente(xmlSelecionado(), estadoPainel.cnpjEmitente);
-});
-const campoXmlColado = el("xml-colado");
+/* (movido para iniciar) */
+/* (movido para iniciar) */
+export const campoXmlColado = el("xml-colado");
 
-function xmlSelecionado() {
+export function xmlSelecionado() {
   return estadoPainel.xmlColado ?? arquivo.files[0];
 }
 
-campoXmlColado.addEventListener("input", () => {
-  const texto = campoXmlColado.value.trim();
-  arquivo.value = "";
-  // O navegador codifica a string colada em UTF-8.
-  const utf8 = texto.replace(/^(<\?xml\s+[^?]*?encoding\s*=\s*)(["'])[^"']*\2/i, '$1"UTF-8"');
-  estadoPainel.xmlColado = texto ? new File([utf8], "NF-e colada.xml", {type: "application/xml"}) : null;
-  estadoPainel.consultaCadastro = prepararArquivo();
-});
+/* (movido para iniciar) */
 
-arquivo.addEventListener("change", () => {
-  campoXmlColado.value = "";
-  estadoPainel.xmlColado = null;
-  estadoPainel.consultaCadastro = prepararArquivo();
-});
-function descreverPerfil(perfil) {
+/* (movido para iniciar) */
+export function descreverPerfil(perfil) {
   const data = perfil?.atualizado_em ? new Date(perfil.atualizado_em).toLocaleDateString("pt-BR") : "";
   return [perfil?.revisao_origem && "revisão #" + perfil.revisao_origem, data].filter(Boolean).join(", ");
 }
 
-async function carregarPerfis(xml, emitenteCnpj, destinatarioCnpj) {
+export async function carregarPerfis(xml, emitenteCnpj, destinatarioCnpj) {
   for (const id of ["perfil-destinatario", "perfil-fornecedor"]) el(id).hidden = true;
   if (!/^[0-9]{14}$/.test(emitenteCnpj) || !/^[0-9]{14}$/.test(destinatarioCnpj)) return;
   try {
@@ -160,7 +150,7 @@ async function carregarPerfis(xml, emitenteCnpj, destinatarioCnpj) {
   } catch { /* O formulário segue utilizável sem perfis. */ }
 }
 
-async function prepararArquivo() {
+export async function prepararArquivo() {
   estadoPainel.cnpjEmitente = "";
   el("finalidade").value = "";
   for (const id of ["perfil-destinatario", "perfil-fornecedor"]) el(id).hidden = true;
@@ -220,4 +210,27 @@ async function prepararArquivo() {
     await consultarEmitente(xml, estadoPainel.cnpjEmitente);
     if (xmlSelecionado() === xml) el("consulta-cnpj").disabled = false;
   } catch { if (xmlSelecionado() === xml) fichas.replaceChildren(); }
+}
+
+
+export function iniciar() {
+  el("alternativa-cnpj").addEventListener("click", () => {
+    estadoPainel.consultaCadastro = consultarEmitente(xmlSelecionado(), estadoPainel.cnpjEmitente, true);
+  });
+  el("consulta-cnpj").addEventListener("click", () => {
+    estadoPainel.consultaCadastro = consultarEmitente(xmlSelecionado(), estadoPainel.cnpjEmitente);
+  });
+  campoXmlColado.addEventListener("input", () => {
+    const texto = campoXmlColado.value.trim();
+    arquivo.value = "";
+    // O navegador codifica a string colada em UTF-8.
+    const utf8 = texto.replace(/^(<\?xml\s+[^?]*?encoding\s*=\s*)(["'])[^"']*\2/i, '$1"UTF-8"');
+    estadoPainel.xmlColado = texto ? new File([utf8], "NF-e colada.xml", {type: "application/xml"}) : null;
+    estadoPainel.consultaCadastro = prepararArquivo();
+  });
+  arquivo.addEventListener("change", () => {
+    campoXmlColado.value = "";
+    estadoPainel.xmlColado = null;
+    estadoPainel.consultaCadastro = prepararArquivo();
+  });
 }

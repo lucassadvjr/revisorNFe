@@ -1,6 +1,12 @@
+import {bloco, campo, linha, texto} from "./danfe.js";
+import {baixar, buscaItens, camposItem, el, estado, estadoPainel, linhasItens, tentarParecer} from "./base.js";
+import {exibirCobertura, exibirConclusao, exibirEntrada, exibirMemoria, exibirParecer} from "./conclusao.js";
+import {acompanharFila, exibirAchados, exibirFontesLegais, filtrarItens, mostrarAlertas, normalizarBusca, preencherLista} from "./alertas.js";
+import {abrirRevisao} from "./formulario.js";
+
 // Painel do Revisor Fiscal · itens.js — Pesquisa de pauta/PMPF, base por MVA e montagem do resultado.
-// Scripts clássicos carregados em ordem (defer) e compartilhando o escopo global; ver index.html.
-function conferenciaMvaSt(item) {
+// Módulo ES: exporta o que os outros usam; o código de inicialização está em iniciar(), chamado por main.js.
+export function conferenciaMvaSt(item) {
   const mva = item.conferencia_base_mva;
   if (!mva) return null;
   const bloco = document.createElement("div");
@@ -40,7 +46,7 @@ function conferenciaMvaSt(item) {
   return bloco;
 }
 
-function pesquisaPrecoSt(item, emissao) {
+export function pesquisaPrecoSt(item, emissao) {
   const modalidades = {"0": "Preço tabelado ou máximo sugerido", "5": "Pauta"};
   if (!Object.hasOwn(modalidades, item.modalidade_base_st)) return null;
 
@@ -110,7 +116,7 @@ function pesquisaPrecoSt(item, emissao) {
   return bloco;
 }
 
-function exibirResultado(resultado, nome) {
+export function exibirResultado(resultado, nome) {
   if (estadoPainel.resultado !== resultado && (!resultado.id_historico ||
       estadoPainel.resultado?.id_historico !== resultado.id_historico)) {
     el("alertas").replaceChildren();
@@ -399,4 +405,9 @@ function exibirResultado(resultado, nome) {
   acompanharFila(resultado, nome);
   el("secao-parecer").hidden = !resultado.parecer && resultado.origem_parecer !== "pendente"
     && !resultado.fila_ia && !resultado.aviso_parecer;
+}
+
+
+export function iniciar() {
+
 }

@@ -1,6 +1,12 @@
+import {el, erro, estado, estadoPainel} from "./base.js";
+import {bloco, campo, linha, texto} from "./danfe.js";
+import {exibirBluesoft} from "./bluesoft.js";
+import {avisosDaRevisao} from "./tolerancias.js";
+import {descreverPerfil} from "./formulario.js";
+
 // Painel do Revisor Fiscal · conclusao.js — Estado da revisão, entrada no Bluesoft, limites e parecer.
-// Scripts clássicos carregados em ordem (defer) e compartilhando o escopo global; ver index.html.
-function estadoRevisao(resultado) {
+// Módulo ES: exporta o que os outros usam; o código de inicialização está em iniciar(), chamado por main.js.
+export function estadoRevisao(resultado) {
   const erros = resultado.erros ?? [];
   const alertas = [...new Set(resultado.alertas ?? [])];
   const feitos = new Set(resultado.alertas_confirmados ?? []);
@@ -25,7 +31,7 @@ function estadoRevisao(resultado) {
   return {tipo: "sem-divergencias", mensagem: "Sem divergências nas verificações executadas."};
 }
 
-function pendenciasPorItem(resultado) {
+export function pendenciasPorItem(resultado) {
   const feitos = new Set(resultado.alertas_confirmados ?? []);
   const decisoes = resultado.decisoes_alertas ?? {};
   const porItem = new Map();
@@ -46,7 +52,7 @@ function pendenciasPorItem(resultado) {
   return porItem;
 }
 
-function selo(texto, tom) {
+export function selo(texto, tom) {
   const marca = document.createElement("span");
   marca.className = "selo";
   marca.dataset.tom = tom;
@@ -54,7 +60,7 @@ function selo(texto, tom) {
   return marca;
 }
 
-function exibirEntrada(resultado) {
+export function exibirEntrada(resultado) {
   exibirBluesoft(resultado);
   const orientacao = resultado.orientacao_entrada;
   el("orientacao-entrada").hidden = !orientacao;
@@ -132,7 +138,7 @@ function exibirEntrada(resultado) {
   el("entrada-grupos").replaceChildren(corpo);
 }
 
-function exibirCobertura(resultado) {
+export function exibirCobertura(resultado) {
   const avisos = avisosDaRevisao(resultado);
   el("secao-cobertura").hidden = !avisos.length;
   el("qtd-cobertura").textContent = avisos.length;
@@ -143,7 +149,7 @@ function exibirCobertura(resultado) {
   }));
 }
 
-function exibirConclusao(resultado) {
+export function exibirConclusao(resultado) {
   const lista = el("conclusao-itens");
   lista.replaceChildren();
   const erros = resultado.erros ?? [];
@@ -185,7 +191,7 @@ function exibirConclusao(resultado) {
   }[estado.tipo] || "conclusao-pendente");
 }
 
-function separarParecer(texto) {
+export function separarParecer(texto) {
   const itens = new Map();
   const gerais = [];
   let item = null;
@@ -233,7 +239,7 @@ function separarParecer(texto) {
   return {itens, gerais: [...new Set(gerais)]};
 }
 
-function estadoFundamento({regra, linhas}) {
+export function estadoFundamento({regra, linhas}) {
   const normalizar = texto => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const titulo = normalizar(regra);
   const conclusao = normalizar(linhas.find(linha => linha.startsWith("Conclusão:")) ?? "")
@@ -251,7 +257,7 @@ function estadoFundamento({regra, linhas}) {
   return "normal";
 }
 
-function renderizarFundamento(fundamento, estado) {
+export function renderizarFundamento(fundamento, estado) {
   const bloco = document.createElement("div");
   bloco.className = "parecer-fundamento";
   bloco.dataset.situacao = estado;
@@ -280,7 +286,7 @@ function renderizarFundamento(fundamento, estado) {
   return bloco;
 }
 
-function exibirParecer(resultado) {
+export function exibirParecer(resultado) {
   const parametros = resultado.parametros_parecer;
   el("premissas-parecer").hidden = !parametros?.conteudo;
   el("versao-premissas").textContent = parametros?.sha256 ? "Versão SHA-256: " + parametros.sha256 : "";
@@ -348,9 +354,9 @@ function exibirParecer(resultado) {
 }
 
 // Memória de cálculo montada pelo motor (revisor_fiscal/memoria_calculo.py).
-const TOM_ESTADO = {confere: "ok", diverge: "erro", inconclusivo: "aviso"};
+export const TOM_ESTADO = {confere: "ok", diverge: "erro", inconclusivo: "aviso"};
 
-function tabelaPassos(passos) {
+export function tabelaPassos(passos) {
   const tabela = document.createElement("table");
   tabela.className = "memoria";
   tabela.innerHTML = "<thead><tr><th scope='col'>Conta</th><th scope='col'>Cálculo com os valores do XML</th>" +
@@ -393,7 +399,7 @@ function tabelaPassos(passos) {
   return tabela;
 }
 
-function blocoMemoria(id, titulo, passos) {
+export function blocoMemoria(id, titulo, passos) {
   const bloco = document.createElement("details");
   bloco.className = "memoria-bloco";
   bloco.id = id;
@@ -413,7 +419,7 @@ function blocoMemoria(id, titulo, passos) {
   return bloco;
 }
 
-function exibirMemoria(resultado) {
+export function exibirMemoria(resultado) {
   const memoria = resultado.memoria_calculo;
   el("secao-memoria").hidden = !memoria;
   if (!memoria) return;
@@ -429,7 +435,7 @@ function exibirMemoria(resultado) {
   aplicarFiltroMemoria();
 }
 
-function aplicarFiltroMemoria() {
+export function aplicarFiltroMemoria() {
   const somente = el("memoria-so-divergencias").checked;
   for (const bloco of el("memoria-conteudo").querySelectorAll(".memoria-bloco")) {
     let visiveis = 0;
@@ -441,10 +447,10 @@ function aplicarFiltroMemoria() {
     if (somente && visiveis) bloco.open = true;
   }
 }
-el("memoria-so-divergencias").addEventListener("change", aplicarFiltroMemoria);
+/* (movido para iniciar) */
 
 // Planilha da entrada: uma linha por item, para conferir o pedido no ERP (Excel pt-BR: ";" e vírgula decimal).
-function csvEntrada(resultado) {
+export function csvEntrada(resultado) {
   const orientacao = resultado.orientacao_entrada;
   const pendencias = pendenciasPorItem(resultado);
   const numero = valor => valor == null || valor === "" ? "" : String(valor).replace(".", ",");
@@ -466,14 +472,20 @@ function csvEntrada(resultado) {
   return "\ufeff" + [cabecalho, ...linhas].map(l => l.map(celula).join(";")).join("\r\n") + "\r\n";
 }
 
-el("baixar-entrada").addEventListener("click", () => {
-  const resultado = estadoPainel.resultado;
-  if (!resultado?.itens) return;
-  const blob = new Blob([csvEntrada(resultado)], {type: "text/csv;charset=utf-8"});
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "entrada-nf-" + (resultado.documento?.numero ?? resultado.id_historico ?? "revisao") + ".csv";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
+/* (movido para iniciar) */
+
+
+export function iniciar() {
+  el("memoria-so-divergencias").addEventListener("change", aplicarFiltroMemoria);
+  el("baixar-entrada").addEventListener("click", () => {
+    const resultado = estadoPainel.resultado;
+    if (!resultado?.itens) return;
+    const blob = new Blob([csvEntrada(resultado)], {type: "text/csv;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "entrada-nf-" + (resultado.documento?.numero ?? resultado.id_historico ?? "revisao") + ".csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+}

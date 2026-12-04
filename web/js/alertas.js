@@ -1,10 +1,16 @@
+import {buscaItens, el, erro, estado, estadoPainel, linhasItens, mostrarScanner, tentarParecer} from "./base.js";
+import {campo, linha, texto} from "./danfe.js";
+import {exibirConclusao, exibirEntrada, exibirParecer} from "./conclusao.js";
+import {exibirResultado} from "./itens.js";
+import {alertasParaGabarito} from "./acoes.js";
+
 // Painel do Revisor Fiscal · alertas.js — Busca de itens, conferência de alertas, listas e categorias por código.
-// Scripts clássicos carregados em ordem (defer) e compartilhando o escopo global; ver index.html.
-function normalizarBusca(valor) {
+// Módulo ES: exporta o que os outros usam; o código de inicialização está em iniciar(), chamado por main.js.
+export function normalizarBusca(valor) {
   return String(valor ?? "").normalize("NFD").replace(/\p{Mark}/gu, "").toLowerCase();
 }
 
-function filtrarItens() {
+export function filtrarItens() {
   const termos = normalizarBusca(buscaItens.value).trim().split(/\s+/).filter(Boolean);
   let visiveis = 0;
   const pendentes = new Set();
@@ -26,7 +32,7 @@ function filtrarItens() {
     : "Nenhum item corresponde à busca.";
 }
 
-function agruparMensagens(valores) {
+export function agruparMensagens(valores) {
   const grupos = new Map();
   for (const valor of new Set(valores)) {
     const partes = /^Item (\d+): (.+)$/s.exec(valor);
@@ -45,9 +51,9 @@ function agruparMensagens(valores) {
   return grupos.values();
 }
 
-const dialogo = el("conferencia");
-el("cancelar-conferencia").onclick = () => dialogo.close();
-function conferirGrupo(grupo, confirmar) {
+export const dialogo = el("conferencia");
+/* (movido para iniciar) */
+export function conferirGrupo(grupo, confirmar) {
   const resultado = estadoPainel.resultado;
   const opcoes = el("opcoes-alerta");
   opcoes.replaceChildren();
@@ -140,24 +146,9 @@ function conferirGrupo(grupo, confirmar) {
   dialogo.showModal();
 }
 
-el("parecer-conferencias").onclick = async function () {
-  const resultado = estadoPainel.resultado;
-  this.disabled = true;
-  const estado = el("estado-conferencias");
-  estado.textContent = "";
-  try {
-    const r = await fetch("/api/historico/" + resultado.id_historico + "/parecer", {
-      method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"
-    });
-    const dados = await r.json();
-    if (resultado !== estadoPainel.resultado) return;
-    if (!r.ok) throw new Error(dados.mensagem);
-    exibirResultado(dados, estadoPainel.nome);
-  } catch (erro) { if (resultado === estadoPainel.resultado) estado.textContent = erro.message; }
-  finally { this.disabled = false; }
-};
+/* (movido para iniciar) */
 
-function atualizarSelecaoAlertas() {
+export function atualizarSelecaoAlertas() {
   const caixas = [...el("alertas").querySelectorAll("input[type=checkbox]")];
   const quantidade = caixas.filter(c => c.checked).length;
   el("acoes-lote").hidden = !caixas.length;
@@ -166,17 +157,11 @@ function atualizarSelecaoAlertas() {
   el("conferir-lote").disabled = !quantidade;
   el("conferir-lote").textContent = quantidade ? "Conferir selecionados (" + quantidade + ")" : "Conferir selecionados";
 }
-el("todos-alertas").onchange = function () {
-  for (const caixa of el("alertas").querySelectorAll("input[type=checkbox]")) caixa.checked = this.checked;
-  atualizarSelecaoAlertas();
-};
-el("conferir-lote").onclick = () => {
-  const ocorrencias = [...el("alertas").querySelectorAll("input:checked")].flatMap(c => c.grupo.ocorrencias.map(o => ({...o, texto: c.grupo.texto})));
-  if (ocorrencias.length) conferirGrupo({texto: "Conferência em lote", ocorrencias, lote: true}, true);
-};
+/* (movido para iniciar) */
+/* (movido para iniciar) */
 
 // Mantém o texto do achado e troca URLs longas por links curtos para a fonte oficial.
-function textoComFontes(texto) {
+export function textoComFontes(texto) {
   const span = document.createElement("span");
   span.className = "texto-apontamento";
   const partes = texto.split(/(https?:\/\/\S+)/);
@@ -199,7 +184,7 @@ function textoComFontes(texto) {
   return span;
 }
 
-function preencherLista(id, valores, resultado = estadoPainel.resultado) {
+export function preencherLista(id, valores, resultado = estadoPainel.resultado) {
   const selecionados = id === "alertas"
     ? new Set([...el(id).querySelectorAll("input:checked")]
         .flatMap(caixa => caixa.grupo.ocorrencias.map(o => o.valor)))
@@ -253,7 +238,7 @@ function preencherLista(id, valores, resultado = estadoPainel.resultado) {
   el(id).replaceChildren(lista);
 }
 
-function mostrarAlertas(resultado) {
+export function mostrarAlertas(resultado) {
   const feitos = new Set(resultado.alertas_confirmados);
   el("abrir-gabarito").hidden = resultado.modo_analise !== "real" || !resultado.hash_xml ||
     !alertasParaGabarito(resultado).length;
@@ -278,7 +263,7 @@ function mostrarAlertas(resultado) {
   el("secao-alertas").hidden = !resultado.alertas.length;
 }
 
-function exibirAchados(resultado) {
+export function exibirAchados(resultado) {
   const achados = resultado.achados ?? [];
   const lista = el("lista-achados");
   lista.replaceChildren();
@@ -297,7 +282,7 @@ function exibirAchados(resultado) {
   el("secao-achados").hidden = achados.length === 0;
 }
 
-function exibirFontesLegais(resultado) {
+export function exibirFontesLegais(resultado) {
   const fontes = resultado.fontes_legais ?? [];
   const lista = el("fontes-legais");
   lista.replaceChildren();
@@ -318,7 +303,7 @@ function exibirFontesLegais(resultado) {
   }
 }
 
-function acompanharFila(resultado, nome) {
+export function acompanharFila(resultado, nome) {
   clearTimeout(estadoPainel.temporizadorFila);
   const fila = resultado.fila_ia;
   if (!fila || !["pendente", "executando", "aguardando"].includes(fila.estado)) {
@@ -360,12 +345,12 @@ function acompanharFila(resultado, nome) {
 }
 
 // O código estável do achado (regras.py) decide a pergunta; o texto só é usado em revisões antigas.
-function codigoAlerta(texto) {
+export function codigoAlerta(texto) {
   const achados = estadoPainel.resultado?.achados ?? [];
   return achados.find(a => a.mensagem === texto || a.mensagem?.endsWith(": " + texto))?.codigo ?? null;
 }
 
-function categoriaAlerta(texto) {
+export function categoriaAlerta(texto) {
   // Contrato: o motor envia a categoria em cada achado; o código e o texto só valem para revisões antigas.
   const achado = (estadoPainel.resultado?.achados ?? []).find(a => a.mensagem === texto || a.mensagem?.endsWith(": " + texto));
   if (achado?.categoria) return achado.categoria;
@@ -389,7 +374,7 @@ function categoriaAlerta(texto) {
   return "geral";
 }
 
-function orientarConferencia(texto) {
+export function orientarConferencia(texto) {
   const inciso = texto.match(/inciso ([IVXL]+)\b/)?.[1];
   switch (categoriaAlerta(texto)) {
     case "art39": return {
@@ -414,7 +399,7 @@ function orientarConferencia(texto) {
   }
 }
 
-function opcoesConferencia(texto, item) {
+export function opcoesConferencia(texto, item) {
   const pendente = "Ainda não tenho documentação suficiente.";
   switch (categoriaAlerta(texto)) {
     case "art39": return ["A ficha confirma a descrição prevista no inciso.",
@@ -436,4 +421,33 @@ function opcoesConferencia(texto, item) {
       "O XML não traz os dois percentuais necessários.", pendente];
     default: return ["Conferi a documentação e ela confirma o dado do XML.", "A documentação consultada diverge do XML.", pendente];
   }
+}
+
+
+export function iniciar() {
+  el("cancelar-conferencia").onclick = () => dialogo.close();
+  el("parecer-conferencias").onclick = async function () {
+    const resultado = estadoPainel.resultado;
+    this.disabled = true;
+    const estado = el("estado-conferencias");
+    estado.textContent = "";
+    try {
+      const r = await fetch("/api/historico/" + resultado.id_historico + "/parecer", {
+        method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"
+      });
+      const dados = await r.json();
+      if (resultado !== estadoPainel.resultado) return;
+      if (!r.ok) throw new Error(dados.mensagem);
+      exibirResultado(dados, estadoPainel.nome);
+    } catch (erro) { if (resultado === estadoPainel.resultado) estado.textContent = erro.message; }
+    finally { this.disabled = false; }
+  };
+  el("todos-alertas").onchange = function () {
+    for (const caixa of el("alertas").querySelectorAll("input[type=checkbox]")) caixa.checked = this.checked;
+    atualizarSelecaoAlertas();
+  };
+  el("conferir-lote").onclick = () => {
+    const ocorrencias = [...el("alertas").querySelectorAll("input:checked")].flatMap(c => c.grupo.ocorrencias.map(o => ({...o, texto: c.grupo.texto})));
+    if (ocorrencias.length) conferirGrupo({texto: "Conferência em lote", ocorrencias, lote: true}, true);
+  };
 }

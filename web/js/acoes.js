@@ -1,6 +1,13 @@
+import {arquivo, baixar, buscaItens, el, erro, estado, estadoPainel, historicoEstado, mostrarScanner, tentarParecer} from "./base.js";
+import {abrirRevisao, campoXmlColado, camposCadastro, carregarHistorico, xmlSelecionado} from "./formulario.js";
+import {campo, linha, texto} from "./danfe.js";
+import {conferenciaMvaSt, exibirResultado, pesquisaPrecoSt} from "./itens.js";
+import {agruparMensagens, filtrarItens} from "./alertas.js";
+import {avisosDaRevisao} from "./tolerancias.js";
+
 // Painel do Revisor Fiscal · acoes.js — Envio da revisão, JSON, gabarito, espelho de impressão e tema.
-// Scripts clássicos carregados em ordem (defer) e compartilhando o escopo global; ver index.html.
-async function revisar(exemplo) {
+// Módulo ES: exporta o que os outros usam; o código de inicialização está em iniciar(), chamado por main.js.
+export async function revisar(exemplo) {
   erro.hidden = true;
   const xml = xmlSelecionado();
   if (!exemplo && (!xml || xml.size > 5 * 1024 * 1024)) {
@@ -76,20 +83,14 @@ async function revisar(exemplo) {
   }
 }
 
-el("form").addEventListener("submit", (evento) => {
-  evento.preventDefault();
-  revisar(false);
-});
-el("exemplo").addEventListener("click", () => revisar(true));
-carregarHistorico();
-el("somente-pendentes").addEventListener("change", filtrarItens);
-buscaItens.addEventListener("input", filtrarItens);
-baixar.addEventListener("click", () => {
-  if (!estadoPainel.resultado) return;
-  baixarJSON(estadoPainel.resultado, "revisao-nfe.json");
-});
+/* (movido para iniciar) */
+/* (movido para iniciar) */
+/* (movido para iniciar) */
+/* (movido para iniciar) */
+/* (movido para iniciar) */
+/* (movido para iniciar) */
 
-function baixarJSON(dados, nome) {
+export function baixarJSON(dados, nome) {
   const blob = new Blob([JSON.stringify(dados, null, 2)], {type: "application/json"});
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -99,7 +100,7 @@ function baixarJSON(dados, nome) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function alertasParaGabarito(resultado) {
+export function alertasParaGabarito(resultado) {
   const criterios = [];
   for (const alerta of new Set(resultado.alertas_confirmados ?? [])) {
     const decisao = resultado.decisoes_alertas?.[alerta];
@@ -111,46 +112,10 @@ function alertasParaGabarito(resultado) {
   return criterios;
 }
 
-el("gabarito-cancelar").onclick = () => el("gabarito-dialogo").close();
-el("abrir-gabarito").onclick = () => {
-  const revisao = estadoPainel.resultado;
-  const area = el("gabarito-criterios");
-  area.replaceChildren();
-  el("gabarito-estado").textContent = "";
-  const escolhas = alertasParaGabarito(revisao).map(criterio => {
-    const label = document.createElement("label");
-    const decisao = criterio.decisao === "correto" ? "XML correto" : "Divergência confirmada";
-    label.textContent = "Item " + criterio.item + " · " + decisao + " · " + criterio.trecho;
-    const select = document.createElement("select");
-    select.add(new Option("Omitir do gabarito", ""));
-    select.add(new Option("O motor deve emitir este alerta", "sim"));
-    select.add(new Option("O motor deve deixar de emitir este alerta", "nao"));
-    label.append(select);
-    area.append(label);
-    return {criterio, select};
-  });
-  el("gabarito-baixar").onclick = () => {
-    const criterios = escolhas.filter(e => e.select.value).map(({criterio, select}) => ({
-      item: criterio.item, campo: "alerta", trecho: criterio.trecho,
-      decisao_conferencia: criterio.decisao, esperado: select.value === "sim"
-    }));
-    if (!criterios.length) {
-      el("gabarito-estado").textContent = "Selecione a expectativa para pelo menos um alerta.";
-      return;
-    }
-    const parametros = {
-      regime_emitente: revisao.regime_emitente,
-      regime_destinatario: revisao.regime_destinatario,
-      contexto: revisao.contexto_declarado ?? {},
-      fichas: Object.fromEntries(revisao.itens.filter(i => i.ficha_declarada).map(i => [i.numero, i.ficha_declarada]))
-    };
-    baixarJSON({sha256_xml: revisao.hash_xml, parametros, criterios}, "gabarito-revisao-" + revisao.id_historico + ".json");
-    el("gabarito-dialogo").close();
-  };
-  el("gabarito-dialogo").showModal();
-};
+/* (movido para iniciar) */
+/* (movido para iniciar) */
 
-function prepararEspelho() {
+export function prepararEspelho() {
   const folha = el("espelho");
   folha.replaceChildren();
   const r = estadoPainel.resultado;
@@ -229,24 +194,83 @@ function prepararEspelho() {
   }
 }
 
-window.addEventListener("beforeprint", prepararEspelho);
-el("imprimir").onclick = () => {
-  prepararEspelho();
-  window.print();
-};
+/* (movido para iniciar) */
+/* (movido para iniciar) */
 
-const temaPainel = document.getElementById("tema-painel");
-function aplicarTema(tema) {
+export const temaPainel = document.getElementById("tema-painel");
+export function aplicarTema(tema) {
   if (tema === "dark" || tema === "light") document.documentElement.dataset.theme = tema;
   else delete document.documentElement.dataset.theme;
 }
-try {
-  const salvo = localStorage.getItem("revisor.tema");
-  if (salvo === "light" || salvo === "dark") temaPainel.value = salvo;
-} catch { /* O painel funciona sem armazenamento. */ }
-aplicarTema(temaPainel.value);
-temaPainel.addEventListener("change", () => {
+/* (movido para iniciar) */
+/* (movido para iniciar) */
+/* (movido para iniciar) */
+
+
+export function iniciar() {
+  el("form").addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    revisar(false);
+  });
+  el("exemplo").addEventListener("click", () => revisar(true));
+  carregarHistorico();
+  el("somente-pendentes").addEventListener("change", filtrarItens);
+  buscaItens.addEventListener("input", filtrarItens);
+  baixar.addEventListener("click", () => {
+    if (!estadoPainel.resultado) return;
+    baixarJSON(estadoPainel.resultado, "revisao-nfe.json");
+  });
+  el("gabarito-cancelar").onclick = () => el("gabarito-dialogo").close();
+  el("abrir-gabarito").onclick = () => {
+    const revisao = estadoPainel.resultado;
+    const area = el("gabarito-criterios");
+    area.replaceChildren();
+    el("gabarito-estado").textContent = "";
+    const escolhas = alertasParaGabarito(revisao).map(criterio => {
+      const label = document.createElement("label");
+      const decisao = criterio.decisao === "correto" ? "XML correto" : "Divergência confirmada";
+      label.textContent = "Item " + criterio.item + " · " + decisao + " · " + criterio.trecho;
+      const select = document.createElement("select");
+      select.add(new Option("Omitir do gabarito", ""));
+      select.add(new Option("O motor deve emitir este alerta", "sim"));
+      select.add(new Option("O motor deve deixar de emitir este alerta", "nao"));
+      label.append(select);
+      area.append(label);
+      return {criterio, select};
+    });
+    el("gabarito-baixar").onclick = () => {
+      const criterios = escolhas.filter(e => e.select.value).map(({criterio, select}) => ({
+        item: criterio.item, campo: "alerta", trecho: criterio.trecho,
+        decisao_conferencia: criterio.decisao, esperado: select.value === "sim"
+      }));
+      if (!criterios.length) {
+        el("gabarito-estado").textContent = "Selecione a expectativa para pelo menos um alerta.";
+        return;
+      }
+      const parametros = {
+        regime_emitente: revisao.regime_emitente,
+        regime_destinatario: revisao.regime_destinatario,
+        contexto: revisao.contexto_declarado ?? {},
+        fichas: Object.fromEntries(revisao.itens.filter(i => i.ficha_declarada).map(i => [i.numero, i.ficha_declarada]))
+      };
+      baixarJSON({sha256_xml: revisao.hash_xml, parametros, criterios}, "gabarito-revisao-" + revisao.id_historico + ".json");
+      el("gabarito-dialogo").close();
+    };
+    el("gabarito-dialogo").showModal();
+  };
+  window.addEventListener("beforeprint", prepararEspelho);
+  el("imprimir").onclick = () => {
+    prepararEspelho();
+    window.print();
+  };
+  try {
+    const salvo = localStorage.getItem("revisor.tema");
+    if (salvo === "light" || salvo === "dark") temaPainel.value = salvo;
+  } catch { /* O painel funciona sem armazenamento. */ }
   aplicarTema(temaPainel.value);
-  try { localStorage.setItem("revisor.tema", temaPainel.value); }
-  catch { /* Mantém a escolha durante a sessão da página. */ }
-});
+  temaPainel.addEventListener("change", () => {
+    aplicarTema(temaPainel.value);
+    try { localStorage.setItem("revisor.tema", temaPainel.value); }
+    catch { /* Mantém a escolha durante a sessão da página. */ }
+  });
+}

@@ -48,6 +48,7 @@ FINALIDADES = frozenset({"", *ROTULOS_FINALIDADE})
 ARQUIVOS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/estilo.css": ("estilo.css", "text/css; charset=utf-8"),
+    "/js/main.js": ("js/main.js", "text/javascript; charset=utf-8"),
     "/js/base.js": ("js/base.js", "text/javascript; charset=utf-8"),
     "/js/tolerancias.js": ("js/tolerancias.js", "text/javascript; charset=utf-8"),
     "/js/formulario.js": ("js/formulario.js", "text/javascript; charset=utf-8"),
