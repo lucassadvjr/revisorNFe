@@ -37,7 +37,10 @@ def validar_ncm_cest(
 
 def validar_crt(regime: Regime, crt: str | None) -> list[str]:
     """Aponta divergência entre o regime informado e o CRT do emitente."""
-    if crt is not None and crt not in CRT_POR_REGIME[regime]:
+    permitidos = CRT_POR_REGIME.get(regime)
+    if permitidos is None:
+        return []  # regime a confirmar: não há o que comparar com o CRT
+    if crt is not None and crt not in permitidos:
         return [f"CRT {crt} incompatível com o regime informado ({regime})."]
     return []
 

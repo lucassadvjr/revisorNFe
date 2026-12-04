@@ -73,7 +73,8 @@ def test_cnpjs_e_autorizacao():
 
 def test_totais():
     assert conferir_totais(_nota()) == []
-    assert conferir_totais(_nota(totais={})) == []
+    ausente = conferir_totais(_nota(totais={}))
+    assert len(ausente) == 1 and ausente[0].startswith("ICMSTot ausente")
     alertas = conferir_totais(_nota(totais={"vProd": "100.00", "vICMS": "13.00"}))
     assert len(alertas) == 1 and "vICMS" in alertas[0]
 
@@ -179,3 +180,9 @@ def test_cst_60_com_cfop_de_venda_comum_gera_alerta():
     alerta, = alertas_cfop_cst(item)
     assert codigo_de(alerta) == "CST_ST_CFOP_COMUM"
     assert alertas_cfop_cst(_replace(item, cfop="5405")) == []
+
+
+def test_validar_crt_com_regime_a_confirmar_nao_levanta_excecao():
+    from revisor_fiscal.models import Regime
+    from revisor_fiscal.validators import validar_crt
+    assert validar_crt(Regime.A_CONFIRMAR, "3") == []

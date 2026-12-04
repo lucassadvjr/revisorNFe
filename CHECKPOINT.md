@@ -220,3 +220,10 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Só `web/estilo.css` (tokens e regras) e comentários de `web/js/efeitos.js` mudaram; motor fiscal intacto. O selo ainda inclina com o ponteiro (desligado com movimento reduzido).
 - Verificado: `pytest` 1161 aprovados; JSON do README `revisada`, 2 itens, 12 alertas; Playwright em 1440 e 390 px, claro e escuro, sem erros de página nem rolagem horizontal.
 - Não verificado: contraste medido por ferramenta (apenas inspeção visual), impressão do DANFE após a troca de tokens, leitor de tela.
+
+## Avaliação da equipe de agentes e correções (03/12/2026)
+
+- Cinco agentes (papéis do ECC) avaliaram o projeto; consolidado em `docs/AVALIACAO-EQUIPE.md`, relatórios em `docs/avaliacao-equipe/`.
+- Corrigido com teste: parecer compatível em regra divergente/inconclusiva, perda de decisão em `historico.atualizar`, `ICMSTot` ausente sem alerta, crédito sem ressalva, `validar_crt` com regime a confirmar, porta do Ollama, permissão do SQLite, timeout de socket.
+- Verificado: `pytest` 1173 aprovados. JSON do README: `revisada`, 2 itens, 13 alertas (era 12; o `exemplo.xml` não tem `ICMSTot`).
+- Pendente: decisões fiscais (vigência de 31/12/2026, privacidade nos provedores de IA) e as fases de engenharia e de front-end listadas no consolidado.

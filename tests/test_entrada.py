@@ -68,3 +68,12 @@ def test_confronto_com_pedido_unidades_e_carga_efetiva():
 
 def test_fora_do_escopo_nao_orienta():
     assert orientar_entrada({"status": "ignorada"}) is None
+
+
+def test_credito_traz_ressalva_quando_o_motor_registrou_divergencia_no_item():
+    from revisor_fiscal.entrada import _ressalva_credito
+    item = {"numero": 1}
+    assert _ressalva_credito(item, []) == ""
+    assert "divergência neste item" in _ressalva_credito(item, ["Item 1: ICMS destacado R$ 5.00, calculado R$ 18.00."])
+    assert _ressalva_credito(item, ["Item 2: ICMS destacado diferente."]) == ""
+    assert "divergência neste item" in _ressalva_credito({"numero": 1, "conferencia_carga": {"estado": "predbc_invertido"}}, [])
