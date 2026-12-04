@@ -169,3 +169,23 @@ def test_dialogo_mostra_trecho_do_xml_do_item(painel_real, navegador):
     assert pagina.eval_on_selector("#trecho-xml", "e => e.hidden")
     pagina.keyboard.press("Escape")
     assert erros == []
+
+
+def test_blueajuda_abre_tema_sem_ia_e_sem_requisicao_externa(painel_real, navegador):
+    pagina = navegador.new_page(viewport={"width": 390, "height": 800})
+    externas, erros = [], []
+    pagina.on("request", lambda r: externas.append(r.url) if not r.url.startswith(painel_real) else None)
+    pagina.on("pageerror", lambda e: erros.append(str(e)))
+    pagina.goto(painel_real + "blueajuda")
+    primeiro = pagina.locator("#lista-temas button").first
+    primeiro.click()
+    expect = playwright_api.expect
+    expect(pagina.locator("#tema")).to_be_visible()
+    expect(pagina.locator("#tema-passos li").first).to_be_visible()
+    expect(pagina.locator("#tema-passos .confianca[data-grau='a_confirmar']").first).to_be_visible()
+    expect(pagina.locator("#estado-tutorial")).to_contain_text("Configure a IA")
+    pagina.fill("#pergunta", "Qual a alíquota?")
+    pagina.click("#form-pergunta button")
+    expect(pagina.locator("#estado-pergunta")).to_contain_text("Configure a IA")
+    assert pagina.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    assert not externas and not erros

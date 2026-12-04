@@ -147,6 +147,10 @@ O botão **Baixar planilha da entrada (CSV)** gera uma linha por item (valores, 
 
 O painel guarda, por CNPJ, o último regime e a finalidade declarados para a loja destinatária e o CNAE e a atividade declarados para o fornecedor. Na próxima nota, esses campos são preenchidos com a origem visível ("revisão #N, data"); o valor do formulário sempre prevalece. A memória de decisões vale para o mesmo produto do mesmo fornecedor (código, GTIN, NCM, CEST, CST, cBenef, CFOP, origem e percentuais), independentemente de quantidade e valor; regras aritméticas (base, ICMS, ST, totais) não geram sugestão. Sugestões continuam exigindo confirmação.
 
+## Ajuda do Bluesoft (`/blueajuda`)
+
+Tutoriais curtos de como conferir a entrada no Bluesoft, em `http://127.0.0.1:8771/blueajuda`. O conteúdo vem de `revisor_fiscal/blueajuda_conteudo.json` (fontes e grau de confiança por passo). Com IA configurada, o botão "Simplificar com IA" reescreve o tema em linguagem simples e a caixa de pergunta responde só com base no material; sem IA, o conteúdo curado aparece igual. Para corrigir um passo, edite o JSON: o hash muda e tutoriais antigos deixam de valer. A ajuda orienta; não lança nada no ERP.
+
 ## Como trocar as tabelas e o parecer
 
 1. Extraia dos anexos vigentes do Convênio ICMS 142/18 os pares aplicáveis ao seu recorte. Transforme a fonte em CSV UTF-8 com cabeçalho `ncm,cest`, uma linha por par e códigos com oito e sete dígitos, respectivamente. Preserve zeros à esquerda e expanda prefixos dos anexos para NCMs completos.

@@ -33,7 +33,7 @@ from revisor_fiscal.base_legal import BaseLegal
 from revisor_fiscal.cbenef import Edicao, carregar_edicoes
 from revisor_fiscal.cest import CatalogoCEST
 from datetime import date
-from revisor_fiscal import diagnostico_cest, diagnostico_ncm, espelho_erp
+from revisor_fiscal import blueajuda, diagnostico_cest, diagnostico_ncm, espelho_erp
 from revisor_fiscal.referencias_erp import ReferenciasERP, LIMITE_TEXTO
 from revisor_fiscal.entrada import FINALIDADES as ROTULOS_FINALIDADE, orientar_entrada
 from revisor_fiscal.parser import XMLInvalido, ler_nfe
@@ -61,6 +61,10 @@ ARQUIVOS = {
     "/js/efeitos.js": ("js/efeitos.js", "text/javascript; charset=utf-8"),
     "/js/trecho.js": ("js/trecho.js", "text/javascript; charset=utf-8"),
     "/danfe.css": ("danfe.css", "text/css; charset=utf-8"),
+    # Ajuda do Bluesoft: página própria, sem script nem estilo inline (CSP).
+    "/blueajuda": ("blueajuda/blueajuda.html", "text/html; charset=utf-8"),
+    "/blueajuda/blueajuda.css": ("blueajuda/blueajuda.css", "text/css; charset=utf-8"),
+    "/blueajuda/blueajuda.js": ("blueajuda/blueajuda.js", "text/javascript; charset=utf-8"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
     # Fontes autohospedadas (SIL OFL 1.1; ver web/fontes/LICENCAS.txt). O painel não faz requisição externa.
     "/fontes/BricolageGrotesque-var.woff2": ("fontes/BricolageGrotesque-var.woff2", "font/woff2"),
@@ -342,6 +346,14 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if self.path == "/api/historico" or self.path.startswith("/api/historico/"):
             self._consultar_historico()
             return
+        if self.path == "/api/blueajuda/temas":
+            self._json(HTTPStatus.OK, {"aviso": blueajuda.carregar_conteudo()["aviso"], "confianca": blueajuda.carregar_conteudo()["confianca"],
+                                       "fontes": blueajuda.carregar_conteudo()["fontes"], "temas": blueajuda.indice(),
+                                       "ia": self.configuracao.analisador is not None})
+            return
+        if tema := re.fullmatch(r"/api/blueajuda/temas/([a-z0-9-]{1,60})", self.path):
+            self._ajuda_tema(tema[1])
+            return
         arquivo = ARQUIVOS.get(self.path)
         if self.path == "/api/bluesoft/referencias":
             self._consultar_bluesoft()
@@ -357,6 +369,80 @@ class PainelHTTP(BaseHTTPRequestHandler):
             return
         nome, tipo = arquivo
         self._responder(HTTPStatus.OK, (RAIZ / "web" / nome).read_bytes(), tipo)
+
+    def _ajuda_tema(self, identificador: str) -> None:
+        """Tema curado completo, com o tutorial já gerado pela IA para o conteúdo-fonte atual (se houver)."""
+        tema = blueajuda.tema_por_id(identificador)
+        if tema is None:
+            self._json(HTTPStatus.NOT_FOUND, {"mensagem": "Tema inexistente."})
+            return
+        hash_fonte = blueajuda.hash_tema(tema)
+        gerado = self.historico.tutorial_blueajuda(identificador, hash_fonte) if self.historico else None
+        self._json(HTTPStatus.OK, {"tema": tema, "hash": hash_fonte, "tutorial": gerado,
+                                   "ia": self.configuracao.analisador is not None})
+
+    def _ajuda_corpo(self) -> dict | None:
+        """Lê o JSON pequeno das rotas da ajuda; responde o erro e devolve None se inválido."""
+        if self.headers.get("Content-Type") != "application/json":
+            self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"mensagem": "Envie JSON."})
+            return None
+        try:
+            tamanho = int(self.headers.get("Content-Length", "0"))
+            if not 0 <= tamanho <= 2048:
+                raise ValueError
+            dados = json.loads(self.rfile.read(tamanho) or b"{}")
+            if not isinstance(dados, dict):
+                raise ValueError
+        except ValueError:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "Corpo inválido."})
+            return None
+        return dados
+
+    def _ajuda_ia(self, identificador: str, gerar) -> None:
+        """Executa uma chamada de IA da ajuda com o mesmo bloqueio de geração do parecer."""
+        tema = blueajuda.tema_por_id(identificador)
+        if tema is None:
+            self._json(HTTPStatus.NOT_FOUND, {"mensagem": "Tema inexistente."})
+            return
+        analisador = self.configuracao.analisador
+        if analisador is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Configure a IA (FreeLLMAPI, Gemini ou Ollama) no painel principal para usar este recurso. O conteúdo do tema continua disponível sem ela."})
+            return
+        if not self.configuracao.geracao.acquire(blocking=False):
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Há uma geração em andamento. Tente de novo em instantes."})
+            return
+        try:
+            resultado = gerar(analisador, tema)
+        except blueajuda.BlueAjudaInvalida as exc:
+            self._json(HTTPStatus.BAD_GATEWAY, {"mensagem": f"{exc} Tente novamente; o conteúdo-fonte do tema continua válido."})
+        except ParecerIndisponivel as exc:
+            self._json(HTTPStatus.BAD_GATEWAY, {"mensagem": str(exc)})
+        else:
+            self._json(HTTPStatus.OK, {**resultado, "provedor": analisador.provedor, "modelo": analisador.modelo})
+        finally:
+            self.configuracao.geracao.release()
+
+    def _ajuda_tutorial(self, identificador: str) -> None:
+        if self._ajuda_corpo() is None:
+            return
+
+        def gerar(analisador, tema: dict) -> dict:
+            conteudo = blueajuda.gerar_tutorial(analisador, tema)
+            if self.historico:
+                self.historico.salvar_tutorial_blueajuda(identificador, blueajuda.hash_tema(tema), analisador.provedor,
+                                                         analisador.modelo, conteudo)
+            return conteudo
+        self._ajuda_ia(identificador, gerar)
+
+    def _ajuda_pergunta(self, identificador: str) -> None:
+        dados = self._ajuda_corpo()
+        if dados is None:
+            return
+        pergunta = dados.get("pergunta")
+        if not isinstance(pergunta, str) or not pergunta.strip() or len(pergunta) > blueajuda.LIMITE_PERGUNTA:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": f"Escreva uma pergunta de até {blueajuda.LIMITE_PERGUNTA} caracteres."})
+            return
+        self._ajuda_ia(identificador, lambda analisador, tema: blueajuda.responder_pergunta(analisador, tema, pergunta))
 
     def _referencias(self) -> ReferenciasERP | None:
         """Referências do Bluesoft no mesmo banco do histórico; None sem banco."""
@@ -741,6 +827,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         destino = urlsplit(self.path)
         tentativa = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/parecer", destino.path)
         conferencia = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/conferencia", destino.path)
+        if ajuda := re.fullmatch(r"/api/blueajuda/temas/([a-z0-9-]{1,60})/(tutorial|pergunta)", destino.path):
+            (self._ajuda_tutorial if ajuda[2] == "tutorial" else self._ajuda_pergunta)(ajuda[1])
+            return
         if destino.path in {"/api/configuracao-ia", "/api/testar-ia", "/api/configuracao-tolerancias", "/api/bluesoft/importar"} or tentativa or conferencia:
             if destino.path == "/api/bluesoft/importar":
                 self._importar_bluesoft()

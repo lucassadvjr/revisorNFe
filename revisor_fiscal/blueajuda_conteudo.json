@@ -1,0 +1,204 @@
+{
+  "versao": "2026-12-04",
+  "aviso": "Material de apoio escrito a partir de fontes públicas da Bluesoft e de observações do analista. Não substitui a ajuda oficial: nomes de telas, campos e permissões variam por versão e por configuração da loja. Onde o passo estiver marcado como inferido ou a confirmar, confira na sua tela antes de seguir. O Revisor orienta a conferência e não lança a entrada no ERP.",
+  "confianca": {
+    "confirmado": "Descrito na Central de Ajuda pública da Bluesoft.",
+    "observado_usuario": "Visto pelo analista na tela do próprio Bluesoft e copiado para o Revisor; sem documentação oficial lida.",
+    "inferido": "Leitura provável das fontes, sem texto que a confirme.",
+    "a_confirmar": "Não encontrado em fonte pública; conferir no sistema."
+  },
+  "fontes": {
+    "F1": {"titulo": "Central de Ajuda Bluesoft: Recebimento de Mercadorias", "url": "https://ajuda.bluesoft.com.br/modulo-estoques-e-nf-e/recebimento-de-mercadorias-2/33492", "data": "metadados: publicada em 14/06/2018, modificada em 01/12/2026"},
+    "F2": {"titulo": "Central de Ajuda Bluesoft: Recebimento de Mercadorias com shelf life", "url": "https://ajuda.bluesoft.com.br/modulo-estoques-e-nf-e/recebimento-de-mercadorias-shelf-life/37084", "data": "modificada em 25/08/2023, versão r215.01"},
+    "F3": {"titulo": "Central de Ajuda Bluesoft: Entrada de venda entre lojas (XML)", "url": "https://ajuda.bluesoft.com.br/modulo-estoques-e-nf-e/entrada-de-venda-entre-lojas-xml/21732", "data": "atualizada em 11/06/2026"},
+    "F4": {"titulo": "Central de Ajuda Bluesoft: Recebimento de mercadorias importadas", "url": "https://ajuda.bluesoft.com.br/modulo-estoques-e-nf-e/recebimento-de-mercadorias-importadas-3-102-3-551-3-556/27914", "data": "modificada em 23/12/2021"},
+    "F5": {"titulo": "Guia de Implantação Bluesoft: NF de remessa futura (produto para revenda)", "url": "https://ajuda.bluesoft.com.br/wp-content/uploads/2018/02/Guia-de-Implantação-FISCAL-NF-Remessa-Futura-Indefinida-PRODUTO-PARA-REVENDA.pdf", "data": "30/01/2018, versão 197.07"},
+    "F6": {"titulo": "Catálogo de módulos Bluesoft (material de divulgação)", "url": "https://bluesoft-public.s3.amazonaws.com/flyer/Flyer-Bluesoft-2026.pdf", "data": "2026; só lista funções, sem passos"},
+    "U1": {"titulo": "Observação do analista no Bluesoft (telas copiadas para o Revisor)", "url": "", "data": "02/12/2026"}
+  },
+  "temas": [
+    {
+      "id": "visao-geral",
+      "titulo": "Visão geral da entrada de NF-e de compra",
+      "objetivo": "Situar o analista nas etapas do recebimento antes de conferir qualquer campo.",
+      "prerequisitos": ["XML autorizado da NF-e", "Acesso ao módulo de recebimento", "Pedido de compra já criado"],
+      "passos": [
+        {"id": "visao-geral-1", "texto": "O fluxo central fica no menu Estoques e NF-e, em Recebimento de Mercadorias.", "confianca": "confirmado", "fontes": ["F1", "F3"]},
+        {"id": "visao-geral-2", "texto": "A nota com XML é localizada e processada em Consultar Processamento da NF-e; a entrada manual usa Incluir Nota Fiscal.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "visao-geral-3", "texto": "Depois do processamento vêm, em geral, o vínculo ao pedido, a conferência dos itens, a totalização, o romaneio e a confirmação.", "confianca": "confirmado", "fontes": ["F1", "F3"]},
+        {"id": "visao-geral-4", "texto": "O nome exato do menu pode variar por versão do sistema; confira o caminho na sua tela.", "confianca": "a_confirmar", "fontes": []}
+      ],
+      "atencao_fiscal": ["O Revisor só orienta a conferência; o lançamento é feito por você no ERP."],
+      "conferir_no_xml": ["Chave de acesso", "CNPJ do emitente e do destinatário", "Totais da nota (ICMSTot)"]
+    },
+    {
+      "id": "importar-xml",
+      "titulo": "Importar e processar o XML",
+      "objetivo": "Trazer o XML para o ERP sem duplicar nem processar a nota errada.",
+      "prerequisitos": ["XML autorizado pela SEFAZ", "Permissão de importação e de processamento da NF-e"],
+      "passos": [
+        {"id": "importar-xml-1", "texto": "O XML pode ser importado pelo upload de nota fiscal ou chegar por e-mail da loja de destino; o material de divulgação cita ainda download automático e integração direta com a SEFAZ.", "confianca": "confirmado", "fontes": ["F1", "F3", "F6"]},
+        {"id": "importar-xml-2", "texto": "Em Consultar Processamento da NF-e, busque pela chave de acesso ou pelo número e use o botão BUSCAR.", "confianca": "confirmado", "fontes": ["F1", "F3"]},
+        {"id": "importar-xml-3", "texto": "Processe a nota pelo ícone de engrenagem e abra pelo ícone de visualizar.", "confianca": "confirmado", "fontes": ["F1", "F3"]},
+        {"id": "importar-xml-4", "texto": "O passo a passo do upload em si não aparece nas páginas públicas lidas.", "confianca": "a_confirmar", "fontes": []}
+      ],
+      "atencao_fiscal": ["A manifestação do destinatário tem permissões próprias no ERP."],
+      "conferir_no_xml": ["Chave de 44 posições", "Situação de autorização", "CNPJ do destinatário igual ao da loja"]
+    },
+    {
+      "id": "vinculo-pedido",
+      "titulo": "Vincular a nota ao pedido de compra",
+      "objetivo": "Garantir que o XML corresponde ao que foi comprado.",
+      "prerequisitos": ["Pedido aberto para o fornecedor e a loja"],
+      "passos": [
+        {"id": "vinculo-pedido-1", "texto": "Selecione o pedido e use o botão Vincular Pedidos.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "vinculo-pedido-2", "texto": "Pedidos bonificados são identificados pela letra B, e Cross Docking não é aceito com o local de estoque Unificado.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "vinculo-pedido-3", "texto": "A mesma nota não pode vincular dois pedidos que tenham o mesmo produto.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "vinculo-pedido-4", "texto": "Alguns tipos de nota dispensam pedido, como a entrada entre lojas por XML.", "confianca": "confirmado", "fontes": ["F1", "F3"]},
+        {"id": "vinculo-pedido-5", "texto": "Os critérios de sugestão automática de pedido e a entrada avulsa de fornecedor comum não estão descritos publicamente.", "confianca": "a_confirmar", "fontes": []}
+      ],
+      "atencao_fiscal": ["Confrontar o pedido é uma etapa separada de conferir o tratamento fiscal declarado pelo fornecedor."],
+      "conferir_no_xml": ["Fornecedor", "Código e EAN de cada produto", "Quantidade e preço de cada item"]
+    },
+    {
+      "id": "itens-confronto",
+      "titulo": "Conferir quantidade, custo e confronto com o pedido",
+      "objetivo": "Identificar divergências de quantidade, preço e impostos entre o XML e o pedido.",
+      "prerequisitos": ["Nota vinculada ao pedido"],
+      "passos": [
+        {"id": "itens-confronto-1", "texto": "A tela de itens compara o que veio no XML com o item do pedido.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "itens-confronto-2", "texto": "Na tela Confronto NF-e x Pedido há a opção Exibir PIS/COFINS do XML.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "itens-confronto-3", "texto": "As divergências podem ser aprovadas, reprovadas ou tratadas com devolução parcial, conforme a permissão do usuário.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "itens-confronto-4", "texto": "Os valores de tolerância de preço e de quantidade dependem de parâmetros da loja.", "confianca": "a_confirmar", "fontes": []}
+      ],
+      "atencao_fiscal": ["Aprovar divergência de preço ou quantidade exige perfil com a permissão correspondente."],
+      "conferir_no_xml": ["qCom", "vUnCom", "vProd", "Desconto", "IPI"]
+    },
+    {
+      "id": "icms-regra-entrada",
+      "titulo": "ICMS e regra fiscal de entrada",
+      "objetivo": "Separar o tratamento declarado pelo fornecedor da regra aplicável ao destinatário.",
+      "prerequisitos": ["Regra fiscal de entrada cadastrada para o fornecedor e o produto"],
+      "passos": [
+        {"id": "icms-regra-entrada-1", "texto": "A tela de itens traz um combo de CST/CSOSN e a alíquota interna usada no cálculo do DIFAL.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "icms-regra-entrada-2", "texto": "Em operação interestadual, o ICMS de origem segue o XML e o ICMS de entrada segue o pedido.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "icms-regra-entrada-3", "texto": "O sistema compara a regra fiscal do pedido com a regra encontrada para o fornecedor e marca a diferença como Pendente, Aprovar ou Reprovar.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "icms-regra-entrada-4", "texto": "Alterar o ICMS dos itens exige permissão específica no ERP.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "icms-regra-entrada-5", "texto": "A forma como CST 40 e 41, cBenef e redução de base aparecem na entrada não está documentada publicamente.", "confianca": "a_confirmar", "fontes": []}
+      ],
+      "atencao_fiscal": ["O que o fornecedor declarou no XML, a regra da loja destinatária e o que o pedido prevê são três coisas diferentes."],
+      "conferir_no_xml": ["CFOP", "CST/CSOSN", "vBC", "pICMS", "pRedBC", "vICMS", "cBenef"]
+    },
+    {
+      "id": "icms-st-credito",
+      "titulo": "ICMS-ST, ICMS antecipado e crédito",
+      "objetivo": "Conferir o ICMS-ST retido e o efeito dele no custo.",
+      "prerequisitos": ["Item sujeito a ST identificado pelo CEST e pelo CST"],
+      "passos": [
+        {"id": "icms-st-credito-1", "texto": "O ERP tem o campo Valor ST/Antec., a base de ST, a alíquota interna e a opção Redução de Base de ST com a alíquota de redução.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "icms-st-credito-2", "texto": "Para CST 30 e 60, o ICMS-ST retido é registrado na entrada.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "icms-st-credito-3", "texto": "Há um parâmetro para considerar o ICMS antecipado como acréscimo ao custo; com ele desmarcado, gera-se o movimento Crédito ICMS Antecipado, que ajusta só o custo contábil.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "icms-st-credito-4", "texto": "O ICMS-ST complementar sobre frete FOB se aplica a CST terminado em 10, 30 ou 70, e o sistema pode bloquear se o valor da capa não bater com o dos itens.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "icms-st-credito-5", "texto": "O cálculo exato do crédito e as colunas de ST na tela precisam ser vistos no sistema.", "confianca": "a_confirmar", "fontes": []}
+      ],
+      "atencao_fiscal": ["CST 60 indica ICMS cobrado anteriormente por substituição tributária; não é alíquota própria."],
+      "conferir_no_xml": ["vBCST", "vICMSST", "vBCSTRet", "vICMSSubstituto", "CEST do item"]
+    },
+    {
+      "id": "ncm-cest-cadastro",
+      "titulo": "NCM, CEST e cadastro do produto",
+      "objetivo": "Verificar se o produto do XML corresponde ao cadastro no ERP.",
+      "prerequisitos": ["Produto cadastrado no ERP, com código interno ou GTIN"],
+      "passos": [
+        {"id": "ncm-cest-cadastro-1", "texto": "Existe permissão específica para prosseguir com divergência de NCM, o que indica que o sistema compara o NCM da nota com o cadastro.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "ncm-cest-cadastro-2", "texto": "O Bluesoft Cosmos é um catálogo por GTIN com NCM, e o material de divulgação cita a integração com o módulo Fiscal para atualizar NCM e CEST.", "confianca": "confirmado", "fontes": ["F6"]},
+        {"id": "ncm-cest-cadastro-3", "texto": "Se o ERP compara o CEST do XML com o cadastro, e o que faz quando difere, não está documentado.", "confianca": "a_confirmar", "fontes": []}
+      ],
+      "atencao_fiscal": ["Um catálogo de produtos não prova o enquadramento legal do item; o NCM e o CEST declarados continuam sendo declaração do fornecedor."],
+      "conferir_no_xml": ["NCM", "CEST", "cEAN", "xProd"]
+    },
+    {
+      "id": "figura-fiscal-regras",
+      "titulo": "Figura Fiscal e Regras Fiscais no Bluesoft",
+      "objetivo": "Entender onde o ERP guarda o tratamento fiscal do produto e como conferir a figura usada.",
+      "prerequisitos": ["Acesso ao cadastro de produto e à tela de Regras Fiscais"],
+      "passos": [
+        {"id": "figura-fiscal-regras-1", "texto": "No cadastro de produto há o campo Figura Fiscal, e a tela Fiscal, Regras Fiscais lista as regras com colunas como Tipo de Regra, CFOP, UF de origem e destino, Regime Tributário, Vigência e Status.", "confianca": "observado_usuario", "fontes": ["U1"]},
+        {"id": "figura-fiscal-regras-2", "texto": "O nome da figura fiscal é digitado por pessoas e funciona como atalho; ele não prova, sozinho, a tributação correta.", "confianca": "observado_usuario", "fontes": ["U1"]},
+        {"id": "figura-fiscal-regras-3", "texto": "Segundo a tela observada, as regras valem, por ora, só para a entrada.", "confianca": "observado_usuario", "fontes": ["U1"]},
+        {"id": "figura-fiscal-regras-4", "texto": "Qual regra o ERP aplica quando mais de uma casa com o mesmo produto e fornecedor não está confirmado.", "confianca": "a_confirmar", "fontes": []}
+      ],
+      "atencao_fiscal": ["Confira a vigência da regra e o regime do fornecedor na data da emissão."],
+      "conferir_no_xml": ["NCM e CEST do item", "CFOP e CST/CSOSN do fornecedor", "Data de emissão"]
+    },
+    {
+      "id": "totalizacao-frete",
+      "titulo": "Totalização, frete e rateio",
+      "objetivo": "Fechar os valores da nota e do frete antes de confirmar.",
+      "prerequisitos": ["Itens conferidos"],
+      "passos": [
+        {"id": "totalizacao-frete-1", "texto": "Para frete, marque Ratear valor para os itens; o rateio é o frete dividido pelo valor total dos produtos, e altera o custo final.", "confianca": "confirmado", "fontes": ["F1", "F3"]},
+        {"id": "totalizacao-frete-2", "texto": "A etapa Conhecimento de Transporte registra o transporte; o campo Marca tem limite de 60 caracteres.", "confianca": "confirmado", "fontes": ["F1", "F3"]},
+        {"id": "totalizacao-frete-3", "texto": "Na totalização o ERP confere os totais lançados contra os da nota antes do botão Prosseguir.", "confianca": "confirmado", "fontes": ["F1", "F2"]},
+        {"id": "totalizacao-frete-4", "texto": "Alterar os totais de uma nota importada por XML exige permissão específica.", "confianca": "confirmado", "fontes": ["F1"]}
+      ],
+      "atencao_fiscal": ["Divergência entre total da capa e soma dos itens deve ser explicada antes de confirmar."],
+      "conferir_no_xml": ["vFrete", "vSeg", "vOutro", "vDesc", "vNF", "Totais de ICMSTot"]
+    },
+    {
+      "id": "itens-nao-pedidos",
+      "titulo": "Itens não pedidos e itens pedidos não faturados",
+      "objetivo": "Decidir o destino do que não bate com o pedido.",
+      "prerequisitos": ["Nota vinculada ao pedido"],
+      "passos": [
+        {"id": "itens-nao-pedidos-1", "texto": "Para item que veio no XML e não estava no pedido, o ERP oferece as opções Pendente, Não receber e receber com devolução.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "itens-nao-pedidos-2", "texto": "Para item pedido e não faturado, a divergência depende de um parâmetro com tolerância percentual.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "itens-nao-pedidos-3", "texto": "Cada um desses tratamentos tem permissão própria no ERP.", "confianca": "confirmado", "fontes": ["F1"]}
+      ],
+      "atencao_fiscal": ["Item incluído manualmente na nota recebe tratamento mais rígido em IBS/CBS."],
+      "conferir_no_xml": ["Itens do XML sem correspondência no pedido", "Itens do pedido ausentes no XML"]
+    },
+    {
+      "id": "romaneio-confirmacao",
+      "titulo": "Romaneio, devolução e confirmação",
+      "objetivo": "Fechar o recebimento físico e fiscal.",
+      "prerequisitos": ["Mercadoria recebida fisicamente"],
+      "passos": [
+        {"id": "romaneio-confirmacao-1", "texto": "O romaneio registra a quantidade recebida e, quando exigido, lote, fabricação e validade; a conferência pode ser cega ou por carga com coletor.", "confianca": "confirmado", "fontes": ["F1", "F2", "F3"]},
+        {"id": "romaneio-confirmacao-2", "texto": "A confirmação avança com PROSSEGUIR, depois CONFIRMAR e SIM.", "confianca": "confirmado", "fontes": ["F3"]},
+        {"id": "romaneio-confirmacao-3", "texto": "Em reprovação ou divergência de quantidade, o sistema pode exigir nota de devolução, enviada à SEFAZ.", "confianca": "confirmado", "fontes": ["F1", "F2"]},
+        {"id": "romaneio-confirmacao-4", "texto": "Antes de confirmar há validações, como inventário fechado posterior e duplicata retroativa.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "romaneio-confirmacao-5", "texto": "Os efeitos contábeis completos da confirmação não estão descritos nas páginas lidas.", "confianca": "a_confirmar", "fontes": []}
+      ],
+      "atencao_fiscal": ["Depois de confirmar, a correção costuma exigir estorno ou nota complementar; revise antes."],
+      "conferir_no_xml": ["qCom contra a quantidade recebida", "Lote e validade quando houver"]
+    },
+    {
+      "id": "casos-especiais",
+      "titulo": "Entradas sem pedido e casos especiais",
+      "objetivo": "Reconhecer quando o fluxo muda.",
+      "prerequisitos": ["CFOP da nota identificado"],
+      "passos": [
+        {"id": "casos-especiais-1", "texto": "A entrada de venda entre lojas por XML dispensa pedido.", "confianca": "confirmado", "fontes": ["F3"]},
+        {"id": "casos-especiais-2", "texto": "A remessa simbólica (CFOP 1.118 e 2.118) dispensa pedido e vincula a nota de Simples Faturamento.", "confianca": "confirmado", "fontes": ["F1"]},
+        {"id": "casos-especiais-3", "texto": "Na entrega futura, o Simples Faturamento usa CFOP 1.922 e 2.922 e o Simples Remessa usa 1.117 e 2.117, com pedido e romaneio.", "confianca": "confirmado", "fontes": ["F5"]},
+        {"id": "casos-especiais-4", "texto": "Importação sem XML do exportador usa a declaração de importação, com CFOP 3.102, 3.551 ou 3.556.", "confianca": "confirmado", "fontes": ["F4"]}
+      ],
+      "atencao_fiscal": ["O CFOP do XML deve coincidir com o tipo de lançamento escolhido no ERP."],
+      "conferir_no_xml": ["CFOP", "Natureza da operação", "Referência a outras notas"]
+    },
+    {
+      "id": "ibs-cbs",
+      "titulo": "IBS e CBS (Reforma Tributária) na entrada",
+      "objetivo": "Reconhecer os novos campos como informativos na conferência.",
+      "prerequisitos": ["XML com o grupo de IBS e CBS"],
+      "passos": [
+        {"id": "ibs-cbs-1", "texto": "Quando o XML traz IBS e CBS, os valores aparecem em somente leitura na capa e nas abas Detalhes e Escrita Fiscal.", "confianca": "confirmado", "fontes": ["F1", "F3"]},
+        {"id": "ibs-cbs-2", "texto": "Flags da aba Regra Fiscal do cadastro da loja definem se o sistema recalcula o valor ou grava o do XML.", "confianca": "confirmado", "fontes": ["F3"]},
+        {"id": "ibs-cbs-3", "texto": "Os valores do XML têm prioridade, e a divergência é informativa, salvo em item não pedido incluído manualmente.", "confianca": "confirmado", "fontes": ["F1"]}
+      ],
+      "atencao_fiscal": ["Confirme a regra de transição vigente na data de emissão antes de concluir."],
+      "conferir_no_xml": ["Grupo de IBS e CBS", "CST de IBS/CBS", "Alíquotas e diferimento"]
+    }
+  ]
+}

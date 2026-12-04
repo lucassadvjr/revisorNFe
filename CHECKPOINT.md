@@ -280,3 +280,11 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - O XML bruto não fica no histórico. O trecho só aparece se o arquivo selecionado (ou colado) tiver o mesmo SHA-256 da revisão; senão o botão avisa para selecionar o arquivo original. Ao reabrir uma revisão antiga, selecione o XML de novo.
 - Verificado: `pytest` 1188; navegador (trecho do item, alternância do botão, aviso com outro arquivo).
 - Não verificado: XML muito grande (limite do painel 5 MiB) e leitor de tela.
+
+## Ajuda do Bluesoft em `/blueajuda` (04/12/2026)
+
+- Página própria (`web/blueajuda/`), link na seção de entrada no Bluesoft. 13 temas curados em `revisor_fiscal/blueajuda_conteudo.json` a partir da Central de Ajuda pública da Bluesoft (consultada em 04/12/2026) e das telas que o analista copiou em 02/12/2026. Cada passo traz grau de confiança (confirmado, visto no sistema, inferido, conferir na tela) e fontes.
+- IA: só reescreve o conteúdo curado (`AnalisadorX.completar`, instrução livre separada do parecer). A saída é validada: cada frase cita passos existentes, o grau herda o passo mais fraco citado, passos "conferir na tela" nunca somem e pergunta fora do material recebe texto fixo. Sem IA configurada, o conteúdo curado continua visível.
+- Tutoriais gerados ficam em `blueajuda_tutoriais` (esquema 5), por tema, hash do conteúdo-fonte, provedor e modelo; mudança no material invalida o tutorial antigo.
+- Verificado: `pytest` 1210 (21 novos de ajuda, 1 de navegador a 390 px sem requisição externa); JSON do README `revisada`, 2 itens, 13 alertas.
+- Não verificado: rótulos de tela e menus do seu Bluesoft (passos "conferir na tela" dependem de você), geração com provedor de IA real, leitor de tela.
