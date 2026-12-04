@@ -368,7 +368,7 @@ class Historico:
 
     @staticmethod
     def _chave_memoria(resultado: dict, alerta: str) -> tuple | None:
-        cnpj = re.sub(r"\D", "", str(resultado.get("cnpj_emitente") or ""))
+        cnpj = re.sub(r"[^0-9A-Z]", "", str(resultado.get("cnpj_emitente") or "").upper())
         numero, _ = separar_item(alerta)
         if not dv_cnpj_valido(cnpj) or numero is None:
             return None

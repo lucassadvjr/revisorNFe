@@ -238,12 +238,38 @@ export function preencherLista(id, valores, resultado = estadoPainel.resultado) 
   el(id).replaceChildren(lista);
 }
 
+// Decisões de notas anteriores idênticas (mesmo fornecedor, produto e regra): um atalho por tipo de decisão.
+// Nada é gravado aqui: o botão só abre o diálogo de conferência já com as ocorrências marcadas.
+function atualizarAcoesMemoria(resultado) {
+  const area = el("acoes-memoria");
+  const sugestoes = new Map((resultado.sugestoes_memoria ?? []).map(s => [s.alerta, s]));
+  const porDecisao = {correto: [], divergente: []};
+  for (const caixa of el("alertas").querySelectorAll("input[type=checkbox]")) {
+    for (const o of caixa.grupo?.ocorrencias ?? []) {
+      const sugestao = sugestoes.get(o.valor);
+      if (sugestao && porDecisao[sugestao.decisao]) porDecisao[sugestao.decisao].push({...o, texto: caixa.grupo.texto});
+    }
+  }
+  const rotulos = {correto: "XML correto", divergente: "divergência confirmada"};
+  const botoes = Object.entries(porDecisao).filter(([, lista]) => lista.length).map(([decisao, ocorrencias]) => {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "subtle";
+    botao.textContent = `Rever ${ocorrencias.length} decisão(ões) anterior(es): ${rotulos[decisao]}`;
+    botao.onclick = () => conferirGrupo({texto: "Decisões de notas anteriores idênticas", ocorrencias, lote: true}, true);
+    return botao;
+  });
+  area.replaceChildren(...botoes);
+  area.hidden = !botoes.length;
+}
+
 export function mostrarAlertas(resultado) {
   const feitos = new Set(resultado.alertas_confirmados);
   el("abrir-gabarito").hidden = resultado.modo_analise !== "real" || !resultado.hash_xml ||
     !alertasParaGabarito(resultado).length;
   const pendentes = [...new Set(resultado.alertas)].filter(a => !feitos.has(a));
   preencherLista("alertas", pendentes, resultado);
+  atualizarAcoesMemoria(resultado);
   atualizarSelecaoAlertas();
   const decisoes = resultado.decisoes_alertas ?? {};
   for (const [id, tipo] of [["lista-confirmados", "correto"], ["lista-divergentes", "divergente"], ["lista-anteriores", "anterior"]]) {

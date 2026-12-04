@@ -71,6 +71,10 @@ INSTRUCOES = (
     "Para conclusões legais sem fonte aplicável, declare a questão inconclusiva. "
     "Separe a aritmética do ICMS do enquadramento no benefício. Decisões de conferência do usuário são declarações do revisor, "
     "não fatos do XML nem fontes legais. Registre-as como informação fornecida e explique seu efeito no apontamento. "
+    "Quando conferencias_registradas_pelo_revisor trouxer decisão correto para um apontamento, não o repita como inconclusivo: "
+    "conclua como compatível por confirmação do revisor, diga que a conclusão se apoia nessa declaração e use o fundamento_informado. "
+    "Uma decisão divergente continua sendo divergência. Em sugestoes_decisoes_anteriores, a decisão de uma nota anterior idêntica "
+    "ainda não foi aplicada a esta nota: mencione-a como histórico e mantenha o apontamento pendente de confirmação. "
     "Casos semelhantes são históricos, sem força legal. Não aprove "
     "a nota e não prescreva alterações fiscais. Escreva um parecer breve. Em fontes_citadas, informe somente "
     "os códigos das fontes efetivamente mencionadas no parecer. Nos fundamentos use a chave exata de cobertura "
@@ -183,6 +187,13 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
     }
     if conferencias:
         contexto["conferencias_registradas_pelo_revisor"] = conferencias
+    anteriores = [
+        {"apontamento": s.get("alerta"), "decisao": s.get("decisao"), "resposta": s.get("resposta"),
+         "revisao_origem": (s.get("origem") or {}).get("revisao"), "data": s.get("criada_em")}
+        for s in dados.get("sugestoes_memoria", []) if s.get("alerta") not in alertas_confirmados
+    ]
+    if anteriores:
+        contexto["sugestoes_decisoes_anteriores"] = anteriores
     respostas = dados.get("informacoes_usuario", {})
     if respostas:
         respostas_nota = {k: v for k, v in respostas.items()
@@ -265,7 +276,17 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                 conclusao_normalizada[max(0, conclusao_positiva.start() - 24):conclusao_positiva.start()],
             )
             estado_regra = str(cobertura.get(regra, "")).casefold()
-            if estado_regra in ESTADOS_SEM_CONFORMIDADE and _conclusao_compativel(conclusao_normalizada):
+            # Todos os apontamentos do fundamento já foram confirmados como "correto" pelo revisor?
+            ids_declarados = f.get("apontamentos")
+            decisoes_nota = dados.get("decisoes_alertas", {})
+            confirmado_pelo_revisor = (
+                isinstance(ids_declarados, list) and bool(ids_declarados)
+                and all(isinstance(k, str) and k in achados
+                        and decisoes_nota.get(f"Item {achados[k][0]}: {achados[k][1]}") == "correto"
+                        for k in ids_declarados))
+            # A confirmação do revisor resolve a pendência "inconclusivo", mas não apaga uma divergência do motor.
+            bloqueados = ESTADOS_SEM_CONFORMIDADE - ({"inconclusivo"} if confirmado_pelo_revisor else set())
+            if estado_regra in bloqueados and _conclusao_compativel(conclusao_normalizada):
                 raise ParecerInconsistente(
                     f"Item {f['item']}: parecer declara compatibilidade em regra que o motor marcou como "
                     f"{estado_regra} ({regra})."
@@ -308,6 +329,9 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                 decisoes.get(f"Item {f['item']}: {achados[identificador][1]}") == "divergente"
                 for identificador in ids
             )
+            if confirmado_pelo_revisor and not conclusao.startswith("Decisão registrada pelo revisor"):
+                conclusao = ("Decisão registrada pelo revisor: correto (declaração do revisor, não evidência do XML "
+                             "nem fonte legal). " + conclusao)
             if divergencia_confirmada and not conclusao.startswith("Decisão registrada pelo revisor"):
                 conclusao = "Decisão registrada pelo revisor: divergente. " + conclusao
             cabecalho = f"Item {f['item']} · {regra} ({cobertura[regra]}) · {detalhe}."

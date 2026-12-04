@@ -400,3 +400,30 @@ def test_parecer_aceita_conclusao_que_preserva_a_pendencia(conclusao):
 def test_parecer_aceita_compativel_em_regra_verificada():
     assert llm_analyzer._ler_parecer(
         _resposta_conclusao("Compatível nas verificações executadas."), _dados_com_valores())[0]
+
+
+def test_decisao_correto_do_revisor_resolve_regra_inconclusiva_no_parecer():
+    dados = _dados_com_valores()
+    dados["itens"][0]["cobertura"]["ICMS em reais"] = "inconclusivo"
+    achados = llm_analyzer._apontamentos(dados)
+    numero, texto = achados["alertas-1"]
+    dados["decisoes_alertas"] = {f"Item {numero}: {texto}": "correto"}
+    texto_parecer, _ = llm_analyzer._ler_parecer(_resposta_conclusao("Compatível por confirmação do revisor."), dados)
+    assert "Decisão registrada pelo revisor: correto" in texto_parecer
+
+
+def test_decisao_correto_nao_apaga_divergencia_do_motor():
+    dados = _dados_com_valores()
+    dados["itens"][0]["cobertura"]["ICMS em reais"] = "divergente"
+    numero, texto = llm_analyzer._apontamentos(dados)["alertas-1"]
+    dados["decisoes_alertas"] = {f"Item {numero}: {texto}": "correto"}
+    with pytest.raises(llm_analyzer.ParecerInconsistente):
+        llm_analyzer._ler_parecer(_resposta_conclusao("Compatível nas verificações executadas."), dados)
+
+
+def test_contexto_inclui_decisao_de_nota_anterior_como_historico():
+    dados = _dados_com_valores()
+    dados["sugestoes_memoria"] = [{"alerta": "Item 1: x", "decisao": "correto", "resposta": "ficha ok",
+                                   "criada_em": "2026-12-01", "origem": {"revisao": 7}}]
+    contexto = json.loads(llm_analyzer._preparar_contexto(dados))
+    assert contexto["sugestoes_decisoes_anteriores"][0]["revisao_origem"] == 7

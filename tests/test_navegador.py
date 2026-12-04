@@ -99,6 +99,15 @@ def test_fluxo_completo_no_navegador(painel_real, navegador, tmp_path):
     playwright_api.expect(pagina.locator("#estado")).to_contain_text("segunda.xml")
     assert any("Mesmo produto deste fornecedor" in t for t in pagina.locator("#alertas small").all_inner_texts())
     assert pagina.locator("#historico-lista button").count() == 2
+    # Atalho para rever, de uma vez, as decisões idênticas de nota anterior (nada é gravado sem confirmar).
+    atalho = pagina.locator("#acoes-memoria button").first
+    assert "decisão" in atalho.inner_text() and "XML correto" in atalho.inner_text()
+    pendentes_antes = pagina.inner_text("#total-alertas")
+    atalho.click()
+    assert pagina.eval_on_selector("#decisao", "s => s.value") == "correto"
+    assert pagina.locator("#opcoes-alerta input:checked").count() >= 1
+    assert pagina.inner_text("#total-alertas") == pendentes_antes
+    pagina.keyboard.press("Escape")
 
     pagina.set_viewport_size({"width": 390, "height": 800})
     assert pagina.evaluate("document.documentElement.scrollWidth") <= 390

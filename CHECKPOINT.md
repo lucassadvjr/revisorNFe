@@ -265,3 +265,11 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Verificado: `pytest` 1184 aprovados; JSON do README `revisada`, 2 itens, 13 alertas; teste de navegador estável em 3 execuções.
 - Não verificado: consulta de CNPJ alfanumérico na BrasilAPI (depende de a API aceitar o formato); abertura do CSV no Excel.
 - Aceito sem mudança: sem token de sessão contra outros processos locais (risco baixo, painel só em 127.0.0.1).
+
+## Reaproveitamento de decisões no parecer (03/12/2026)
+
+- Causa (mesma nota): a trava que impede "compatível" em regra inconclusiva ignorava a decisão "correto" do revisor, então o parecer voltava a "inconclusivo" mesmo após a confirmação. Agora, se todos os apontamentos do fundamento foram confirmados como "correto", a conclusão compatível é aceita e registrada como "Decisão registrada pelo revisor: correto (declaração do revisor, não evidência do XML nem fonte legal)". Divergência do motor continua bloqueando "compatível". A instrução da IA diz como tratar decisões correto/divergente.
+- Entre notas: o contexto da IA recebe `sugestoes_decisoes_anteriores` (histórico, sem força legal, apontamento segue pendente de confirmação). Na tela, os botões "Rever N decisão(ões) anterior(es)" abrem o diálogo em lote já com a decisão sugerida; nada é gravado sem confirmar.
+- Corrigido: a memória de decisões descartava as letras do CNPJ alfanumérico (`\D`), então não sugeria nada para esses fornecedores.
+- Verificado: `pytest` 1187; JSON do README `revisada`, 2 itens, 13 alertas; navegador (nota repetida: botão, decisão pré-selecionada, nada gravado antes de confirmar).
+- Não verificado: parecer com provedor de IA real (testes usam respostas simuladas); casos em que a chave de memória muda entre notas (CFOP, CST, cBenef, edição de tabela ou versão da regra diferentes continuam sem sugestão, por desenho).
