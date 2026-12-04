@@ -169,7 +169,14 @@ function exibirConclusao(resultado) {
   }
   const estado = estadoRevisao(resultado);
   const escopo = resultado.modo_analise === "demonstracao" ? "Demonstração. " : "";
-  el("conclusao-nota").textContent = escopo + estado.mensagem;
+  const rotuloSelo = {divergente: "Divergente", pendente: "Pendente", "sem-divergencias": "Conferido"}[estado.tipo] || "Pendente";
+  const nota = el("conclusao-nota");
+  nota.textContent = "";
+  // O selo desenhado em CSS não é lido por leitor de tela; o estado também vai no texto.
+  const aviso = document.createElement("span");
+  aviso.className = "visually-hidden";
+  aviso.textContent = "Veredito: " + rotuloSelo + ". ";
+  nota.append(aviso, escopo + estado.mensagem);
   el("conclusao-nota").classList.remove("conclusao-divergente", "conclusao-pendente", "conclusao-ok");
   el("conclusao-nota").classList.add({
     divergente: "conclusao-divergente",

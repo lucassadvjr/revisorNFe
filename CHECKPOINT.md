@@ -227,3 +227,11 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Corrigido com teste: parecer compatível em regra divergente/inconclusiva, perda de decisão em `historico.atualizar`, `ICMSTot` ausente sem alerta, crédito sem ressalva, `validar_crt` com regime a confirmar, porta do Ollama, permissão do SQLite, timeout de socket.
 - Verificado: `pytest` 1173 aprovados. JSON do README: `revisada`, 2 itens, 13 alertas (era 12; o `exemplo.xml` não tem `ICMSTot`).
 - Pendente: decisões fiscais (vigência de 31/12/2026, privacidade nos provedores de IA) e as fases de engenharia e de front-end listadas no consolidado.
+
+## Front-end, fase 1 e contrato dos alertas (03/12/2026)
+
+- Contrato aditivo: cada achado traz `categoria` (art39, predbc, origem, st_entrada, cest, cbenef, regime, carga, geral), definida em `regras.categoria_de`. O JS usa esse campo e só cai no código ou no texto em revisões antigas.
+- Fase 1 (acessibilidade e ordem): "Alertas pendentes" e "Divergências" vêm antes de "Entrada no Bluesoft"; ao registrar uma decisão o foco vai para o título da seção e `role="status"` anuncia o resultado; o estado do veredito também está no texto (antes só em CSS); borda dos campos no tema escuro subiu de 2,65:1 para 4,45:1; checkboxes de 24 px; links isolados com no mínimo 24 px de altura; em tela estreita a revisão leva direto ao veredito.
+- Verificado: `pytest` 1176 aprovados; JSON do README `revisada`, 2 itens, 13 alertas; Playwright em 1440 e 390 px (tema escuro): foco, aviso, texto do veredito, ordem das seções e rolagem no celular, sem erro de JS.
+- Não verificado: leitor de tela real, tema claro nesta fase, zoom de 400 %, impressão.
+- Próximas fases: 2 (módulos ES, store e API separados), 3 (alertas por produto com opções inline, exige mover as opções do JS para o backend), 4 (cartões no lugar das tabelas reescritas, DANFE em `<dialog>`, teste ponta a ponta).

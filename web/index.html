@@ -204,6 +204,18 @@
             <summary>Limites desta revisão (<span id="qtd-cobertura">0</span>) <span class="hint">· catálogos, janelas e recortes; não exigem decisão</span></summary>
             <ul id="lista-cobertura"></ul>
           </details>
+          <section id="secao-erros" hidden><div class="secao-cabecalho"><h3>Divergências</h3><p class="hint">Apontadas pelo motor. Resolva antes de concluir a entrada.</p></div><ul id="erros"></ul></section>
+          <section id="secao-alertas" hidden><div class="secao-cabecalho"><h3 id="titulo-alertas" tabindex="-1">Alertas pendentes</h3><p class="hint">Agrupados por apontamento. Registre a decisão para o grupo ou escolha os itens.</p></div>
+          <div id="acoes-lote" hidden><label><input type="checkbox" id="todos-alertas"> Selecionar todos</label>
+          <button type="button" id="conferir-lote" class="subtle" disabled>Conferir selecionados</button></div>
+          <ul id="alertas"></ul>
+          <details id="conferidos"><summary>Conferências registradas (<span id="qtd-confirmados">0</span>)</summary><h4>XML considerado correto</h4><ul id="lista-confirmados"></ul><h4>Divergências constatadas pelo revisor</h4><ul id="lista-divergentes"></ul><h4>Conferências anteriores sem decisão explícita</h4><ul id="lista-anteriores"></ul></details>
+          <button type="button" id="parecer-conferencias" class="subtle" hidden>Gerar parecer com as conferências</button><p id="estado-conferencias" role="status"></p>
+          <dialog id="conferencia" aria-labelledby="pergunta" aria-describedby="alerta-texto"><h3 id="pergunta"></h3><p id="alerta-texto"></p><div id="opcoes-alerta"></div>
+          <label id="escolha-decisao">Resultado da conferência<select id="decisao"><option value="">Selecione o resultado</option><option value="correto">Os dados do XML estão corretos neste ponto</option><option value="divergente">Há divergência no XML neste ponto</option></select></label>
+          <label id="escolha-resposta">Fundamento da decisão (opcional)<select id="resposta-conferencia"></select></label>
+          <p id="status-conferencia" role="status"></p><button type="button" id="salvar-conferencia" class="primary">Confirmar</button>
+          <button type="button" id="cancelar-conferencia" autofocus>Sair sem alterar</button></dialog></section>
           <section id="orientacao-entrada" hidden aria-labelledby="titulo-entrada">
             <div class="secao-cabecalho">
               <h3 id="titulo-entrada">Entrada no Bluesoft</h3>
@@ -238,18 +250,6 @@
             <button id="gabarito-cancelar" autofocus type="button">Fechar</button>
           </dialog>
           <p id="tabela-cbenef" class="hint" hidden></p>
-          <section id="secao-erros" hidden><div class="secao-cabecalho"><h3>Divergências</h3><p class="hint">Apontadas pelo motor. Resolva antes de concluir a entrada.</p></div><ul id="erros"></ul></section>
-          <section id="secao-alertas" hidden><div class="secao-cabecalho"><h3>Alertas pendentes</h3><p class="hint">Agrupados por apontamento. Registre a decisão para o grupo ou escolha os itens.</p></div>
-          <div id="acoes-lote" hidden><label><input type="checkbox" id="todos-alertas"> Selecionar todos</label>
-          <button type="button" id="conferir-lote" class="subtle" disabled>Conferir selecionados</button></div>
-          <ul id="alertas"></ul>
-          <details id="conferidos"><summary>Conferências registradas (<span id="qtd-confirmados">0</span>)</summary><h4>XML considerado correto</h4><ul id="lista-confirmados"></ul><h4>Divergências constatadas pelo revisor</h4><ul id="lista-divergentes"></ul><h4>Conferências anteriores sem decisão explícita</h4><ul id="lista-anteriores"></ul></details>
-          <button type="button" id="parecer-conferencias" class="subtle" hidden>Gerar parecer com as conferências</button><p id="estado-conferencias" role="status"></p>
-          <dialog id="conferencia" aria-labelledby="pergunta" aria-describedby="alerta-texto"><h3 id="pergunta"></h3><p id="alerta-texto"></p><div id="opcoes-alerta"></div>
-          <label id="escolha-decisao">Resultado da conferência<select id="decisao"><option value="">Selecione o resultado</option><option value="correto">Os dados do XML estão corretos neste ponto</option><option value="divergente">Há divergência no XML neste ponto</option></select></label>
-          <label id="escolha-resposta">Fundamento da decisão (opcional)<select id="resposta-conferencia"></select></label>
-          <p id="status-conferencia" role="status"></p><button type="button" id="salvar-conferencia" class="primary">Confirmar</button>
-          <button type="button" id="cancelar-conferencia" autofocus>Sair sem alterar</button></dialog></section>
           <details id="secao-achados" hidden><summary>Rastreabilidade das regras aplicadas</summary>
             <p class="hint">Códigos estáveis, regra associada e fonte registrada para cada divergência ou alerta.</p>
             <ul id="lista-achados"></ul>
