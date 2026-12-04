@@ -8,6 +8,7 @@ import {iniciar as iniciar_acoes} from "./acoes.js";
 import {iniciar as iniciar_bluesoft} from "./bluesoft.js";
 import {iniciar as iniciar_danfe} from "./danfe.js";
 import {iniciar as iniciar_efeitos} from "./efeitos.js";
+import {iniciar as iniciar_trecho} from "./trecho.js";
 
 // A ordem de início é a das antigas tags <script>.
 iniciar_base();
@@ -20,3 +21,4 @@ iniciar_acoes();
 iniciar_bluesoft();
 iniciar_danfe();
 iniciar_efeitos();
+iniciar_trecho();

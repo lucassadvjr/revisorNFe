@@ -39,7 +39,7 @@ def conexao(tmp_path: Path) -> Iterator[HTTPConnection]:
 
 
 def test_painel_entrega_pagina_e_assets(conexao: HTTPConnection) -> None:
-    scripts = [(f"/js/{nome}.js", "text/javascript") for nome in ("main", "base", "tolerancias", "formulario", "alertas", "conclusao", "itens", "acoes", "bluesoft", "danfe", "efeitos")]
+    scripts = [(f"/js/{nome}.js", "text/javascript") for nome in ("main", "base", "tolerancias", "formulario", "alertas", "conclusao", "itens", "acoes", "bluesoft", "danfe", "efeitos", "trecho")]
     for rota, tipo in [("/", "text/html"), ("/estilo.css", "text/css"), ("/favicon.svg", "image/svg+xml"), *scripts]:
         conexao.request("GET", rota)
         resposta = conexao.getresponse()

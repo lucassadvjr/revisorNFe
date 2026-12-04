@@ -151,3 +151,21 @@ def test_danfe_dialogo_nativo_e_tabelas_acessiveis(painel_real, navegador):
     assert pagina.evaluate("document.body.classList.contains('danfe-aberto')") is False
     assert pagina.evaluate("document.activeElement.classList.contains('abre-danfe')")
     assert erros == [] and externas == []
+
+
+def test_dialogo_mostra_trecho_do_xml_do_item(painel_real, navegador):
+    erros = []
+    pagina = navegador.new_page(viewport={"width": 1280, "height": 900})
+    pagina.on("pageerror", lambda e: erros.append(str(e)))
+    pagina.goto(painel_real)
+    _revisar(pagina, FIXTURE, destinatario="lucro_real", finalidade="revenda", atividade="atacadista")
+    pagina.locator("#alertas > li", has_text="pRedBC 38.89%").first.get_by_role("button", name="Conferir").click()
+    pagina.click("#ver-trecho-xml")
+    playwright_api.expect(pagina.locator("#trecho-xml-codigo")).to_contain_text("<det nItem=")
+    codigo = pagina.inner_text("#trecho-xml-codigo")
+    assert "<prod>" in codigo and "<NCM>" in codigo and "<ICMS>" in codigo
+    assert pagina.get_attribute("#ver-trecho-xml", "aria-expanded") == "true"
+    pagina.click("#ver-trecho-xml")
+    assert pagina.eval_on_selector("#trecho-xml", "e => e.hidden")
+    pagina.keyboard.press("Escape")
+    assert erros == []

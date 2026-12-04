@@ -207,7 +207,9 @@
           <label id="escolha-decisao">Resultado da conferência<select id="decisao"><option value="">Selecione o resultado</option><option value="correto">Os dados do XML estão corretos neste ponto</option><option value="divergente">Há divergência no XML neste ponto</option></select></label>
           <label id="escolha-resposta">Fundamento da decisão (opcional)<select id="resposta-conferencia"></select></label>
           <p id="status-conferencia" role="status"></p><button type="button" id="salvar-conferencia" class="primary">Confirmar</button>
-          <button type="button" id="cancelar-conferencia" autofocus>Sair sem alterar</button></dialog></section>
+          <button type="button" id="cancelar-conferencia" autofocus>Sair sem alterar</button>
+          <button type="button" id="ver-trecho-xml" class="subtle" aria-expanded="false" aria-controls="trecho-xml">Ver trecho do XML</button>
+          <div id="trecho-xml" class="trecho-xml" hidden><p id="trecho-xml-estado" role="status"></p><pre id="trecho-xml-codigo" tabindex="0" aria-label="Trecho do XML"></pre></div></dialog></section>
           <section id="orientacao-entrada" hidden aria-labelledby="titulo-entrada">
             <div class="secao-cabecalho">
               <h3 id="titulo-entrada">Entrada no Bluesoft</h3>

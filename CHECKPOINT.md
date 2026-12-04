@@ -273,3 +273,10 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Corrigido: a memória de decisões descartava as letras do CNPJ alfanumérico (`\D`), então não sugeria nada para esses fornecedores.
 - Verificado: `pytest` 1187; JSON do README `revisada`, 2 itens, 13 alertas; navegador (nota repetida: botão, decisão pré-selecionada, nada gravado antes de confirmar).
 - Não verificado: parecer com provedor de IA real (testes usam respostas simuladas); casos em que a chave de memória muda entre notas (CFOP, CST, cBenef, edição de tabela ou versão da regra diferentes continuam sem sugestão, por desenho).
+
+## Botão "Ver trecho do XML" (03/12/2026)
+
+- No diálogo de conferência, ao lado de "Sair sem alterar": mostra o `<det nItem>` de cada item marcado (ou ide, emit, dest e ICMSTot quando o alerta é da nota inteira). Módulo `web/js/trecho.js`; o texto entra por `textContent`.
+- O XML bruto não fica no histórico. O trecho só aparece se o arquivo selecionado (ou colado) tiver o mesmo SHA-256 da revisão; senão o botão avisa para selecionar o arquivo original. Ao reabrir uma revisão antiga, selecione o XML de novo.
+- Verificado: `pytest` 1188; navegador (trecho do item, alternância do botão, aviso com outro arquivo).
+- Não verificado: XML muito grande (limite do painel 5 MiB) e leitor de tela.

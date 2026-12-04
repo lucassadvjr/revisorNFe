@@ -663,3 +663,13 @@ table.memoria tr[data-estado="inconclusivo"] { background: var(--marca-texto-fun
 /* Alvos de toque: WCAG 2.2, critério 2.5.8 (mínimo de 24 × 24 px) para links isolados e botões de texto. */
 .example, .acoes a, .hint a, summary { min-height: 24px; }
 .example, .acoes a { display: inline-flex; align-items: center; }
+
+/* Trecho do XML no diálogo de conferência */
+.trecho-xml { margin: var(--e3) 0; }
+.trecho-xml pre {
+  max-height: 40vh; overflow: auto; margin: var(--e2, 8px) 0 0; padding: var(--e3);
+  border: 1px solid var(--linha); border-radius: 8px; background: var(--papel-2); color: var(--tinta);
+  font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre; tab-size: 2;
+}
+.trecho-xml pre:empty { display: none; }
+.trecho-xml { margin-top: var(--e4); }

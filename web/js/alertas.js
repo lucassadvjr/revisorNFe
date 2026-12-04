@@ -1,4 +1,5 @@
 import {buscaItens, el, erro, estado, estadoPainel, linhasItens, mostrarScanner, tentarParecer} from "./base.js";
+import {prepararTrecho} from "./trecho.js";
 import {campo, linha, texto} from "./danfe.js";
 import {exibirConclusao, exibirEntrada, exibirParecer} from "./conclusao.js";
 import {exibirResultado} from "./itens.js";
@@ -73,6 +74,7 @@ export function conferirGrupo(grupo, confirmar) {
       + (detalhe ? " · " + detalhe : "") : " Nota inteira");
     opcoes.append(label);
   }
+  prepararTrecho(grupo);
   const sugestoesMemoria = grupo.ocorrencias.map(o => resultado.sugestoes_memoria?.find(s => s.alerta === o.valor));
   const completas = sugestoesMemoria.length && sugestoesMemoria.every(Boolean);
   if (confirmar && completas && sugestoesMemoria.every(s => s.decisao === sugestoesMemoria[0].decisao)) {
