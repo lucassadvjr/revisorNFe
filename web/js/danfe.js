@@ -1,5 +1,8 @@
+import {arquivo, el} from "./base.js";
+import {campoXmlColado, xmlSelecionado} from "./formulario.js";
+
 // Painel do Revisor Fiscal · danfe.js — DANFE de conferência gerado no navegador a partir do XML.
-// Scripts clássicos carregados em ordem (defer) e compartilhando o escopo global; ver index.html.
+// Módulo ES: exporta o que os outros usam; o código de inicialização está em iniciar(), chamado por main.js.
 // Fonte do leiaute: Manual de Orientação do Contribuinte (MOC) da NF-e 7.0, Anexo II (DANFE retrato), e
 // NT 2013.005 (código de barras Code 128-C da chave de acesso). Limites desta versão, em vez de promessas:
 //   - é uma representação para conferência, não o DANFE autorizado: não consulta a SEFAZ nem valida a assinatura;
@@ -8,7 +11,7 @@
 // Todo dado do XML entra no documento por textContent, nunca por innerHTML.
 
 // Padrões do Code 128 (larguras barra/espaço alternadas; soma 11 módulos). 103–105: inícios A, B, C; 106: parada.
-const PADROES_CODE128 = ["212222", "222122", "222221", "121223", "121322", "131222", "122213", "122312", "132212",
+export const PADROES_CODE128 = ["212222", "222122", "222221", "121223", "121322", "131222", "122213", "122312", "132212",
   "221213", "221312", "231212", "112232", "122132", "122231", "113222", "123122", "123221", "223211", "221132",
   "221231", "213212", "223112", "312131", "311222", "321122", "321221", "312212", "322112", "322211", "212123",
   "212321", "232121", "111323", "131123", "131321", "112313", "132113", "132311", "211313", "231113", "231311",
@@ -20,7 +23,7 @@ const PADROES_CODE128 = ["212222", "222122", "222221", "121223", "121322", "1312
   "411113", "411311", "113141", "114131", "311141", "411131", "211412", "211214", "211232", "2331112"];
 
 /** Sequência de larguras (em módulos) do Code 128-C para uma string de dígitos de tamanho par. */
-function larguraCode128C(digitos) {
+export function larguraCode128C(digitos) {
   if (!/^\d+$/.test(digitos) || digitos.length % 2) throw new Error("Code 128-C exige dígitos em número par.");
   const valores = [105];
   for (let i = 0; i < digitos.length; i += 2) valores.push(Number(digitos.slice(i, i + 2)));
@@ -30,7 +33,7 @@ function larguraCode128C(digitos) {
 }
 
 /** SVG do código de barras da chave de acesso (44 dígitos). */
-function codigoBarrasChave(chave) {
+export function codigoBarrasChave(chave) {
   const ns = "http://www.w3.org/2000/svg";
   const larguras = larguraCode128C(chave);
   const modulos = [...larguras].reduce((soma, n) => soma + Number(n), 0);
@@ -58,14 +61,14 @@ function codigoBarrasChave(chave) {
 }
 
 // ---- Leitura do XML ----------------------------------------------------------------------------------------
-const filho = (pai, nome) => (pai ? [...pai.children].find(no => no.localName === nome) ?? null : null);
-const texto = (pai, caminho) => {
+export const filho = (pai, nome) => (pai ? [...pai.children].find(no => no.localName === nome) ?? null : null);
+export const texto = (pai, caminho) => {
   let atual = pai;
   for (const nome of caminho.split("/")) atual = filho(atual, nome);
   return atual ? atual.textContent.trim() : "";
 };
 
-function lerXmlDanfe(conteudo) {
+export function lerXmlDanfe(conteudo) {
   const abrir = (texto) => new DOMParser().parseFromString(texto, "application/xml");
   let doc = abrir(conteudo);
   // Mesmo reparo do servidor: "&" solto em texto livre (ex.: "P&G") quebra o XML sem mudar o documento.
@@ -85,27 +88,27 @@ function lerXmlDanfe(conteudo) {
 }
 
 // ---- Formatação ---------------------------------------------------------------------------------------------
-const apenasDigitos = (valor) => (valor ?? "").replace(/\D/g, "");
-function formatarDocumento(valor) {
+export const apenasDigitos = (valor) => (valor ?? "").replace(/\D/g, "");
+export function formatarDocumento(valor) {
   const d = apenasDigitos(valor);
   if (d.length === 14) return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
   if (d.length === 11) return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
   return valor ?? "";
 }
-const formatarCep = (valor) => apenasDigitos(valor).replace(/^(\d{5})(\d{3})$/, "$1-$2") || (valor ?? "");
-function formatarDinheiro(valor, casas = 2) {
+export const formatarCep = (valor) => apenasDigitos(valor).replace(/^(\d{5})(\d{3})$/, "$1-$2") || (valor ?? "");
+export function formatarDinheiro(valor, casas = 2) {
   if (valor === "" || valor == null || Number.isNaN(Number(valor))) return "";
   return Number(valor).toLocaleString("pt-BR", {minimumFractionDigits: casas, maximumFractionDigits: casas});
 }
-const formatarQuantidade = (valor) => (valor === "" || Number.isNaN(Number(valor))) ? "" :
+export const formatarQuantidade = (valor) => (valor === "" || Number.isNaN(Number(valor))) ? "" :
   Number(valor).toLocaleString("pt-BR", {minimumFractionDigits: 2, maximumFractionDigits: 4});
-function formatarData(valor) {
+export function formatarData(valor) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor ?? "");
   return m ? `${m[3]}/${m[2]}/${m[1]}` : (valor ?? "");
 }
-const formatarHora = (valor) => /T(\d{2}:\d{2}:\d{2})/.exec(valor ?? "")?.[1] ?? "";
-const agruparChave = (chave) => chave.replace(/(\d{4})(?=\d)/g, "$1 ");
-function enderecoDe(no) {
+export const formatarHora = (valor) => /T(\d{2}:\d{2}:\d{2})/.exec(valor ?? "")?.[1] ?? "";
+export const agruparChave = (chave) => chave.replace(/(\d{4})(?=\d)/g, "$1 ");
+export function enderecoDe(no) {
   if (!no) return {};
   return {
     logradouro: [texto(no, "xLgr"), texto(no, "nro")].filter(Boolean).join(", ") + (texto(no, "xCpl") ? " - " + texto(no, "xCpl") : ""),
@@ -115,31 +118,31 @@ function enderecoDe(no) {
 }
 
 // ---- Montagem do documento ---------------------------------------------------------------------------------
-function no(tag, classe, conteudo) {
+export function no(tag, classe, conteudo) {
   const elemento = document.createElement(tag);
   if (classe) elemento.className = classe;
   if (conteudo !== undefined) elemento.textContent = conteudo;
   return elemento;
 }
-function campo(rotulo, valor, classe = "") {
+export function campo(rotulo, valor, classe = "") {
   const caixa = no("div", "dc " + classe);
   caixa.append(no("span", "dc-r", rotulo), no("span", "dc-v", valor ?? ""));
   return caixa;
 }
-function bloco(titulo, ...linhas) {
+export function bloco(titulo, ...linhas) {
   const secao = no("section", "db");
   if (titulo) secao.append(no("h3", "db-t", titulo));
   for (const linha of linhas) secao.append(linha);
   return secao;
 }
-function linha(colunas, ...campos) {
+export function linha(colunas, ...campos) {
   const caixa = no("div", "dl");
   caixa.style.gridTemplateColumns = colunas;
   caixa.append(...campos);
   return caixa;
 }
 
-function icmsDoItem(det) {
+export function icmsDoItem(det) {
   const sub = filho(filho(det, "imposto"), "ICMS")?.children[0] ?? null;
   return {
     origem: texto(sub, "orig"), situacao: texto(sub, "CST") || texto(sub, "CSOSN"),
@@ -147,7 +150,7 @@ function icmsDoItem(det) {
   };
 }
 
-function montarDanfe(xmlTexto) {
+export function montarDanfe(xmlTexto) {
   const nota = lerXmlDanfe(xmlTexto);
   const {ide, emit, dest, total, transp, cobr, adicional, protocolo, chave} = nota;
   const emitEnd = enderecoDe(filho(emit, "enderEmit"));
@@ -272,22 +275,22 @@ function montarDanfe(xmlTexto) {
 }
 
 // ---- Visualizador, impressão e PDF -------------------------------------------------------------------------
-const visualizadorDanfe = el("danfe-visualizador");
-const papelDanfe = el("danfe-papel");
-const abrirDanfe = document.querySelectorAll(".abre-danfe");
-let origemFocoDanfe = null;
+export const visualizadorDanfe = el("danfe-visualizador");
+export const papelDanfe = el("danfe-papel");
+export const abrirDanfe = document.querySelectorAll(".abre-danfe");
+export let origemFocoDanfe = null;
 
-function ajustarEscalaDanfe() {
+export function ajustarEscalaDanfe() {
   // 794 px ≈ 210 mm a 96 dpi. Em tela estreita o papel encolhe; na impressão a escala volta a 1 (ver danfe.css).
   papelDanfe.style.setProperty("--escala", String(Math.min(1, (visualizadorDanfe.clientWidth - 24) / 794)));
 }
 
-function atualizarBotoesDanfe() {
+export function atualizarBotoesDanfe() {
   const existe = Boolean(xmlSelecionado());
   for (const botao of abrirDanfe) botao.disabled = !existe;
 }
 
-async function mostrarDanfe() {
+export async function mostrarDanfe() {
   const xml = xmlSelecionado();
   if (!xml) return;
   origemFocoDanfe = document.activeElement;
@@ -308,26 +311,38 @@ async function mostrarDanfe() {
   el("danfe-imprimir").focus();
 }
 
-function fecharDanfe() {
+export function fecharDanfe() {
   visualizadorDanfe.hidden = true;
   document.body.classList.remove("danfe-aberto");
   document.title = "Revisor Fiscal — São Paulo";
   origemFocoDanfe?.focus?.();
 }
 
-for (const botao of abrirDanfe) botao.addEventListener("click", mostrarDanfe);
-el("danfe-fechar").addEventListener("click", fecharDanfe);
-el("danfe-imprimir").addEventListener("click", () => window.print());
-window.addEventListener("resize", () => { if (!visualizadorDanfe.hidden) ajustarEscalaDanfe(); });
-visualizadorDanfe.addEventListener("keydown", (evento) => {
-  if (evento.key === "Escape") { evento.preventDefault(); fecharDanfe(); return; }
-  if (evento.key !== "Tab") return;
-  const alvos = [el("danfe-imprimir"), el("danfe-fechar"), el("danfe-rolagem")];
-  const indice = alvos.indexOf(document.activeElement);
-  const proximo = evento.shiftKey ? alvos[(indice <= 0 ? alvos.length : indice) - 1] : alvos[(indice + 1) % alvos.length];
-  evento.preventDefault();
-  proximo.focus();
-});
-arquivo.addEventListener("change", atualizarBotoesDanfe);
-campoXmlColado.addEventListener("input", atualizarBotoesDanfe);
-atualizarBotoesDanfe();
+/* (movido para iniciar) */
+/* (movido para iniciar) */
+/* (movido para iniciar) */
+/* (movido para iniciar) */
+/* (movido para iniciar) */
+/* (movido para iniciar) */
+/* (movido para iniciar) */
+/* (movido para iniciar) */
+
+
+export function iniciar() {
+  for (const botao of abrirDanfe) botao.addEventListener("click", mostrarDanfe);
+  el("danfe-fechar").addEventListener("click", fecharDanfe);
+  el("danfe-imprimir").addEventListener("click", () => window.print());
+  window.addEventListener("resize", () => { if (!visualizadorDanfe.hidden) ajustarEscalaDanfe(); });
+  visualizadorDanfe.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape") { evento.preventDefault(); fecharDanfe(); return; }
+    if (evento.key !== "Tab") return;
+    const alvos = [el("danfe-imprimir"), el("danfe-fechar"), el("danfe-rolagem")];
+    const indice = alvos.indexOf(document.activeElement);
+    const proximo = evento.shiftKey ? alvos[(indice <= 0 ? alvos.length : indice) - 1] : alvos[(indice + 1) % alvos.length];
+    evento.preventDefault();
+    proximo.focus();
+  });
+  arquivo.addEventListener("change", atualizarBotoesDanfe);
+  campoXmlColado.addEventListener("input", atualizarBotoesDanfe);
+  atualizarBotoesDanfe();
+}

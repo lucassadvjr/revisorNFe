@@ -235,3 +235,10 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Verificado: `pytest` 1176 aprovados; JSON do README `revisada`, 2 itens, 13 alertas; Playwright em 1440 e 390 px (tema escuro): foco, aviso, texto do veredito, ordem das seções e rolagem no celular, sem erro de JS.
 - Não verificado: leitor de tela real, tema claro nesta fase, zoom de 400 %, impressão.
 - Próximas fases: 2 (módulos ES, store e API separados), 3 (alertas por produto com opções inline, exige mover as opções do JS para o backend), 4 (cartões no lugar das tabelas reescritas, DANFE em `<dialog>`, teste ponta a ponta).
+
+## Front-end, fase 2: módulos ES (03/12/2026)
+
+- Os 10 scripts clássicos viraram módulos ES. `index.html` carrega só `web/js/main.js`, que chama `iniciar()` de cada módulo na ordem das antigas tags. Imports e exports foram gerados por análise (acorn) e revisados pelos testes; o código que rodava no carregamento foi para `iniciar()`, o que evita erro de avaliação em dependências circulares. `el` virou função declarada.
+- CSP `script-src 'self'` mantida. Nenhuma variável global (`typeof estadoPainel` é `undefined`).
+- Verificado: `pytest` 1177; Playwright (1440 px): revisão, decisão com foco e aviso, DANFE (abrir, Esc), ampliar relatório, inclinação do selo; zero requisição externa; único erro de console é o 502 da BrasilAPI sem rede.
+- Limite: os módulos ainda se importam em ciclo (alertas, conclusão, itens, base); a separação em store e API é da fase 3. Imports gerados incluem nomes não usados (ruído, sem efeito).

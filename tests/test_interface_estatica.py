@@ -45,3 +45,15 @@ def test_danfe_nao_usa_innerhtml():
     for nome in ("danfe.js", "efeitos.js"):
         codigo = (WEB / "js" / nome).read_text(encoding="utf-8")
         assert not re.search(r"\.(?:inner|outer)HTML\s*=|insertAdjacentHTML|document\.write", codigo)
+
+
+def test_scripts_sao_modulos_es_com_um_unico_ponto_de_entrada():
+    """Sem escopo global compartilhado: index.html carrega só main.js, e main.js inicia cada módulo."""
+    html = (WEB / "index.html").read_text(encoding="utf-8")
+    assert re.findall(r"<script\b[^>]*>", html) == ['<script type="module" src="/js/main.js">']
+    main = (WEB / "js" / "main.js").read_text(encoding="utf-8")
+    modulos = {p.stem for p in (WEB / "js").glob("*.js")} - {"main"}
+    for nome in modulos:
+        assert f'from "./{nome}.js"' in main, nome
+        codigo = (WEB / "js" / f"{nome}.js").read_text(encoding="utf-8")
+        assert "export function iniciar()" in codigo, nome

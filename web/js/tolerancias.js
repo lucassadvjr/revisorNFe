@@ -1,24 +1,27 @@
+import {el} from "./base.js";
+import {campo, texto} from "./danfe.js";
+
 // Tolerâncias aritméticas: leitura, edição e aviso de limites personalizados na revisão.
-const ROTULOS_TOLERANCIA = {
+export const ROTULOS_TOLERANCIA = {
   valor_reais: "ICMS próprio e ICMS-ST",
   base_relativa_pct: "Base do ICMS: parcela proporcional à base",
   totais_reais: "Totais da nota (ICMSTot e vNF)",
   produto_reais: "Produto: qCom × vUnCom",
   carga_pontos_pct: "Carga efetiva × nominal",
 };
-const estadoTolerancias = el("estado-tolerancias");
-let limitesTolerancia = {};
+export const estadoTolerancias = el("estado-tolerancias");
+export let limitesTolerancia = {};
 
-function virgula(valor) {
+export function virgula(valor) {
   return String(valor).replace(".", ",");
 }
 
-function comUnidade(campo, valor) {
+export function comUnidade(campo, valor) {
   const unidade = limitesTolerancia[campo]?.unidade ?? "";
   return unidade === "R$" ? "R$ " + virgula(valor) : virgula(valor) + (unidade ? " " + unidade : "");
 }
 
-function descreverTolerancias(t) {
+export function descreverTolerancias(t) {
   return Object.entries(ROTULOS_TOLERANCIA)
     .filter(([campo]) => campo in t)
     .map(([campo, rotulo]) => rotulo + ": " + comUnidade(campo, t[campo]))
@@ -26,13 +29,13 @@ function descreverTolerancias(t) {
 }
 
 // A API nomeia o campo técnico (valor_reais); a tela mostra o rótulo que o usuário vê.
-function mensagemAmigavel(texto) {
+export function mensagemAmigavel(texto) {
   const campo = Object.keys(ROTULOS_TOLERANCIA).find(c => texto.startsWith(c + ":"));
   return campo ? ROTULOS_TOLERANCIA[campo] + texto.slice(campo.length) : texto;
 }
 
 // Avisos do quadro "Limites desta revisão": os do motor mais, quando houver, os limites personalizados.
-function avisosDaRevisao(resultado) {
+export function avisosDaRevisao(resultado) {
   const avisos = [...(resultado.avisos_cobertura ?? [])];
   const t = resultado.tolerancias;
   if (t?.personalizada) {
@@ -42,7 +45,7 @@ function avisosDaRevisao(resultado) {
   return avisos;
 }
 
-function mostrarTolerancias(dados) {
+export function mostrarTolerancias(dados) {
   limitesTolerancia = dados.limites;
   const campos = el("campos-tolerancias");
   campos.replaceChildren();
@@ -72,7 +75,7 @@ function mostrarTolerancias(dados) {
   if (!dados.editavel) estadoTolerancias.textContent = "Fixadas ao iniciar o painel (--tolerancias-json); altere o arquivo e reinicie.";
 }
 
-async function enviarTolerancias(corpo, sucesso) {
+export async function enviarTolerancias(corpo, sucesso) {
   const botoes = [el("salvar-tolerancias"), el("restaurar-tolerancias")];
   botoes.forEach(b => { b.disabled = true; });
   try {
@@ -90,18 +93,11 @@ async function enviarTolerancias(corpo, sucesso) {
   }
 }
 
-el("form-tolerancias").addEventListener("submit", (evento) => {
-  evento.preventDefault();
-  const corpo = {};
-  for (const entrada of el("campos-tolerancias").querySelectorAll("input")) corpo[entrada.name] = entrada.value.trim();
-  enviarTolerancias(corpo, "Tolerâncias salvas. Valem a partir da próxima revisão.");
-});
+/* (movido para iniciar) */
 
-el("restaurar-tolerancias").addEventListener("click", () => {
-  enviarTolerancias({restaurar: true}, "Padrão restaurado.");
-});
+/* (movido para iniciar) */
 
-async function carregarTolerancias() {
+export async function carregarTolerancias() {
   try {
     const resposta = await fetch("/api/configuracao-tolerancias");
     if (!resposta.ok) throw new Error();
@@ -111,4 +107,18 @@ async function carregarTolerancias() {
   }
 }
 
-carregarTolerancias();
+/* (movido para iniciar) */
+
+
+export function iniciar() {
+  el("form-tolerancias").addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    const corpo = {};
+    for (const entrada of el("campos-tolerancias").querySelectorAll("input")) corpo[entrada.name] = entrada.value.trim();
+    enviarTolerancias(corpo, "Tolerâncias salvas. Valem a partir da próxima revisão.");
+  });
+  el("restaurar-tolerancias").addEventListener("click", () => {
+    enviarTolerancias({restaurar: true}, "Padrão restaurado.");
+  });
+  carregarTolerancias();
+}

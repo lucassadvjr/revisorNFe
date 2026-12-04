@@ -1,8 +1,10 @@
+import {exibirResultado} from "./itens.js";
+
 // Painel do Revisor Fiscal · base.js — Utilidades, configuração de IA e nova tentativa do parecer.
-// Scripts clássicos carregados em ordem (defer) e compartilhando o escopo global; ver index.html.
-const el = (id) => document.getElementById(id);
+// Módulo ES: cada arquivo exporta o que os outros usam e o código de inicialização fica em iniciar(); ver main.js.
+export function el(id) { return document.getElementById(id); }
 /** Liga ou desliga um scanner (documento sendo lido). fracao em 0–1; null = progresso indeterminado. */
-function mostrarScanner(id, ligado, mensagem = "", fracao = null) {
+export function mostrarScanner(id, ligado, mensagem = "", fracao = null) {
   const caixa = el(id);
   caixa.hidden = !ligado;
   if (!ligado) return;
@@ -14,33 +16,28 @@ function mostrarScanner(id, ligado, mensagem = "", fracao = null) {
 }
 // Estado único do painel, compartilhado pelos scripts de web/js (carregados em ordem).
 // operacao: contador que invalida respostas de requisições superadas por uma ação mais nova.
-const estadoPainel = {
+export const estadoPainel = {
   resultado: null, operacao: 0, nome: "", geminiPadrao: "",
   consultaCadastro: Promise.resolve(), cnpjEmitente: "", xmlColado: null, temporizadorFila: undefined,
 };
-const ampliarRelatorio = el("ampliar-relatorio");
-ampliarRelatorio.addEventListener("click", () => {
-  const ampliado = document.querySelector(".workbench").classList.toggle("leitura-ampliada");
-  ampliarRelatorio.setAttribute("aria-pressed", String(ampliado));
-  ampliarRelatorio.textContent = ampliado ? "Mostrar formulário" : "Ampliar relatório";
-  ampliarRelatorio.scrollIntoView({block: "nearest"});
-});
-const arquivo = el("arquivo");
-const nomeArquivo = el("nome-arquivo");
-const estado = el("estado");
-const erro = el("erro");
-const baixar = el("baixar");
-const buscaItens = el("busca-itens");
-const camposItem = ["numero", "descricao", "ncm", "cest", "cst", "csosn", "cbenef", "cfop"];
-const linhasItens = new Map();
-const tentarParecer = el("tentar-parecer");
-const provedorIA = el("provedor-ia");
-const modeloIA = el("modelo-ia");
-const chaveIA = el("chave-ia");
-const portaIA = el("porta-ia");
-const estadoIA = el("estado-ia");
+export const ampliarRelatorio = el("ampliar-relatorio");
+/* (movido para iniciar) */
+export const arquivo = el("arquivo");
+export const nomeArquivo = el("nome-arquivo");
+export const estado = el("estado");
+export const erro = el("erro");
+export const baixar = el("baixar");
+export const buscaItens = el("busca-itens");
+export const camposItem = ["numero", "descricao", "ncm", "cest", "cst", "csosn", "cbenef", "cfop"];
+export const linhasItens = new Map();
+export const tentarParecer = el("tentar-parecer");
+export const provedorIA = el("provedor-ia");
+export const modeloIA = el("modelo-ia");
+export const chaveIA = el("chave-ia");
+export const portaIA = el("porta-ia");
+export const estadoIA = el("estado-ia");
 
-function camposIA() {
+export function camposIA() {
   el("campo-lembrar").hidden = provedorIA.value !== "gemini";
   el("campo-modelo-ia").hidden = provedorIA.value === "simulado";
   el("campo-chave-ia").hidden = provedorIA.value !== "gemini";
@@ -49,7 +46,7 @@ function camposIA() {
   modeloIA.placeholder = provedorIA.value === "gemini" ? estadoPainel.geminiPadrao : provedorIA.value === "freellm" ? "auto" : "Ex.: qwen3.5:4b";
 }
 
-function mostrarConfiguracao(config) {
+export function mostrarConfiguracao(config) {
   provedorIA.value = config.provedor;
   modeloIA.value = config.modelo;
   portaIA.value = config.porta;
@@ -57,55 +54,13 @@ function mostrarConfiguracao(config) {
   camposIA();
 }
 
-provedorIA.addEventListener("change", () => {
-  modeloIA.value = "";
-  chaveIA.value = "";
-  camposIA();
-});
+/* (movido para iniciar) */
 
-el("form-ia").addEventListener("submit", async (evento) => {
-  evento.preventDefault();
-  const botao = el("salvar-ia");
-  botao.disabled = true;
-  try {
-    const resposta = await fetch("/api/configuracao-ia", {
-      method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
-        provedor: provedorIA.value, modelo: modeloIA.value,
-        chave: chaveIA.value, lembrar: el("lembrar-chave").checked, porta: Number(portaIA.value),
-      }),
-    });
-    const dados = await resposta.json();
-    if (!resposta.ok) throw new Error(dados.mensagem);
-    el("lembrar-chave").checked = false;
-    chaveIA.value = "";
-    mostrarConfiguracao(dados);
-    estadoIA.textContent = dados.provedor === "gemini"
-      ? "Configuração aplicada. A autenticação será verificada ao gerar o parecer."
-      : "Configuração aplicada.";
-  } catch (falha) {
-    estadoIA.textContent = falha instanceof TypeError ? "Painel indisponível." : falha.message;
-  } finally {
-    botao.disabled = false;
-  }
-});
+/* (movido para iniciar) */
 
-el("testar-ia").addEventListener("click", async () => {
-  const botao = el("testar-ia");
-  botao.disabled = true;
-  estadoIA.textContent = "Aguardando a resposta do modelo aplicado…";
-  try {
-    const resposta = await fetch("/api/testar-ia", {method: "POST"});
-    const dados = await resposta.json();
-    estadoIA.textContent = dados.mensagem;
-  } catch {
-    estadoIA.textContent = "Falha de comunicação com o painel durante o teste.";
-  } finally {
-    botao.disabled = false;
-  }
-});
+/* (movido para iniciar) */
 
-async function carregarConfiguracao() {
+export async function carregarConfiguracao() {
   try {
     const resposta = await fetch("/api/configuracao-ia");
     if (!resposta.ok) throw new Error();
@@ -115,30 +70,87 @@ async function carregarConfiguracao() {
   }
 }
 
-tentarParecer.addEventListener("click", async () => {
-  const id = estadoPainel.resultado?.id_historico;
-  if (!id) return;
-  const atual = estadoPainel.operacao;
-  const nome = estadoPainel.nome;
-  tentarParecer.disabled = true;
-  el("tentativa-estado").textContent = "Gerando parecer…";
-  mostrarScanner("parecer-scanner", true, "Gerando o parecer com a IA configurada…");
-  try {
-    const resposta = await fetch("/api/historico/" + id + "/parecer", {method: "POST"});
-    const dados = await resposta.json();
-    if (atual !== estadoPainel.operacao) return;
-    if (!resposta.ok) throw new Error(dados.mensagem);
-    exibirResultado(dados, nome);
-    if (!["pendente", "executando", "aguardando"].includes(dados.fila_ia?.estado)) mostrarScanner("parecer-scanner", false);
-    if (!dados.fila_ia && !dados.aviso_parecer) el("tentativa-estado").textContent = "Parecer atualizado no histórico.";
-  } catch (falha) {
-    mostrarScanner("parecer-scanner", false);
-    if (atual === estadoPainel.operacao) el("tentativa-estado").textContent = falha.message;
-  } finally {
-    if (atual === estadoPainel.operacao) tentarParecer.disabled = false;
-  }
-});
+/* (movido para iniciar) */
 
-carregarConfiguracao();
-const historicoEstado = el("historico-estado");
-const historicoLista = el("historico-lista");
+/* (movido para iniciar) */
+export const historicoEstado = el("historico-estado");
+export const historicoLista = el("historico-lista");
+
+
+export function iniciar() {
+  ampliarRelatorio.addEventListener("click", () => {
+    const ampliado = document.querySelector(".workbench").classList.toggle("leitura-ampliada");
+    ampliarRelatorio.setAttribute("aria-pressed", String(ampliado));
+    ampliarRelatorio.textContent = ampliado ? "Mostrar formulário" : "Ampliar relatório";
+    ampliarRelatorio.scrollIntoView({block: "nearest"});
+  });
+  provedorIA.addEventListener("change", () => {
+    modeloIA.value = "";
+    chaveIA.value = "";
+    camposIA();
+  });
+  el("form-ia").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const botao = el("salvar-ia");
+    botao.disabled = true;
+    try {
+      const resposta = await fetch("/api/configuracao-ia", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          provedor: provedorIA.value, modelo: modeloIA.value,
+          chave: chaveIA.value, lembrar: el("lembrar-chave").checked, porta: Number(portaIA.value),
+        }),
+      });
+      const dados = await resposta.json();
+      if (!resposta.ok) throw new Error(dados.mensagem);
+      el("lembrar-chave").checked = false;
+      chaveIA.value = "";
+      mostrarConfiguracao(dados);
+      estadoIA.textContent = dados.provedor === "gemini"
+        ? "Configuração aplicada. A autenticação será verificada ao gerar o parecer."
+        : "Configuração aplicada.";
+    } catch (falha) {
+      estadoIA.textContent = falha instanceof TypeError ? "Painel indisponível." : falha.message;
+    } finally {
+      botao.disabled = false;
+    }
+  });
+  el("testar-ia").addEventListener("click", async () => {
+    const botao = el("testar-ia");
+    botao.disabled = true;
+    estadoIA.textContent = "Aguardando a resposta do modelo aplicado…";
+    try {
+      const resposta = await fetch("/api/testar-ia", {method: "POST"});
+      const dados = await resposta.json();
+      estadoIA.textContent = dados.mensagem;
+    } catch {
+      estadoIA.textContent = "Falha de comunicação com o painel durante o teste.";
+    } finally {
+      botao.disabled = false;
+    }
+  });
+  tentarParecer.addEventListener("click", async () => {
+    const id = estadoPainel.resultado?.id_historico;
+    if (!id) return;
+    const atual = estadoPainel.operacao;
+    const nome = estadoPainel.nome;
+    tentarParecer.disabled = true;
+    el("tentativa-estado").textContent = "Gerando parecer…";
+    mostrarScanner("parecer-scanner", true, "Gerando o parecer com a IA configurada…");
+    try {
+      const resposta = await fetch("/api/historico/" + id + "/parecer", {method: "POST"});
+      const dados = await resposta.json();
+      if (atual !== estadoPainel.operacao) return;
+      if (!resposta.ok) throw new Error(dados.mensagem);
+      exibirResultado(dados, nome);
+      if (!["pendente", "executando", "aguardando"].includes(dados.fila_ia?.estado)) mostrarScanner("parecer-scanner", false);
+      if (!dados.fila_ia && !dados.aviso_parecer) el("tentativa-estado").textContent = "Parecer atualizado no histórico.";
+    } catch (falha) {
+      mostrarScanner("parecer-scanner", false);
+      if (atual === estadoPainel.operacao) el("tentativa-estado").textContent = falha.message;
+    } finally {
+      if (atual === estadoPainel.operacao) tentarParecer.disabled = false;
+    }
+  });
+  carregarConfiguracao();
+}

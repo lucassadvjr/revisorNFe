@@ -1,15 +1,19 @@
+import {bloco, linha, no, texto} from "./danfe.js";
+import {arquivo, el, erro, estado} from "./base.js";
+import {selo} from "./conclusao.js";
+
 // Espelho do Bluesoft: importação das referências e bloco "No Bluesoft" por item. Só leitura; nada é lançado no ERP.
-const ESTADOS_BLUESOFT = {compativel: "ok", encontrada: "ok", divergente: "erro", inexistente: "erro", nao_encontrado: "aviso",
+export const ESTADOS_BLUESOFT = {compativel: "ok", encontrada: "ok", divergente: "erro", inexistente: "erro", nao_encontrado: "aviso",
   nao_se_aplica: "aviso", ambiguo: "aviso", reducao_diferente: "aviso", reducao_so_na_base_propria: "aviso", sem_gtin_valido: "aviso"};
 
-function criar(tag, texto, classe) {
+export function criar(tag, texto, classe) {
   const no = document.createElement(tag);
   if (texto !== undefined) no.textContent = texto;
   if (classe) no.className = classe;
   return no;
 }
 
-function linhaBluesoft(titulo, estado, resumo, detalhes = []) {
+export function linhaBluesoft(titulo, estado, resumo, detalhes = []) {
   const linha = criar("li");
   linha.append(criar("strong", titulo + " "));
   const tom = ESTADOS_BLUESOFT[estado];
@@ -19,7 +23,7 @@ function linhaBluesoft(titulo, estado, resumo, detalhes = []) {
   return linha;
 }
 
-function exibirBluesoft(resultado) {
+export function exibirBluesoft(resultado) {
   const bloco = resultado.bluesoft;
   const secao = el("bluesoft-espelho");
   secao.hidden = !bloco;
@@ -71,9 +75,9 @@ function exibirBluesoft(resultado) {
   el("bluesoft-pendencias").replaceChildren(...[...pendencias].map(p => criar("li", p)));
 }
 
-const estadoReferencias = el("estado-referencias");
+export const estadoReferencias = el("estado-referencias");
 
-function resumirReferencias(r) {
+export function resumirReferencias(r) {
   const p = [];
   p.push(r.catalogo ? r.catalogo.produtos + " produtos" : "sem catálogo");
   p.push(r.figuras ? r.figuras.total + " figuras" : "sem figuras");
@@ -82,138 +86,36 @@ function resumirReferencias(r) {
   el("selo-referencias").textContent = "· " + p.join(", ");
 }
 
-async function carregarReferencias() {
+export async function carregarReferencias() {
   try {
     const resposta = await fetch("/api/bluesoft/referencias");
     if (resposta.ok) resumirReferencias(await resposta.json());
   } catch { /* painel funciona sem as referências */ }
 }
 
-el("form-referencias").addEventListener("submit", async (evento) => {
-  evento.preventDefault();
-  const tipo = el("tipo-referencia").value;
-  const corpo = {tipo, texto: el("texto-referencia").value, figura: el("figura-referencia").value};
-  estadoReferencias.textContent = "Importando…";
-  try {
-    const resposta = await fetch("/api/bluesoft/importar", {
-      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(corpo)});
-    const dados = await resposta.json();
-    if (!resposta.ok) throw new Error(dados.mensagem ?? "Falha na importação.");
-    resumirReferencias(dados.resumo);
-    const avisos = dados.avisos?.length ? " " + dados.avisos.length + " nome(s) com anomalia: " + dados.avisos.slice(0, 3).join("; ") : "";
-    estadoReferencias.textContent = "Importado. Vale para as próximas consultas." + avisos;
-    el("texto-referencia").value = "";
-  } catch (erro) {
-    estadoReferencias.textContent = erro.message;
-  }
-});
+/* (movido para iniciar) */
 
-el("ramo-loja").addEventListener("change", async () => {
-  try {
-    const resposta = await fetch("/api/bluesoft/importar", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({tipo: "ramo_loja", texto: el("ramo-loja").value})});
-    const dados = await resposta.json();
-    if (!resposta.ok) throw new Error(dados.mensagem ?? "Falha ao salvar o ramo.");
-    resumirReferencias(dados.resumo);
-    estadoReferencias.textContent = "Ramo da loja salvo. Vale para as próximas consultas.";
-  } catch (erro) {
-    estadoReferencias.textContent = erro.message;
-  }
-});
+/* (movido para iniciar) */
 
-el("tipo-referencia").addEventListener("change", () => {
-  el("campo-figura").hidden = el("tipo-referencia").value !== "regras";
-});
-el("arquivo-referencia").addEventListener("change", async (evento) => {
-  const arquivo = evento.target.files[0];
-  if (!arquivo) return;
-  if (arquivo.size > 12 * 1024 * 1024) { estadoReferencias.textContent = "Arquivo acima de 12 MB."; return; }
-  el("texto-referencia").value = await arquivo.text();
-  estadoReferencias.textContent = arquivo.name + " carregado. Confira o tipo e clique em Importar.";
-});
-carregarReferencias();
+/* (movido para iniciar) */
+/* (movido para iniciar) */
+/* (movido para iniciar) */
 
 // Diagnóstico do cadastro: resumo, NCMs concentrados e os suspeitos de capítulo diferente (a planilha traz todos).
-el("diagnosticar-cadastro").addEventListener("click", async () => {
-  const estado = el("estado-diagnostico");
-  const saida = el("resultado-diagnostico");
-  estado.textContent = "Analisando…";
-  saida.replaceChildren();
-  try {
-    const resposta = await fetch("/api/bluesoft/diagnostico-ncm");
-    const d = await resposta.json();
-    if (!resposta.ok) throw new Error(d.mensagem ?? "Falha no diagnóstico.");
-    const r = d.resumo;
-    estado.textContent = r.produtos + " produtos. " + r.suspeitos + " para revisar de NCM (" + r.capitulo_diferente
-      + " com capítulo diferente do sugerido; " + r.pelo_cest + " com NCM sugerido pelo CEST), " + r.sem_gtin_valido + " sem GTIN válido, " + r.gtin_duplicados + " GTIN repetido(s).";
-    el("baixar-diagnostico").hidden = false;
-    for (const c of d.concentrados) {
-      const bloco = criar("p");
-      bloco.append(criar("strong", "NCM " + c.ncm + " concentra " + Math.round(c.fracao * 100) + "% do cadastro (" + c.produtos + " produtos). "),
-        "Provável valor padrão. Exemplos: " + c.exemplos.join("; ") + ".");
-      saida.append(bloco);
-    }
-    const lista = criar("ul", undefined, "bluesoft-lista");
-    for (const s of d.suspeitos) {
-      const item = criar("li", undefined, "bluesoft-item");
-      item.append(criar("strong", s.codigo + " · " + s.nome), criar("span", "NCM atual " + s.ncm_atual + " → sugerido " + s.ncm_sugerido
-        + " (" + s.confianca + ")", "hint bloco-detalhe"), criar("span", s.evidencia.length ? s.evidencia.map(e => e.palavra + ": " + e.no_ncm_sugerido + " de "
-        + e.apoio + " produtos").join("; ") : s.motivo, "hint bloco-detalhe"));
-      item.append(botaoManter(item, [...item.childNodes], "ncm", s.codigo, s.ncm_atual, "NCM " + s.ncm_atual + " do produto " + s.codigo));
-      lista.append(item);
-    }
-    if (d.suspeitos.length) saida.append(criar("p", "Primeiros " + d.suspeitos.length + " com capítulo do NCM diferente do sugerido:"), lista);
-  } catch (erro) {
-    estado.textContent = erro.message;
-  }
-});
+/* (movido para iniciar) */
 
 // CEST do cadastro contra o Convênio ICMS 142/18: sem CEST que pode exigir e CEST que não combina com o NCM.
-el("diagnosticar-cest").addEventListener("click", async () => {
-  const estado = el("estado-diagnostico");
-  const saida = el("resultado-diagnostico");
-  estado.textContent = "Conferindo o CEST…";
-  saida.replaceChildren();
-  try {
-    const resposta = await fetch("/api/bluesoft/diagnostico-cest");
-    const d = await resposta.json();
-    if (!resposta.ok) throw new Error(d.mensagem ?? "Falha na conferência do CEST.");
-    const r = d.resumo;
-    estado.textContent = r.sem_cest_que_pode_exigir + " produtos sem CEST em " + r.ncms_sem_cest + " NCMs que constam no Convênio 142/18; "
-      + r.cest_incompativel_com_ncm + " com CEST que não combina com o NCM; " + r.cest_inexistente_no_snapshot + " com CEST ausente do recorte.";
-    el("baixar-diagnostico-cest").hidden = false;
-    saida.append(criar("p", d.limites, "hint"));
-    const lista = criar("ul", undefined, "bluesoft-lista");
-    for (const p of d.cest_incompativel) {
-      const item = criar("li", undefined, "bluesoft-item");
-      item.append(criar("strong", p.codigo + " · " + p.nome),
-        criar("span", "NCM " + p.ncm + " com CEST " + p.cest + (p.ncm_do_cest.length ? "; o Convênio associa esse CEST a " + p.ncm_do_cest.join(", ") : ""), "hint bloco-detalhe"));
-      item.append(botaoManter(item, [...item.childNodes], "cest", p.codigo, p.cest, "CEST " + p.cest + " do produto " + p.codigo));
-      lista.append(item);
-    }
-    for (const g of d.sem_cest) {
-      const item = criar("li", undefined, "bluesoft-item");
-      item.append(criar("strong", "NCM " + g.ncm + " · " + g.produtos + " produto(s) sem CEST"),
-        criar("span", "Ex.: " + g.exemplos.join("; "), "hint bloco-detalhe"),
-        criar("span", "Candidatos: " + g.candidatos.map(c => c.cest + (c.descricao ? " — " + c.descricao : "")).join(" | "), "hint bloco-detalhe"));
-      item.append(botaoManter(item, [...item.childNodes], "sem_cest", g.ncm, "", "NCM " + g.ncm + " sem CEST"));
-      lista.append(item);
-    }
-    saida.append(lista);
-  } catch (erro) {
-    estado.textContent = erro.message;
-  }
-});
+/* (movido para iniciar) */
 
 // "Manter": o fiscal confirma que o valor do cadastro está certo. Fica gravado enquanto o valor não mudar; dá para desfazer.
-async function decidirCadastro(dominio, codigo, valor, decisao) {
+export async function decidirCadastro(dominio, codigo, valor, decisao) {
   const resposta = await fetch("/api/bluesoft/importar", {method: "POST", headers: {"Content-Type": "application/json"},
     body: JSON.stringify({tipo: "decisao", dominio, codigo, valor, decisao})});
   const dados = await resposta.json();
   if (!resposta.ok) throw new Error(dados.mensagem ?? "Não foi possível gravar a decisão.");
 }
 
-function botaoManter(item, conteudo, dominio, codigo, valor, rotulo) {
+export function botaoManter(item, conteudo, dominio, codigo, valor, rotulo) {
   const botao = criar("button", "Manter: está correto", "subtle");
   botao.type = "button";
   botao.addEventListener("click", async () => {
@@ -239,4 +141,117 @@ function botaoManter(item, conteudo, dominio, codigo, valor, rotulo) {
     }
   });
   return botao;
+}
+
+
+export function iniciar() {
+  el("form-referencias").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const tipo = el("tipo-referencia").value;
+    const corpo = {tipo, texto: el("texto-referencia").value, figura: el("figura-referencia").value};
+    estadoReferencias.textContent = "Importando…";
+    try {
+      const resposta = await fetch("/api/bluesoft/importar", {
+        method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(corpo)});
+      const dados = await resposta.json();
+      if (!resposta.ok) throw new Error(dados.mensagem ?? "Falha na importação.");
+      resumirReferencias(dados.resumo);
+      const avisos = dados.avisos?.length ? " " + dados.avisos.length + " nome(s) com anomalia: " + dados.avisos.slice(0, 3).join("; ") : "";
+      estadoReferencias.textContent = "Importado. Vale para as próximas consultas." + avisos;
+      el("texto-referencia").value = "";
+    } catch (erro) {
+      estadoReferencias.textContent = erro.message;
+    }
+  });
+  el("ramo-loja").addEventListener("change", async () => {
+    try {
+      const resposta = await fetch("/api/bluesoft/importar", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({tipo: "ramo_loja", texto: el("ramo-loja").value})});
+      const dados = await resposta.json();
+      if (!resposta.ok) throw new Error(dados.mensagem ?? "Falha ao salvar o ramo.");
+      resumirReferencias(dados.resumo);
+      estadoReferencias.textContent = "Ramo da loja salvo. Vale para as próximas consultas.";
+    } catch (erro) {
+      estadoReferencias.textContent = erro.message;
+    }
+  });
+  el("tipo-referencia").addEventListener("change", () => {
+    el("campo-figura").hidden = el("tipo-referencia").value !== "regras";
+  });
+  el("arquivo-referencia").addEventListener("change", async (evento) => {
+    const arquivo = evento.target.files[0];
+    if (!arquivo) return;
+    if (arquivo.size > 12 * 1024 * 1024) { estadoReferencias.textContent = "Arquivo acima de 12 MB."; return; }
+    el("texto-referencia").value = await arquivo.text();
+    estadoReferencias.textContent = arquivo.name + " carregado. Confira o tipo e clique em Importar.";
+  });
+  carregarReferencias();
+  el("diagnosticar-cadastro").addEventListener("click", async () => {
+    const estado = el("estado-diagnostico");
+    const saida = el("resultado-diagnostico");
+    estado.textContent = "Analisando…";
+    saida.replaceChildren();
+    try {
+      const resposta = await fetch("/api/bluesoft/diagnostico-ncm");
+      const d = await resposta.json();
+      if (!resposta.ok) throw new Error(d.mensagem ?? "Falha no diagnóstico.");
+      const r = d.resumo;
+      estado.textContent = r.produtos + " produtos. " + r.suspeitos + " para revisar de NCM (" + r.capitulo_diferente
+        + " com capítulo diferente do sugerido; " + r.pelo_cest + " com NCM sugerido pelo CEST), " + r.sem_gtin_valido + " sem GTIN válido, " + r.gtin_duplicados + " GTIN repetido(s).";
+      el("baixar-diagnostico").hidden = false;
+      for (const c of d.concentrados) {
+        const bloco = criar("p");
+        bloco.append(criar("strong", "NCM " + c.ncm + " concentra " + Math.round(c.fracao * 100) + "% do cadastro (" + c.produtos + " produtos). "),
+          "Provável valor padrão. Exemplos: " + c.exemplos.join("; ") + ".");
+        saida.append(bloco);
+      }
+      const lista = criar("ul", undefined, "bluesoft-lista");
+      for (const s of d.suspeitos) {
+        const item = criar("li", undefined, "bluesoft-item");
+        item.append(criar("strong", s.codigo + " · " + s.nome), criar("span", "NCM atual " + s.ncm_atual + " → sugerido " + s.ncm_sugerido
+          + " (" + s.confianca + ")", "hint bloco-detalhe"), criar("span", s.evidencia.length ? s.evidencia.map(e => e.palavra + ": " + e.no_ncm_sugerido + " de "
+          + e.apoio + " produtos").join("; ") : s.motivo, "hint bloco-detalhe"));
+        item.append(botaoManter(item, [...item.childNodes], "ncm", s.codigo, s.ncm_atual, "NCM " + s.ncm_atual + " do produto " + s.codigo));
+        lista.append(item);
+      }
+      if (d.suspeitos.length) saida.append(criar("p", "Primeiros " + d.suspeitos.length + " com capítulo do NCM diferente do sugerido:"), lista);
+    } catch (erro) {
+      estado.textContent = erro.message;
+    }
+  });
+  el("diagnosticar-cest").addEventListener("click", async () => {
+    const estado = el("estado-diagnostico");
+    const saida = el("resultado-diagnostico");
+    estado.textContent = "Conferindo o CEST…";
+    saida.replaceChildren();
+    try {
+      const resposta = await fetch("/api/bluesoft/diagnostico-cest");
+      const d = await resposta.json();
+      if (!resposta.ok) throw new Error(d.mensagem ?? "Falha na conferência do CEST.");
+      const r = d.resumo;
+      estado.textContent = r.sem_cest_que_pode_exigir + " produtos sem CEST em " + r.ncms_sem_cest + " NCMs que constam no Convênio 142/18; "
+        + r.cest_incompativel_com_ncm + " com CEST que não combina com o NCM; " + r.cest_inexistente_no_snapshot + " com CEST ausente do recorte.";
+      el("baixar-diagnostico-cest").hidden = false;
+      saida.append(criar("p", d.limites, "hint"));
+      const lista = criar("ul", undefined, "bluesoft-lista");
+      for (const p of d.cest_incompativel) {
+        const item = criar("li", undefined, "bluesoft-item");
+        item.append(criar("strong", p.codigo + " · " + p.nome),
+          criar("span", "NCM " + p.ncm + " com CEST " + p.cest + (p.ncm_do_cest.length ? "; o Convênio associa esse CEST a " + p.ncm_do_cest.join(", ") : ""), "hint bloco-detalhe"));
+        item.append(botaoManter(item, [...item.childNodes], "cest", p.codigo, p.cest, "CEST " + p.cest + " do produto " + p.codigo));
+        lista.append(item);
+      }
+      for (const g of d.sem_cest) {
+        const item = criar("li", undefined, "bluesoft-item");
+        item.append(criar("strong", "NCM " + g.ncm + " · " + g.produtos + " produto(s) sem CEST"),
+          criar("span", "Ex.: " + g.exemplos.join("; "), "hint bloco-detalhe"),
+          criar("span", "Candidatos: " + g.candidatos.map(c => c.cest + (c.descricao ? " — " + c.descricao : "")).join(" | "), "hint bloco-detalhe"));
+        item.append(botaoManter(item, [...item.childNodes], "sem_cest", g.ncm, "", "NCM " + g.ncm + " sem CEST"));
+        lista.append(item);
+      }
+      saida.append(lista);
+    } catch (erro) {
+      estado.textContent = erro.message;
+    }
+  });
 }
