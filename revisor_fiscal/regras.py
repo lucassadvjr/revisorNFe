@@ -209,7 +209,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("PROTOCOLO_NAO_AUTORIZADO", "PROTOCOLO", r"^Protocolo com cStat"),
     _p("PROTOCOLO_VINCULO_INCONCLUSIVO", "PROTOCOLO", r"^Vínculo do protocolo inconclusivo"),
     _p("PROTOCOLO_CHAVE_DIVERGE", "PROTOCOLO", r"^A chave em infProt/chNFe diverge"),
-    _p("TOTAL_INCONCLUSIVO", "TOTAIS", r"^ICMSTot/vProd inconclusivo"),
+    _p("TOTAL_INCONCLUSIVO", "TOTAIS", r"^ICMSTot/(vProd|vBC|vICMS|vST|vIPI|vFrete|vDesc) inconclusivo"),
     _p("IBSCBS_DIVERGE", "IBSCBS", r"^IBS/CBS: valor destacado difere"),
     _p("IBSCBS_TOTAL_DIVERGE", "IBSCBS", r"^IBSCBSTot/"),
     _p("TOTAL_VNF_INCONCLUSIVO", "TOTAIS", r"^ICMSTot/vNF inconclusivo"),

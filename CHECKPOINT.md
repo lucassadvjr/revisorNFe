@@ -257,3 +257,11 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Teste ponta a ponta novo em `tests/test_navegador.py` (painel real + Chromium, 390 px): papéis das tabelas, `:modal`, foco inicial, Tab sem alcançar o fundo, Esc, retorno de foco, zero erro de JS e zero requisição externa.
 - Verificado: `pytest` 1181 aprovados; JSON do README `revisada`, 2 itens, 13 alertas.
 - Não verificado: leitor de tela real (NVDA/VoiceOver), Safari e Firefox (o `<dialog>` modal é padrão nos três, mas não foi testado), impressão física do DANFE.
+
+## Rodada de revisão com agentes ECC (03/12/2026)
+
+- Revisores `ecc:python-reviewer` e `ecc:security-reviewer` (somente leitura). Segurança: sem falha explorável média/alta; XXE, path traversal, SQL e XSS verificados. Corrigido o achado baixo de injeção de fórmula no CSV (célula iniciada por TAB agora recebe apóstrofo).
+- Corrigido com teste: CNPJ e chave de acesso alfanuméricos (em vigor desde jul/2026; o exemplo oficial 12ABC34501DE35 valida; rotas, cadastro e formulário aceitam o formato); valor inválido em item não vira mais zero nos totais do ICMSTot (fica inconclusivo); encoding XML desconhecido vira "XML inválido" em vez de erro 500; `revisar()` não usa mais demonstração como padrão (testes que dependiam disso passam `demonstracao=True`).
+- Verificado: `pytest` 1184 aprovados; JSON do README `revisada`, 2 itens, 13 alertas; teste de navegador estável em 3 execuções.
+- Não verificado: consulta de CNPJ alfanumérico na BrasilAPI (depende de a API aceitar o formato); abertura do CSV no Excel.
+- Aceito sem mudança: sem token de sessão contra outros processos locais (risco baixo, painel só em 127.0.0.1).

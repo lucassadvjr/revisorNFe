@@ -128,7 +128,7 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
             avisos = (f"O XML recebido tem {quantidade} \"&\" sem escape e foi corrigido só para esta leitura. "
                       "A assinatura digital do arquivo original não confere com o texto corrigido: confirme a autorização "
                       "pela chave de acesso e peça o arquivo original ao fornecedor se necessário.",)
-    except (OSError, ET.ParseError) as exc:
+    except (OSError, ET.ParseError, LookupError, UnicodeError) as exc:  # LookupError: encoding desconhecido
         raise XMLInvalido(f"Falha na leitura do XML: {exc}") from exc
 
     for elemento in raiz.iter():

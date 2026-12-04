@@ -469,7 +469,7 @@ export function csvEntrada(resultado) {
   });
   const celula = valor => {
     const texto = String(valor ?? "");
-    return /[";\n\r]|^[=+\-@]/.test(texto) ? '"' + texto.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""') + '"' : texto;
+    return /[";\n\r]|^[\t=+\-@]/.test(texto) ? '"' + texto.replace(/^([\t=+\-@])/, "'$1").replace(/"/g, '""') + '"' : texto;
   };
   return "\ufeff" + [cabecalho, ...linhas].map(l => l.map(celula).join(";")).join("\r\n") + "\r\n";
 }

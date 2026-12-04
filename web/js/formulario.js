@@ -63,7 +63,7 @@ export async function consultarEmitente(xml, cnpj, alternativa = false) {
   const status = el("cadastro-status");
   const valorAnterior = el("cnae").value;
   try {
-    if (!/^[0-9]{14}$/.test(cnpj ?? "")) throw new Error("CNPJ numérico do emitente ausente no XML.");
+    if (!/^[0-9A-Z]{12}[0-9]{2}$/.test(cnpj ?? "")) throw new Error("CNPJ do emitente ausente no XML.");
     if (xmlSelecionado() !== xml) return;
     status.textContent = "Consultando cadastro…";
     el("alternativa-cnpj").hidden = true;
@@ -96,7 +96,7 @@ export async function consultarEmitente(xml, cnpj, alternativa = false) {
       status.textContent = e instanceof TypeError
         ? "O navegador perdeu a conexão com o painel local. Reinicie painel.py na mesma porta e recarregue a página."
         : e.message;
-      el("alternativa-cnpj").hidden = !/^[0-9]{14}$/.test(cnpj);
+      el("alternativa-cnpj").hidden = !/^[0-9A-Z]{12}[0-9]{2}$/.test(cnpj);
     }
   } finally {
     if (xmlSelecionado() === xml) el("consulta-cnpj").disabled = !cnpj;
@@ -121,7 +121,7 @@ export function descreverPerfil(perfil) {
 
 export async function carregarPerfis(xml, emitenteCnpj, destinatarioCnpj) {
   for (const id of ["perfil-destinatario", "perfil-fornecedor"]) el(id).hidden = true;
-  if (!/^[0-9]{14}$/.test(emitenteCnpj) || !/^[0-9]{14}$/.test(destinatarioCnpj)) return;
+  if (!/^[0-9A-Z]{12}[0-9]{2}$/.test(emitenteCnpj) || !/^[0-9A-Z]{12}[0-9]{2}$/.test(destinatarioCnpj)) return;
   try {
     const resposta = await fetch(`/api/perfis/${emitenteCnpj}/${destinatarioCnpj}`);
     if (!resposta.ok || xmlSelecionado() !== xml) return;

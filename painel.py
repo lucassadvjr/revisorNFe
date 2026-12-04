@@ -307,7 +307,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
     def _get(self) -> None:
         self.consulta = urlsplit(self.path).query
         self.path = urlsplit(self.path).path  # parâmetros de consulta não alteram as rotas GET
-        if consulta := re.fullmatch(r"/api/cnpj/([0-9]{14})(/alternativa)?", self.path):
+        if consulta := re.fullmatch(r"/api/cnpj/([0-9A-Z]{12}[0-9]{2})(/alternativa)?", self.path):
             fonte = "CNPJ.ws" if consulta[2] else "BrasilAPI"
             try:
                 dados = self._cadastro_com_cache(consulta[1], fonte)
@@ -329,7 +329,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
             else:
                 self._json(HTTPStatus.OK, dados)
             return
-        if perfis := re.fullmatch(r"/api/perfis/([0-9]{14})/([0-9]{14})", self.path):
+        if perfis := re.fullmatch(r"/api/perfis/([0-9A-Z]{12}[0-9]{2})/([0-9A-Z]{12}[0-9]{2})", self.path):
             self._consultar_perfis(perfis[1], perfis[2])
             return
         if self.path == "/api/configuracao-ia":

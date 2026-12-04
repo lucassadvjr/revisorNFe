@@ -66,7 +66,7 @@ def revisar(
     beneficios: Mapping[str, Beneficio] = BENEFICIOS_SP,
     edicoes_cbenef: tuple[Edicao, ...] = (),
     analisador: Analisador | None = None,
-    demonstracao: bool = True,
+    demonstracao: bool = False,
     contexto: Contexto = Contexto(),
     fichas: dict[str, str] | None = None,
     catalogo_cest: CatalogoCEST | None = None,

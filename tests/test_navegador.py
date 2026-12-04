@@ -128,6 +128,7 @@ def test_danfe_dialogo_nativo_e_tabelas_acessiveis(painel_real, navegador):
     botao = pagina.locator(".abre-danfe:visible").first
     botao.focus()
     botao.click()
+    playwright_api.expect(pagina.locator("#danfe-visualizador")).to_have_attribute("open", "")
     assert pagina.eval_on_selector("#danfe-visualizador", "d => d.tagName === 'DIALOG' && d.open && d.matches(':modal')")
     assert pagina.evaluate("document.activeElement.id") == "danfe-imprimir"
     # O fundo fica inerte: o Tab nunca alcança controles da página (pode sair para a interface do navegador).

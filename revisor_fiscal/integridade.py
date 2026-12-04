@@ -27,14 +27,25 @@ def _dec(valor: str | None) -> Decimal | None:
     return Decimal(valor)
 
 
+# CNPJ alfanumérico (em vigor desde julho de 2026): 12 posições [0-9A-Z] e 2 dígitos verificadores
+# numéricos. Fonte: Receita Federal, Nota Técnica conjunta COCAD/SUARA/RFB nº 49/2024 (cálculo do DV
+# com valor ASCII - 48 de cada caractere); MOC/NT 2025.001 para a chave de acesso.
+PADRAO_CNPJ = r"[0-9A-Z]{12}[0-9]{2}"
+PADRAO_CHAVE = r"[0-9]{6}[0-9A-Z]{12}[0-9]{26}"
+
+
+def _valor_dv(caractere: str) -> int:
+    return ord(caractere) - 48
+
+
 def dv_cnpj_valido(cnpj: str) -> bool:
-    """Confere o dígito verificador de um CNPJ numérico de 14 dígitos (módulo 11)."""
-    if not re.fullmatch(r"[0-9]{14}", cnpj) or len(set(cnpj)) == 1:
+    """Confere o dígito verificador do CNPJ (numérico ou alfanumérico, módulo 11)."""
+    if not re.fullmatch(PADRAO_CNPJ, cnpj) or len(set(cnpj)) == 1:
         return False
     for tamanho in (12, 13):
         pesos = ([5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] if tamanho == 12
                  else [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
-        resto = sum(int(d) * p for d, p in zip(cnpj[:tamanho], pesos)) % 11
+        resto = sum(_valor_dv(d) * p for d, p in zip(cnpj[:tamanho], pesos)) % 11
         if int(cnpj[tamanho]) != (0 if resto < 2 else 11 - resto):
             return False
     return True
@@ -42,9 +53,9 @@ def dv_cnpj_valido(cnpj: str) -> bool:
 
 def dv_chave_valido(chave: str) -> bool:
     """Confere o dígito verificador da chave de acesso de 44 dígitos (módulo 11, pesos 2 a 9)."""
-    if not re.fullmatch(r"[0-9]{44}", chave):
+    if not re.fullmatch(PADRAO_CHAVE, chave):
         return False
-    soma = sum(int(d) * (2 + i % 8) for i, d in enumerate(reversed(chave[:43])))
+    soma = sum(_valor_dv(d) * (2 + i % 8) for i, d in enumerate(reversed(chave[:43])))
     resto = soma % 11
     return int(chave[43]) == (0 if resto < 2 else 11 - resto)
 
@@ -58,8 +69,8 @@ def validar_chave(nota: Nota) -> tuple[list[str], list[str]]:
     if not nota.chave:
         return [], ["Chave de acesso ausente no XML (atributo Id de infNFe)."]
     chave = nota.chave
-    if not re.fullmatch(r"[0-9]{44}", chave):
-        return ["Chave de acesso deve conter 44 dígitos."], []
+    if not re.fullmatch(PADRAO_CHAVE, chave):
+        return ["Chave de acesso deve conter 44 posições (CNPJ numérico ou alfanumérico)."], []
     erros = []
     if not dv_chave_valido(chave):
         erros.append("Dígito verificador da chave de acesso inválido.")
@@ -129,6 +140,10 @@ def conferir_totais(nota: Nota, tolerancias: Tolerancias = PADRAO) -> list[str]:
             if any(_dec(v) is None for v in valores):
                 alertas.append("ICMSTot/vProd inconclusivo: vProd ausente ou inválido em item com indTot=1.")
                 continue
+        elif any(v is not None and _dec(v) is None for v in valores):
+            # Campo ausente vale zero; campo presente e ilegível não pode ser somado como zero.
+            alertas.append(f"ICMSTot/{campo} inconclusivo: valor inválido em item da nota.")
+            continue
         soma = sum((_dec(v) or Decimal(0) for v in valores), Decimal(0))
         if abs(total - soma) > tolerancias.totais_reais:
             criterio = "Somente itens com indTot=1." if campo == "vProd" else "Itens sem o campo entram como zero."
