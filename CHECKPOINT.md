@@ -212,3 +212,11 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Limites declarados (também impressos no documento): não é o DANFE autorizado, não consulta a SEFAZ, não valida a assinatura, não traz ISSQN nem QR Code de contingência. Sem protocolo ou em homologação, a marca "SEM PROTOCOLO" / "SEM VALOR FISCAL" aparece no fundo.
 - Verificado: código de barras idêntico ao do reportlab em 304 chaves (fora do repositório; o repositório testa a consistência da tabela); DANFE das 4 NF-e reais anonimizadas renderizado e exportado por `page.pdf` (1 página A4 cada, bordas íntegras); Esc fecha e devolve o foco; movimento reduzido desliga a animação; zero requisição externa; `pytest -v` e JSON do README verdes.
 - Não verificado: leitura do código de barras por leitor físico/app, PDF com muitos itens (várias páginas), Firefox/Safari, Windows, leitor de tela, contraste medido por ferramenta, desempenho do `backdrop-filter` em máquinas fracas. O botão "Imprimir ou salvar PDF" não gera o arquivo sozinho: depende do diálogo do navegador.
+
+## Redesenho 3: grafite e laranja (03/12/2026)
+
+- Substitui a aparência holográfica por uma base neutra (grafite), uma cor de marca (laranja) e cores de status só onde há significado. Escolhida pelo usuário entre três opções (azul-tinta, verde-petróleo, grafite e laranja).
+- Removidos: fundos em gradiente, guilhochê, linhas holográficas, anel cônico do botão, desfoque. Mantidos: selo de carimbo do veredito (único destaque, borda dupla na cor do estado), scanner de revisão/parecer, DANFE, fontes, layout e marcadores × ! ✓.
+- Só `web/estilo.css` (tokens e regras) e comentários de `web/js/efeitos.js` mudaram; motor fiscal intacto. O selo ainda inclina com o ponteiro (desligado com movimento reduzido).
+- Verificado: `pytest` 1161 aprovados; JSON do README `revisada`, 2 itens, 12 alertas; Playwright em 1440 e 390 px, claro e escuro, sem erros de página nem rolagem horizontal.
+- Não verificado: contraste medido por ferramenta (apenas inspeção visual), impressão do DANFE após a troca de tokens, leitor de tela.
