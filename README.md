@@ -131,6 +131,14 @@ O motor gera evidências, critérios e conclusões para verificações mecânica
 
 O parser lê os campos usados pela revisão. A validação do XML contra XSD, a assinatura digital e a autorização ficam fora do escopo.
 
+## Parâmetros do parecer e pesquisa web
+
+Em **Parâmetros do parecer**, no painel, o revisor define orientações da empresa enviadas à IA em cada parecer (até 4.000 caracteres), liga a pesquisa web e ajusta os domínios aceitos como fonte. Os parâmetros ficam em `parametros-parecer.json`, ao lado do banco (fora do Git), e entram no SHA-256 das premissas registrado no parecer (`parametros_parecer.parametros_revisor`). As instruções não substituem as regras do Revisor: a IA continua obrigada a citar só fontes vinculadas e a indicar o dado que falta.
+
+**Pesquisa web (Gemini).** Com a opção ligada e o Gemini configurado, antes do parecer o Revisor faz até 4 perguntas com Google Search, uma por pendência interpretativa (CEST, cBenef, cesta, art. 39, ST na entrada, PMPF) de item sem fonte legal específica. A busca roda sem saída JSON, porque o Gemini não combina de forma estável a ferramenta de pesquisa com resposta estruturada; o parecer em JSON vem depois. As URLs vêm dos metadados da busca, não do texto gerado, e cada endereço é seguido até o destino real. Só páginas dos domínios aceitos viram fonte citável, marcada como **Pesquisa web**, com resumo identificado como gerado por IA; as demais são descartadas e contadas. FreeLLMAPI e Ollama não fazem pesquisa web.
+
+**Fundamentação geral do RICMS/SP.** A base legal de exemplo inclui os arts. 37 a 51 (base de cálculo), 52 a 56-C (alíquotas), 59 e 60 (não cumulatividade) e 261 a 267 (disciplina comum da ST), marcados com `"geral": true`. Eles fundamentam regras gerais, mas não bastam para concluir CEST ou cBenef de um produto: para isso o parecer exige fonte específica ou decisão registrada pelo revisor.
+
 ## Memória de cálculo
 
 Em revisões reais, a seção **Memória de cálculo** mostra, por item e para a nota, cada conta feita pelo motor com os valores do XML: base integral e redução, ICMS próprio, carga declarada × efetiva, alíquota interestadual, ICMS-ST, base por MVA ou PMPF, FCP, diferimento, IBS/CBS, soma dos itens contra ICMSTot e recomposição do vNF. Cada linha traz o valor do XML, o calculado, a diferença, o resultado (confere, diverge ou inconclusivo) e a fonte. O filtro **Mostrar só o que não confere** reduz a lista às contas com problema. O JSON da revisão traz o mesmo conteúdo em `memoria_calculo`, e a impressão inclui as contas de cada item. A memória apresenta as conferências já feitas; não recalcula regras nem conclui o enquadramento fiscal.

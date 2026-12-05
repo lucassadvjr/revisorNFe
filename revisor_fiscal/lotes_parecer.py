@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterator
 import hashlib
 import re
 
+from . import parametros, pesquisa_web
 from .llm_analyzer import INSTRUCOES, PARAMETROS_PARECER, AnalisadorContextual, ParecerInconsistente, ParecerIndisponivel, _preparar_contexto
 from .fundamentos_deterministicos import contexto_interpretativo, gerar_fundamentos
 
@@ -126,17 +127,36 @@ def _gerar_por_grupos_ia(dados: dict, analisador: AnalisadorContextual, salvar: 
     chaves = sorted(ordem, key=ordem.__getitem__)
     textos = [parciais[chave][0] for chave in chaves]
     referencias = [fonte for chave in chaves for fonte in parciais[chave][1]]
-    dados["parametros_parecer"] = {
-        "sha256": hashlib.sha256(PARAMETROS_PARECER.encode("utf-8")).hexdigest(),
-        "conteudo": PARAMETROS_PARECER,
-    }
+    dados["parametros_parecer"] = _registro_parametros(config_atual())
     dados.pop("grupos_subdivididos", None)
     dados.pop("pareceres_parciais", None)
     return "\n\n".join(textos), list(dict.fromkeys(referencias))
 
 
+def config_atual() -> dict:
+    """Parâmetros do revisor vigentes no momento do registro."""
+    return parametros.carregar()
+
+
+def _registro_parametros(config: dict) -> dict:
+    """Premissas do parecer: PARAMETROS_PARECER.md + parâmetros do revisor, com SHA-256 conjunto."""
+    revisor = {chave: config.get(chave) for chave in ("instrucoes", "pesquisa_web", "dominios_oficiais")}
+    assinatura = hashlib.sha256((PARAMETROS_PARECER + "\n" + parametros.assinatura(config)).encode("utf-8")).hexdigest()
+    return {"sha256": assinatura, "conteudo": PARAMETROS_PARECER,
+            "sha256_documento": hashlib.sha256(PARAMETROS_PARECER.encode("utf-8")).hexdigest(),
+            "parametros_revisor": revisor, "sha256_parametros_revisor": parametros.assinatura(config)}
+
+
 def gerar_por_grupos(dados: dict, analisador: AnalisadorContextual | None, salvar: Callable[[], None], *, concorrencia: int = 2) -> tuple[str, list[str]]:
     """Combina fundamentos mecânicos locais com análise IA apenas interpretativa."""
+    config = parametros.carregar()
+    if config["instrucoes"]:
+        dados["instrucoes_revisor"] = config["instrucoes"]
+    else:
+        dados.pop("instrucoes_revisor", None)
+    buscar = getattr(analisador, "pesquisar", None)
+    if config["pesquisa_web"] and buscar is not None and "pesquisa_web" not in dados:
+        pesquisa_web.pesquisar(dados, buscar)  # retomada não repete: o registro fica em dados
     fundamento = gerar_fundamentos(dados)
     contexto = contexto_interpretativo(dados)
     dados["parecer_deterministico"] = fundamento
@@ -153,10 +173,7 @@ def gerar_por_grupos(dados: dict, analisador: AnalisadorContextual | None, salva
             salvar()
 
     if not contexto.get("itens"):
-        dados["parametros_parecer"] = {
-            "sha256": hashlib.sha256(PARAMETROS_PARECER.encode("utf-8")).hexdigest(),
-            "conteudo": PARAMETROS_PARECER,
-        }
+        dados["parametros_parecer"] = _registro_parametros(config)
         salvar()
         return fundamento or "Não há cobertura determinística ou pendência interpretativa para fundamentar.", []
 

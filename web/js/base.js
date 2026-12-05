@@ -128,3 +128,48 @@ tentarParecer.addEventListener("click", async () => {
 carregarConfiguracao();
 const historicoEstado = el("historico-estado");
 const historicoLista = el("historico-lista");
+
+// Parâmetros do parecer: instruções do revisor, pesquisa web e domínios oficiais.
+async function carregarParametros() {
+  try {
+    const resposta = await fetch("/api/parametros-parecer");
+    if (!resposta.ok) return;
+    preencherParametros(await resposta.json());
+  } catch { /* o painel funciona sem os parâmetros */ }
+}
+
+function preencherParametros(dados) {
+  el("instrucoes-revisor").value = dados.instrucoes ?? "";
+  el("contador-instrucoes").textContent = el("instrucoes-revisor").value.length;
+  el("pesquisa-web").checked = Boolean(dados.pesquisa_web);
+  el("dominios-oficiais").value = (dados.dominios_oficiais ?? dados.padrao_dominios ?? []).join("\n");
+  el("pesquisa-disponibilidade").textContent = dados.pesquisa_disponivel
+    ? "Disponível com o Gemini configurado. Até 4 pesquisas por parecer; o resumo da busca é marcado como gerado por IA."
+    : "Requer o Gemini configurado (FreeLLMAPI e Ollama não fazem pesquisa web). A opção fica salva para quando ele estiver ativo.";
+  if (dados.atualizado_em) el("status-parametros").textContent = "Última alteração: " + new Date(dados.atualizado_em).toLocaleString("pt-BR");
+}
+
+el("instrucoes-revisor").addEventListener("input", () => {
+  el("contador-instrucoes").textContent = el("instrucoes-revisor").value.length;
+});
+
+el("form-parametros").addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const corpo = {
+    instrucoes: el("instrucoes-revisor").value,
+    pesquisa_web: el("pesquisa-web").checked,
+    dominios_oficiais: el("dominios-oficiais").value.split(/\s+/).map(d => d.trim()).filter(Boolean),
+  };
+  el("status-parametros").textContent = "Salvando…";
+  try {
+    const resposta = await fetch("/api/parametros-parecer", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(corpo)});
+    const dados = await resposta.json();
+    if (!resposta.ok) throw new Error(dados.mensagem);
+    preencherParametros(dados);
+    el("status-parametros").textContent = dados.mensagem;
+  } catch (falha) {
+    el("status-parametros").textContent = falha.message || "Não foi possível salvar os parâmetros.";
+  }
+});
+
+carregarParametros();

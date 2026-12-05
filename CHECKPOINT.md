@@ -94,3 +94,9 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R9.3 Estado do painel em `estadoPainel` (web/js/base.js): resultado, operação, nome, consultas e temporizador; nenhum `let` global restante.
 - [x] R9.4 Cópia automática e verificada do banco antes de abrir com esquema novo (PRAGMA user_version = 2); não repete após migrado.
 - [x] R10.1 Planilha CSV da entrada por item (Excel pt-BR, proteção contra fórmula), coberta pelo teste de navegador.
+
+## Rodada 7 — parâmetros do parecer
+- [x] R11.1 Parâmetros do parecer editáveis no painel (instruções do revisor, pesquisa web, domínios oficiais), gravados em parametros-parecer.json ao lado do banco; entram no prompt e no SHA-256 das premissas.
+- [x] R11.2 Fundamentação geral do RICMS/SP (arts. 37–51, 52–56-C, 59–60, 261–267) na base legal, marcada como geral: não basta para concluir CEST/cBenef.
+- [x] R11.3 Pesquisa web (Gemini + Google Search) para itens sem fonte específica; só domínios oficiais viram fonte citável, marcadas como "pesquisa web".
+  Pendente em R11.3: validar a pesquisa com chamada real ao Gemini (testada só com respostas simuladas e redirecionamentos simulados).

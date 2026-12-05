@@ -27,6 +27,8 @@ def painel_real(tmp_path, monkeypatch):
     def sem_rede(cnpj, fonte="BrasilAPI"):
         raise URLError("rede desligada no teste")
     monkeypatch.setattr(painel, "consultar_cadastro", sem_rede)
+    from revisor_fiscal import parametros
+    monkeypatch.setattr(parametros, "caminho", tmp_path / "parametros-parecer.json")
     handler = partial(PainelHTTP, historico=Historico(tmp_path / "h.sqlite3"), demonstracao=False)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as servidor:
         thread = Thread(target=servidor.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
@@ -65,6 +67,13 @@ def test_fluxo_completo_no_navegador(painel_real, navegador, tmp_path):
     pagina.on("pageerror", lambda e: erros.append(str(e)))
     pagina.on("request", lambda r: externas.append(r.url) if not r.url.startswith(painel_real) else None)
     pagina.goto(painel_real)
+
+    pagina.click("#parametros-parecer > summary")
+    pagina.fill("#instrucoes-revisor", "Comente o crédito do pedido.")
+    pagina.check("#pesquisa-web")
+    pagina.click("#form-parametros button[type=submit]")
+    playwright_api.expect(pagina.locator("#status-parametros")).to_contain_text("Parâmetros salvos")
+    assert pagina.inner_text("#contador-instrucoes") == "28"
 
     _revisar(pagina, FIXTURE, destinatario="lucro_real", finalidade="revenda", atividade="atacadista")
     assert "aguardam decisão" in pagina.inner_text("#conclusao-nota")

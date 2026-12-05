@@ -306,8 +306,22 @@ function exibirFontesLegais(resultado) {
     link.rel = "noopener noreferrer";
     link.textContent = fonte.dispositivo;
     const citada = resultado.fontes_citadas?.includes(fonte.codigo) ? " · Citada no parecer" : "";
-    item.append(link, citada, ` · Itens ${fonte.itens.join(", ")}. ${fonte.resumo}`);
+    item.append(link);
+    if (fonte.origem === "pesquisa_web") item.append(" ", selo("Pesquisa web", "aviso"));
+    if (fonte.geral) item.append(" ", selo("Fundamentação geral", "ok"));
+    item.append(citada, ` · Itens ${fonte.itens.join(", ")}. ${fonte.resumo}`);
     lista.append(item);
+  }
+  const pesquisa = resultado.pesquisa_web;
+  if (pesquisa) {
+    const oficiais = new Set(pesquisa.perguntas.flatMap(p => p.fontes_oficiais ?? [])).size;
+    const falhas = pesquisa.perguntas.filter(p => p.erro).length;
+    const resumo = document.createElement("li");
+    resumo.className = "hint";
+    resumo.textContent = `Pesquisa web em ${new Date(pesquisa.consultado_em + "T12:00").toLocaleDateString("pt-BR")}: ` +
+      `${pesquisa.perguntas.length} pergunta(s), ${oficiais} página(s) oficial(is) aceita(s), ` +
+      `${pesquisa.fontes_descartadas} fonte(s) de outros domínios descartada(s)` + (falhas ? `, ${falhas} sem resposta.` : ".");
+    lista.append(resumo);
   }
 }
 
