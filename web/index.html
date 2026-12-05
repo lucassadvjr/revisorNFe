@@ -60,6 +60,26 @@
         <p class="hint" id="estado-tolerancias" role="status"></p>
       </form>
     </details>
+    <details class="ajuste" id="configuracao-parametros">
+      <summary>Parâmetros do parecer <span id="selo-parametros" class="hint"></span></summary>
+      <form id="form-parametros" novalidate>
+        <p class="hint">Orientações que a IA recebe antes de escrever o parecer. Elas guiam o foco e a pesquisa, mas não substituem evidência: sem fonte ou dado, a conclusão continua pendente. Valem para os próximos pareceres e entram na identificação SHA-256 das premissas.</p>
+        <label class="field" for="parametros-instrucoes">Instruções para este tipo de nota
+          <textarea id="parametros-instrucoes" rows="4" maxlength="1500" placeholder="Ex.: se algum tributo ou benefício não constar nas tabelas do projeto, pesquise o artigo do RICMS/SP e cite a página consultada."></textarea>
+        </label>
+        <label class="field" for="parametros-leis">Leis de fundamentação geral (uma por linha)
+          <textarea id="parametros-leis" rows="6" spellcheck="false"></textarea>
+          <span class="hint">Nomes que a IA usa como ponto de partida. O projeto não guarda o texto delas: confira o nome e a vigência no portal oficial.</span>
+        </label>
+        <label class="check"><input type="checkbox" id="parametros-web"> Pesquisar na web o que não for encontrado, antes do parecer</label>
+        <p class="hint" id="dica-busca-web"></p>
+        <div class="acoes">
+          <button type="submit" class="subtle" id="salvar-parametros">Salvar parâmetros</button>
+          <button type="button" class="subtle" id="restaurar-parametros">Restaurar padrão</button>
+        </div>
+        <p class="hint" id="estado-parametros" role="status"></p>
+      </form>
+    </details>
     <details class="ajuste" id="referencias-bluesoft">
       <summary>Referências do Bluesoft <span id="selo-referencias" class="hint"></span></summary>
       <form id="form-referencias" novalidate>

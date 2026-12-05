@@ -221,3 +221,26 @@ def test_pesquisar_pendencias_com_ia_move_alertas_e_marca_origem(tmp_path, monke
         playwright_api.expect(pagina.locator(".marca-ia").first).to_contain_text("decidido pela IA")
         assert erros == []
         servidor.shutdown()
+
+
+def test_parametros_do_parecer_gravam_e_voltam_apos_recarregar(painel_real, navegador):
+    pagina = navegador.new_page(viewport={"width": 390, "height": 800})
+    erros = []
+    pagina.on("pageerror", lambda e: erros.append(str(e)))
+    pagina.goto(painel_real)
+    pagina.click("#configuracao-parametros > summary")
+    playwright_api.expect(pagina.locator("#parametros-leis")).to_have_value(re.compile("RICMS/SP"))
+    pagina.fill("#parametros-instrucoes", "Se faltar o tributo, pesquise o artigo do RICMS/SP.")
+    pagina.check("#parametros-web")
+    pagina.click("#salvar-parametros")
+    playwright_api.expect(pagina.locator("#estado-parametros")).to_contain_text("gravados")
+    playwright_api.expect(pagina.locator("#selo-parametros")).to_contain_text("personalizados")
+    playwright_api.expect(pagina.locator("#dica-busca-web")).to_contain_text("não faz busca")
+    pagina.reload()
+    pagina.click("#configuracao-parametros > summary")
+    playwright_api.expect(pagina.locator("#parametros-instrucoes")).to_have_value("Se faltar o tributo, pesquise o artigo do RICMS/SP.")
+    assert pagina.is_checked("#parametros-web")
+    assert pagina.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    pagina.click("#restaurar-parametros")
+    playwright_api.expect(pagina.locator("#selo-parametros")).to_contain_text("padrão")
+    assert erros == []

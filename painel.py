@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 from threading import Lock, Thread, Event
-from revisor_fiscal import backup, fila_ia, pesquisa_ia
+from revisor_fiscal import backup, fila_ia, parametros_analista, pesquisa_ia
 from revisor_fiscal.banco import VERSAO_ESQUEMA
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -51,6 +51,7 @@ ARQUIVOS = {
     "/js/main.js": ("js/main.js", "text/javascript; charset=utf-8"),
     "/js/base.js": ("js/base.js", "text/javascript; charset=utf-8"),
     "/js/tolerancias.js": ("js/tolerancias.js", "text/javascript; charset=utf-8"),
+    "/js/parametros.js": ("js/parametros.js", "text/javascript; charset=utf-8"),
     "/js/formulario.js": ("js/formulario.js", "text/javascript; charset=utf-8"),
     "/js/alertas.js": ("js/alertas.js", "text/javascript; charset=utf-8"),
     "/js/conclusao.js": ("js/conclusao.js", "text/javascript; charset=utf-8"),
@@ -122,6 +123,11 @@ class ConfiguracaoIA:
             "porta": analisador.porta if isinstance(analisador, AnalisadorOllama) else 11434,
             "gemini_padrao": MODELO_GEMINI_PADRAO,
         }
+
+
+def _provedor_com_busca(analisador) -> bool:
+    """O provedor atual consegue pesquisar na web? (hoje, só o Gemini)"""
+    return analisador is not None and pesquisa_ia._busca(analisador) is not None
 
 
 class PainelHTTP(BaseHTTPRequestHandler):
@@ -342,6 +348,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
             return
         if self.path == "/api/configuracao-tolerancias":
             self._responder_tolerancias()
+            return
+        if self.path == "/api/parametros-analista":
+            self._responder_parametros()
             return
         if self.path == "/api/historico" or self.path.startswith("/api/historico/"):
             self._consultar_historico()
@@ -612,6 +621,52 @@ class PainelHTTP(BaseHTTPRequestHandler):
             "editavel": self.tolerancias is None and self.historico is not None,
         })
 
+    def _parametros_ativos(self) -> dict:
+        """Parâmetros do analista gravados, ou o padrão se não houver ou estiverem ilegíveis."""
+        try:
+            gravada = self.historico.preferencia("parametros_analista") if self.historico else None
+            return parametros_analista.normalizar(gravada["valor"]) if gravada else dict(parametros_analista.PADRAO)
+        except (sqlite3.Error, ValueError, KeyError, TypeError):
+            return dict(parametros_analista.PADRAO)
+
+    def _responder_parametros(self) -> None:
+        ativos = self._parametros_ativos()
+        self._json(HTTPStatus.OK, {"valores": ativos, "padrao": parametros_analista.PADRAO,
+                                   "personalizados": ativos != parametros_analista.PADRAO,
+                                   "limites": {"instrucoes": parametros_analista.LIMITE_INSTRUCOES,
+                                               "leis": parametros_analista.LIMITE_LEIS, "lei": parametros_analista.LIMITE_LEI},
+                                   "busca_web": _provedor_com_busca(self.configuracao.analisador),
+                                   "editavel": self.historico is not None})
+
+    def _salvar_parametros(self) -> None:
+        if self.historico is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Não há banco de preferências para gravar os parâmetros."})
+            return
+        if self.headers.get_content_type() != "application/json":
+            self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"mensagem": "Envie os parâmetros em JSON."})
+            return
+        try:
+            tamanho = int(self.headers.get("Content-Length", "0"))
+            if not 0 < tamanho <= 8192:
+                raise ValueError("Tamanho dos parâmetros inválido.")
+            dados = json.loads(self.rfile.read(tamanho).decode("utf-8"))
+            novos = dict(parametros_analista.PADRAO) if dados == {"restaurar": True} else parametros_analista.normalizar(dados)
+        except (UnicodeError, json.JSONDecodeError):
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "JSON de parâmetros inválido."})
+            return
+        except ValueError as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc)})
+            return
+        try:
+            if novos == parametros_analista.PADRAO:
+                self.historico.apagar_preferencia("parametros_analista")
+            else:
+                self.historico.salvar_preferencia("parametros_analista", novos)
+        except sqlite3.Error:
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Não foi possível gravar os parâmetros."})
+            return
+        self._responder_parametros()
+
     def _salvar_tolerancias(self) -> None:
         if self.tolerancias is not None or self.historico is None:
             self._json(HTTPStatus.CONFLICT, {"mensagem": "As tolerâncias foram fixadas ao iniciar o painel "
@@ -736,6 +791,11 @@ class PainelHTTP(BaseHTTPRequestHandler):
     def _gerar_parecer(self, dados: dict[str, object]) -> None:
         analisador = self.configuracao.analisador
         try:
+            parametros = self._parametros_ativos()
+            dados["parametros_analista"] = parametros
+            dados.pop("pesquisa_previa", None)
+            if parametros["pesquisar_web"] and analisador is not None:
+                dados["pesquisa_previa"] = parametros_analista.pesquisa_previa(analisador, dados, parametros)
             def salvar_grupo() -> None:
                 if self.historico and dados.get("id_historico"):
                     self.historico.atualizar(dados["id_historico"], dados)
@@ -873,8 +933,10 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if ajuda := re.fullmatch(r"/api/blueajuda/temas/([a-z0-9-]{1,60})/(tutorial|pergunta)", destino.path):
             (self._ajuda_tutorial if ajuda[2] == "tutorial" else self._ajuda_pergunta)(ajuda[1])
             return
-        if destino.path in {"/api/configuracao-ia", "/api/testar-ia", "/api/configuracao-tolerancias", "/api/bluesoft/importar"} or tentativa or conferencia:
-            if destino.path == "/api/bluesoft/importar":
+        if destino.path in {"/api/configuracao-ia", "/api/testar-ia", "/api/configuracao-tolerancias", "/api/parametros-analista", "/api/bluesoft/importar"} or tentativa or conferencia:
+            if destino.path == "/api/parametros-analista":
+                self._salvar_parametros()
+            elif destino.path == "/api/bluesoft/importar":
                 self._importar_bluesoft()
             elif destino.path == "/api/configuracao-tolerancias":
                 self._salvar_tolerancias()

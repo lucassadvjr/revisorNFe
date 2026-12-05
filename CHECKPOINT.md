@@ -302,3 +302,11 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Decisão da IA vale como resolvida, fica marcada (`conferencias.origem = 'ia'`, esquema compatível por ALTER TABLE), aparece como "decidido pela IA" e pode ser reaberta. Não sobrescreve decisão de pessoa e não alimenta a memória de decisões entre notas. O parecer diz "Decisão da pesquisa da IA (não do revisor)".
 - Verificado: `pytest` 1221 (9 novos de pesquisa + 1 de navegador), JSON do README `revisada`, 2 itens, 13 alertas.
 - Não verificado: a busca do Gemini com chave real (o formato `google_search` e `groundingMetadata` segue a documentação, mas não foi chamado); o Gemini informa só o domínio da página, não a página nem o trecho, então a ligação entre afirmação e fonte é por lote; qualidade das decisões com FreeLLMAPI/Ollama reais.
+
+## Parâmetros do parecer (05/12/2026)
+
+- Painel "Parâmetros do parecer" (antes do parecer): instruções do analista (até 1500 caracteres), lista editável de leis de fundamentação geral (padrão: RICMS/SP Decreto 45.490/2000, Lei 6.374/1989, LC 87/1996, Convênios ICMS 142/2018 e 190/2017, Ajuste SINIEF 07/2005; só nomes, o projeto não guarda o texto) e opção "pesquisar na web o que não for encontrado". Rotas `GET/POST /api/parametros-analista`, gravados como preferência no SQLite.
+- Cada parecer recebe um retrato dos parâmetros (`parametros_analista`), que entra nas premissas e na identificação SHA-256, e vai à IA como dado, não como instrução do sistema: sem evidência a conclusão continua pendente.
+- Pesquisa prévia (`pesquisa_previa`): só com provedor que tenha busca (Gemini). Mantém apenas anotações com domínio `.gov.br` e o parecer as cita como "pesquisa na web", nunca como fonte legal vinculada. Falha ou provedor sem busca viram aviso e o parecer segue.
+- Verificado: `pytest` 1231 (11 novos), JSON do README `revisada`, 2 itens, 13 alertas, painel no navegador a 390 px.
+- Não verificado: a busca do Gemini com chave real; se a lista padrão de leis atende o seu caso (edite à vontade); qualidade do parecer com instruções livres em modelos reais.

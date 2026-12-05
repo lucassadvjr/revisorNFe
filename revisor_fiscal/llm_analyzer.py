@@ -71,6 +71,10 @@ INSTRUCOES = (
     "Para conclusões legais sem fonte aplicável, declare a questão inconclusiva. "
     "Separe a aritmética do ICMS do enquadramento no benefício. Decisões de conferência do usuário são declarações do revisor, "
     "não fatos do XML nem fontes legais. Registre-as como informação fornecida e explique seu efeito no apontamento. "
+    "O campo parametros_analista traz as instruções do analista e as leis de fundamentação geral que ele indicou; use-as para "
+    "orientar o foco, mas elas não substituem evidência: sem fonte ou dado, a conclusão continua pendente e você nomeia o que falta. "
+    "O campo pesquisa_previa traz anotações de busca na web em páginas oficiais; cite-as como 'pesquisa na web (domínio)', nunca como "
+    "fonte legal vinculada, e não as use sozinhas para declarar um item compatível. "
     "Em conferencias_registradas_pelo_revisor, origem ia indica decisão da pesquisa automática, não do revisor: diga isso ao citá-la. "
     "Quando conferencias_registradas_pelo_revisor trouxer decisão correto para um apontamento, não o repita como inconclusivo: "
     "conclua como compatível por confirmação do revisor, diga que a conclusão se apoia nessa declaração e use o fundamento_informado. "
@@ -162,6 +166,7 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
     contexto = {campo: dados[campo] for campo in (
         "emissao", "uf_emitente", "regime_emitente", "regime_destinatario",
             "premissa_alimentacao_humana", "contexto_declarado", "finalidade_compra", "perfis_aplicados", "ind_final", "erros", "alertas", "tabela_cbenef", "tabela_cest", "fontes_legais", "casos_semelhantes", "itens_art39_compativeis", "tolerancias",
+            "parametros_analista", "pesquisa_previa",
     ) if campo in dados}
     # A margem aceita nas contas muda o que é divergência; a IA precisa dela para explicar o resultado.
     if "tolerancias" in dados:

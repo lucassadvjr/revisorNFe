@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterator
 import hashlib
 import re
 
+from .parametros_analista import premissa as premissa_analista
 from .llm_analyzer import INSTRUCOES, PARAMETROS_PARECER, AnalisadorContextual, ParecerInconsistente, ParecerIndisponivel, _preparar_contexto
 from .fundamentos_deterministicos import contexto_interpretativo, gerar_fundamentos
 from .tolerancias import premissa_tolerancias, tolerancias_da_revisao
@@ -68,6 +69,8 @@ def parametros_do_parecer(dados: dict) -> dict:
     a mesma nota revisada com margens diferentes gere identificações diferentes.
     """
     conteudo = PARAMETROS_PARECER.rstrip() + "\n\n## Tolerâncias desta revisão\n" + premissa_tolerancias(dados) + "\n"
+    if dados.get("parametros_analista"):
+        conteudo += "\n## Parâmetros do analista nesta revisão\n" + premissa_analista(dados["parametros_analista"]) + "\n"
     return {"sha256": hashlib.sha256(conteudo.encode("utf-8")).hexdigest(), "conteudo": conteudo,
             "tolerancias": tolerancias_da_revisao(dados).valores()}
 

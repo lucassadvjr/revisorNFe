@@ -147,6 +147,10 @@ O botão **Baixar planilha da entrada (CSV)** gera uma linha por item (valores, 
 
 O painel guarda, por CNPJ, o último regime e a finalidade declarados para a loja destinatária e o CNAE e a atividade declarados para o fornecedor. Na próxima nota, esses campos são preenchidos com a origem visível ("revisão #N, data"); o valor do formulário sempre prevalece. A memória de decisões vale para o mesmo produto do mesmo fornecedor (código, GTIN, NCM, CEST, CST, cBenef, CFOP, origem e percentuais), independentemente de quantidade e valor; regras aritméticas (base, ICMS, ST, totais) não geram sugestão. Sugestões continuam exigindo confirmação.
 
+## Parâmetros do parecer
+
+Em "Parâmetros do parecer" você escreve instruções para a IA (por exemplo, pesquisar o artigo do RICMS/SP quando faltar um tributo), edita a lista de leis de fundamentação geral e liga a pesquisa na web. Os parâmetros valem para os próximos pareceres e entram na identificação SHA-256 das premissas. A pesquisa na web exige Gemini; ela aproveita só páginas `.gov.br` e o parecer a cita como "pesquisa na web", não como fonte legal. As instruções orientam o foco e não substituem evidência.
+
 ## Pesquisa da IA nas pendências
 
 Em "Alertas pendentes", o botão "Pesquisar pendências com IA" pede ao provedor configurado que analise os alertas de enquadramento (CEST, cBenef, art. 39, ST) com o XML, o achado do motor e, no Gemini, páginas `.gov.br` da busca. A decisão fica marcada como "decidido pela IA", pode ser reaberta e não vira memória entre notas. "Correto" exige página oficial da busca; sem ela a IA só aponta divergência ou diz qual dado falta. Pendências que dependem de informação sua (regime do destinatário, protocolo na SEFAZ) continuam com você. A busca do Gemini ainda não foi testada com chave real.
