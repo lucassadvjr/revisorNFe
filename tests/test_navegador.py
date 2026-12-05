@@ -4,6 +4,7 @@ Pulado quando o Playwright ou o navegador não estão disponíveis. Para rodar l
 Chromium: REVISOR_CHROMIUM=/caminho/do/chrome pytest tests/test_navegador.py
 """
 import os
+import re
 import time
 from functools import partial
 from http.server import ThreadingHTTPServer
@@ -148,7 +149,7 @@ def test_danfe_dialogo_nativo_e_tabelas_acessiveis(painel_real, navegador):
     pagina.focus("#danfe-fechar")
     pagina.keyboard.press("Escape")
     assert not pagina.eval_on_selector("#danfe-visualizador", "d => d.open")
-    pagina.wait_for_function("!document.body.classList.contains('danfe-aberto')", timeout=3000)  # o evento close é assíncrono
+    playwright_api.expect(pagina.locator("body")).not_to_have_class(re.compile("danfe-aberto"))  # o evento close é assíncrono
     assert pagina.evaluate("document.activeElement.classList.contains('abre-danfe')")
     assert erros == [] and externas == []
 
