@@ -141,6 +141,12 @@ def gerar_fundamentos(dados: dict[str, Any]) -> str:
                 f"Critério: {regra.descricao}. Limite: {regra.limites} {regra.pendente}".strip(),
                 f"Conclusão: {_conclusao(estado, regra_id, item)}",
             ))
+            # Conta conferida (confere ou diverge) é fato; sem referência ou dado, falta o que decide.
+            if estado in {"verificado", "divergente", "coerente", "localizado"}:
+                linhas.append("Certeza: Comprovado pela nota")
+            elif estado not in {"não aplicável", "fora do recorte", "fora de cobertura"}:
+                linhas.append("Certeza: Falta dado para concluir")
+                linhas.append(f"Para concluir: {regra.pendente or 'Referência documental aplicável à operação.'}")
     for achado in dados.get("achados", []):
         if (not isinstance(achado, dict) or achado.get("regra") not in REGRAS_DETERMINISTICAS
                 or achado.get("severidade") == "cobertura"):

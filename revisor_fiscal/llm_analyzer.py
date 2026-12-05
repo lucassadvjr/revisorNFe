@@ -68,6 +68,11 @@ INSTRUCOES = (
     "Redija cada fundamento como parte de um relatório. Em evidencia descreva o valor, campo XML ou declaração observada; em criterio explique a regra aplicável; em conclusao compare os dois e explique por que conferem, divergem ou são insuficientes. Use números reais do item quando disponíveis. Trate uma questão por fundamento, sem repetir um alerta como justificativa. "
     "Cubra todos os itens e identifique nos fundamentos cada apontamento pelo ID recebido. "
     "Não repita fundamentos equivalentes do mesmo item. Se a questão for inconclusiva, cite o dado, documento ou fonte que falta para decidir. "
+    "Estruture cada fundamento como um parecer técnico curto: evidencia = o fato da nota; criterio = a norma (com artigo, se houver); "
+    "interpretacao = como a norma se aplica a este produto e operação, em até duas frases, quando a questão depender de leitura da norma "
+    "(deixe vazio se for só conta ou campo do XML); conclusao = o resultado; certeza = comprovado (conta ou campo do XML conferido), "
+    "fundamentado (interpretação apoiada em fonte citada ou pesquisa oficial), interpretacao (raciocínio sem fonte citada) ou falta_dado; "
+    "para_concluir = o dado ou documento exato que decidiria, obrigatório quando certeza não for comprovado. "
     "Para conclusões legais sem fonte aplicável, declare a questão inconclusiva. "
     "Separe a aritmética do ICMS do enquadramento no benefício. Decisões de conferência do usuário são declarações do revisor, "
     "não fatos do XML nem fontes legais. Registre-as como informação fornecida e explique seu efeito no apontamento. "
@@ -87,6 +92,24 @@ INSTRUCOES = (
 )
 PARAMETROS_PARECER = (Path(__file__).resolve().parent.parent / "PARAMETROS_PARECER.md").read_text(encoding="utf-8-sig")
 INSTRUCOES += "\n\n" + PARAMETROS_PARECER
+
+# Grau de certeza de cada fundamento, do mais forte ao mais fraco (rótulos mostrados no painel e no texto).
+CERTEZAS = {"comprovado": "Comprovado pela nota", "fundamentado": "Interpretação com fonte",
+            "interpretacao": "Interpretação sem fonte citada", "falta_dado": "Falta dado para concluir"}
+ESTADOS_COMPROVAVEIS = {"verificado", "localizado", "coerente", "cesta conferida"}
+
+
+def _certeza(f: dict, estado_regra: str, refs: list, decidido: bool) -> str:
+    """Grau de certeza aceito: nunca mais forte do que a evidência permite, seja o que for que o modelo declare."""
+    declarada = f.get("certeza") if f.get("certeza") in CERTEZAS else None
+    if estado_regra in ESTADOS_COMPROVAVEIS and declarada in (None, "comprovado"):
+        return "comprovado"
+    if declarada == "falta_dado" or estado_regra in {"inconclusivo", "pendente", "sem código no item"}:
+        return "falta_dado" if not (refs or decidido) else "fundamentado" if refs else "interpretacao"
+    if refs or decidido:
+        return "fundamentado" if declarada != "interpretacao" else "interpretacao"
+    return "interpretacao" if declarada != "falta_dado" else "falta_dado"
+
 
 FORMATO_PARECER = {
     "type": "object",
@@ -142,8 +165,10 @@ def _formato(dados: dict[str, object]) -> dict:
     fundamento = {"type": "object", "properties": {
         "item": {"type": "integer"}, "regra": {"type": "string"},
         "evidencia": {"type": "string"}, "criterio": {"type": "string"},
-        "conclusao": {"type": "string"}, "fontes": {"type": "array", "items": {"type": "string"}}},
-        "required": ["item", "regra", "evidencia", "criterio", "conclusao", "fontes"]}
+        "interpretacao": {"type": "string"}, "conclusao": {"type": "string"},
+        "certeza": {"type": "string", "enum": list(CERTEZAS)}, "para_concluir": {"type": "string"},
+        "fontes": {"type": "array", "items": {"type": "string"}}},
+        "required": ["item", "regra", "evidencia", "criterio", "interpretacao", "conclusao", "certeza", "para_concluir", "fontes"]}
     itens = dados["itens"]
     fundamento["properties"]["item"]["enum"] = [item["numero"] for item in itens]
     fundamento["properties"]["regra"]["enum"] = sorted({
@@ -345,7 +370,7 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                 conclusao = "Decisão registrada pelo revisor: divergente. " + conclusao
             cabecalho = f"Item {f['item']} · {regra} ({cobertura[regra]}) · {detalhe}."
             partes = [cabecalho]
-            for campo, rotulo in (("evidencia", "Evidência"), ("criterio", "Critério")):
+            for campo, rotulo in (("evidencia", "Evidência"), ("criterio", "Critério"), ("interpretacao", "Interpretação")):
                 valor = f.get(campo)
                 if isinstance(valor, str) and valor.strip():
                     if campo == "criterio" and detalhe == "conferência documental pendente":
@@ -357,6 +382,13 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                 if chave in fundamentos_vistos:
                     continue
                 fundamentos_vistos.add(chave)
+            certeza = _certeza(f, estado_regra, refs, bool(decisoes_registradas) or confirmado_pelo_revisor)
+            partes.append("Certeza: " + CERTEZAS[certeza])
+            falta = f.get("para_concluir")
+            if certeza != "comprovado":
+                falta = " ".join(falta.split()) if isinstance(falta, str) and falta.strip() else (
+                    "Documento ou fonte oficial que confirme o enquadramento deste produto na operação.")
+                partes.append("Para concluir: " + falta)
             blocos_por_item[f["item"]]["\n".join(partes)] = None
         faltantes = sorted({i for i, item in itens.items() if item.get("cobertura")} - cobertos)
         if faltantes:

@@ -141,6 +141,19 @@ export function unificarPorItem(resultado) {
       analise.append(secao);
       movidos++;
     }
+    const piores = [...analise.querySelectorAll("[data-pior]")].map(s => s.dataset.pior);
+    if (piores.length) {
+      const veredito = document.createElement("p");
+      veredito.className = "item-veredito";
+      const tom = piores.includes("divergente") ? "erro" : piores.includes("inconclusivo") ? "aviso"
+        : piores.includes("interpretado") ? "interpretado" : "ok";
+      veredito.dataset.tom = tom === "interpretado" ? "aviso" : tom;
+      veredito.textContent = {erro: "Não lance até resolver a divergência abaixo.",
+        aviso: "Lance só depois de conferir os pontos abaixo.",
+        interpretado: "Pode lançar se concordar com a interpretação abaixo, conferindo com o pedido.",
+        ok: "Pode lançar, conferindo com o pedido."}[tom];
+      titulo.after(veredito);
+    }
     if (analise.children.length === 1) {
       const vazio = document.createElement("p");
       vazio.className = "hint";
@@ -277,11 +290,15 @@ export function estadoFundamento({regra, linhas}) {
   const titulo = normalizar(regra);
   const conclusao = normalizar(linhas.find(linha => linha.startsWith("Conclusão:")) ?? "")
     .replace(/^conclusao:\s*/, "");
+  const certeza = linhas.find(linha => linha.startsWith("Certeza: "))?.slice(9);
   if (/^erros-\d+$|\((?:divergent[ea]|erro)\)$/.test(titulo) ||
       /^(?:divergencia\b|divergente\b|o motor identificou divergencia\b|decisao registrada pelo revisor: divergente\b)/.test(conclusao)) {
     return "divergente";
   }
   if (/\((?:fora do recorte|fora de cobertura|fora do escopo[^()]*|nao aplicavel)\)$/.test(titulo)) return "fora";
+  // Interpretação sem fonte ou sem o dado que decide não é ponto conferido.
+  if (certeza === "Interpretação sem fonte citada" || certeza === "Falta dado para concluir") return "inconclusivo";
+  if (certeza === "Interpretação com fonte") return "interpretado";
   if (/\((?:inconclusiv[oa]|pendente[^()]*|alerta|sem correspondencia no recorte)\)$/.test(titulo) ||
       /^(?:inconclusiv[oa]\b|pendente\b|alerta registrado\b|[^.!?]*fiscal inconclusiv[oa]\b|nao (?:foi|e) possivel (?:concluir|confirmar|determinar)\b|nao ha elementos\b|a conferencia nao permite conclusao\b|dados insuficientes\b)/.test(conclusao) ||
       /^(?:alertas-\d+)$/.test(titulo) && !/^decisao registrada pelo revisor: correto\b/.test(conclusao)) {
@@ -305,15 +322,31 @@ export function renderizarFundamento(fundamento, estado) {
     regra.textContent = fundamento.regra;
     bloco.append(regra);
   }
+  // Ordem de um parecer técnico: fato, regra, interpretação, conclusão e o que falta. A certeza vira selo.
+  const ROTULOS = {"Evidência": "O que a nota mostra", "Critério": "Regra aplicada", "Interpretação": "Como a regra se aplica",
+    "Conclusão": "Conclusão", "Para concluir": "Para concluir, falta"};
   for (const linha of fundamento.linhas) {
+    const certeza = /^Certeza: (.*)$/.exec(linha);
+    if (certeza) {
+      const marca = document.createElement("span");
+      marca.className = "parecer-certeza";
+      marca.dataset.certeza = {"Comprovado pela nota": "comprovado", "Interpretação com fonte": "fundamentado",
+        "Interpretação sem fonte citada": "interpretacao", "Falta dado para concluir": "falta_dado"}[certeza[1]] ?? "";
+      marca.textContent = certeza[1];
+      const regra = bloco.querySelector(":scope > strong");
+      if (regra) regra.after(" ", marca);
+      else bloco.prepend(marca);
+      continue;
+    }
     const p = document.createElement("p");
-    const campo = /^(Evidência|Critério|Conclusão): (.*)$/.exec(linha);
+    const campo = /^(Evidência|Critério|Interpretação|Conclusão|Para concluir): (.*)$/.exec(linha);
+    if (!campo) p.className = "parecer-origem-fonte";
     if (campo) {
       const rotulo = document.createElement("strong");
-      rotulo.textContent = campo[1] + ": ";
-      if (campo[1] === "Conclusão") p.className = "parecer-conclusao";
+      rotulo.textContent = ROTULOS[campo[1]] + ": ";
+      p.className = {"Conclusão": "parecer-conclusao", "Para concluir": "parecer-falta", "Interpretação": "parecer-interpretacao"}[campo[1]] ?? "";
       p.append(rotulo, campo[2]);
-    } else p.textContent = linha;
+    } else p.textContent = "Fonte: " + linha.replace(/\.$/, "");
     bloco.append(p);
   }
   return bloco;
@@ -367,18 +400,19 @@ export function exibirParecer(resultado) {
     outras.append(resumo);
     let restantes = 0;
     const classificados = blocos.map(bloco => ({bloco, estado: estadoFundamento(bloco)}));
-    const prioridade = {divergente: 0, inconclusivo: 1, normal: 2, fora: 3};
+    const prioridade = {divergente: 0, inconclusivo: 1, interpretado: 2, normal: 3, fora: 4};
     classificados.sort((a, b) => prioridade[a.estado] - prioridade[b.estado]);
+    secao.dataset.pior = classificados[0]?.estado ?? "normal";
     for (const {bloco, estado} of classificados) {
       const elemento = renderizarFundamento(bloco, estado);
-      if (estado === "divergente" || estado === "inconclusivo") secao.append(elemento);
+      if (estado === "divergente" || estado === "inconclusivo" || estado === "interpretado") secao.append(elemento);
       else {
         outras.append(elemento);
         restantes++;
       }
     }
     if (restantes) {
-      resumo.textContent = "Outras conferências (" + restantes + ")";
+      resumo.textContent = "Conferido sem pendência (" + restantes + ")";
       outras.open = restantes === classificados.length;
       secao.append(outras);
     }

@@ -262,7 +262,7 @@ def test_analise_do_parecer_fica_no_cartao_do_item(painel_real, navegador):
     pagina.goto(painel_real)
     pagina.evaluate("""async () => {
       const {exibirResultado} = await import("/js/itens.js");
-      const base = "Item 1 · Base do ICMS (divergente) · dados do motor.\\nConclusão: Diferença na base.";
+      const base = "Item 1 · Base do ICMS (divergente) · dados do motor.\\nEvidência: vBC 100.\\nInterpretação: A redução não alcança este produto.\\nConclusão: Divergência na base.\\nCerteza: Interpretação sem fonte citada\\nPara concluir: Ficha técnica do produto.";
       exibirResultado({
         status: "revisada", modo_analise: "real", origem_parecer: "gemini", modelo_parecer: "x",
         estado_validacao_parecer: "consistente", erros: [], alertas: [], alertas_confirmados: [],
@@ -277,12 +277,30 @@ def test_analise_do_parecer_fica_no_cartao_do_item(painel_real, navegador):
     item1 = pagina.locator('#itens tr[data-numeros="1"] + tr.item-analise-linha')
     playwright_api.expect(item1.locator(".parecer-fundamento")).to_have_count(1)
     playwright_api.expect(item1.locator(".cfop-entrada")).to_have_text("CFOP 1.102")
+    playwright_api.expect(item1.locator(".item-veredito")).to_have_attribute("data-tom", "erro")
+    playwright_api.expect(item1.locator(".parecer-certeza")).to_have_attribute("data-certeza", "interpretacao")
+    playwright_api.expect(item1.locator(".parecer-falta")).to_contain_text("Para concluir, falta: Ficha técnica do produto.")
+    playwright_api.expect(item1.locator(".parecer-interpretacao")).to_contain_text("Como a regra se aplica")
+    assert "Certeza:" not in item1.inner_text()
     item2 = pagina.locator('#itens tr[data-numeros="2"] + tr.item-analise-linha')
     playwright_api.expect(item2.locator("[data-item-parecer='2']")).to_have_count(1)
+    playwright_api.expect(item2.locator(".item-veredito")).to_have_attribute("data-tom", "ok")
     assert item2.locator(".item-entrada").count() == 0
     # O parecer guarda só o que é da nota inteira.
     assert pagina.locator("#parecer [data-item-parecer]").count() == 0
     playwright_api.expect(pagina.locator("#parecer")).to_contain_text("Resumo geral da nota.")
     playwright_api.expect(pagina.locator("#parecer .parecer-por-item")).to_be_visible()
+    # Interpretação com fonte fica visível e não libera o item como "conferido".
+    pagina.evaluate("""async () => {
+      const {exibirResultado} = await import("/js/itens.js");
+      exibirResultado({status: "revisada", modo_analise: "real", origem_parecer: "gemini", modelo_parecer: "x",
+        estado_validacao_parecer: "consistente", erros: [], alertas: [], alertas_confirmados: [],
+        itens: [{numero: 1, descricao: "Produto 1"}],
+        parecer: "Item 1 · CEST (referências candidatas) · dados do motor.\\nConclusão: CEST compatível.\\nCerteza: Interpretação com fonte\\nPara concluir: Ficha técnica."}, "f.xml");
+    }""")
+    interpretado = pagina.locator('#itens tr[data-numeros="1"] + tr.item-analise-linha')
+    playwright_api.expect(interpretado.locator(".item-veredito")).to_contain_text("se concordar com a interpretação")
+    playwright_api.expect(interpretado.locator('.parecer-fundamento[data-situacao="interpretado"]')).to_be_visible()
+    assert interpretado.locator(".parecer-outras-conferencias").count() == 0
     assert pagina.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert erros == []

@@ -326,3 +326,11 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Correção: a cobertura "Correspondência cBenef na edição" dizia "sem código no item" também para CST sem benefício (ex.: 60), e o parecer tratava isso como divergência. Agora diz "não exigido para o CST X" ou "ausente, exigido para o CST X" (Portaria SRE 70/2025: CST 20, 30, 40, 41, 50, 51, 53, 70; 90 conforme o caso). Golden e gabarito regravados (só esse campo mudou).
 - Verificado: `pytest` 1235, JSON do README `revisada`, 2 itens, 13 alertas, cartões a 390 e 1280 px sem rolagem lateral.
 - Não verificado: `tests/ui_parecer.cjs` já falhava antes desta mudança (procura `exibirResultado` global, que não existe desde os módulos ES); coberto agora por teste pytest equivalente. Pareceres antigos já gravados com a divergência de cBenef em CST 60 só mudam se gerados de novo.
+
+## Análise como parecer técnico (05/12/2026)
+
+- Cada fundamento segue a ordem de um parecer técnico: o que a nota mostra (evidência), regra aplicada (critério), como a regra se aplica (interpretação, só quando depende de leitura da norma), conclusão, certeza e "para concluir, falta". O esquema da IA passou a exigir `interpretacao`, `certeza` e `para_concluir`.
+- Certeza em quatro graus: comprovado pela nota, interpretação com fonte, interpretação sem fonte citada, falta dado. `_certeza` em `llm_analyzer.py` rebaixa o que o modelo declarar: "comprovado" só vale onde o motor conferiu (verificado, localizado, coerente); com fonte vira "com fonte"; sem fonte, "sem fonte". Quando não é comprovado, "para concluir" é obrigatório (texto padrão se a IA deixar vazio). Os fundamentos do motor também trazem certeza.
+- Painel: veredito no topo de cada item ("Não lance até resolver", "Lance só depois de conferir", "Pode lançar se concordar com a interpretação", "Pode lançar"); interpretação com fonte fica visível e nunca entra em "Conferido sem pendência"; interpretação sem fonte ou falta de dado contam como pendentes.
+- Verificado: `pytest` 1237 (2 de LLM + navegador ampliado), JSON do README `revisada`, 2 itens, 13 alertas, captura a 420 px.
+- Não verificado: qualidade das interpretações com modelo real; pareceres antigos não têm certeza e continuam com o visual anterior até serem gerados de novo.

@@ -427,3 +427,35 @@ def test_contexto_inclui_decisao_de_nota_anterior_como_historico():
                                    "criada_em": "2026-12-01", "origem": {"revisao": 7}}]
     contexto = json.loads(llm_analyzer._preparar_contexto(dados))
     assert contexto["sugestoes_decisoes_anteriores"][0]["revisao_origem"] == 7
+
+
+def test_parecer_tecnico_tem_interpretacao_certeza_e_o_que_falta():
+    import json
+    from revisor_fiscal.llm_analyzer import _ler_parecer, _formato
+    dados = {"itens": [{"numero": 1, "cobertura": {"ICMS em reais": "verificado", "CEST": "referências candidatas"}}],
+             "fontes_legais": [{"codigo": "A", "itens": [1]}]}
+    obrigatorios = _formato(dados)["properties"]["fundamentos"]["items"]["required"]
+    assert {"interpretacao", "certeza", "para_concluir"} <= set(obrigatorios)
+    resposta = {"parecer": "Revisão", "fontes_citadas": ["A"], "fundamentos": [
+        # O modelo exagera: chama de comprovado um enquadramento sem conta conferida.
+        {"item": 1, "regra": "CEST", "evidencia": "NCM 19059090.", "criterio": "Convênio 142/2018.",
+         "interpretacao": "Biscoito se enquadra no segmento de alimentos.", "conclusao": "Provável CEST 17.",
+         "certeza": "comprovado", "para_concluir": "Ficha técnica do produto.", "fontes": ["A"]},
+        {"item": 1, "regra": "ICMS em reais", "evidencia": "vBC 100 x 18%.", "criterio": "Conta.",
+         "interpretacao": "", "conclusao": "Confere.", "certeza": "comprovado", "para_concluir": "", "fontes": []}]}
+    texto, _ = _ler_parecer(json.dumps(resposta), dados)
+    assert "Interpretação: Biscoito se enquadra" in texto
+    assert "Certeza: Interpretação com fonte" in texto  # rebaixado: o motor não comprovou o CEST
+    assert "Para concluir: Ficha técnica do produto." in texto
+    assert "Certeza: Comprovado pela nota" in texto  # a conta conferida mantém comprovado
+    # Sem fonte e sem dizer o que falta: certeza mínima e texto padrão do que falta.
+    resposta["fundamentos"][0].update(fontes=[], para_concluir="", certeza="fundamentado")
+    resposta["fontes_citadas"] = []
+    texto, _ = _ler_parecer(json.dumps(resposta), dados)
+    assert "Certeza: Interpretação sem fonte citada" in texto and "Para concluir: Documento ou fonte oficial" in texto
+
+
+def test_fundamentos_do_motor_indicam_certeza():
+    from revisor_fiscal.fundamentos_deterministicos import gerar_fundamentos
+    texto = gerar_fundamentos({"itens": [{"numero": 1, "cobertura": {"ICMS em reais": "verificado"}}]})
+    assert "Certeza: Comprovado pela nota" in texto

@@ -700,3 +700,17 @@ table.memoria tr[data-estado="inconclusivo"] { background: var(--marca-texto-fun
 @container lista-itens (max-width: 48rem) {
   .item-analise { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Parecer técnico por item: veredito, certeza e o que falta. */
+.item-veredito { margin: 0 0 var(--e3); padding: var(--e2) var(--e3); border-radius: var(--raio-p); font-weight: 700; }
+.item-veredito[data-tom="erro"] { color: var(--caneta); background: var(--caneta-fundo); }
+.item-veredito[data-tom="aviso"] { color: var(--aviso); background: var(--marca-texto-fundo); }
+.item-veredito[data-tom="ok"] { color: var(--tique); background: var(--tique-fundo); }
+.parecer-certeza { display: inline-block; padding: 0 var(--e2); border-radius: 999px; font-size: .8em; font-weight: 600; border: 1px solid var(--linha-forte); color: var(--suave); }
+.parecer-certeza[data-certeza="comprovado"] { color: var(--tique); border-color: currentColor; }
+.parecer-certeza[data-certeza="fundamentado"] { color: var(--tinta); }
+.parecer-certeza[data-certeza="interpretacao"], .parecer-certeza[data-certeza="falta_dado"] { color: var(--aviso); border-style: dashed; }
+.parecer-interpretacao { font-style: italic; }
+.parecer-falta { padding: var(--e2) var(--e3); border-left: 3px solid var(--aviso); background: var(--marca-texto-fundo); border-radius: 0 var(--raio-p) var(--raio-p) 0; }
+.parecer-origem-fonte { font-size: .85em; color: var(--suave); }
+.parecer-fundamento[data-situacao="interpretado"] { border-left: 3px dashed var(--linha-forte); }
