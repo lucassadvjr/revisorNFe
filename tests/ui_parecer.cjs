@@ -55,8 +55,8 @@ async function verificar() {
             ].join("\n"),
           }, "fixture.xml");
         });
-        assert.equal(await page.locator("#parecer [data-item-parecer]").count(), 2);
-        assert.equal(await page.locator('#parecer [data-item-parecer="1"] .parecer-fundamento').count(), 2);
+        assert.equal(await page.locator("#itens [data-item-parecer]").count(), 2);
+        assert.equal(await page.locator('#itens [data-item-parecer="1"] .parecer-fundamento').count(), 2);
         assert.equal(await page.locator('#parecer [data-situacao="divergente"] .parecer-situacao').textContent(), "Divergência");
         assert.deepEqual(await page.locator('#parecer [data-situacao="inconclusivo"] .parecer-situacao').allTextContents(),
           ["Inconclusivo", "Inconclusivo"]);

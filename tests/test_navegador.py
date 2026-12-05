@@ -69,7 +69,11 @@ def test_fluxo_completo_no_navegador(painel_real, navegador, tmp_path):
 
     _revisar(pagina, FIXTURE, destinatario="lucro_real", finalidade="revenda", atividade="atacadista")
     assert "aguardam decisão" in pagina.inner_text("#conclusao-nota")
-    assert pagina.locator("#entrada-grupos .cfop-entrada").first.inner_text() == "CFOP 1.102"
+    # Um lugar só por item: dados do XML, análise e entrada no Bluesoft no mesmo cartão.
+    assert pagina.locator("#itens .item-analise-linha .cfop-entrada").first.inner_text() == "CFOP 1.102"
+    assert pagina.locator("#entrada-grupos").count() == 0
+    primeira = pagina.locator("#itens tr[data-numeros]").first
+    assert "item-analise-linha" in primeira.evaluate("l => l.nextElementSibling.className")
     assert "divergem" in pagina.inner_text("#memoria-resumo")
 
     with pagina.expect_download() as baixado:
@@ -125,7 +129,7 @@ def test_danfe_dialogo_nativo_e_tabelas_acessiveis(painel_real, navegador):
     _revisar(pagina, FIXTURE, destinatario="lucro_real", finalidade="revenda", atividade="atacadista")
 
     # Tabelas que viram blocos mantêm tabela, linhas e células para os leitores de tela.
-    for seletor in ("#itens", "#entrada-grupos"):
+    for seletor in ("#itens",):
         papeis = pagina.eval_on_selector(seletor, """corpo => ({
             tabela: corpo.closest('table').getAttribute('role'),
             corpo: corpo.getAttribute('role'),
@@ -133,6 +137,11 @@ def test_danfe_dialogo_nativo_e_tabelas_acessiveis(painel_real, navegador):
             celula: corpo.querySelector('td')?.getAttribute('role')})""")
         assert papeis == {"tabela": "table", "corpo": "rowgroup", "linha": "row", "celula": "cell"}, seletor
     assert pagina.eval_on_selector("#itens", "c => c.closest('table').tHead.rows[0].cells[0].getAttribute('role')") == "columnheader"
+    assert pagina.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    # Filtro por pendência esconde o cartão inteiro, inclusive a análise.
+    pagina.fill("#busca-itens", "nada-com-isso")
+    assert pagina.locator("#itens .item-analise-linha:visible").count() == 0
+    pagina.fill("#busca-itens", "")
 
     # DANFE: <dialog> nativo, modal, Esc fecha e devolve o foco ao botão de origem.
     botao = pagina.locator(".abre-danfe:visible").first
@@ -243,4 +252,37 @@ def test_parametros_do_parecer_gravam_e_voltam_apos_recarregar(painel_real, nave
     assert pagina.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     pagina.click("#restaurar-parametros")
     playwright_api.expect(pagina.locator("#selo-parametros")).to_contain_text("padrão")
+    assert erros == []
+
+
+def test_analise_do_parecer_fica_no_cartao_do_item(painel_real, navegador):
+    pagina = navegador.new_page(viewport={"width": 390, "height": 900})
+    erros = []
+    pagina.on("pageerror", lambda e: erros.append(str(e)))
+    pagina.goto(painel_real)
+    pagina.evaluate("""async () => {
+      const {exibirResultado} = await import("/js/itens.js");
+      const base = "Item 1 · Base do ICMS (divergente) · dados do motor.\\nConclusão: Diferença na base.";
+      exibirResultado({
+        status: "revisada", modo_analise: "real", origem_parecer: "gemini", modelo_parecer: "x",
+        estado_validacao_parecer: "consistente", erros: [], alertas: [], alertas_confirmados: [],
+        itens: [{numero: 1, descricao: "Produto 1"}, {numero: 2, descricao: "Produto 2"}],
+        orientacao_entrada: {rotulo_finalidade: "Revenda", regime_destinatario: "lucro_real", operacao: "interna",
+          itens: [{numero: 1, descricao: "Produto 1", fornecedor: "CFOP 5102", cfop_entrada: "1.102", motivo: "Revenda.",
+                   credito: "Crédito R$ 1,00.", conferir: ["Quantidade 1 UN"]}]},
+        parecer: ["Resumo geral da nota.", base,
+          "Item 2 · cBenef (verificado) · dados do motor.\\nConclusão: Compatível."].join("\\n"),
+      }, "fixture.xml");
+    }""")
+    item1 = pagina.locator('#itens tr[data-numeros="1"] + tr.item-analise-linha')
+    playwright_api.expect(item1.locator(".parecer-fundamento")).to_have_count(1)
+    playwright_api.expect(item1.locator(".cfop-entrada")).to_have_text("CFOP 1.102")
+    item2 = pagina.locator('#itens tr[data-numeros="2"] + tr.item-analise-linha')
+    playwright_api.expect(item2.locator("[data-item-parecer='2']")).to_have_count(1)
+    assert item2.locator(".item-entrada").count() == 0
+    # O parecer guarda só o que é da nota inteira.
+    assert pagina.locator("#parecer [data-item-parecer]").count() == 0
+    playwright_api.expect(pagina.locator("#parecer")).to_contain_text("Resumo geral da nota.")
+    playwright_api.expect(pagina.locator("#parecer .parecer-por-item")).to_be_visible()
+    assert pagina.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert erros == []

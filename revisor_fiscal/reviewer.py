@@ -14,7 +14,7 @@ from .cest import CatalogoCEST
 from .llm_analyzer import Analisador, AnalisadorSimulado
 from .cadastro import Contexto
 from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml
-from .validators import GRUPOS_CST, GRUPOS_CSOSN, validar_grupo_icms
+from .validators import CST_COM_CBENEF, GRUPOS_CST, GRUPOS_CSOSN, validar_grupo_icms
 from .fichas import aplicar_ficha, validar_fichas
 from .regras import codigo_de, montar_achados
 from .icms import (
@@ -322,7 +322,9 @@ def _cobertura(nota: Nota, item: Item, t: _Trabalho, estados: dict[str, object],
         "CFOP × operação": "divergente" if erros_cfop_uf else "verificado",
         "Correspondência cBenef na edição": (
             "fora do escopo paulista" if nota.uf_emitente != "SP" else
-            "sem código no item" if not item.cbenef else
+            # Portaria SRE 70/2025: cBenef só é exigido nos CST com benefício (20, 30, 40, 41, 50, 51, 53, 70; 90 conforme o caso).
+            (f"ausente, exigido para o CST {item.cst}" if item.cst in CST_COM_CBENEF else
+             f"não exigido para o CST {item.cst}" if item.cst else "sem código no item") if not item.cbenef else
             "edição indisponível" if not resultado.tabela_cbenef else
             "localizado" if t.beneficio else "ausente na edição"),
         "CEST": ("CEST do XML localizado" if item.cest and t.dados.get("referencias_cest") else

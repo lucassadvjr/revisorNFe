@@ -26,6 +26,8 @@ export function filtrarItens() {
     const numeros = grupo.numeros.filter(n => !el("somente-pendentes").checked || pendentes.has(n));
     grupo.linha.hidden = !numeros.length || !termos.every(t => (grupo.texto + " " + numeros.join(" ")).includes(t));
     grupo.linha.cells[0].textContent = numeros.join(", ");
+    const extra = grupo.linha.nextElementSibling;
+    if (extra?.classList.contains("item-analise-linha")) extra.hidden = grupo.linha.hidden;
     if (!grupo.linha.hidden) visiveis += numeros.length;
   }
   el("contagem-itens").textContent = visiveis

@@ -189,6 +189,7 @@ export function exibirResultado(resultado, nome) {
   for (const {item, numeros} of produtos.values()) {
     const linha = el("itens").insertRow();
     linha.id = "item-nfe-" + item.numero;
+    linha.dataset.numeros = numeros.join(" ");
     linha.tabIndex = -1;
     for (const [indice, campo] of camposItem.entries()) {
       const celula = linha.insertCell();

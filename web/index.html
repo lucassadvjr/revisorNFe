@@ -241,13 +241,7 @@
               <p class="hint" id="entrada-contexto"></p>
             </div>
             <p id="entrada-acao" class="entrada-acao"></p>
-            <div class="table-wrap entrada-wrap" tabindex="0" role="region" aria-labelledby="titulo-entrada">
-              <table class="entrada">
-                <thead><tr><th scope="col">Itens</th><th scope="col">Fornecedor declarou</th><th scope="col">Entrada na loja</th><th scope="col">Conferir no pedido</th></tr></thead>
-                <tbody id="entrada-grupos"></tbody>
-              </table>
-            </div>
-            <p class="hint">Na Consulta e Processamento da NF-e, vincule o pedido e abra o confronto NF-e × Pedido. O Revisor orienta a conferência; não lança a entrada. <span id="entrada-limites"></span></p>
+            <p class="hint">O CFOP de entrada, o crédito e o que conferir no pedido de cada item estão em “Itens da NF-e”. Na Consulta e Processamento da NF-e, vincule o pedido e abra o confronto NF-e × Pedido. O Revisor orienta a conferência; não lança a entrada. <span id="entrada-limites"></span></p>
             <section id="bluesoft-espelho" hidden aria-labelledby="titulo-espelho">
             <h4 id="titulo-espelho">No Bluesoft</h4>
             <p class="hint">Produto, figura fiscal e regra esperados segundo as referências importadas. Conferência de triagem: a figura vinculada ao produto e a regra vigente valem as do ERP.</p>
@@ -275,6 +269,7 @@
           </details>
           <section id="secao-itens" hidden>
             <h3 id="titulo-itens">Itens da NF-e</h3>
+            <p class="hint">Cada item reúne os dados do XML, a análise e a entrada no Bluesoft.</p>
             <div class="item-tools">
               <label for="busca-itens">Buscar por descrição ou código fiscal</label>
               <input id="busca-itens" type="search" autocomplete="off" placeholder="Ex.: linguiça, 16010000 ou 5405">

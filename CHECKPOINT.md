@@ -319,3 +319,10 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Mantido: "correto" só com página oficial da busca (Gemini); sem busca a IA só conclui divergência. Contas, totais, chave, CNPJ, protocolo e regime continuam com o motor ou com a pessoa.
 - Verificado: `pytest` 1234 (3 novos), JSON do README `revisada`, 2 itens, 13 alertas.
 - Não verificado: nenhuma comparação com modelo real entre análise da IA e regras do motor; busca do Gemini com chave real; tempo de revisão com IA lenta (a pesquisa roda antes do parecer, no mesmo pedido).
+
+## Um lugar só por item (05/12/2026)
+
+- "Itens da NF-e" passa a reunir, no cartão de cada item, os dados do XML, a análise (fundamentos do parecer daquele item) e a entrada no Bluesoft (CFOP de entrada, crédito, o que conferir no pedido). A tabela "Entrada no Bluesoft" por item saiu; a seção de entrada mantém só contexto, ação geral, espelho do ERP, CSV e links. O parecer mantém só o que vale para a nota inteira e as premissas. `unificarPorItem` em `web/js/conclusao.js` é idempotente e roda após o parecer e a orientação.
+- Correção: a cobertura "Correspondência cBenef na edição" dizia "sem código no item" também para CST sem benefício (ex.: 60), e o parecer tratava isso como divergência. Agora diz "não exigido para o CST X" ou "ausente, exigido para o CST X" (Portaria SRE 70/2025: CST 20, 30, 40, 41, 50, 51, 53, 70; 90 conforme o caso). Golden e gabarito regravados (só esse campo mudou).
+- Verificado: `pytest` 1235, JSON do README `revisada`, 2 itens, 13 alertas, cartões a 390 e 1280 px sem rolagem lateral.
+- Não verificado: `tests/ui_parecer.cjs` já falhava antes desta mudança (procura `exibirResultado` global, que não existe desde os módulos ES); coberto agora por teste pytest equivalente. Pareceres antigos já gravados com a divergência de cBenef em CST 60 só mudam se gerados de novo.

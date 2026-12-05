@@ -78,40 +78,21 @@ export function exibirEntrada(resultado) {
     "Loja: " + (regimes[orientacao.regime_destinatario] ?? "regime a confirmar"),
     "Operação " + orientacao.operacao].join(" · ");
   el("entrada-limites").textContent = orientacao.limites ?? "";
-  const pendencias = pendenciasPorItem(resultado);
-  const grupos = new Map();
-  for (const item of orientacao.itens) {
-    const chave = JSON.stringify([item.fornecedor, item.cfop_entrada, item.motivo, item.credito,
-      item.conferir.filter(c => !c.startsWith("Quantidade"))]);
-    if (!grupos.has(chave)) grupos.set(chave, {item, numeros: []});
-    grupos.get(chave).numeros.push(item.numero);
-  }
-  const corpo = document.createDocumentFragment();
-  for (const {item, numeros} of grupos.values()) {
-    const linha = document.createElement("tr");
-    const celulaItens = document.createElement("td");
-    const rotulo = document.createElement("strong");
-    rotulo.textContent = numeros.length > 1 ? "Itens " + numeros.join(", ") : "Item " + numeros[0];
-    celulaItens.append(rotulo);
-    if (numeros.length === 1) {
-      const descricao = document.createElement("span");
-      descricao.className = "descricao-curta";
-      descricao.textContent = item.descricao;
-      celulaItens.append(descricao);
-    }
-    const soma = numeros.map(n => pendencias.get(n)).filter(Boolean)
-      .reduce((a, b) => ({erros: a.erros + b.erros, pendentes: a.pendentes + b.pendentes, divergentes: a.divergentes + b.divergentes}),
-        {erros: 0, pendentes: 0, divergentes: 0});
-    const situacao = document.createElement("span");
-    situacao.className = "selos";
-    if (soma.erros || soma.divergentes) situacao.append(selo((soma.erros + soma.divergentes) + " divergência(s)", "erro"));
-    if (soma.pendentes) situacao.append(selo(soma.pendentes + " pendente(s)", "aviso"));
-    if (!soma.erros && !soma.divergentes && !soma.pendentes) situacao.append(selo("Sem pendências", "ok"));
-    celulaItens.append(situacao);
-    const declarado = document.createElement("td");
-    declarado.className = "codigo";
-    declarado.textContent = item.fornecedor;
-    const entrada = document.createElement("td");
+  unificarPorItem(resultado);
+}
+
+/** Bloco "Entrada no Bluesoft" de um item: CFOP de entrada, motivo, crédito e o que conferir no pedido. */
+function blocoEntrada(orientacoes) {
+  const bloco = document.createElement("section");
+  bloco.className = "item-bloco item-entrada";
+  const titulo = document.createElement("h4");
+  titulo.textContent = "Entrada no Bluesoft";
+  bloco.append(titulo);
+  const vistos = new Set();
+  for (const item of orientacoes) {
+    const chave = JSON.stringify([item.cfop_entrada, item.motivo, item.credito, item.conferir]);
+    if (vistos.has(chave)) continue;
+    vistos.add(chave);
     const cfop = document.createElement("strong");
     cfop.className = "cfop-entrada";
     cfop.textContent = item.cfop_entrada ? "CFOP " + item.cfop_entrada : "CFOP a definir";
@@ -120,23 +101,74 @@ export function exibirEntrada(resultado) {
     const credito = document.createElement("p");
     credito.className = "credito";
     credito.textContent = item.credito;
-    entrada.append(cfop, motivo, credito);
-    const conferir = document.createElement("td");
     const lista = document.createElement("ul");
     for (const texto of item.conferir) {
-      if (numeros.length > 1 && texto.startsWith("Quantidade")) continue;
       const li = document.createElement("li");
       li.textContent = texto;
       lista.append(li);
     }
-    conferir.append(lista);
-    for (const [celula, titulo] of [[celulaItens, "Itens"], [declarado, "Fornecedor declarou"],
-      [entrada, "Entrada na loja"], [conferir, "Conferir no pedido"]]) celula.dataset.rotulo = titulo;
-    linha.append(celulaItens, declarado, entrada, conferir);
-    corpo.append(linha);
+    const rotulo = document.createElement("p");
+    rotulo.className = "hint";
+    rotulo.textContent = "Conferir no pedido:";
+    bloco.append(cfop, motivo, credito, rotulo, lista);
   }
-  el("entrada-grupos").replaceChildren(corpo);
-  manterPapeisTabela(el("entrada-grupos").closest("table"));
+  return bloco;
+}
+
+/**
+ * Um lugar só por item: abaixo dos dados do XML em "Itens da NF-e" ficam a análise (fundamentos do parecer)
+ * e a entrada no Bluesoft daquele item. O parecer e a seção de entrada guardam só o que vale para a nota inteira.
+ * Idempotente: pode ser chamada de novo quando o parecer ou a orientação mudam.
+ */
+export function unificarPorItem(resultado) {
+  const corpo = el("itens");
+  for (const extra of corpo.querySelectorAll("tr.item-analise-linha")) extra.remove();
+  const orientacao = new Map((resultado.orientacao_entrada?.itens ?? []).map(i => [String(i.numero), i]));
+  const colunas = corpo.closest("table").tHead.rows[0].cells.length;
+  let movidos = 0;
+  for (const linha of [...corpo.rows]) {
+    const numeros = (linha.dataset.numeros ?? "").split(" ").filter(Boolean);
+    if (!numeros.length) continue;
+    const analise = document.createElement("section");
+    analise.className = "item-bloco item-parecer";
+    const titulo = document.createElement("h4");
+    titulo.textContent = "Análise";
+    analise.append(titulo);
+    for (const numero of numeros) {
+      const secao = el("parecer").querySelector(`[data-item-parecer="${numero}"]`);
+      if (!secao) continue;
+      if (numeros.length === 1) secao.querySelector("h4")?.remove();
+      analise.append(secao);
+      movidos++;
+    }
+    if (analise.children.length === 1) {
+      const vazio = document.createElement("p");
+      vazio.className = "hint";
+      vazio.textContent = resultado.parecer ? "O parecer não trouxe fundamentos para este item."
+        : "A análise deste item aparece aqui quando o parecer ficar pronto.";
+      analise.append(vazio);
+    }
+    const conteudo = document.createElement("div");
+    conteudo.className = "item-analise";
+    conteudo.append(analise);
+    const entradas = numeros.map(n => orientacao.get(n)).filter(Boolean);
+    if (entradas.length) conteudo.append(blocoEntrada(entradas));
+    const extra = document.createElement("tr");
+    extra.className = "item-analise-linha";
+    extra.hidden = linha.hidden;
+    const celula = document.createElement("td");
+    celula.colSpan = colunas;
+    celula.append(conteudo);
+    extra.append(celula);
+    linha.after(extra);
+  }
+  if (movidos) {
+    const aviso = document.createElement("p");
+    aviso.className = "hint parecer-por-item";
+    aviso.textContent = "A análise de cada item está em “Itens da NF-e”, junto dos dados do XML e da entrada no Bluesoft.";
+    el("parecer").append(aviso);
+  }
+  manterPapeisTabela(corpo.closest("table"));
 }
 
 export function exibirCobertura(resultado) {
@@ -352,6 +384,7 @@ export function exibirParecer(resultado) {
     }
     relatorio.append(secao);
   }
+  unificarPorItem(resultado);
 }
 
 // Memória de cálculo montada pelo motor (revisor_fiscal/memoria_calculo.py).
