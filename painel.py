@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 from threading import Lock, Thread, Event
-from revisor_fiscal import backup, fila_ia
+from revisor_fiscal import backup, fila_ia, parametros
 from revisor_fiscal.banco import VERSAO_ESQUEMA
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -311,6 +311,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if perfis := re.fullmatch(r"/api/perfis/([0-9]{14})/([0-9]{14})", self.path):
             self._consultar_perfis(perfis[1], perfis[2])
             return
+        if self.path == "/api/parametros-parecer":
+            self._json(HTTPStatus.OK, self._parametros_publicos())
+            return
         if self.path == "/api/configuracao-ia":
             self._json(HTTPStatus.OK, self.configuracao.publica())
             return
@@ -344,6 +347,31 @@ class PainelHTTP(BaseHTTPRequestHandler):
             if aviso := fila_ia.aviso_configuracao(fila, self.configuracao.analisador):
                 resultado["aviso_configuracao_fila"] = aviso
         self._json(HTTPStatus.OK, resultado)
+
+    def _parametros_publicos(self) -> dict:
+        atual = parametros.carregar()
+        analisador = self.configuracao.analisador
+        return {**atual, "limite_instrucoes": parametros.LIMITE_INSTRUCOES,
+                "pesquisa_disponivel": getattr(analisador, "pesquisar", None) is not None,
+                "padrao_dominios": list(parametros.DOMINIOS_OFICIAIS)}
+
+    def _salvar_parametros(self) -> None:
+        """Grava instruções, pesquisa web e domínios oficiais usados no próximo parecer."""
+        if self.headers.get("Content-Type") != "application/json":
+            self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"mensagem": "Envie os parâmetros em JSON."})
+            return
+        try:
+            tamanho = int(self.headers.get("Content-Length", "0"))
+            if not 0 < tamanho <= 64 * 1024:
+                raise ValueError("Tamanho dos parâmetros inválido.")
+            parametros.salvar(json.loads(self.rfile.read(tamanho)))
+        except (ValueError, UnicodeDecodeError) as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc) or "Parâmetros inválidos."})
+            return
+        except OSError:
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Não foi possível gravar os parâmetros."})
+            return
+        self._json(HTTPStatus.OK, {**self._parametros_publicos(), "mensagem": "Parâmetros salvos. Valem para os próximos pareceres."})
 
     def _salvar_configuracao(self) -> None:
         if self.headers.get("Content-Type") != "application/json":
@@ -526,6 +554,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         destino = urlsplit(self.path)
         tentativa = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/parecer", destino.path)
         conferencia = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/conferencia", destino.path)
+        if destino.path == "/api/parametros-parecer":
+            self._salvar_parametros()
+            return
         if destino.path in {"/api/configuracao-ia", "/api/testar-ia"} or tentativa or conferencia:
             if destino.path == "/api/testar-ia":
                 self._testar_ia()
@@ -707,6 +738,7 @@ def main() -> None:
     try:
         edicoes = carregar_edicoes(args.cbenef_json) if args.cbenef_json else ()
         catalogo_cest = CatalogoCEST.carregar(RAIZ / "cest-confaz.json", args.validade_cest_dias)
+        parametros.caminho = Path(args.banco).resolve().parent / "parametros-parecer.json"
         if copia := backup.antes_de_migrar(args.banco, VERSAO_ESQUEMA):
             print(f"Cópia de segurança do banco antes da atualização: {copia}")
         historico = Historico(args.banco)

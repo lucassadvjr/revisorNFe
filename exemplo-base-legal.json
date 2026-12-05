@@ -36,5 +36,45 @@
     "inicio": "2019-01-01",
     "fim": null,
     "uf_emitente": "*"
+  },
+  {
+    "codigo": "geral-ricms-sp-base-calculo",
+    "dispositivo": "RICMS/SP, arts. 37 a 51 (base de cálculo)",
+    "url": "https://legislacao.fazenda.sp.gov.br/Paginas/art037.aspx",
+    "resumo": "Regras gerais da base de cálculo do ICMS: valor da operação e parcelas que a integram ou não (Lei 6.374/89, art. 24). Reduções específicas ficam nos anexos. Confira o texto vigente na data da emissão.",
+    "inicio": "2000-12-01",
+    "fim": null,
+    "uf_emitente": "*",
+    "geral": true
+  },
+  {
+    "codigo": "geral-ricms-sp-aliquotas",
+    "dispositivo": "RICMS/SP, arts. 52 a 56-C (alíquotas)",
+    "url": "https://legislacao.fazenda.sp.gov.br/Paginas/art052.aspx",
+    "resumo": "Alíquotas do ICMS: regra geral interna, alíquotas interestaduais de 7% e 12% conforme a região de destino e alíquotas específicas dos artigos seguintes. Confira o texto vigente na data da emissão.",
+    "inicio": "2000-12-01",
+    "fim": null,
+    "uf_emitente": "*",
+    "geral": true
+  },
+  {
+    "codigo": "geral-ricms-sp-credito",
+    "dispositivo": "RICMS/SP, arts. 59 e 60 (não cumulatividade e crédito)",
+    "url": "https://legislacao.fazenda.sp.gov.br/Paginas/art059.aspx",
+    "resumo": "Não cumulatividade: o imposto devido é compensado com o cobrado nas operações anteriores, mediante documento fiscal hábil de contribuinte em situação regular. Confira o texto vigente na data da emissão.",
+    "inicio": "2000-12-01",
+    "fim": null,
+    "uf_emitente": "*",
+    "geral": true
+  },
+  {
+    "codigo": "geral-ricms-sp-st",
+    "dispositivo": "RICMS/SP, arts. 261 a 267 (substituição tributária: disciplina comum)",
+    "url": "https://legislacao.fazenda.sp.gov.br/Paginas/art261.aspx",
+    "resumo": "Disciplina comum da substituição tributária: aplicação restrita às mercadorias previstas, por descrição e classificação, e hipóteses de responsabilidade. Confira o texto vigente na data da emissão.",
+    "inicio": "2000-12-01",
+    "fim": null,
+    "uf_emitente": "*",
+    "geral": true
   }
 ]

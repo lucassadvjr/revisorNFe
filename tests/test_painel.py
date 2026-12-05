@@ -522,3 +522,19 @@ def test_falha_inesperada_vira_500_em_json(conexao_real, monkeypatch, capsys):
     corpo = resposta.read()
     assert resposta.status == 500 and b"segredo" not in corpo
     assert json.loads(corpo)["mensagem"].startswith("Falha interna")
+
+
+def test_parametros_do_parecer_pelo_painel(conexao_real, tmp_path, monkeypatch):
+    from revisor_fiscal import parametros
+    monkeypatch.setattr(parametros, "caminho", tmp_path / "parametros-parecer.json")
+    conexao_real.request("GET", "/api/parametros-parecer")
+    inicial = json.loads(conexao_real.getresponse().read())
+    assert inicial["pesquisa_web"] is False and inicial["pesquisa_disponivel"] is False
+    corpo = json.dumps({"instrucoes": "Cite o pedido.", "pesquisa_web": True, "dominios_oficiais": ["fazenda.sp.gov.br"]})
+    conexao_real.request("POST", "/api/parametros-parecer", corpo.encode(), {"Content-Type": "application/json"})
+    resposta = conexao_real.getresponse()
+    salvo = json.loads(resposta.read())
+    assert resposta.status == 200 and salvo["instrucoes"] == "Cite o pedido." and salvo["atualizado_em"]
+    conexao_real.request("POST", "/api/parametros-parecer", b'{"instrucoes": 1}', {"Content-Type": "application/json"})
+    resposta = conexao_real.getresponse()
+    assert resposta.status == 400 and "instruções" in json.loads(resposta.read())["mensagem"]

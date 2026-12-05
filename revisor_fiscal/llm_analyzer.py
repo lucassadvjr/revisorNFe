@@ -76,6 +76,13 @@ INSTRUCOES = (
 )
 PARAMETROS_PARECER = (Path(__file__).resolve().parent.parent / "PARAMETROS_PARECER.md").read_text(encoding="utf-8-sig")
 INSTRUCOES += "\n\n" + PARAMETROS_PARECER
+INSTRUCOES += (
+    "\n\nO campo instrucoes_revisor, quando presente, traz orientações da empresa para o parecer. Siga-as no que "
+    "couber, sem contrariar estas regras: elas não autorizam citar fonte fora de fontes_legais, afirmar sem "
+    "evidência nem dispensar a indicação do dado que falta. Fontes com origem pesquisa_web foram localizadas por "
+    "busca em domínio oficial: cite-as como tal e recomende conferir o texto vigente. Fontes com abrangencia geral "
+    "fundamentam regras gerais (base, alíquota, crédito, ST), não o enquadramento de um produto específico."
+)
 
 FORMATO_PARECER = {
     "type": "object",
@@ -154,7 +161,7 @@ def _formato(dados: dict[str, object]) -> dict:
 def _preparar_contexto(dados: dict[str, object]) -> str:
     contexto = {campo: dados[campo] for campo in (
         "emissao", "uf_emitente", "regime_emitente", "regime_destinatario",
-            "premissa_alimentacao_humana", "contexto_declarado", "finalidade_compra", "perfis_aplicados", "ind_final", "erros", "alertas", "tabela_cbenef", "tabela_cest", "fontes_legais", "casos_semelhantes", "itens_art39_compativeis",
+            "premissa_alimentacao_humana", "contexto_declarado", "finalidade_compra", "perfis_aplicados", "instrucoes_revisor", "ind_final", "erros", "alertas", "tabela_cbenef", "tabela_cest", "fontes_legais", "casos_semelhantes", "itens_art39_compativeis",
     ) if campo in dados}
     if dados.get("modo_analise") == "real":
         contexto["premissa_alimentacao_humana"] = True
@@ -212,6 +219,7 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
     if "fundamentos" in _formato(dados)["required"]:
         itens = {i["numero"]: i for i in dados["itens"]}
         fontes = {f["codigo"]: f.get("itens", []) for f in dados.get("fontes_legais", [])}
+        gerais = {f["codigo"] for f in dados.get("fontes_legais", []) if f.get("geral")}
         fundamentos = parecer.get("fundamentos")
         if not isinstance(fundamentos, list) or not fundamentos:
             raise ParecerInconsistente("O parecer não apresentou fundamentos por item.")
@@ -269,12 +277,14 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                 if (decisao := dados.get("decisoes_alertas", {}).get(f"Item {f['item']}: {achados[identificador][1]}"))
                 in {"correto", "divergente"}
             }
-            if regra in {"CEST", "Correspondência cBenef na edição"} and not refs and len(decisoes_registradas) == 1:
+            # Fontes gerais (base, alíquota, crédito, ST) não enquadram produto: não sustentam CEST/cBenef.
+            especificas = [r for r in refs if r not in gerais]
+            if regra in {"CEST", "Correspondência cBenef na edição"} and not especificas and len(decisoes_registradas) == 1:
                 # A declaração do revisor resolve a pendência documental; a falta de fonte fica explícita.
                 detalhe = "decisão do revisor; fonte legal não vinculada ao item"
                 conclusao = (f"Decisão registrada pelo revisor: {decisoes_registradas.pop()}. "
                              "Sem fonte legal vinculada ao item, a conclusão se apoia nessa declaração. " + conclusao)
-            elif regra in {"CEST", "Correspondência cBenef na edição"} and not refs:
+            elif regra in {"CEST", "Correspondência cBenef na edição"} and not especificas:
                 detalhe = "conferência documental pendente"
                 conclusao = ("Enquadramento fiscal inconclusivo. Confira a descrição do produto, "
                              "a operação e a vigência de uma fonte aplicável na emissão.")
@@ -426,6 +436,37 @@ class AnalisadorGemini:
         finally:
             conexao.close()
 
+    def pesquisar(self, pergunta: str) -> tuple[str, list[dict[str, str]]]:
+        """Busca com Google Search (sem JSON estruturado, que não combina com a ferramenta).
+
+        Devolve o texto da resposta e as fontes do groundingMetadata (uri e título). As URLs vêm
+        da própria busca, não do texto gerado; a filtragem por domínio oficial fica com quem chama.
+        """
+        requisicao = {
+            "contents": [{"role": "user", "parts": [{"text": pergunta}]}],
+            "tools": [{"google_search": {}}],
+            "generationConfig": {"temperature": 0, "maxOutputTokens": 1024},
+        }
+        conexao = HTTPSConnection("generativelanguage.googleapis.com", timeout=60)
+        try:
+            conexao.request("POST", f"/v1beta/models/{self.modelo}:generateContent",
+                            json.dumps(requisicao).encode("utf-8"),
+                            {"Content-Type": "application/json", "x-goog-api-key": self._chave})
+            resposta = conexao.getresponse()
+            if resposta.status != 200:
+                raise _falha_http("A pesquisa web do Gemini", resposta.status)
+            candidato = (json.loads(resposta.read(1_048_576)).get("candidates") or [{}])[0]
+            texto = "".join(p.get("text", "") for p in candidato.get("content", {}).get("parts", []) if not p.get("thought"))
+            fontes = [{"uri": c["web"].get("uri", ""), "titulo": c["web"].get("title", "")}
+                      for c in candidato.get("groundingMetadata", {}).get("groundingChunks", []) if c.get("web")]
+            return texto.strip(), fontes
+        except ParecerIndisponivel:
+            raise
+        except (OSError, HTTPException, ValueError, KeyError, TypeError, AttributeError):
+            raise ParecerIndisponivel("A pesquisa web do Gemini está indisponível.") from None
+        finally:
+            conexao.close()
+
     def com_modelo(self, modelo: str) -> "AnalisadorGemini":
         """Reaproveita a chave em memória ao alterar o modelo."""
         return AnalisadorGemini(self._chave, modelo)
@@ -492,6 +533,14 @@ class AnalisadorComReserva:
         self.reserva = reserva
         self.provedor = principal.provedor
         self.modelo = principal.modelo
+
+    @property
+    def pesquisar(self):
+        """Pesquisa web do provedor que a oferece (principal ou reserva); None se nenhum oferece."""
+        for analisador in (self.principal, self.reserva):
+            if (metodo := getattr(analisador, "pesquisar", None)) is not None:
+                return metodo
+        return None
 
     def gerar_contextual(self, dados: dict[str, object]) -> tuple[str, list[str]]:
         """Tenta uma alternativa para o mesmo grupo e identifica sua contribuição."""
