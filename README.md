@@ -153,6 +153,8 @@ Em "Parâmetros do parecer" você escreve instruções para a IA (por exemplo, p
 
 ## Pesquisa da IA nas pendências
 
+Com um provedor de IA configurado, a análise passa pela IA automaticamente ao revisar: ela decide as pendências de enquadramento e o parecer já sai com essas decisões e a fundamentação usada, sem etapa manual. O motor continua responsável pelas contas (base × alíquota, totais, chave, CNPJ). Quando a IA considera correto algo que o motor marcou como erro, o alerta fica como conflito para você decidir. O botão abaixo só repete a pesquisa.
+
 Em "Alertas pendentes", o botão "Pesquisar pendências com IA" pede ao provedor configurado que analise os alertas de enquadramento (CEST, cBenef, art. 39, ST) com o XML, o achado do motor e, no Gemini, páginas `.gov.br` da busca. A decisão fica marcada como "decidido pela IA", pode ser reaberta e não vira memória entre notas. "Correto" exige página oficial da busca; sem ela a IA só aponta divergência ou diz qual dado falta. Pendências que dependem de informação sua (regime do destinatário, protocolo na SEFAZ) continuam com você. A busca do Gemini ainda não foi testada com chave real.
 
 ## Ajuda do Bluesoft (`/blueajuda`)

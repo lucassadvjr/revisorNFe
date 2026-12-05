@@ -285,7 +285,23 @@ export function mostrarAlertas(resultado) {
     preencherLista(id, valores);
     el(id).previousElementSibling.hidden = !valores.length;
   }
-  el("pesquisa-ia").hidden = !pendentes.length || !resultado.id_historico || resultado.modo_analise !== "real";
+  const analise = resultado.analise_ia;
+  el("pesquisa-ia").hidden = !resultado.id_historico || resultado.modo_analise !== "real" || (!pendentes.length && !analise && !resultado.aviso_analise_ia);
+  el("pesquisar-ia").textContent = analise ? "Pesquisar de novo com IA" : "Pesquisar pendências com IA";
+  if (resultado.aviso_analise_ia) el("estado-pesquisa").textContent = resultado.aviso_analise_ia;
+  else if (analise) {
+    el("estado-pesquisa").textContent = "Análise da IA (" + analise.provedor + ", " +
+      (analise.usou_busca_web ? "com busca em páginas oficiais" : "sem busca na web") + "): " +
+      analise.resolvidas.length + " decidida(s), " + analise.conflitos.length + " conflito(s) com o motor, " +
+      (analise.inconclusivas.length - analise.conflitos.length) + " sem base suficiente, " +
+      analise.com_o_revisor.length + " dependem de você.";
+    const lista = el("inconclusivas-pesquisa");
+    lista.replaceChildren(...analise.inconclusivas.filter(i => pendentes.includes(i.alerta)).map(i => {
+      const li = document.createElement("li");
+      li.textContent = i.alerta + " → " + (i.conflito ? "" : "falta: ") + i.dado_faltante;
+      return li;
+    }));
+  }
   exibirConclusao(resultado);
   exibirEntrada(resultado);
   el("total-conferidos").textContent = feitos.size;
@@ -491,7 +507,9 @@ export function iniciar() {
       const atual = await fetch("/api/historico/" + resultado.id_historico);
       if (!atual.ok) throw new Error("Não foi possível recarregar a revisão.");
       exibirResultado(await atual.json(), estadoPainel.nome);
+      lista.replaceChildren();
       estado.textContent = dados.resolvidas.length + " pendência(s) resolvida(s) pela IA (" + dados.provedor + ")" +
+        (dados.conflitos.length ? ", " + dados.conflitos.length + " conflito(s) com o motor" : "") +
         (dados.usou_busca_web ? " com busca em páginas oficiais" : " sem busca na web") + ". " +
         dados.inconclusivas.length + " sem conclusão; " + dados.com_o_revisor.length + " dependem de você.";
       for (const i of dados.inconclusivas) {

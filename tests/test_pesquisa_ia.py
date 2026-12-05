@@ -79,7 +79,7 @@ def test_divergente_exige_evidencia_valida(resultado) -> None:
     assert not inventada["decididas"] and all("evidência válida" in i["dado_faltante"] for i in inventada["inconclusivas"])
 
 
-def test_com_busca_so_dominio_gov_br_vale_e_erro_do_motor_nao_vira_correto(resultado) -> None:
+def test_com_busca_so_dominio_gov_br_vale_e_erro_do_motor_vira_conflito(resultado) -> None:
     saida = pesquisa_ia.pesquisar(IAComBusca(), resultado, _pendentes(resultado))
     assert saida["usou_busca_web"]
     severidade = {a["mensagem"]: a["severidade"] for a in resultado["achados"]}
@@ -87,7 +87,7 @@ def test_com_busca_so_dominio_gov_br_vale_e_erro_do_motor_nao_vira_correto(resul
         assert severidade[d["alerta"]] != "erro"
         assert d["fontes"] == ["https://legislacao.fazenda.sp.gov.br"]  # o blog .com.br ficou de fora
     erros = [i for i in saida["inconclusivas"] if severidade[i["alerta"]] == "erro"]
-    assert all("erro neste item" in i["dado_faltante"] for i in erros)
+    assert all(i.get("conflito") and "Conflito" in i["dado_faltante"] for i in erros)
 
 
 def test_dominio_oficial() -> None:
@@ -185,3 +185,48 @@ def test_parecer_distingue_decisao_da_ia(resultado) -> None:
     humano = str(fundamentos(base))
     ia = str(fundamentos(dict(base, alertas_decididos_pela_ia=[alerta])))
     assert "Decisão registrada pelo revisor" in humano and "pesquisa da IA (não do revisor)" in ia
+
+
+def test_revisar_com_ia_ja_decide_pendencias_antes_do_parecer(servidor, monkeypatch) -> None:
+    import painel
+    cliente, configuracao, historico = servidor
+    configuracao.analisador = IA("divergente", ["xml", "motor"])
+    vistos = {}
+
+    def parecer_falso(dados, analisador, salvar, **_):
+        vistos.update(decididos=list(dados.get("alertas_decididos_pela_ia", [])),
+                      respostas=dict(dados.get("respostas_conferencia", {})))
+        return "parecer da IA", []
+    monkeypatch.setattr(painel, "gerar_por_grupos", parecer_falso)
+    revisao = _revisar(cliente)
+    analise = revisao["analise_ia"]
+    assert analise["resolvidas"] and analise["provedor"] == "ollama" and revisao["parecer"] == "parecer da IA"
+    # O parecer já recebeu as decisões e a fundamentação da IA, sem passo manual.
+    assert set(vistos["decididos"]) == set(analise["resolvidas"])
+    assert all(vistos["respostas"][a].startswith("Pesquisa da IA:") for a in analise["resolvidas"])
+    lida = historico.obter(revisao["id_historico"])
+    assert set(lida["alertas_decididos_pela_ia"]) == set(analise["resolvidas"]) and lida["analise_ia"] == analise
+
+
+def test_falha_da_ia_na_analise_nao_impede_o_parecer(servidor, monkeypatch) -> None:
+    import painel
+    cliente, configuracao, _ = servidor
+
+    class Cai(IA):
+        def completar(self, *a):
+            raise ParecerIndisponivel("Modelo fora do ar.")
+    configuracao.analisador = Cai()
+    monkeypatch.setattr(painel, "gerar_por_grupos", lambda dados, a, s, **_: ("parecer", []))
+    revisao = _revisar(cliente)
+    assert "não concluiu" in revisao["aviso_analise_ia"] and revisao["parecer"] == "parecer"
+    assert "analise_ia" not in revisao
+
+
+def test_correto_contra_erro_do_motor_vira_conflito_sem_gravar() -> None:
+    lote = [{"alerta": "Item 1: cBenef inválido", "severidade": "erro",
+             "evidencias": [{"id": "motor", "texto": "x"}, {"id": "xml", "texto": "{}"}]}]
+    bruto = json.dumps({"decisoes": [{"indice": 0, "decisao": "correto", "justificativa": "Consta na tabela.",
+                                      "evidencias": ["web"], "dado_faltante": ""}]})
+    [saida] = pesquisa_ia.validar(lote, bruto, [{"url": "https://portal.fazenda.sp.gov.br"}])
+    assert saida["decisao"] == "inconclusivo" and saida["conflito"]
+    assert "Consta na tabela." in saida["dado_faltante"] and "portal.fazenda.sp.gov.br" in saida["dado_faltante"]

@@ -310,3 +310,12 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Pesquisa prévia (`pesquisa_previa`): só com provedor que tenha busca (Gemini). Mantém apenas anotações com domínio `.gov.br` e o parecer as cita como "pesquisa na web", nunca como fonte legal vinculada. Falha ou provedor sem busca viram aviso e o parecer segue.
 - Verificado: `pytest` 1231 (11 novos), JSON do README `revisada`, 2 itens, 13 alertas, painel no navegador a 390 px.
 - Não verificado: a busca do Gemini com chave real; se a lista padrão de leis atende o seu caso (edite à vontade); qualidade do parecer com instruções livres em modelos reais.
+
+## IA conduz a análise (05/12/2026)
+
+- Decisão do Lucas: a IA conduz a análise e o motor confere as contas. Ao revisar com provedor configurado, `_analise_ia` roda a pesquisa das pendências de enquadramento (CEST, cBenef, art. 39, ST), grava as decisões como "decidido pela IA" e o parecer é gerado em seguida já com elas, sem passo manual. Resumo em `analise_ia` (resolvidas, conflitos, sem base, com o revisor, provedor, busca).
+- Conflito: "correto" da IA contra erro do motor não é gravado; fica pendente com a justificativa e as fontes da IA.
+- Falha da IA na análise vira `aviso_analise_ia` e o parecer segue.
+- Mantido: "correto" só com página oficial da busca (Gemini); sem busca a IA só conclui divergência. Contas, totais, chave, CNPJ, protocolo e regime continuam com o motor ou com a pessoa.
+- Verificado: `pytest` 1234 (3 novos), JSON do README `revisada`, 2 itens, 13 alertas.
+- Não verificado: nenhuma comparação com modelo real entre análise da IA e regras do motor; busca do Gemini com chave real; tempo de revisão com IA lenta (a pesquisa roda antes do parecer, no mesmo pedido).

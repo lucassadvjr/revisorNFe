@@ -788,9 +788,38 @@ class PainelHTTP(BaseHTTPRequestHandler):
         finally:
             self.configuracao.geracao.release()
 
+    def _analise_ia(self, dados: dict[str, object], analisador) -> None:
+        """A IA decide as pendências de enquadramento antes do parecer; as contas seguem com o motor.
+
+        Falha da IA não impede o parecer: vira aviso e as pendências continuam com a pessoa.
+        """
+        dados.pop("aviso_analise_ia", None)
+        identificador = dados.get("id_historico")
+        if analisador is None or not self.historico or not identificador or dados.get("modo_analise") != "real":
+            return
+        feitos = set(dados.get("alertas_confirmados", []))
+        pendentes = [a for a in dict.fromkeys(dados.get("alertas", [])) if a not in feitos]
+        try:
+            saida = pesquisa_ia.pesquisar(analisador, dados, pendentes)
+            gravados = self.historico.conferir_pela_ia(
+                identificador, [(d["alerta"], d["decisao"], d["resposta"]) for d in saida["decididas"]])
+            atual = self.historico.obter(identificador) or {}
+        except (ParecerIndisponivel, FalhaTemporaria, ValueError, sqlite3.Error) as exc:
+            dados["aviso_analise_ia"] = f"A análise da IA não concluiu ({exc}). As pendências continuam com você."
+            return
+        for chave in ("alertas_confirmados", "decisoes_alertas", "respostas_conferencia", "alertas_decididos_pela_ia",
+                      "versao_conferencias"):
+            if chave in atual:
+                dados[chave] = atual[chave]
+        dados["analise_ia"] = {"resolvidas": gravados, "inconclusivas": saida["inconclusivas"],
+                               "conflitos": [i["alerta"] for i in saida["inconclusivas"] if i.get("conflito")],
+                               "com_o_revisor": saida["com_o_revisor"], "usou_busca_web": saida["usou_busca_web"],
+                               "provedor": analisador.provedor, "modelo": analisador.modelo}
+
     def _gerar_parecer(self, dados: dict[str, object]) -> None:
         analisador = self.configuracao.analisador
         try:
+            self._analise_ia(dados, analisador)
             parametros = self._parametros_ativos()
             dados["parametros_analista"] = parametros
             dados.pop("pesquisa_previa", None)
@@ -892,6 +921,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
         finally:
             self.configuracao.geracao.release()
         self._json(HTTPStatus.OK, {"resolvidas": gravados, "inconclusivas": saida["inconclusivas"],
+                                   "conflitos": [i["alerta"] for i in saida["inconclusivas"] if i.get("conflito")],
                                    "com_o_revisor": saida["com_o_revisor"], "usou_busca_web": saida["usou_busca_web"],
                                    "provedor": analisador.provedor, "modelo": analisador.modelo})
 

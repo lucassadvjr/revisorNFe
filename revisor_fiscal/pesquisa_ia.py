@@ -5,7 +5,8 @@ Fonte e limites:
   se o provedor tiver busca (Gemini), páginas de domínios ``.gov.br`` devolvidas pela própria busca.
 - Cada decisão cita ids de evidência do pacote. "correto" exige página oficial achada pela busca (só Gemini); "divergente" exige evidência;
   sem isso a resposta vira "inconclusivo" com o dado que falta. A IA não decide, por exemplo, o regime do destinatário.
-- Erro registrado pelo motor (severidade "erro") nunca vira "correto" por pesquisa da IA.
+- Erro registrado pelo motor (severidade "erro") nunca vira "correto" por pesquisa da IA: vira conflito para a pessoa.
+- Desde 05/12/2026 a pesquisa roda sozinha antes de cada parecer (painel ``_analise_ia``); o botão só repete.
 - A decisão fica marcada como da IA, pode ser reaberta e não alimenta a memória de decisões entre notas.
 - Busca na web: a ligação entre a página e a afirmação é por lote, não por frase. Isso é uma limitação conhecida.
 Trabalho pendente: validar a busca do Gemini com chave real (os testes usam respostas simuladas).
@@ -129,7 +130,11 @@ def validar(lote: list[dict], bruto: str, web: list[dict]) -> list[dict]:
             # O link do motor não prova que a IA leu a norma: "correto" exige página oficial achada pela busca.
             decisao, motivo = "inconclusivo", "Sem página oficial consultada na busca para sustentar o tratamento."
         elif decisao == "correto" and alerta["severidade"] == "erro":
-            decisao, motivo = "inconclusivo", "O motor registrou erro neste item; a pesquisa não o converte em correto."
+            fontes_ia = "; ".join(sorted(paginas)) or "sem página"
+            saida.append({"alerta": alerta["alerta"], "decisao": "inconclusivo", "conflito": True,
+                          "dado_faltante": f"Conflito: a IA considera correto ({justificativa} Fontes: {fontes_ia}), "
+                                           "mas o motor apontou erro. Decida você."})
+            continue
         if decisao == "inconclusivo":
             saida.append({"alerta": alerta["alerta"], "decisao": "inconclusivo",
                           "dado_faltante": " ".join(p for p in (motivo, faltante) if p) or "Dado ou documento que sustente o enquadramento."})
