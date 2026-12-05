@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 from threading import Lock, Thread, Event
-from revisor_fiscal import backup, fila_ia
+from revisor_fiscal import backup, fila_ia, pesquisa_ia
 from revisor_fiscal.banco import VERSAO_ESQUEMA
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -25,7 +25,7 @@ from revisor_fiscal.models import Regime
 from revisor_fiscal.historico import Historico, RevisaoDuplicada
 from revisor_fiscal.embeddings import EmbeddingsIndisponiveis, EmbeddingsOllama
 from revisor_fiscal.llm_analyzer import (
-    MODELO_GEMINI_PADRAO, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, ParecerIndisponivel, ParecerInconsistente,
+    MODELO_GEMINI_PADRAO, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, FalhaTemporaria, ParecerIndisponivel, ParecerInconsistente,
 )
 from time import perf_counter
 from revisor_fiscal.lotes_parecer import gerar_por_grupos
@@ -802,6 +802,39 @@ class PainelHTTP(BaseHTTPRequestHandler):
         finally:
             self.configuracao.geracao.release()
 
+    def _pesquisar_pendencias(self, revisao: int) -> None:
+        """A IA pesquisa os alertas pendentes de enquadramento; o que ela sustenta com fonte sai das pendências."""
+        analisador = self.configuracao.analisador
+        if not self.historico or (resultado := self.historico.obter(revisao)) is None:
+            self._json(HTTPStatus.NOT_FOUND, {"mensagem": "Revisão inexistente."})
+            return
+        if analisador is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Configure a IA (FreeLLMAPI, Gemini ou Ollama) no painel para pesquisar as pendências."})
+            return
+        if resultado.get("modo_analise") != "real":
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "A pesquisa vale só para revisões reais."})
+            return
+        feitos = set(resultado.get("alertas_confirmados", []))
+        pendentes = [a for a in dict.fromkeys(resultado.get("alertas", [])) if a not in feitos]
+        if not self.configuracao.geracao.acquire(blocking=False):
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Há uma geração em andamento. Tente de novo em instantes."})
+            return
+        try:
+            saida = pesquisa_ia.pesquisar(analisador, resultado, pendentes)
+            gravados = self.historico.conferir_pela_ia(
+                revisao, [(d["alerta"], d["decisao"], d["resposta"]) for d in saida["decididas"]])
+        except (ParecerIndisponivel, FalhaTemporaria, ValueError) as exc:
+            self._json(HTTPStatus.BAD_GATEWAY, {"mensagem": f"{exc} As pendências continuam como estavam."})
+            return
+        except sqlite3.Error:
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Falha ao salvar as decisões da pesquisa."})
+            return
+        finally:
+            self.configuracao.geracao.release()
+        self._json(HTTPStatus.OK, {"resolvidas": gravados, "inconclusivas": saida["inconclusivas"],
+                                   "com_o_revisor": saida["com_o_revisor"], "usou_busca_web": saida["usou_busca_web"],
+                                   "provedor": analisador.provedor, "modelo": analisador.modelo})
+
     def _conferir_alertas(self, revisao: int) -> None:
         try:
             tamanho = int(self.headers.get("Content-Length", 0))
@@ -834,6 +867,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         destino = urlsplit(self.path)
         tentativa = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/parecer", destino.path)
         conferencia = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/conferencia", destino.path)
+        if pesquisa := re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/pesquisar-pendencias", destino.path):
+            self._pesquisar_pendencias(int(pesquisa[1]))
+            return
         if ajuda := re.fullmatch(r"/api/blueajuda/temas/([a-z0-9-]{1,60})/(tutorial|pergunta)", destino.path):
             (self._ajuda_tutorial if ajuda[2] == "tutorial" else self._ajuda_pergunta)(ajuda[1])
             return

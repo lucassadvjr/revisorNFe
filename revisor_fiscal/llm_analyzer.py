@@ -71,6 +71,7 @@ INSTRUCOES = (
     "Para conclusões legais sem fonte aplicável, declare a questão inconclusiva. "
     "Separe a aritmética do ICMS do enquadramento no benefício. Decisões de conferência do usuário são declarações do revisor, "
     "não fatos do XML nem fontes legais. Registre-as como informação fornecida e explique seu efeito no apontamento. "
+    "Em conferencias_registradas_pelo_revisor, origem ia indica decisão da pesquisa automática, não do revisor: diga isso ao citá-la. "
     "Quando conferencias_registradas_pelo_revisor trouxer decisão correto para um apontamento, não o repita como inconclusivo: "
     "conclua como compatível por confirmação do revisor, diga que a conclusão se apoia nessa declaração e use o fundamento_informado. "
     "Uma decisão divergente continua sendo divergência. Em sugestoes_decisoes_anteriores, a decisão de uma nota anterior idêntica "
@@ -181,6 +182,7 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
     conferencias = {
         alerta: {
             "decisao": decisoes_alertas.get(alerta, "anterior"),
+            "origem": "ia" if alerta in dados.get("alertas_decididos_pela_ia", []) else "revisor",
             "fundamento_informado": dados.get("respostas_conferencia", {}).get(alerta, ""),
         }
         for alerta in alertas_confirmados
@@ -318,7 +320,9 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
             if regra in {"CEST", "Correspondência cBenef na edição"} and not refs and len(decisoes_registradas) == 1:
                 # A declaração do revisor resolve a pendência documental; a falta de fonte fica explícita.
                 detalhe = "decisão do revisor; fonte legal não vinculada ao item"
-                conclusao = (f"Decisão registrada pelo revisor: {decisoes_registradas.pop()}. "
+                pela_ia = all(f"Item {f['item']}: {achados[i][1]}" in dados.get("alertas_decididos_pela_ia", []) for i in ids)
+                quem = "Decisão da pesquisa da IA (não do revisor)" if pela_ia else "Decisão registrada pelo revisor"
+                conclusao = (f"{quem}: {decisoes_registradas.pop()}. "
                              "Sem fonte legal vinculada ao item, a conclusão se apoia nessa declaração. " + conclusao)
             elif regra in {"CEST", "Correspondência cBenef na edição"} and not refs:
                 detalhe = "conferência documental pendente"
@@ -487,6 +491,48 @@ class AnalisadorGemini:
             raise
         except TimeoutError:
             raise FalhaTemporaria("A API Gemini excedeu o tempo de espera de 60 segundos.") from None
+        except (OSError, HTTPException, ValueError, KeyError, TypeError, AttributeError):
+            raise ParecerIndisponivel("A API Gemini está indisponível ou a resposta é inválida.") from None
+        finally:
+            conexao.close()
+
+    def pesquisar(self, sistema: str, usuario: str, esquema: dict) -> tuple[str, list[dict]]:
+        """Instrução livre com busca do Google. Devolve (JSON bruto, páginas consultadas com o domínio de cada uma).
+
+        A API não aceita esquema estruturado junto com a busca, então o esquema segue no texto do pedido.
+        O Gemini informa só o domínio de cada página consultada; é isso que a validação usa.
+        Não verificado com chave real: se a API recusar, o chamador volta para `completar` sem busca.
+        """
+        requisicao = {
+            "systemInstruction": {"parts": [{"text": sistema + " Responda apenas com JSON neste esquema: "
+                                             + json.dumps(esquema, ensure_ascii=False)}]},
+            "contents": [{"role": "user", "parts": [{"text": usuario}]}],
+            "tools": [{"google_search": {}}],
+            "generationConfig": {"maxOutputTokens": LIMITE_SAIDA_TOKENS, "temperature": 0},
+        }
+        conexao = HTTPSConnection("generativelanguage.googleapis.com", timeout=90)
+        try:
+            conexao.request("POST", f"/v1beta/models/{self.modelo}:generateContent",
+                            json.dumps(requisicao).encode("utf-8"),
+                            {"Content-Type": "application/json", "x-goog-api-key": self._chave})
+            resposta = conexao.getresponse()
+            if resposta.status != 200:
+                raise _falha_http("A API Gemini", resposta.status)
+            candidato = (json.loads(resposta.read(1_048_576)).get("candidates") or [{}])[0]
+            if candidato.get("finishReason") != "STOP":
+                raise ParecerIndisponivel("A API Gemini não entregou uma resposta completa.")
+            texto = "".join(p.get("text", "") for p in candidato["content"]["parts"] if not p.get("thought"))
+            texto = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", texto)
+            paginas = []
+            for trecho in (candidato.get("groundingMetadata") or {}).get("groundingChunks") or []:
+                dominio = str((trecho.get("web") or {}).get("title") or "").strip().lower()
+                if re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}", dominio):
+                    paginas.append({"url": f"https://{dominio}", "titulo": dominio})
+            return texto, paginas
+        except ParecerIndisponivel:
+            raise
+        except TimeoutError:
+            raise FalhaTemporaria("A API Gemini excedeu o tempo de espera de 90 segundos.") from None
         except (OSError, HTTPException, ValueError, KeyError, TypeError, AttributeError):
             raise ParecerIndisponivel("A API Gemini está indisponível ou a resposta é inválida.") from None
         finally:

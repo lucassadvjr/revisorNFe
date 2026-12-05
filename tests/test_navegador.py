@@ -189,3 +189,34 @@ def test_blueajuda_abre_tema_sem_ia_e_sem_requisicao_externa(painel_real, navega
     expect(pagina.locator("#estado-pergunta")).to_contain_text("Configure a IA")
     assert pagina.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert not externas and not erros
+
+
+def test_pesquisar_pendencias_com_ia_move_alertas_e_marca_origem(tmp_path, monkeypatch, navegador):
+    import json as _json
+
+    class IAFalsa:
+        provedor, modelo = "ollama", "falso"
+
+        def completar(self, sistema, usuario, esquema):
+            n = len(_json.loads(usuario)["alertas"])
+            return _json.dumps({"decisoes": [{"indice": i, "decisao": "divergente", "justificativa": "O CST declarado contraria o CFOP.",
+                                              "evidencias": ["xml", "motor"], "dado_faltante": ""} for i in range(n)]})
+
+    monkeypatch.setattr(painel, "consultar_cadastro", lambda cnpj, fonte="BrasilAPI": (_ for _ in ()).throw(URLError("off")))
+    configuracao = painel.ConfiguracaoIA(analisador=IAFalsa())
+    handler = partial(PainelHTTP, historico=Historico(tmp_path / "h.sqlite3"), configuracao=configuracao, demonstracao=False)
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as servidor:
+        Thread(target=servidor.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+        pagina = navegador.new_page(viewport={"width": 1280, "height": 900})
+        erros = []
+        pagina.on("pageerror", lambda e: erros.append(str(e)))
+        pagina.goto(f"http://127.0.0.1:{servidor.server_port}/")
+        _revisar(pagina, FIXTURE, destinatario="lucro_real", finalidade="revenda", atividade="atacadista")
+        antes = pagina.locator("#alertas > li").count()
+        pagina.click("#pesquisar-ia")
+        playwright_api.expect(pagina.locator("#estado-pesquisa")).to_contain_text("resolvida(s) pela IA")
+        assert pagina.locator("#alertas > li").count() < antes
+        pagina.locator("#conferidos > summary").click()
+        playwright_api.expect(pagina.locator(".marca-ia").first).to_contain_text("decidido pela IA")
+        assert erros == []
+        servidor.shutdown()

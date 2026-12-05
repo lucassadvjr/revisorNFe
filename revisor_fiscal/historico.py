@@ -106,6 +106,8 @@ class Historico:
                 banco.execute("ALTER TABLE conferencias ADD COLUMN resposta TEXT")
             # Código estável do achado (regras.py). Migração aditiva: registros antigos são
             # preenchidos pelo texto, que continua sendo a chave primária.
+            if "origem" not in {r[1] for r in banco.execute("PRAGMA table_info(conferencias)")}:
+                banco.execute("ALTER TABLE conferencias ADD COLUMN origem TEXT NOT NULL DEFAULT 'revisor'")
             if "codigo" not in {r[1] for r in banco.execute("PRAGMA table_info(conferencias)")}:
                 banco.execute("ALTER TABLE conferencias ADD COLUMN codigo TEXT")
             banco.executemany("UPDATE conferencias SET codigo=? WHERE revisao=? AND alerta=?",
@@ -364,6 +366,7 @@ class Historico:
             decisoes = dict(banco.execute(
                 "SELECT alerta, decisao FROM conferencias WHERE revisao=? ORDER BY alerta", (id_revisao,)))
             respostas = dict(banco.execute("SELECT alerta, resposta FROM conferencias WHERE revisao=? AND resposta IS NOT NULL", (id_revisao,)))
+            pela_ia = [a for (a,) in banco.execute("SELECT alerta FROM conferencias WHERE revisao=? AND origem='ia'", (id_revisao,))]
         if linha is None:
             return None
         resultado = json.loads(linha[0])
@@ -374,6 +377,8 @@ class Historico:
         if decisoes:
             resultado["alertas_confirmados"] = list(decisoes)
             resultado["decisoes_alertas"] = decisoes
+        if pela_ia:
+            resultado["alertas_decididos_pela_ia"] = pela_ia
         if sugestoes := self._sugestoes_memoria(resultado, id_revisao):
             resultado["sugestoes_memoria"] = sugestoes
         resultado["id_historico"] = id_revisao
@@ -498,10 +503,40 @@ class Historico:
                 banco.executemany("DELETE FROM conferencias WHERE revisao=? AND alerta=?",
                                   [(revisao, alerta) for alerta in alertas])
 
+    def conferir_pela_ia(self, revisao: int, decisoes: list[tuple[str, str, str]]) -> list[str]:
+        """Grava decisões da pesquisa da IA só em alertas ainda pendentes e devolve os alertas gravados.
+
+        Cada tupla é (alerta, "correto" ou "divergente", justificativa com as fontes). A decisão de uma pessoa
+        nunca é substituída, e a decisão da IA não entra na memória entre notas (que guarda só o que o revisor confirmou).
+        """
+        gravados: list[str] = []
+        with closing(conectar(self.caminho)) as banco, banco:
+            banco.execute("BEGIN IMMEDIATE")
+            linha = banco.execute("SELECT resultado FROM revisoes WHERE id=?", (revisao,)).fetchone()
+            if not linha:
+                raise ValueError("Revisão ausente.")
+            resultado = json.loads(linha[0])
+            existentes = set(resultado.get("alertas", []))
+            for alerta, decisao, resposta in decisoes:
+                if alerta not in existentes or decisao not in ("correto", "divergente"):
+                    continue
+                cursor = banco.execute(
+                    "INSERT OR IGNORE INTO conferencias(revisao, alerta, decisao, resposta, codigo, origem) VALUES (?,?,?,?,?,'ia')",
+                    (revisao, alerta, decisao, resposta[:480] or None, codigo_de(alerta)))
+                if cursor.rowcount:
+                    gravados.append(alerta)
+            if gravados:
+                if resultado.get("parecer"):
+                    resultado["estado_validacao_parecer"] = "desatualizado"
+                resultado["versao_conferencias"] = resultado.get("versao_conferencias", 0) + 1
+                banco.execute("UPDATE revisoes SET resultado=? WHERE id=?", (_sem_derivados(resultado), revisao))
+        return gravados
+
     def atualizar(self, id_revisao: int, resultado: dict[str, object]) -> None:
         """Atualiza o JSON de uma revisão existente, preservando seus índices."""
         dados = {campo: valor for campo, valor in resultado.items() if campo not in (
-            "id_historico", "alertas_confirmados", "decisoes_alertas", "respostas_conferencia", "sugestoes_memoria")}
+            "id_historico", "alertas_confirmados", "decisoes_alertas", "respostas_conferencia", "sugestoes_memoria",
+        "alertas_decididos_pela_ia")}
         with closing(conectar(self.caminho)) as banco, banco:
             banco.execute("BEGIN IMMEDIATE")
             linha = banco.execute("SELECT resultado FROM revisoes WHERE id=?", (id_revisao,)).fetchone()

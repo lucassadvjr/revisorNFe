@@ -155,7 +155,9 @@ def gerar_fundamentos(dados: dict[str, Any]) -> str:
             "verificado" if decisao == "correto" else achado.get("severidade", "apontamento")
         )
         if decisao in {"correto", "divergente"}:
-            conclusao = f"Decisão registrada pelo revisor: {decisao}."
+            quem = ("Decisão da pesquisa da IA (não do revisor)" if achado.get("mensagem") in dados.get("alertas_decididos_pela_ia", [])
+                    else "Decisão registrada pelo revisor")
+            conclusao = f"{quem}: {decisao}."
         elif estado == "erro":
             conclusao = "Divergência registrada pelo motor; revisar antes de lançar."
         else:

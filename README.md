@@ -147,6 +147,10 @@ O botão **Baixar planilha da entrada (CSV)** gera uma linha por item (valores, 
 
 O painel guarda, por CNPJ, o último regime e a finalidade declarados para a loja destinatária e o CNAE e a atividade declarados para o fornecedor. Na próxima nota, esses campos são preenchidos com a origem visível ("revisão #N, data"); o valor do formulário sempre prevalece. A memória de decisões vale para o mesmo produto do mesmo fornecedor (código, GTIN, NCM, CEST, CST, cBenef, CFOP, origem e percentuais), independentemente de quantidade e valor; regras aritméticas (base, ICMS, ST, totais) não geram sugestão. Sugestões continuam exigindo confirmação.
 
+## Pesquisa da IA nas pendências
+
+Em "Alertas pendentes", o botão "Pesquisar pendências com IA" pede ao provedor configurado que analise os alertas de enquadramento (CEST, cBenef, art. 39, ST) com o XML, o achado do motor e, no Gemini, páginas `.gov.br` da busca. A decisão fica marcada como "decidido pela IA", pode ser reaberta e não vira memória entre notas. "Correto" exige página oficial da busca; sem ela a IA só aponta divergência ou diz qual dado falta. Pendências que dependem de informação sua (regime do destinatário, protocolo na SEFAZ) continuam com você. A busca do Gemini ainda não foi testada com chave real.
+
 ## Ajuda do Bluesoft (`/blueajuda`)
 
 Tutoriais curtos de como conferir a entrada no Bluesoft, em `http://127.0.0.1:8771/blueajuda`. O conteúdo vem de `revisor_fiscal/blueajuda_conteudo.json` (fontes e grau de confiança por passo). Com IA configurada, o botão "Simplificar com IA" reescreve o tema em linguagem simples e a caixa de pergunta responde só com base no material; sem IA, o conteúdo curado aparece igual. Para corrigir um passo, edite o JSON: o hash muda e tutoriais antigos deixam de valer. A ajuda orienta; não lança nada no ERP.

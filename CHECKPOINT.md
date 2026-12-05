@@ -294,3 +294,11 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - Campo de chave também para o FreeLLMAPI em "Parecer por IA". A chave digitada fica só na memória do processo (não vai para arquivo nem para as respostas da API); vazio usa FREELLM_API_KEY. Reaplicar com o campo vazio mantém a chave da sessão. Não há opção "lembrar" para o FreeLLMAPI (a gravação protegida existente é do Gemini).
 - Teste do DANFE no navegador estabilizado (esperava o evento `close` de forma síncrona).
 - Não verificado: uso com um FreeLLMAPI real; a chave perdida não pode ser recuperada aqui, só gerada de novo no FreeLLMAPI.
+
+## Pesquisar pendências com IA (04/12/2026)
+
+- Botão "Pesquisar pendências com IA" em "Alertas pendentes" (`POST /api/historico/{id}/pesquisar-pendencias`). A IA só trata alertas de enquadramento (CEST, cBenef/cesta, art. 39, ST/CFOP-CST). Regime do destinatário, protocolo, chave, totais e CNPJ continuam com a pessoa, porque nenhuma pesquisa os resolve.
+- Pacote por alerta: achado do motor, campos do item no XML, link da fonte oficial do motor e, com Gemini, os domínios `.gov.br` devolvidos pela busca do Google. Travas em `revisor_fiscal/pesquisa_ia.py`: "correto" só com página oficial da busca (sem Gemini a IA só consegue "divergente" ou "inconclusivo"); erro do motor nunca vira "correto"; evidência citada precisa existir; sem base, "inconclusivo" com o dado que falta.
+- Decisão da IA vale como resolvida, fica marcada (`conferencias.origem = 'ia'`, esquema compatível por ALTER TABLE), aparece como "decidido pela IA" e pode ser reaberta. Não sobrescreve decisão de pessoa e não alimenta a memória de decisões entre notas. O parecer diz "Decisão da pesquisa da IA (não do revisor)".
+- Verificado: `pytest` 1221 (9 novos de pesquisa + 1 de navegador), JSON do README `revisada`, 2 itens, 13 alertas.
+- Não verificado: a busca do Gemini com chave real (o formato `google_search` e `groundingMetadata` segue a documentação, mas não foi chamado); o Gemini informa só o domínio da página, não a página nem o trecho, então a ligação entre afirmação e fonte é por lote; qualidade das decisões com FreeLLMAPI/Ollama reais.

@@ -204,6 +204,12 @@ export function preencherLista(id, valores, resultado = estadoPainel.resultado) 
       item.append(caixa, " ");
     }
     item.append(textoComFontes(grupo.texto));
+    if (id !== "alertas" && grupo.ocorrencias.some(o => resultado.alertas_decididos_pela_ia?.includes(o.valor))) {
+      const marca = document.createElement("small");
+      marca.className = "marca-ia";
+      marca.textContent = " · decidido pela IA (reabra para decidir você)";
+      item.append(marca);
+    }
     for (const {numero, detalhe} of grupo.ocorrencias) {
       if (!numero) continue;
       const linha = linhasItens.get(Number(numero))?.linha;
@@ -279,6 +285,7 @@ export function mostrarAlertas(resultado) {
     preencherLista(id, valores);
     el(id).previousElementSibling.hidden = !valores.length;
   }
+  el("pesquisa-ia").hidden = !pendentes.length || !resultado.id_historico || resultado.modo_analise !== "real";
   exibirConclusao(resultado);
   exibirEntrada(resultado);
   el("total-conferidos").textContent = feitos.size;
@@ -469,6 +476,36 @@ export function opcoesConferencia(texto, item) {
 
 export function iniciar() {
   el("cancelar-conferencia").onclick = () => dialogo.close();
+  el("pesquisar-ia").onclick = async function () {
+    const resultado = estadoPainel.resultado;
+    const estado = el("estado-pesquisa");
+    const lista = el("inconclusivas-pesquisa");
+    this.disabled = true;
+    this.setAttribute("aria-busy", "true");
+    lista.replaceChildren();
+    estado.textContent = "Pesquisando as pendências…";
+    try {
+      const resposta = await fetch("/api/historico/" + resultado.id_historico + "/pesquisar-pendencias", {method: "POST"});
+      const dados = await resposta.json().catch(() => ({}));
+      if (!resposta.ok) throw new Error(dados.mensagem || "Falha na pesquisa.");
+      const atual = await fetch("/api/historico/" + resultado.id_historico);
+      if (!atual.ok) throw new Error("Não foi possível recarregar a revisão.");
+      exibirResultado(await atual.json(), estadoPainel.nome);
+      estado.textContent = dados.resolvidas.length + " pendência(s) resolvida(s) pela IA (" + dados.provedor + ")" +
+        (dados.usou_busca_web ? " com busca em páginas oficiais" : " sem busca na web") + ". " +
+        dados.inconclusivas.length + " sem conclusão; " + dados.com_o_revisor.length + " dependem de você.";
+      for (const i of dados.inconclusivas) {
+        const li = document.createElement("li");
+        li.textContent = i.alerta + " → falta: " + i.dado_faltante;
+        lista.append(li);
+      }
+    } catch (erro) {
+      estado.textContent = erro.message;
+    } finally {
+      this.disabled = false;
+      this.removeAttribute("aria-busy");
+    }
+  };
   el("parecer-conferencias").onclick = async function () {
     const resultado = estadoPainel.resultado;
     this.disabled = true;
