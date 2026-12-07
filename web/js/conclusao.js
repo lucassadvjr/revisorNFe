@@ -74,7 +74,7 @@ function exibirEntrada(resultado) {
   const pendencias = pendenciasPorItem(resultado);
   const grupos = new Map();
   for (const item of orientacao.itens) {
-    const chave = JSON.stringify([item.fornecedor, item.cfop_entrada, item.motivo, item.credito,
+    const chave = JSON.stringify([item.fornecedor, item.cfop_entrada, item.motivo, item.credito, item.credito_pis_cofins?.texto,
       item.conferir.filter(c => !c.startsWith("Quantidade"))]);
     if (!grupos.has(chave)) grupos.set(chave, {item, numeros: []});
     grupos.get(chave).numeros.push(item.numero);
@@ -112,8 +112,14 @@ function exibirEntrada(resultado) {
     motivo.textContent = item.motivo;
     const credito = document.createElement("p");
     credito.className = "credito";
-    credito.textContent = item.credito;
+    credito.textContent = "ICMS: " + item.credito;
     entrada.append(cfop, motivo, credito);
+    if (item.credito_pis_cofins?.texto) {
+      const contribuicoes = document.createElement("p");
+      contribuicoes.className = "credito";
+      contribuicoes.textContent = "PIS/COFINS: " + item.credito_pis_cofins.texto;
+      entrada.append(contribuicoes);
+    }
     const conferir = document.createElement("td");
     const lista = document.createElement("ul");
     for (const texto of item.conferir) {
@@ -437,14 +443,17 @@ function csvEntrada(resultado) {
   const numero = valor => valor == null || valor === "" ? "" : String(valor).replace(".", ",");
   const cabecalho = ["Item", "Descrição", "NCM", "CFOP fornecedor", "CST/CSOSN", "cBenef", "Quantidade", "Unidade",
     "Valor produto", "Base ICMS", "Alíquota ICMS", "ICMS", "Carga efetiva %", "ICMS-ST", "CFOP entrada",
-    "Crédito", "Pedido", "Item pedido", "Divergências", "Alertas pendentes"];
+    "Crédito", "CST PIS/COFINS", "PIS XML", "COFINS XML", "Crédito PIS estimado", "Crédito COFINS estimado",
+    "Crédito PIS/COFINS", "Pedido", "Item pedido", "Divergências", "Alertas pendentes"];
   const linhas = resultado.itens.map(item => {
     const entrada = orientacao?.itens.find(e => e.numero === item.numero) ?? {};
     const p = pendencias.get(item.numero) ?? {erros: 0, pendentes: 0, divergentes: 0};
     return [item.numero, item.descricao, item.ncm, item.cfop, item.cst ?? item.csosn, item.cbenef, numero(item.q_com),
       item.u_com, numero(item.v_prod), numero(item.base_icms), numero(item.aliquota), numero(item.valor_icms),
       numero(item.carga_efetiva_xml ?? item.carga_nominal_xml), numero(item.icms_st), entrada.cfop_entrada ?? "a definir",
-      entrada.credito ?? "", item.pedido, item.item_pedido, p.erros + p.divergentes, p.pendentes];
+      entrada.credito ?? "", item.pis?.CST ?? "", numero(item.pis?.valor), numero(item.cofins?.valor),
+      numero(entrada.credito_pis_cofins?.pis), numero(entrada.credito_pis_cofins?.cofins), entrada.credito_pis_cofins?.texto ?? "",
+      item.pedido, item.item_pedido, p.erros + p.divergentes, p.pendentes];
   });
   const celula = valor => {
     const texto = String(valor ?? "");

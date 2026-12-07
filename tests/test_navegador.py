@@ -82,10 +82,12 @@ def test_fluxo_completo_no_navegador(painel_real, navegador, tmp_path):
 
     with pagina.expect_download() as baixado:
         pagina.click("#baixar-entrada")
-    planilha = Path(baixado.value.path()).read_text(encoding="utf-8-sig").splitlines()
-    assert planilha[0].startswith("Item;Descrição;NCM;CFOP fornecedor") and len(planilha) == 4
-    colunas = planilha[1].split(";")
-    assert colunas[14] == "1.102" and colunas[12] == "7,00" and colunas[16] == "PC-1001"
+    import csv
+    planilha = list(csv.DictReader(Path(baixado.value.path()).read_text(encoding="utf-8-sig").splitlines(), delimiter=";"))
+    assert len(planilha) == 3
+    linha = planilha[0]
+    assert linha["CFOP entrada"] == "1.102" and linha["Carga efetiva %"] == "7,00" and linha["Pedido"] == "PC-1001"
+    assert linha["Crédito PIS/COFINS"].startswith("XML sem grupo de PIS/COFINS")
 
     cartao = pagina.locator("#alertas > li", has_text="pRedBC 38.89%").first
     pendentes = int(pagina.inner_text("#total-alertas"))

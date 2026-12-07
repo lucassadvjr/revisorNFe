@@ -4,6 +4,7 @@ from .diferimento import conferir_diferimento
 from .fcp import conferir_fcp
 from .memoria_calculo import montar_memoria
 from .ibscbs import conferir_ibscbs, conferir_totais_ibscbs
+from .pis_cofins import alertas_pis_cofins, conferir_pis_cofins, conferir_totais_pis_cofins
 from .vigencias import avisos_janelas
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
@@ -109,7 +110,7 @@ def revisar(
         erros_chave, alertas_chave = validar_chave(nota)
         resultado.erros.extend(erros_chave + validar_cnpjs(nota))
         resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota) + conferir_vnf(nota)
-                                 + conferir_totais_ibscbs(nota))
+                                 + conferir_totais_ibscbs(nota) + conferir_totais_pis_cofins(nota))
     if nota.uf_emitente == "SP" and nota.emissao >= INICIO_CBENEF_SP:
         edicao = next((edicao for edicao in edicoes_cbenef if edicao.cobre(nota.emissao)), None)
         if edicao:
@@ -337,6 +338,10 @@ def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Conte
             )
         elif not fora and pmpf["estado"] == "inconclusivo":
             t.alertas.append("PMPF inconclusivo. " + pmpf["motivo"])
+    if contribuicoes := conferir_pis_cofins(item):
+        t.dados["conferencia_pis_cofins"] = contribuicoes
+        t.dados["cobertura"]["PIS/COFINS (cálculo)"] = contribuicoes["estado"]
+        t.alertas.extend(alertas_pis_cofins(contribuicoes))
     if ibscbs := conferir_ibscbs(item):
         t.dados["conferencia_ibscbs"] = ibscbs
         t.dados["cobertura"]["IBS/CBS (cálculo)"] = ibscbs["estado"]

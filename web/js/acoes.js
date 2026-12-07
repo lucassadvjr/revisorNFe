@@ -190,6 +190,7 @@ function prepararEspelho() {
     if (item.carga_efetiva_xml != null) escrever("p", "Carga efetiva (vICMS ÷ base integral) · " + item.carga_efetiva_xml + "%");
     const entrada = r.orientacao_entrada?.itens?.find(e => e.numero === item.numero);
     if (entrada) escrever("p", "Entrada · " + (entrada.cfop_entrada ? "CFOP " + entrada.cfop_entrada : "CFOP a definir") + " · " + entrada.credito);
+    if (entrada?.credito_pis_cofins) escrever("p", "PIS/COFINS na entrada · " + entrada.credito_pis_cofins.texto);
     if (!r.parecer && item.conferencia_pmpf) {
       const pmpf = pesquisaPrecoSt(item, r.emissao);
       if (pmpf) folha.append(pmpf);

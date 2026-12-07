@@ -15,6 +15,7 @@ COBERTURAS_DETERMINISTICAS = {
     "Carga efetiva × declarada": "CARGA_EFETIVA",
     "Alíquota interestadual": "ALIQUOTA_INTERESTADUAL",
     "IBS/CBS (cálculo)": "IBSCBS",
+    "PIS/COFINS (cálculo)": "PIS_COFINS",
     "Base ICMS-ST por PMPF": "PMPF",
     "Base ICMS-ST por MVA declarada": "BASE_MVA",
     "IVA-ST de referência": "IVA_REFERENCIA",
@@ -57,6 +58,11 @@ def _texto_evidencia(regra: str, item: dict[str, Any], dados: dict[str, Any]) ->
         conf = item.get("conferencia_aliquota_interestadual", {})
         return (f"Origem {conf.get('origem')}; pICMS {conf.get('pICMS')}%; UF {dados.get('uf_emitente')} → SP; "
                 f"alíquota esperada {conf.get('esperada')}%.")
+    if regra == "PIS_COFINS":
+        conf = item.get("conferencia_pis_cofins", {})
+        partes = [f"{nome} CST {conf.get(nome, {}).get('CST')}: XML R$ {conf.get(nome, {}).get('valor', '0.00')}, "
+                  f"calculado R$ {conf.get(nome, {}).get('calculado', '—')}" for nome in ("PIS", "COFINS")]
+        return "; ".join(partes) + (f"; base {conf['composicao_base']}." if conf.get("composicao_base") else ".")
     if regra == "IBSCBS":
         conf = item.get("conferencia_ibscbs", {})
         parcelas = "; ".join(f"{nome} {p['aliquota']}% = R$ {p['calculado']} (XML R$ {p['xml']})"
