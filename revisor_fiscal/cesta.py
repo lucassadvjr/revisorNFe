@@ -140,7 +140,13 @@ def conferir_art39(nota: Nota, item: Item, destinatario: Regime, contexto: Conte
     mensagens = []
     mensagens.extend(contexto.avaliar())
     if nota.ind_final == "1" or destinatario in (Regime.SIMPLES_NACIONAL, Regime.MEI):
-        mensagens.append(f"Art. 39 exclui consumidor final e destinatário do Simples. Há impedimento nos dados informados. {ART39}")
+        motivos = []
+        if nota.ind_final == "1":
+            motivos.append("o XML marca operação com consumidor final (indFinal=1); se a compra é para revenda, "
+                           "confirme com o fornecedor se o indicador foi emitido por engano")
+        if destinatario in (Regime.SIMPLES_NACIONAL, Regime.MEI):
+            motivos.append(f"o destinatário foi informado como {destinatario.value}")
+        mensagens.append(f"Art. 39 exclui consumidor final e destinatário do Simples. Impedimento: {'; '.join(motivos)}. {ART39}")
     elif contexto.atividade in ("varejista", "outra"):
         mensagens.append(f"Art. 39: impedimento pela atividade efetiva declarada. Conferir a atividade da saída. {ART39}")
     else:

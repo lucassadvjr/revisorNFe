@@ -111,8 +111,15 @@ ESPECIAIS = {
 TRANSFERENCIA = ("Transferência entre estabelecimentos do mesmo titular: não é fato gerador do ICMS desde 01/01/2024 "
                  "(LC 87/96, art. 12, § 4º, incluído pela LC 204/2023). Em remessa interestadual, o valor no campo do "
                  "ICMS é a transferência de crédito; confira o tratamento adotado (art. 12, § 5º).")
-for _sufixo in ("151", "152", "408", "409", "552", "557"):
-    ESPECIAIS[_sufixo] = (_sufixo, TRANSFERENCIA)
+# Na transferência, o CFOP de entrada segue a destinação no estabelecimento que recebe (tabela de CFOP, Convênio
+# s/nº de 15/12/1970, anexo do Ajuste SINIEF 07/2001): (sem ST, com ST); uso, consumo e ativo não têm código com ST.
+TRANSFERENCIAS = frozenset({"151", "152", "408", "409", "552", "557"})
+SUFIXOS_TRANSFERENCIA = {
+    "revenda": ("152", "409"),
+    "industrializacao": ("151", "408"),
+    "uso_consumo": ("557", "557"),
+    "ativo": ("552", "552"),
+}
 SEM_ENTRADA_9 = frozenset({"929", "931", "932", "933"})
 NOMES_9 = {"908": "comodato", "909": "retorno de comodato", "910": "bonificação, doação ou brinde",
            "911": "amostra grátis", "912": "demonstração", "913": "retorno de demonstração", "915": "conserto",
@@ -120,9 +127,45 @@ NOMES_9 = {"908": "comodato", "909": "retorno de comodato", "910": "bonificaçã
            "949": "outra saída não especificada"}
 
 
-def _cfop_especial(cfop: str, digito: str, finalidade: str) -> tuple[str | None, str] | None:
-    """Entrada para devoluções, entrega futura, venda à ordem e outras saídas (grupo 9)."""
+# Combustíveis e lubrificantes têm grupo próprio na tabela de CFOP: saídas 5/6.651 a 5/6.656 e 5/6.667; entradas
+# 1/2.651 (industrialização), 1/2.652 (comercialização) e 1/2.653 (consumidor ou usuário final).
+COMBUSTIVEIS = frozenset({"651", "652", "653", "654", "655", "656", "667"})
+COMBUSTIVEL_CONSUMIDOR_FINAL = frozenset({"653", "656", "667"})
+SUFIXOS_COMBUSTIVEL = {"industrializacao": "651", "revenda": "652", "uso_consumo": "653"}
+
+
+def _combustivel(cfop: str, digito: str, finalidade: str) -> tuple[str | None, str]:
+    motivo = "Compra de combustível ou lubrificante: a entrada usa o grupo 1/2.65x da tabela de CFOP."
+    if finalidade not in SUFIXOS_COMBUSTIVEL:
+        return None, (motivo + " Para ativo ou sem finalidade informada, confirme o CFOP com o contador "
+                      "(1/2.653 para consumo próprio).")
+    if finalidade != "uso_consumo" and cfop[1:] in COMBUSTIVEL_CONSUMIDOR_FINAL:
+        motivo += (f" O fornecedor emitiu {cfop[0]}.{cfop[1:]}, venda a consumidor ou usuário final: confirme a "
+                   "destinação antes de lançar como revenda ou industrialização.")
+    return f"{digito}.{SUFIXOS_COMBUSTIVEL[finalidade]}", motivo
+
+
+def _transferencia(cfop: str, digito: str, finalidade: str, st: bool) -> tuple[str | None, str]:
     sufixo = cfop[1:]
+    st = st or sufixo in ("408", "409")
+    if finalidade not in SUFIXOS_TRANSFERENCIA:
+        sugestao = SUFIXOS_TRANSFERENCIA["revenda"][st]
+        return None, f"Informe a finalidade da compra. Se for revenda: {digito}.{sugestao}. {TRANSFERENCIA}"
+    destino = SUFIXOS_TRANSFERENCIA[finalidade][st]
+    if destino == sufixo:
+        return f"{digito}.{destino}", TRANSFERENCIA
+    return f"{digito}.{destino}", (f"{FINALIDADES[finalidade]}: o fornecedor transferiu como {cfop[0]}.{sufixo}, mas a "
+                                   "entrada segue a destinação no estabelecimento que recebe; confirme a destinação. "
+                                   + TRANSFERENCIA)
+
+
+def _cfop_especial(cfop: str, digito: str, finalidade: str, st: bool = False) -> tuple[str | None, str] | None:
+    """Entrada para devoluções, transferências, entrega futura, venda à ordem e outras saídas (grupo 9)."""
+    sufixo = cfop[1:]
+    if sufixo in TRANSFERENCIAS:
+        return _transferencia(cfop, digito, finalidade, st)
+    if sufixo in COMBUSTIVEIS:
+        return _combustivel(cfop, digito, finalidade)
     if sufixo in DEVOLUCOES:
         return f"{digito}.{sufixo}", (DEVOLUCOES[sufixo] + ": vincule a NF-e de venda referenciada; o crédito do "
                                        "ICMS fica limitado ao débito da venda original.")
@@ -141,15 +184,19 @@ def _cfop_especial(cfop: str, digito: str, finalidade: str) -> tuple[str | None,
     return None
 
 
-def _cfop_entrada(item: dict, interna: bool, finalidade: str, finalidade_nfe: str | None = None) -> tuple[str | None, str]:
+def _cfop_entrada(item: dict, interna: bool, finalidade: str, finalidade_nfe: str | None = None,
+                  tipo_operacao: str | None = None) -> tuple[str | None, str]:
     cfop = str(item.get("cfop") or "")
     digito = "1" if interna else "2"
+    if tipo_operacao == "0" and len(cfop) == 4 and cfop[0] in "123":
+        return f"{cfop[0]}.{cfop[1:]}", ("Nota de entrada emitida pela própria loja (tpNF 0): o CFOP do XML já é o "
+                                         "da entrada. Confirme que a loja é a emitente e que o destinatário é o vendedor.")
     if len(cfop) != 4 or cfop[0] not in "56":
         return None, f"CFOP {cfop or 'ausente'} não é de saída para o destinatário; confira a natureza da operação."
     if finalidade_nfe == "3":
         return None, ("Nota de ajuste (finNFe 3): não há circulação de mercadoria; trate o lançamento com o contador "
                       "e vincule a NF-e referenciada.")
-    if (especial := _cfop_especial(cfop, digito, finalidade)) is not None:
+    if (especial := _cfop_especial(cfop, digito, finalidade, _com_st(item))) is not None:
         if finalidade_nfe == "4" and cfop[1:] not in DEVOLUCOES:
             return especial[0], "Nota de devolução (finNFe 4) com CFOP que não é de devolução: confira. " + especial[1]
         return especial
@@ -258,6 +305,7 @@ class _Contexto:
     finalidade_nfe: str | None
     emissao: date | None
     erros: tuple[str, ...] = ()
+    tipo_operacao: str | None = None
 
 
 def _texto_tabela(linha: dict) -> str:
@@ -298,7 +346,7 @@ def _impostos_na_entrada(item: dict, ctx: _Contexto, linha: dict | None, detalhe
 
 def _orientar_item(item: dict, ctx: _Contexto) -> dict[str, Any]:
     """Orientação de entrada de um item: CFOP, créditos, confrontos e detalhes próprios."""
-    cfop, motivo = _cfop_entrada(item, ctx.interna, ctx.finalidade, ctx.finalidade_nfe)
+    cfop, motivo = _cfop_entrada(item, ctx.interna, ctx.finalidade, ctx.finalidade_nfe, ctx.tipo_operacao)
     detalhes, embalagem = _detalhes(item)
     linha = consultar(item.get("ncm"), item.get("cest"), ctx.emissao)
     if linha:
@@ -324,7 +372,8 @@ def orientar_entrada(dados: dict[str, Any]) -> dict[str, Any] | None:
                     regime=str(dados.get("regime_destinatario") or ""),
                     interna=dados.get("uf_emitente") == dados.get("uf_destinatario"),
                     uf_emitente=str(dados.get("uf_emitente") or ""), finalidade_nfe=dados.get("finalidade_nfe"),
-                    emissao=_data_emissao(dados.get("emissao")), erros=tuple(dados.get("erros") or ()))
+                    emissao=_data_emissao(dados.get("emissao")), erros=tuple(dados.get("erros") or ()),
+                    tipo_operacao=(dados.get("operacao") or {}).get("tipo"))
     tabela = resumo(carregar())
     aliquota = ("a alíquota interna da tabela da loja" if tabela else "alíquota interna presumida de 18%")
     return {

@@ -37,8 +37,16 @@ def _obrigatorio(elemento: ET.Element, caminho: str) -> str:
     return valor
 
 
+def _atributo(elemento: ET.Element, nome: str) -> tuple[str, bool]:
+    """Lê um atributo do leiaute; exportações reconstruídas por ERP o trazem como elemento filho."""
+    if (valor := elemento.get(nome)) is not None:
+        return valor, False
+    filho = elemento.find(nome)
+    return ((filho.text or "").strip(), True) if filho is not None and len(filho) == 0 else ("", False)
+
+
 def _item(det: ET.Element) -> Item:
-    numero = det.get("nItem", "")
+    numero, _ = _atributo(det, "nItem")
     if not numero.isascii() or not numero.isdecimal() or int(numero) < 1:
         raise XMLInvalido(f"nItem inválido: {numero!r}.")
     prod = det.find("prod")
@@ -141,6 +149,12 @@ def _analisar(conteudo: bytes | Path | BinaryIO) -> ET.Element:
     return ET.parse(conteudo, parser=ET.XMLParser(target=_SemDTD())).getroot()
 
 
+_AVISO_RECONSTRUIDO = (
+    "XML reconstruído por sistema (atributos do leiaute gravados como elementos, como nItem e Id). Os valores foram lidos "
+    "normalmente, mas o arquivo não é o XML assinado autorizado pela SEFAZ: confirme a autorização pela chave de acesso "
+    "e use o XML original do fornecedor como documento fiscal.")
+
+
 def ler_nfe(caminho: Path | BinaryIO) -> Nota:
     """Lê uma NFe avulsa ou nfeProc a partir de um caminho ou fluxo binário.
 
@@ -186,6 +200,8 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
         emissao = _data(inf)
         uf_origem = _obrigatorio(inf, "emit/enderEmit/UF").upper()
         itens = tuple(_item(det) for det in inf.findall("det"))
+        if any(_atributo(det, "nItem")[1] for det in inf.findall("det")):
+            avisos += _AVISO_RECONSTRUIDO,
         if not itens or len({item.numero for item in itens}) != len(itens):
             raise XMLInvalido("A NF-e precisa de itens com numeração única.")
     protocolo = raiz.find("protNFe/infProt") if raiz.tag == "nfeProc" else None
@@ -198,7 +214,7 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
     if valor := _texto(inf, "total/vNFTot"):
         totais["vNFTot"] = valor
     return Nota(modelo, uf_origem, uf_destino, cnpj, emissao, crt, itens, _texto(inf, "ide/indFinal"), _texto(inf, "ide/finNFe"),
-                _texto(inf, "ide/nNF"), _texto(inf, "ide/serie"), (inf.get("Id") or "").removeprefix("NFe") or None,
+                _texto(inf, "ide/nNF"), _texto(inf, "ide/serie"), _atributo(inf, "Id")[0].removeprefix("NFe") or None,
                 _texto(inf, "emit/CNPJ"), _texto(inf, "emit/xNome"), _texto(inf, "dest/CNPJ"),
                 _texto(inf, "ide/cUF"), _texto(protocolo, "cStat") if protocolo is not None else None, totais,
                 chave_protocolo=_texto(protocolo, "chNFe") if protocolo is not None else None,
