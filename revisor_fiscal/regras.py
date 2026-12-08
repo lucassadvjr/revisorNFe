@@ -227,6 +227,8 @@ PADROES: tuple[_Padrao, ...] = (
     _p("IPI_DIVERGE", "IPI", r"^IPI: vIPI "),
     _p("IPI_CST", "IPI", r"^IPI: CST do IPI "),
     _p("IPI_OPERANDOS", "IPI", r"^IPI: Operandos "),
+    _p("NAO_CONTRIBUINTE", "CFOP", r"^Operação interestadual tratada como venda a não contribuinte"),
+    _p("DIFERIMENTO_INTERESTADUAL", "DIFERIMENTO", r"^Diferimento \(CST 51\) em operação interestadual"),
     _p("FCI_AUSENTE", "FCI", r"^FCI: item de origem "),
     _p("GTIN_INVALIDO", "GTIN", r"^GTIN: cEAN(Trib)? \S+ tem formato"),
     _p("PIS_COFINS_NCM_ZERO", "PIS_COFINS_NCM", r"^PIS/COFINS: NCM \S+ tem alíquota zero"),

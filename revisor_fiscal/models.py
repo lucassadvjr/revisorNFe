@@ -103,6 +103,7 @@ class Nota:
     ind_ie_destinatario: str | None = None
     informacoes_complementares: str | None = None
     nome_destinatario: str | None = None
+    referencias: tuple[str, ...] = ()  # BA02: chaves refNFe (devolução, complementar, ajuste)
 
     def regime_emitente_xml(self) -> Regime:
         """Converte o CRT sem presumir o regime federal de apuração do lucro."""

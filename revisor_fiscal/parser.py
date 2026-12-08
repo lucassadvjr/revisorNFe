@@ -181,7 +181,10 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
                 tipo_operacao=_texto(inf, "ide/tpNF"), natureza_operacao=_texto(inf, "ide/natOp"),
                 destino_operacao=_texto(inf, "ide/idDest"), ind_ie_destinatario=_texto(inf, "dest/indIEDest"),
                 informacoes_complementares=(_texto(inf, "infAdic/infCpl") or "")[:2000] or None,
-                nome_destinatario=_texto(inf, "dest/xNome"))
+                nome_destinatario=_texto(inf, "dest/xNome"),
+                referencias=tuple(dict.fromkeys(
+                    texto.strip() for ref in inf.findall("ide/NFref/refNFe")
+                    if (texto := ref.text or "").strip().isdecimal() and len(texto.strip()) == 44))[:50])
 
 
 def _data(inf: ET.Element) -> date:

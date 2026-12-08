@@ -130,4 +130,12 @@ Auditoria nas notas reais: ICMS, base, carga, alíquota interestadual (MG/RJ →
 - [x] R15.3 DIFAL com base dupla (art. 117) para uso e consumo e ativo vindos de outra UF.
 - [x] R15.4 ICMS-ST na entrada (art. 426-A): VA, IC, CFOP 2.403 e GARE 063-2 para item com CEST sem retenção.
 - [ ] R15.5 Tabela de alíquotas internas de SP por NCM e lista de mercadorias na ST (para calcular o 426-A e trocar os 18% presumidos).
-- [ ] R15.6 MVA ajustada nas operações interestaduais com ST retido (Convênio ICMS 142/2018) e IVA-ST de SP por segmento.
+- [x] R15.6 MVA nas interestaduais com ST retido: leitura como original e como ajustada (confere com a RC 26528/2022). IVA-ST de SP por segmento segue pendente.
+
+## Rodada 12 — matriz de cenários (R16)
+- [x] R16.1 `tools/matriz_cenarios.py`: 294 combinações (CST/CSOSN × interna/interestadual × finalidade × finNFe) + 13 CFOPs especiais; zero lacunas exigido em teste.
+- [x] R16.2 Correções reveladas: crédito de ativo com ST, CST 51 sem destaque, CSOSN 900 sem vCredICMSSN, DIFAL para CST 40/41/50/51 e base reduzida, alerta de diferimento interestadual.
+- [x] R16.3 CFOPs especiais: devolução, complementar, ajuste, entrega futura, venda à ordem, transferência (LC 204/2023), grupo 9; refNFe lido.
+- [x] R16.4 Venda a não contribuinte (6107/6108, indIEDest 9) para a loja.
+- [ ] R16.5 Alíquota interna de SP por NCM: cesta básica por redução de base (Anexo II, art. 3º), § 7º do art. 54 (carga 13,3%) — precisa de validação do contador antes de virar tabela.
+- [ ] R16.6 Lista de mercadorias na ST em SP por CEST e IVA-ST por segmento (para calcular o art. 426-A).

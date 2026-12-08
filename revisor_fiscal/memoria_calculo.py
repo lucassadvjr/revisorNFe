@@ -107,6 +107,9 @@ def passos_item(item: dict, nota: dict) -> list[dict[str, str]]:
                              f"(1 − {pct(mva['pRedBCST'])}) = {moeda(mva['calculado'])}", mva["estado"],
                              xml=mva.get("vBCST"), calculado=mva.get("calculado"), diferenca=mva.get("diferenca"),
                              tolerancia=mva.get("tolerancia")))
+    if leitura := item.get("conferencia_mva_interestadual"):
+        passos.append(_passo("MVA em operação interestadual", f"[(1 + MVA original) × (1 − ALQ inter) ÷ (1 − ALQ intra)] − 1",
+                             "informativo", nota=leitura["texto"], fonte=leitura["fonte"]))
     pmpf = item.get("conferencia_pmpf") or {}
     if pmpf.get("base_referencia"):
         passos.append(_passo("Base da ST pelo PMPF", f"{pmpf['quantidade_packs']} packs × {moeda(pmpf['preco'])} = "

@@ -85,13 +85,73 @@ def _declarado(item: dict) -> str:
     return " · ".join(partes)
 
 
-def _cfop_entrada(item: dict, interna: bool, finalidade: str) -> tuple[str | None, str]:
+# CFOPs de saída do fornecedor cuja entrada não segue a regra de venda (Convênio s/nº de 15/12/1970,
+# Anexo II, CFOP). Valor: (sufixo da entrada por finalidade, ou fixo; motivo).
+DEVOLUCOES = {"201": "Devolução de venda de produção própria", "202": "Devolução de venda de mercadoria de terceiros",
+              "410": "Devolução de venda de produção própria com ST", "411": "Devolução de venda de mercadoria com ST"}
+ESPECIAIS = {
+    "116": ({"revenda": "117", "industrializacao": "116"}, "Compra originada de encomenda para recebimento futuro: "
+            "entrada real da mercadoria faturada antes no CFOP 1.922/2.922; confira a nota de simples faturamento."),
+    "117": ({"revenda": "117", "industrializacao": "116"}, "Compra originada de encomenda para recebimento futuro: "
+            "entrada real da mercadoria faturada antes no CFOP 1.922/2.922; confira a nota de simples faturamento."),
+    "922": ("922", "Simples faturamento de compra para recebimento futuro: registra a compra sem entrada de "
+            "mercadoria; o estoque entra na nota de remessa (1.116/1.117)."),
+    "118": ({"revenda": "118"}, "Venda à ordem: compra pelo adquirente originário, entregue pelo vendedor remetente "
+            "ao destinatário; confira a nota de remessa vinculada."),
+    "119": ({"revenda": "121", "industrializacao": "120"}, "Venda à ordem: compra já recebida do vendedor remetente "
+            "(nota 1.923); vincule as duas notas."),
+    "120": ({"revenda": "121", "industrializacao": "120"}, "Venda à ordem: compra já recebida do vendedor remetente "
+            "(nota 1.923); vincule as duas notas."),
+    "923": ("923", "Remessa do vendedor remetente em venda à ordem: a compra é registrada na nota do adquirente "
+            "originário (1.120/1.121)."),
+}
+TRANSFERENCIA = ("Transferência entre estabelecimentos do mesmo titular: não é fato gerador do ICMS desde 01/01/2024 "
+                 "(LC 87/96, art. 12, § 4º, incluído pela LC 204/2023). Em remessa interestadual, o valor no campo do "
+                 "ICMS é a transferência de crédito; confira o tratamento adotado (art. 12, § 5º).")
+for _sufixo in ("151", "152", "408", "409", "552", "557"):
+    ESPECIAIS[_sufixo] = (_sufixo, TRANSFERENCIA)
+SEM_ENTRADA_9 = frozenset({"929", "931", "932", "933"})
+NOMES_9 = {"908": "comodato", "909": "retorno de comodato", "910": "bonificação, doação ou brinde",
+           "911": "amostra grátis", "912": "demonstração", "913": "retorno de demonstração", "915": "conserto",
+           "916": "retorno de conserto", "920": "vasilhame ou sacaria", "921": "devolução de vasilhame ou sacaria",
+           "949": "outra saída não especificada"}
+
+
+def _cfop_especial(cfop: str, digito: str, finalidade: str) -> tuple[str | None, str] | None:
+    """Entrada para devoluções, entrega futura, venda à ordem e outras saídas (grupo 9)."""
+    sufixo = cfop[1:]
+    if sufixo in DEVOLUCOES:
+        return f"{digito}.{sufixo}", (DEVOLUCOES[sufixo] + ": vincule a NF-e de venda referenciada; o crédito do "
+                                       "ICMS fica limitado ao débito da venda original.")
+    if sufixo in ESPECIAIS:
+        destino, motivo = ESPECIAIS[sufixo]
+        if isinstance(destino, dict):
+            if finalidade not in destino:
+                return None, motivo + " Para uso, consumo ou ativo, confirme o CFOP com o contador."
+            destino = destino[finalidade]
+        return f"{digito}.{destino}", motivo
+    if cfop[1] == "9":
+        if sufixo in SEM_ENTRADA_9:
+            return None, f"CFOP {cfop} não gera entrada de mercadoria; confira a natureza da operação."
+        nome = NOMES_9.get(sufixo, "operação sem venda")
+        return f"{digito}.{sufixo}", f"Operação sem venda ({nome}): confira o pedido, o estoque e o retorno previsto."
+    return None
+
+
+def _cfop_entrada(item: dict, interna: bool, finalidade: str, finalidade_nfe: str | None = None) -> tuple[str | None, str]:
     cfop = str(item.get("cfop") or "")
     digito = "1" if interna else "2"
     if len(cfop) != 4 or cfop[0] not in "56":
         return None, f"CFOP {cfop or 'ausente'} não é de saída para o destinatário; confira a natureza da operação."
-    if cfop[1:3] == "91":  # 591x/691x: bonificação, amostra e afins mantêm o sufixo na entrada.
-        return f"{digito}.{cfop[1:]}", "Operação sem venda (bonificação, brinde ou amostra): confira o pedido e o estoque."
+    if finalidade_nfe == "3":
+        return None, ("Nota de ajuste (finNFe 3): não há circulação de mercadoria; trate o lançamento com o contador "
+                      "e vincule a NF-e referenciada.")
+    if (especial := _cfop_especial(cfop, digito, finalidade)) is not None:
+        if finalidade_nfe == "4" and cfop[1:] not in DEVOLUCOES:
+            return especial[0], "Nota de devolução (finNFe 4) com CFOP que não é de devolução: confira. " + especial[1]
+        return especial
+    if finalidade_nfe == "4":
+        return None, f"Nota de devolução (finNFe 4) com CFOP {cfop} de venda: confira a natureza antes da entrada."
     if cfop[1] not in "14":
         return None, f"CFOP {cfop} não é de venda; confira remessa, devolução ou outra natureza antes da entrada."
     st = _com_st(item)
@@ -101,6 +161,9 @@ def _cfop_entrada(item: dict, interna: bool, finalidade: str) -> tuple[str | Non
                       + (" (mercadoria com ST)." if st else "."))
     sufixo = SUFIXOS[finalidade][st]
     motivo = f"{FINALIDADES[finalidade]}{' de mercadoria com ST' if st else ''}, operação {'interna' if interna else 'interestadual'}."
+    if finalidade_nfe == "2":
+        motivo = ("Nota complementar (finNFe 2): lance como complemento da entrada da NF-e referenciada, sem "
+                  "movimentar estoque. " + motivo)
     return f"{digito}.{sufixo}", motivo
 
 
@@ -111,7 +174,13 @@ def _credito(item: dict, finalidade: str, regime_destinatario: str) -> str:
         return "Sem crédito de ICMS: material de uso e consumo (LC 87/96, art. 33, I)."
     prefixo = "Confirme o regime da loja. " if regime_destinatario in ("", "a_confirmar", None) else ""
     if _com_st(item) and item.get("cst") not in ("00", "20"):
+        if finalidade == "ativo":
+            return prefixo + ("Ativo imobilizado com ICMS-ST: o crédito via CIAP (1/48 por mês) do imposto próprio "
+                              "destacado e do retido segue regra própria do RICMS/SP; confirme com o contador.")
         return prefixo + "Sem crédito: mercadoria com ICMS-ST; a saída subsequente não tem débito próprio."
+    if item.get("cst") == "51":
+        return prefixo + ("ICMS diferido (CST 51): sem imposto destacado, não há crédito; o imposto diferido é "
+                          "devido na etapa seguinte, conforme a regra do diferimento.")
     if item.get("cst") in CST_SEM_DESTAQUE:
         return prefixo + "Sem ICMS destacado no item; não há crédito a apropriar."
     if item.get("csosn") in CSOSN_SEM_CREDITO:
@@ -119,6 +188,9 @@ def _credito(item: dict, finalidade: str, regime_destinatario: str) -> str:
     if item.get("csosn") in ("101", "201", "900") and item.get("credito_simples"):
         return (prefixo + f"Crédito do Simples permitido: {_moeda(item['credito_simples'])}"
                 + (f" ({_percentual(item['percentual_credito'])})." if item.get("percentual_credito") else "."))
+    if item.get("csosn"):
+        return prefixo + (f"Fornecedor do Simples (CSOSN {item['csosn']}) sem vCredICMSSN no item: o crédito é só o "
+                          "valor informado nesse campo (LC 123/2006, art. 23); sem ele, não há crédito.")
     if item.get("valor_icms"):
         texto = f"Crédito do ICMS destacado: {_moeda(item['valor_icms'])}"
         carga = item.get("carga_efetiva_xml")
@@ -167,13 +239,15 @@ def orientar_entrada(dados: dict[str, Any]) -> dict[str, Any] | None:
     interna = dados.get("uf_emitente") == dados.get("uf_destinatario")
     itens = []
     for item in dados.get("itens", []):
-        cfop, motivo = _cfop_entrada(item, interna, finalidade)
+        cfop, motivo = _cfop_entrada(item, interna, finalidade, dados.get("finalidade_nfe"))
         detalhes, embalagem = _detalhes(item)
         difal = st_entrada = None
         if not interna and dados.get("uf_emitente") not in (None, "", "EX"):
             if finalidade in ("uso_consumo", "ativo") and (difal := difal_contribuinte(item)):
                 detalhes.append(difal["texto"] + (" Se o ICMS-ST retido já incluir o diferencial (Convênio ICMS 142/2018),"
-                                                  " não recolha em duplicidade." if _com_st(item) else ""))
+                                                  " não recolha em duplicidade." if _com_st(item) else "")
+                                + (" Loja do Simples: confirme a forma de cálculo do diferencial (LC 123/2006, art. 13,"
+                                   " § 1º, XIII, h)." if regime in ("simples_nacional", "mei") else ""))
             elif (finalidade in ("revenda", "") and item.get("cest") and not _com_st(item)
                   and str(item.get("cfop", "")).startswith("6") and (st_entrada := st_na_entrada(item))):
                 detalhes.append(st_entrada["texto"])

@@ -6,6 +6,7 @@ from .memoria_calculo import montar_memoria
 from .ibscbs import conferir_ibscbs, conferir_totais_ibscbs
 from .embalagem import conferir_gtin
 from .ipi import alertas_ipi, conferir_ipi
+from .interestadual import mva_equivalentes
 
 ORIGENS_FCI = frozenset({"3", "5", "8"})
 from .pis_cofins import (alertas_cst_ncm, alertas_pis_cofins, conferir_cst_ncm, conferir_pis_cofins,
@@ -244,6 +245,17 @@ def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho) -> dict[str, obje
             t.alertas.append(
                 f"Alíquota interestadual {item.aliquota}% com origem {item.origem}: para destino SP espera-se "
                 f"{interestadual['esperada']}% (RSF 22/1989 e 13/2012). Confira a origem e a FCI.")
+    if (nota.uf_emitente not in ("SP", "", "EX") and item.cfop.startswith("6") and item.icms_st
+            and (leitura := mva_equivalentes(asdict(item)))):
+        t.dados["conferencia_mva_interestadual"] = leitura
+    if nota.uf_emitente not in ("SP", "", "EX") and (item.cfop in ("6107", "6108") or nota.ind_ie_destinatario == "9"):
+        t.alertas.append(
+            f"Operação interestadual tratada como venda a não contribuinte (CFOP {item.cfop}, indIEDest "
+            f"{nota.ind_ie_destinatario or 'ausente'}): a loja é contribuinte. Confira a inscrição estadual no XML; "
+            "o fornecedor pode ter aplicado a alíquota interna da origem e recolhido o diferencial (DIFAL) indevidamente.")
+    if item.cst == "51" and item.cfop.startswith("6"):
+        t.alertas.append("Diferimento (CST 51) em operação interestadual: o diferimento é instrumento da legislação "
+                         "interna de cada UF. Confirme o CST com o fornecedor antes da entrada.")
     if (nota.uf_emitente not in ("SP", "", "EX") and item.cfop.startswith("6") and item.origem in ORIGENS_FCI
             and not item.n_fci):
         t.alertas.append(
