@@ -102,3 +102,51 @@ def test_credito_traz_ressalva_quando_o_motor_registrou_divergencia_no_item():
     assert "divergência neste item" in _ressalva_credito(item, ["Item 1: ICMS destacado R$ 5.00, calculado R$ 18.00."])
     assert _ressalva_credito(item, ["Item 2: ICMS destacado diferente."]) == ""
     assert "divergência neste item" in _ressalva_credito({"numero": 1, "conferencia_carga": {"estado": "predbc_invertido"}}, [])
+
+
+@pytest.mark.parametrize("cfop,finalidade,cst,esperado,trecho", [
+    ("5152", "revenda", "00", "1.152", "LC 204/2023"),
+    ("5409", "revenda", "60", "1.409", "LC 204/2023"),
+    ("6152", "revenda", "00", "2.152", "LC 204/2023"),
+    ("5152", "uso_consumo", "00", "1.557", "o fornecedor transferiu como 5.152"),
+    ("5409", "uso_consumo", "60", "1.557", "o fornecedor transferiu como 5.409"),
+    ("5152", "ativo", "00", "1.552", "o fornecedor transferiu como 5.152"),
+    ("5152", "industrializacao", "00", "1.151", "o fornecedor transferiu como 5.152"),
+    ("5409", "industrializacao", "60", "1.408", "LC 204/2023"),
+    ("5557", "uso_consumo", "41", "1.557", "LC 204/2023"),
+    ("5557", "revenda", "41", "1.152", "o fornecedor transferiu como 5.557"),
+])
+def test_transferencia_segue_a_destinacao_no_estabelecimento_que_recebe(cfop, finalidade, cst, esperado, trecho):
+    dados = _dados({"cfop": cfop, "cst": cst}, finalidade_compra=finalidade, uf_emitente="MG" if cfop[0] == "6" else "SP")
+    item = orientar_entrada(dados)["itens"][0]
+    assert item["cfop_entrada"] == esperado and trecho in item["motivo"]
+
+
+def test_transferencia_sem_finalidade_pede_a_destinacao():
+    item = orientar_entrada(_dados({"cfop": "5152"}, finalidade_compra=None))["itens"][0]
+    assert item["cfop_entrada"] is None and "Informe a finalidade" in item["motivo"] and "1.152" in item["motivo"]
+
+
+@pytest.mark.parametrize("cfop,uf,esperado", [("1102", "SP", "1.102"), ("2102", "MG", "2.102"), ("1403", "SP", "1.403")])
+def test_nota_de_entrada_emitida_pela_loja_usa_o_cfop_do_xml(cfop, uf, esperado):
+    dados = _dados({"cfop": cfop}, uf_emitente=uf, operacao={"tipo": "0"})
+    item = orientar_entrada(dados)["itens"][0]
+    assert item["cfop_entrada"] == esperado and "tpNF 0" in item["motivo"]
+
+
+def test_cfop_de_entrada_em_nota_de_saida_continua_a_definir():
+    item = orientar_entrada(_dados({"cfop": "1102"}, operacao={"tipo": "1"}))["itens"][0]
+    assert item["cfop_entrada"] is None and "não é de saída" in item["motivo"]
+
+
+@pytest.mark.parametrize("cfop,finalidade,esperado,trecho", [
+    ("5656", "uso_consumo", "1.653", "combustível"),
+    ("5656", "revenda", "1.652", "consumidor ou usuário final"),
+    ("5655", "revenda", "1.652", "combustível"),
+    ("6655", "industrializacao", "2.651", "combustível"),
+    ("5655", "ativo", None, "combustível"),
+])
+def test_combustivel_tem_cfop_de_entrada_proprio(cfop, finalidade, esperado, trecho):
+    dados = _dados({"cfop": cfop, "cst": "61"}, finalidade_compra=finalidade, uf_emitente="MG" if cfop[0] == "6" else "SP")
+    item = orientar_entrada(dados)["itens"][0]
+    assert item["cfop_entrada"] == esperado and trecho in item["motivo"]

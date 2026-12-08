@@ -409,3 +409,18 @@ Escolhas do usuário: juntar tudo na `main`; interface da `main` prevalece; o pa
 - [x] R20.3 Parâmetros consolidados: leis de fundamentação em `parametros.py`; saem `/api/parametros-analista`, a preferência no banco e a pesquisa prévia duplicada (fica a de `pesquisa_web.py`).
 - [x] R20.4 DANFE de conferência (`web/js/danfe.js` em escopo próprio, `danfe.css` com fontes do sistema).
 - [x] R20.5 Navegador: Bluesoft, trecho/tolerâncias e DANFE cobertos; largura de 390 px sem transbordo.
+
+## Rodada 17 — lote real de 238 XMLs (R21)
+Lote local do analista (226 SP, 7 MG, 5 PR; 2.226 itens), lido sem copiar XML para o repositório. Antes: 25 notas
+rejeitadas e 16 itens sem CFOP de entrada. Depois: 238 revisadas, 0 exceções, todo item com CFOP sugerido.
+- [x] R21.1 Exportação reconstruída por ERP (`nItem` e `Id` como elementos, sem assinatura): lida com aviso
+  `XML_RECONSTRUIDO` (regra `LEITURA_EXPORTACAO`), que pede o XML original assinado como documento fiscal.
+- [x] R21.2 Transferência (x.151/152/408/409/552/557): o CFOP de entrada segue a finalidade da loja (1.152/1.409
+  revenda, 1.151/1.408 industrialização, 1.557 uso e consumo, 1.552 ativo); avisa quando difere do sufixo do fornecedor.
+- [x] R21.3 Combustível e lubrificante (x.651 a x.656, x.667): entrada 1/2.651, 1.652 ou 1.653 pela finalidade;
+  ativo fica com o contador.
+- [x] R21.4 Nota de entrada emitida pela loja (`tpNF 0`): o CFOP do XML já é o da entrada. A CLI passa `operacao`.
+- [x] R21.5 Impedimento do art. 39 diz o motivo (indFinal=1 no XML ou destinatário do Simples).
+- Conferidos e mantidos: IPI CST 01 em CFOP 5101 (37 itens; o código de saída seria 51) e PIS/COFINS de NCM
+  1905.90.90 (40 itens; a alíquota zero depende do Ex 01 da TIPI, que o XML não informa).
+- Limite: em `tpNF 0` o motor ainda trata o emitente (a loja) como fornecedor nas demais conferências.
