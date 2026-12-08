@@ -4,6 +4,7 @@ from .diferimento import conferir_diferimento
 from .fcp import conferir_fcp
 from .memoria_calculo import montar_memoria
 from .ibscbs import conferir_ibscbs, conferir_totais_ibscbs
+from .embalagem import conferir_gtin
 from .pis_cofins import (alertas_cst_ncm, alertas_pis_cofins, conferir_cst_ncm, conferir_pis_cofins,
                          conferir_totais_pis_cofins)
 from .vigencias import avisos_janelas
@@ -339,6 +340,7 @@ def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Conte
             )
         elif not fora and pmpf["estado"] == "inconclusivo":
             t.alertas.append("PMPF inconclusivo. " + pmpf["motivo"])
+    t.alertas.extend(conferir_gtin(item.gtin, item.gtin_trib))
     if contribuicoes := conferir_pis_cofins(item):
         t.dados["conferencia_pis_cofins"] = contribuicoes
         t.dados["cobertura"]["PIS/COFINS (cálculo)"] = contribuicoes["estado"]

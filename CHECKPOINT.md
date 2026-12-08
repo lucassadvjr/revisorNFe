@@ -108,3 +108,10 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R12.4 Pendências documentadas: CST × NCM (monofásicos, alíquota zero) sem tabela; CST 02 (alíquotas diferenciadas) a confirmar com o contador; PIS/COFINS deixam de existir com a CBS (2027).
   Notas reais: Ambev (CST 02), Polico, Seara, Bravium, Casas Bahia e Hortifruti — todos os itens com PIS/COFINS conferidos, nenhum alerta novo.
 - [x] R12.5 CST × NCM do PIS/COFINS com mapa versionado (Leis 10.147, 10.865, 10.925 e 13.097). Notas reais: 8 itens CST 06 amparados, nenhum alerta falso.
+
+## Rodada 9 — GTIN, embalagem e custo por unidade (R13)
+- [x] R13.1 GTIN com dígito GS1 (alerta `GTIN_INVALIDO`) e orientação do par cEAN/cEANTrib.
+- [x] R13.2 Fator de embalagem: XML, descrição ou conteúdo × peso; conferência do conteúdo contra qTrib.
+- [x] R13.3 Custo pela nota por embalagem e por unidade; linhas por item fora da chave de agrupamento da tabela; colunas no CSV.
+  Notas reais: Seara com fator em 7 de 7 itens (18, 12, 12, 12, 12, 12, 16); Hortifruti 36/24/24; headphone com GTIN-14 no cEANTrib sinalizado.
+- [ ] R13.4 Validar com o usuário se o custo deve abater créditos (ICMS e PIS/COFINS) para comparar com o custo do Bluesoft.

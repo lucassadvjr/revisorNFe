@@ -270,6 +270,8 @@ table.entrada li + li { margin-top: 3px; }
 .cfop-entrada { font: 700 15px var(--mono); color: var(--marca); }
 .credito { color: var(--suave); }
 .descricao-curta { display: block; margin-top: 2px; font-size: 13px; color: var(--suave); }
+.detalhes-item { margin: 6px 0 0; padding: 6px 0 0 18px; border-top: 1px dashed var(--linha); font-size: 13px; }
+.detalhes-item[data-item]::before { content: attr(data-item); display: block; margin-left: -18px; font-weight: 600; color: var(--suave); }
 .selos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .selo {
   display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 650;
