@@ -668,7 +668,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 "informacoes_complementares": nota.informacoes_complementares,
             }
         if resultado.status == "revisada":
-            dados["documento"] = {"numero": nota.numero_nota, "serie": nota.serie, "chave": nota.chave}
+            dados["documento"] = {"numero": nota.numero_nota, "serie": nota.serie, "chave": nota.chave,
+                                  "referencias": list(nota.referencias)}
             dados.update(
                 emissao=nota.emissao.isoformat(), uf_emitente=nota.uf_emitente, ind_final=nota.ind_final,
                 crt_emitente=nota.crt, finalidade_nfe=nota.finalidade_nfe,

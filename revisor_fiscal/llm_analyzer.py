@@ -181,6 +181,7 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
             "numero", "premissa_art39", "descricao", "ncm", "cest", "cst", "csosn", "cbenef", "cfop", "referencias_cest",
             "grupo_icms", "credito_simples", "percentual_credito", "icms_st", "icms_st_retido",
             "conferencia_icms", "carga_nominal_xml", "cobertura", "aliquota", "reducao", "ficha_declarada", "dispositivo_cbenef", "comparacao_art39",
+            "conferencia_pis_cofins", "conferencia_ipi", "conferencia_aliquota_interestadual", "conferencia_mva_interestadual",
         ) if campo in item}
         for item in dados["itens"]
     ]

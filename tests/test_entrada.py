@@ -35,8 +35,33 @@ def test_sem_finalidade_pede_a_informacao_e_sugere_hipotese():
 
 
 def test_cfop_que_nao_e_venda_fica_a_definir():
-    item = orientar_entrada(_dados({"cfop": "5949"}))["itens"][0]
+    item = orientar_entrada(_dados({"cfop": "5551"}))["itens"][0]
     assert item["cfop_entrada"] is None and "não é de venda" in item["motivo"]
+    servico = orientar_entrada(_dados({"cfop": "5933"}))["itens"][0]
+    assert servico["cfop_entrada"] is None and "não gera entrada" in servico["motivo"]
+
+
+@pytest.mark.parametrize("cfop,finalidade,finnfe,esperado,trecho", [
+    ("5202", "revenda", "4", "1.202", "vincule a NF-e de venda"),
+    ("5411", "revenda", "4", "1.411", "com ST"),
+    ("5102", "revenda", "4", None, "devolução (finNFe 4) com CFOP 5102"),
+    ("5102", "revenda", "2", "1.102", "Nota complementar"),
+    ("5102", "revenda", "3", None, "Nota de ajuste"),
+    ("5117", "revenda", "1", "1.117", "recebimento futuro"),
+    ("5116", "industrializacao", "1", "1.116", "recebimento futuro"),
+    ("5117", "uso_consumo", "1", None, "confirme o CFOP com o contador"),
+    ("5922", "revenda", "1", "1.922", "Simples faturamento"),
+    ("5119", "revenda", "1", "1.121", "Venda à ordem"),
+    ("5923", "revenda", "1", "1.923", "vendedor remetente"),
+    ("5908", "revenda", "1", "1.908", "comodato"),
+    ("5920", "revenda", "1", "1.920", "vasilhame"),
+    ("5949", "revenda", "1", "1.949", "outra saída"),
+    ("5910", "revenda", "1", "1.910", "bonificação"),
+])
+def test_cfops_especiais_e_finalidade_da_nfe(cfop, finalidade, finnfe, esperado, trecho):
+    dados = _dados({"cfop": cfop}, finalidade_compra=finalidade)
+    item = orientar_entrada({**dados, "finalidade_nfe": finnfe})["itens"][0]
+    assert item["cfop_entrada"] == esperado and trecho in item["motivo"]
 
 
 @pytest.mark.parametrize("contexto,trecho", [
