@@ -5,6 +5,9 @@ from .fcp import conferir_fcp
 from .memoria_calculo import montar_memoria
 from .ibscbs import conferir_ibscbs, conferir_totais_ibscbs
 from .embalagem import conferir_gtin
+from .ipi import alertas_ipi, conferir_ipi
+
+ORIGENS_FCI = frozenset({"3", "5", "8"})
 from .pis_cofins import (alertas_cst_ncm, alertas_pis_cofins, conferir_cst_ncm, conferir_pis_cofins,
                          conferir_totais_pis_cofins)
 from .vigencias import avisos_janelas
@@ -241,6 +244,11 @@ def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho) -> dict[str, obje
             t.alertas.append(
                 f"Alíquota interestadual {item.aliquota}% com origem {item.origem}: para destino SP espera-se "
                 f"{interestadual['esperada']}% (RSF 22/1989 e 13/2012). Confira a origem e a FCI.")
+    if (nota.uf_emitente not in ("SP", "", "EX") and item.cfop.startswith("6") and item.origem in ORIGENS_FCI
+            and not item.n_fci):
+        t.alertas.append(
+            f"FCI: item de origem {item.origem} em operação interestadual sem o número da FCI (nFCI). A origem 3, 5 "
+            "ou 8 depende do conteúdo de importação apurado na FCI (Ajuste SINIEF 19/2012); peça o número ao fornecedor.")
     if (nota.uf_emitente != "SP" and nota.uf_destinatario == "SP" and item.cest
             and item.cfop.startswith("6") and not indica_st(item)):
         t.alertas.append(
@@ -341,6 +349,10 @@ def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Conte
         elif not fora and pmpf["estado"] == "inconclusivo":
             t.alertas.append("PMPF inconclusivo. " + pmpf["motivo"])
     t.alertas.extend(conferir_gtin(item.gtin, item.gtin_trib))
+    if ipi := conferir_ipi(item):
+        t.dados["conferencia_ipi"] = ipi
+        t.dados["cobertura"]["IPI (cálculo)"] = ipi["estado"]
+        t.alertas.extend(alertas_ipi(ipi))
     if contribuicoes := conferir_pis_cofins(item):
         t.dados["conferencia_pis_cofins"] = contribuicoes
         t.dados["cobertura"]["PIS/COFINS (cálculo)"] = contribuicoes["estado"]

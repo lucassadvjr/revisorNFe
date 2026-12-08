@@ -69,6 +69,9 @@ class Item:
     # Grupos Q (PIS) e S (COFINS) do item: grupo, CST, vBC, alíquota (%), qBCProd, vAliqProd e valor.
     pis: dict[str, str] = field(default_factory=dict)
     cofins: dict[str, str] = field(default_factory=dict)
+    # Grupo O (IPI): grupo (IPITrib/IPINT), cEnq, CST, vBC, pIPI, qUnid, vUnid e vIPI.
+    ipi: dict[str, str] = field(default_factory=dict)
+    n_fci: str | None = None  # I70: número da FCI (Ajuste SINIEF 19/2012), origens 3, 5 e 8
 
 
 @dataclass(frozen=True)

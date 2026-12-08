@@ -12,6 +12,7 @@ O Revisor orienta a conferência; não efetua lançamento.
 """
 from decimal import Decimal, InvalidOperation
 
+from .interestadual import difal_contribuinte, st_na_entrada
 from .embalagem import analisar_embalagem, observacoes_gtin
 from .pis_cofins import credito_entrada
 from typing import Any
@@ -168,12 +169,20 @@ def orientar_entrada(dados: dict[str, Any]) -> dict[str, Any] | None:
     for item in dados.get("itens", []):
         cfop, motivo = _cfop_entrada(item, interna, finalidade)
         detalhes, embalagem = _detalhes(item)
+        difal = st_entrada = None
+        if not interna and dados.get("uf_emitente") not in (None, "", "EX"):
+            if finalidade in ("uso_consumo", "ativo") and (difal := difal_contribuinte(item)):
+                detalhes.append(difal["texto"] + (" Se o ICMS-ST retido já incluir o diferencial (Convênio ICMS 142/2018),"
+                                                  " não recolha em duplicidade." if _com_st(item) else ""))
+            elif (finalidade in ("revenda", "") and item.get("cest") and not _com_st(item)
+                  and str(item.get("cfop", "")).startswith("6") and (st_entrada := st_na_entrada(item))):
+                detalhes.append(st_entrada["texto"])
         itens.append({
             "numero": item.get("numero"), "descricao": item.get("descricao"),
             "fornecedor": _declarado(item), "cfop_entrada": cfop, "motivo": motivo,
             "credito": _credito(item, finalidade, regime), "conferir": _confrontos(item),
             "credito_pis_cofins": credito_entrada(item, regime, finalidade),
-            "detalhes": detalhes, "embalagem": embalagem,
+            "detalhes": detalhes, "embalagem": embalagem, "difal": difal, "st_entrada": st_entrada,
         })
     return {
         "finalidade": finalidade or None,
@@ -182,5 +191,8 @@ def orientar_entrada(dados: dict[str, Any]) -> dict[str, Any] | None:
         "regime_destinatario": regime or None,
         "itens": itens,
         "limites": ("Orientação de conferência. CFOPs especiais, ressarcimento de ST e regras próprias da loja "
-                    "no ERP não são avaliados."),
+                    "no ERP não são avaliados." + ("" if interna else
+                    " Operação interestadual: o crédito fica limitado ao ICMS destacado; benefício concedido pela UF "
+                    "de origem sem convênio pode ser cobrado do adquirente (RICMS/SP, art. 426-C). DIFAL e ICMS-ST "
+                    "na entrada usam alíquota interna presumida de 18%.")),
     }
