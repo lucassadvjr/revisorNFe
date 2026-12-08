@@ -84,3 +84,69 @@ def test_credito_pis_cofins_na_entrada(regime, finalidade, item, trecho):
 def test_credito_estimado_exclui_icms_da_base():
     credito = credito_entrada(_item_dict(), "lucro_real", "revenda")
     assert (credito["base"], credito["pis"], credito["cofins"]) == ("932.79", "15.39", "70.89")
+
+
+# --- CST × NCM ---------------------------------------------------------------------------------------
+from revisor_fiscal.pis_cofins import MAPA_NCM, alertas_cst_ncm, conferir_cst_ncm, regra_ncm
+
+EMISSAO = date(2026, 11, 20)
+
+
+def _com_cst(ncm: str, cst: str, valor: str = "15.39") -> Item:
+    grupo = {"grupo": "PISAliq", "CST": cst, "vBC": "932.79", "aliquota": "1.65", "valor": valor}
+    return replace(ITEM, ncm=ncm, pis=grupo, cofins={**grupo, "grupo": "COFINSAliq"})
+
+
+@pytest.mark.parametrize("ncm,regra", [
+    ("08042020", "L10865_28_III"), ("07133319", "L10925_1_V"), ("10063021", "L10925_1_V"),
+    ("02071400", "L10925_1_XIX"), ("03029000", None), ("04069010", "L10925_1_XII"),
+    ("22030000", "L13097_14"), ("22011000", "L13097_14_EX"), ("33049910", "L10147_1_I_B"),
+    ("33061000", "L10925_1_XXVII_XXVIII"), ("34011190", "SABONETE"), ("30049046", None),
+    ("19053100", None), ("0804", None), ("", None),
+])
+def test_mapa_escolhe_prefixo_mais_longo_e_respeita_exclusoes(ncm, regra):
+    assert (regra_ncm(ncm) or {}).get("id") == regra
+
+
+def test_mapa_tem_fonte_oficial_e_vigencia():
+    assert MAPA_NCM["vigencia_legal_fim"] == "2026-12-31"
+    assert all(r["fonte"].startswith("https://www.planalto.gov.br/") for r in MAPA_NCM["regras"])
+
+
+@pytest.mark.parametrize("ncm,cst,estado,codigo", [
+    ("08042020", "06", "verificado", None),
+    ("08042020", "01", "divergente", "PIS_COFINS_NCM_ZERO"),
+    ("33049910", "04", "verificado", None),
+    ("33049910", "02", "verificado", None),
+    ("33049910", "01", "divergente", "PIS_COFINS_NCM_MONOFASICO"),
+    ("22030000", "06", "verificado", None),
+    ("04069010", "01", "inconclusivo", "PIS_COFINS_NCM_CONDICAO"),
+    ("04069010", "06", "verificado", None),
+    ("19053100", "01", "sem correspondência no recorte", None),
+    ("19053100", "06", "sem correspondência no recorte", None),
+])
+def test_cst_contra_tratamento_do_ncm(ncm, cst, estado, codigo):
+    item = _com_cst(ncm, cst)
+    conferencia = conferir_cst_ncm(item, EMISSAO, "3")
+    assert conferencia["estado"] == estado
+    alertas = alertas_cst_ncm(item, conferencia)
+    assert [codigo_de(a) for a in alertas] == ([codigo] if codigo else [])
+
+
+def test_cst_ncm_fora_do_recorte():
+    item = _com_cst("08042020", "01")
+    assert conferir_cst_ncm(item, EMISSAO, "1")["estado"] == "fora do recorte"
+    assert conferir_cst_ncm(item, date(2027, 1, 4), "3")["estado"] == "fora do recorte"
+    assert conferir_cst_ncm(replace(item, pis={}, cofins={}), EMISSAO, "3") is None
+
+
+def test_revisao_aponta_cst_ncm_e_credito_fica_duvidoso():
+    nota = Nota("55", "SP", "SP", True, EMISSAO, "3", (_com_cst("08042020", "01"),), ind_final="0",
+                totais={"vPIS": "15.39", "vCOFINS": "15.39"})
+    resultado = revisar(nota, Regime.NORMAL, Regime.LUCRO_REAL, demonstracao=False, hoje=date(2026, 11, 30))
+    assert "PIS_COFINS_NCM_ZERO" in {codigo_de(a) for a in resultado.alertas}
+    assert resultado.itens[0]["cobertura"]["PIS/COFINS (CST × NCM)"] == "divergente"
+    credito = credito_entrada(resultado.itens[0], "lucro_real", "revenda")
+    assert credito["texto"].startswith("crédito duvidoso") and "pis" not in credito
+    sem_mapa = credito_entrada({**_item_dict(), "ncm": "19053100"}, "lucro_real", "revenda")
+    assert "não consta do mapa local" in sem_mapa["texto"]

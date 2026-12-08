@@ -9,15 +9,24 @@ Crédito na entrada (regra simplificada, Leis 10.637/2002 e 10.833/2003, art. 3�
 não cumulativo (Lucro Real); aquisição para revenda dá crédito, salvo bens não sujeitos ao
 pagamento (§ 2º, II: alíquota zero, isenção, suspensão, monofásicos na revenda); a base exclui o
 ICMS destacado (§ 2º, III, incluído pela Lei 14.592/2023); alíquotas de 1,65% e 7,6%.
-Pendências: CST × NCM (monofásicos, alíquota zero) sem tabela local; CST 02 e regimes especiais
-(ex.: bebidas frias) a confirmar com o contador; insumo e ativo têm regras próprias. PIS e COFINS
+CST × NCM (mapa-pis-cofins-ncm.json, recorte de supermercado): NCM com alíquota zero (Lei
+10.865/2004, art. 28, III; Lei 10.925/2004, art. 1º) não deveria vir tributado (CST 01 a 03); NCM de
+incidência concentrada (Lei 10.147/2000; Lei 13.097/2015) espera CST 02 do fabricante ou importador
+e 04 (ou 06) na revenda. Itens condicionais (tipo de leite ou queijo, Ex TIPI) viram conferência, não
+divergência. Pendências: autopeças, combustíveis e demais regimes fora do recorte; CST 02 a confirmar
+com o contador; insumo e ativo têm regras próprias. PIS e COFINS
 são substituídos pela CBS a partir de 2027 (EC 132/2023).
 """
+import json
 import re
+from pathlib import Path
+from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 
 from .memoria_calculo import moeda
 from .models import Item, Nota
+
+CAMINHO_MAPA_NCM = Path(__file__).resolve().parents[1] / "mapa-pis-cofins-ncm.json"
 
 MOC = "https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf"
 LEI_CREDITO = "https://www.planalto.gov.br/ccivil_03/leis/2002/l10637.htm"
@@ -142,6 +151,12 @@ def credito_entrada(item: dict, regime_destinatario: str, finalidade: str) -> di
         return {"texto": prefixo + f"crédito pela regra de {regra}; confirme o enquadramento com o contador."}
     if cst == "02" or cst not in CST_TRIBUTADO:
         return {"texto": prefixo + f"CST {cst}: tratamento diferenciado ou não padronizado; confirme com o contador se há crédito na revenda."}
+    regra = regra_ncm(item.get("ncm"))
+    if regra and cst in CST_TRIBUTADO and cst not in CST_ESPERADO[regra["tratamento"]]:
+        tipo = "alíquota zero" if regra["tratamento"] == "aliquota_zero" else "incidência concentrada"
+        ressalva = f" se {regra['condicao']}" if regra.get("condicao") else ""
+        return {"texto": prefixo + f"crédito duvidoso: o NCM tem {tipo}{ressalva} ({regra['norma']}), mas veio tributado "
+                f"no CST {cst}. Não aproveite o crédito antes de confirmar com o fornecedor e o contador.", "fonte": regra["fonte"]}
     produto = _dec(item.get("v_prod"))
     if produto is None:
         return {"texto": prefixo + "crédito na revenda (art. 3º, I), base sem o ICMS destacado (art. 3º, § 2º, III)."}
@@ -151,6 +166,73 @@ def credito_entrada(item: dict, regime_destinatario: str, finalidade: str) -> di
                for nome, aliquota in ALIQUOTAS_CREDITO.items()}
     texto = (prefixo + f"crédito na revenda estimado em PIS {moeda(valores['PIS'])} e COFINS {moeda(valores['COFINS'])} "
              f"(1,65% e 7,6% sobre {moeda(base)}, valor do item sem o ICMS; Leis 10.637/2002 e 10.833/2003, art. 3º, I e § 2º, III). "
-             "Confirme se o produto não é monofásico nem de alíquota zero na revenda.")
+             "O NCM não consta do mapa local de alíquota zero e incidência concentrada.")
     return {"texto": texto, "base": f"{base:.2f}", "pis": f"{valores['PIS']:.2f}",
             "cofins": f"{valores['COFINS']:.2f}", "fonte": LEI_CREDITO}
+
+
+def _carregar_mapa_ncm() -> dict:
+    """Carrega o mapa versionado de NCM com alíquota zero ou incidência concentrada."""
+    dados = json.loads(CAMINHO_MAPA_NCM.read_text(encoding="utf-8"))
+    tratamentos = {"aliquota_zero", "monofasico", "monofasico_ou_zero"}
+    if dados.get("versao") != 1 or not dados.get("regras") or any(
+            r.get("tratamento") not in tratamentos or not str(r.get("fonte", "")).startswith("https://")
+            or not r.get("prefixos") for r in dados["regras"]):
+        raise ValueError("Mapa de PIS/COFINS por NCM ausente ou inválido.")
+    return dados
+
+
+MAPA_NCM = _carregar_mapa_ncm()
+FIM_VIGENCIA = date.fromisoformat(MAPA_NCM["vigencia_legal_fim"])
+CST_ESPERADO = {"aliquota_zero": ("06",), "monofasico": ("02", "04"), "monofasico_ou_zero": ("02", "04", "06")}
+
+
+def regra_ncm(ncm: str | None) -> dict | None:
+    """Regra do mapa para o NCM; vale o prefixo mais longo, e exclusões anulam a regra."""
+    if not ncm or not re.fullmatch(r"[0-9]{8}", ncm):
+        return None
+    melhor, tamanho = None, 0
+    for regra in MAPA_NCM["regras"]:
+        if ncm in regra.get("exclusoes", ()):
+            continue
+        for prefixo in regra["prefixos"]:
+            if ncm.startswith(prefixo) and len(prefixo) > tamanho:
+                melhor, tamanho = regra, len(prefixo)
+    return melhor
+
+
+def conferir_cst_ncm(item: Item, emissao: date | None, crt: str | None) -> dict[str, object] | None:
+    """Compara o CST do PIS/COFINS com o tratamento do NCM no mapa. None sem grupo de PIS/COFINS."""
+    cst = item.pis.get("CST") or item.cofins.get("CST")
+    if not cst:
+        return None
+    if crt in ("1", "4"):
+        return {"estado": "fora do recorte", "motivo": "emitente do Simples Nacional", "cst": cst}
+    if emissao and emissao > FIM_VIGENCIA:
+        return {"estado": "fora do recorte", "motivo": MAPA_NCM["nota_fim"], "cst": cst}
+    regra = regra_ncm(item.ncm)
+    if regra is None:
+        estado = "sem correspondência no recorte"
+        return {"estado": estado, "cst": cst, "motivo": (
+            f"CST {cst} sem norma de alíquota zero ou incidência concentrada no mapa local; confirme o fundamento com o fornecedor."
+            if cst in CST_SEM_CREDITO else "NCM fora do mapa de alíquota zero e incidência concentrada.")}
+    resultado = {"cst": cst, "tratamento": regra["tratamento"], "norma": regra["norma"], "descricao": regra["descricao"],
+                 "fonte": regra["fonte"], "condicao": regra.get("condicao"), "esperado": list(CST_ESPERADO[regra["tratamento"]])}
+    tributado = cst in CST_TRIBUTADO and cst not in CST_ESPERADO[regra["tratamento"]]
+    resultado["estado"] = ("inconclusivo" if regra.get("condicao") else "divergente") if tributado else "verificado"
+    return resultado
+
+
+def alertas_cst_ncm(item: Item, conferencia: dict[str, object] | None) -> list[str]:
+    """Mensagens de divergência entre o CST de PIS/COFINS e o tratamento previsto para o NCM."""
+    if not conferencia or conferencia["estado"] not in ("divergente", "inconclusivo"):
+        return []
+    cst, norma, descricao = conferencia["cst"], conferencia["norma"], conferencia["descricao"]
+    if conferencia["estado"] == "inconclusivo":
+        return [f"PIS/COFINS: NCM {item.ncm} pode ter alíquota zero ou incidência concentrada ({norma}: {descricao}), "
+                f"mas o item veio tributado no CST {cst}. Confira: {conferencia['condicao']}."]
+    if conferencia["tratamento"] == "aliquota_zero":
+        return [f"PIS/COFINS: NCM {item.ncm} tem alíquota zero ({norma}: {descricao}), mas o item veio tributado "
+                f"no CST {cst}. Confirme com o fornecedor; sem contribuição devida, a loja não toma crédito."]
+    return [f"PIS/COFINS: NCM {item.ncm} está na incidência concentrada ({norma}: {descricao}), mas o item veio "
+            f"no CST {cst}. O esperado é CST 02 do fabricante ou importador e 04 na revenda; confirme com o fornecedor."]

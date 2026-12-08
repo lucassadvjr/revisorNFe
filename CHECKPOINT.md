@@ -107,3 +107,4 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R12.3 Entrada: crédito de PIS/COFINS pela loja (regime, finalidade, CST), com estimativa para CST 01/03 em Lucro Real (base sem o ICMS, Lei 14.592/2023).
 - [x] R12.4 Pendências documentadas: CST × NCM (monofásicos, alíquota zero) sem tabela; CST 02 (alíquotas diferenciadas) a confirmar com o contador; PIS/COFINS deixam de existir com a CBS (2027).
   Notas reais: Ambev (CST 02), Polico, Seara, Bravium, Casas Bahia e Hortifruti — todos os itens com PIS/COFINS conferidos, nenhum alerta novo.
+- [x] R12.5 CST × NCM do PIS/COFINS com mapa versionado (Leis 10.147, 10.865, 10.925 e 13.097). Notas reais: 8 itens CST 06 amparados, nenhum alerta falso.
