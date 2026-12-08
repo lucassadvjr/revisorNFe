@@ -75,12 +75,13 @@ function exibirEntrada(resultado) {
   const grupos = new Map();
   for (const item of orientacao.itens) {
     const chave = JSON.stringify([item.fornecedor, item.cfop_entrada, item.motivo, item.credito, item.credito_pis_cofins?.texto,
-      item.conferir.filter(c => !c.startsWith("Quantidade"))]);
-    if (!grupos.has(chave)) grupos.set(chave, {item, numeros: []});
+      item.conferir]);
+    if (!grupos.has(chave)) grupos.set(chave, {item, numeros: [], detalhes: []});
     grupos.get(chave).numeros.push(item.numero);
+    grupos.get(chave).detalhes.push([item.numero, item.detalhes ?? []]);
   }
   const corpo = document.createDocumentFragment();
-  for (const {item, numeros} of grupos.values()) {
+  for (const {item, numeros, detalhes} of grupos.values()) {
     const linha = document.createElement("tr");
     const celulaItens = document.createElement("td");
     const rotulo = document.createElement("strong");
@@ -123,12 +124,23 @@ function exibirEntrada(resultado) {
     const conferir = document.createElement("td");
     const lista = document.createElement("ul");
     for (const texto of item.conferir) {
-      if (numeros.length > 1 && texto.startsWith("Quantidade")) continue;
       const li = document.createElement("li");
       li.textContent = texto;
       lista.append(li);
     }
     conferir.append(lista);
+    for (const [numeroItem, linhas] of detalhes) {
+      if (!linhas.length) continue;
+      const bloco = document.createElement("ul");
+      bloco.className = "detalhes-item";
+      if (numeros.length > 1) bloco.dataset.item = "Item " + numeroItem;
+      for (const texto of linhas) {
+        const li = document.createElement("li");
+        li.textContent = texto;
+        bloco.append(li);
+      }
+      conferir.append(bloco);
+    }
     for (const [celula, titulo] of [[celulaItens, "Itens"], [declarado, "Fornecedor declarou"],
       [entrada, "Entrada na loja"], [conferir, "Conferir no pedido"]]) celula.dataset.rotulo = titulo;
     linha.append(celulaItens, declarado, entrada, conferir);
@@ -444,7 +456,8 @@ function csvEntrada(resultado) {
   const cabecalho = ["Item", "Descrição", "NCM", "CFOP fornecedor", "CST/CSOSN", "cBenef", "Quantidade", "Unidade",
     "Valor produto", "Base ICMS", "Alíquota ICMS", "ICMS", "Carga efetiva %", "ICMS-ST", "CFOP entrada",
     "Crédito", "CST PIS/COFINS", "PIS XML", "COFINS XML", "Crédito PIS estimado", "Crédito COFINS estimado",
-    "Crédito PIS/COFINS", "Pedido", "Item pedido", "Divergências", "Alertas pendentes"];
+    "Crédito PIS/COFINS", "GTIN", "GTIN tributável", "Unidade tributável", "Quantidade tributável", "Unidades por embalagem",
+    "Origem do fator", "Custo pela nota", "Custo por unidade comercial", "Custo por unidade", "Pedido", "Item pedido", "Divergências", "Alertas pendentes"];
   const linhas = resultado.itens.map(item => {
     const entrada = orientacao?.itens.find(e => e.numero === item.numero) ?? {};
     const p = pendencias.get(item.numero) ?? {erros: 0, pendentes: 0, divergentes: 0};
@@ -453,6 +466,9 @@ function csvEntrada(resultado) {
       numero(item.carga_efetiva_xml ?? item.carga_nominal_xml), numero(item.icms_st), entrada.cfop_entrada ?? "a definir",
       entrada.credito ?? "", item.pis?.CST ?? "", numero(item.pis?.valor), numero(item.cofins?.valor),
       numero(entrada.credito_pis_cofins?.pis), numero(entrada.credito_pis_cofins?.cofins), entrada.credito_pis_cofins?.texto ?? "",
+      item.gtin, item.gtin_trib, item.u_trib, numero(item.q_trib), numero(entrada.embalagem?.fator),
+      entrada.embalagem?.origem_fator ?? "", numero(entrada.embalagem?.custo_total),
+      numero(entrada.embalagem?.custo_comercial), numero(entrada.embalagem?.custo_unidade),
       item.pedido, item.item_pedido, p.erros + p.divergentes, p.pendentes];
   });
   const celula = valor => {

@@ -60,7 +60,7 @@ def test_confronto_com_pedido_unidades_e_carga_efetiva():
         "pedido": "PC-9", "item_pedido": "3", "u_trib": "KG", "q_trib": "5.4000",
         "conferencia_carga": {"estado": "predbc_invertido", "carga_efetiva": "7.00", "pRedBC": "38.89"},
     }))["itens"][0]
-    texto = " ".join(item["conferir"])
+    texto = " ".join(item["conferir"] + item["detalhes"])
     assert "Pedido PC-9, item 3" in texto
     assert "2 CX comercial × 5,4 KG" in texto
     assert "carga efetiva 7,00%" in texto

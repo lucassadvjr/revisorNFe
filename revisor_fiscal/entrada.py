@@ -12,6 +12,7 @@ O Revisor orienta a conferência; não efetua lançamento.
 """
 from decimal import Decimal, InvalidOperation
 
+from .embalagem import analisar_embalagem, observacoes_gtin
 from .pis_cofins import credito_entrada
 from typing import Any
 
@@ -135,19 +136,23 @@ def _confrontos(item: dict) -> list[str]:
                         + " informado pelo fornecedor.")
     else:
         conferir.append("XML sem número do pedido (xPed): vincule o pedido manualmente.")
-    u_com, u_trib = (item.get("u_com") or "").upper(), (item.get("u_trib") or "").upper()
-    if u_com and u_trib and u_com != u_trib:
-        conferir.append(f"Unidades diferentes: {_quantidade(item.get('q_com'))} {u_com} comercial × "
-                        f"{_quantidade(item.get('q_trib'))} {u_trib} "
-                        "tributável. Confira o fator de conversão no cadastro.")
     carga = item.get("conferencia_carga") or {}
     if carga.get("estado") == "predbc_invertido":
         conferir.append(f"pRedBC do XML não explica o destaque: configure a regra pela carga efetiva "
                         f"{_percentual(carga['carga_efetiva'])}, não por redução de {_percentual(carga['pRedBC'])}.")
-    if item.get("v_prod") and item.get("q_com"):
-        conferir.append(" ".join(filter(None, ("Quantidade", _quantidade(item["q_com"]), u_com)))
-                        + f" · valor {_moeda(item['v_prod'])}.")
     return conferir
+
+
+def _detalhes(item: dict) -> tuple[list[str], dict[str, Any]]:
+    """Linhas próprias do item (quantidade, embalagem, custo e GTIN), que não se agrupam com outros itens."""
+    embalagem = analisar_embalagem(item)
+    linhas = []
+    if item.get("v_prod") and item.get("q_com"):
+        linhas.append(" ".join(filter(None, ("Quantidade", _quantidade(item["q_com"]), item.get("u_com"))))
+                      + f" · valor {_moeda(item['v_prod'])}.")
+    linhas += embalagem.pop("linhas")
+    linhas += observacoes_gtin(item.get("gtin"), item.get("gtin_trib"), item.get("codigo_produto"))
+    return linhas, embalagem
 
 
 def orientar_entrada(dados: dict[str, Any]) -> dict[str, Any] | None:
@@ -162,11 +167,13 @@ def orientar_entrada(dados: dict[str, Any]) -> dict[str, Any] | None:
     itens = []
     for item in dados.get("itens", []):
         cfop, motivo = _cfop_entrada(item, interna, finalidade)
+        detalhes, embalagem = _detalhes(item)
         itens.append({
             "numero": item.get("numero"), "descricao": item.get("descricao"),
             "fornecedor": _declarado(item), "cfop_entrada": cfop, "motivo": motivo,
             "credito": _credito(item, finalidade, regime), "conferir": _confrontos(item),
             "credito_pis_cofins": credito_entrada(item, regime, finalidade),
+            "detalhes": detalhes, "embalagem": embalagem,
         })
     return {
         "finalidade": finalidade or None,
