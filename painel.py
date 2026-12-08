@@ -28,6 +28,7 @@ from revisor_fiscal.llm_analyzer import (
     MODELO_GEMINI_PADRAO, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, ParecerIndisponivel, ParecerInconsistente,
 )
 from time import perf_counter
+from revisor_fiscal import tabela_loja
 from revisor_fiscal.cenarios import sugerir_cenarios
 from revisor_fiscal.lotes_parecer import config_atual, gerar_por_grupos
 from revisor_fiscal.base_legal import BaseLegal
@@ -315,6 +316,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if self.path == "/api/parametros-parecer":
             self._json(HTTPStatus.OK, self._parametros_publicos())
             return
+        if self.path == "/api/tabela-loja":
+            self._json(HTTPStatus.OK, {"tabela": tabela_loja.resumo(tabela_loja.carregar()), "modelo": tabela_loja.MODELO})
+            return
         if self.path == "/api/configuracao-ia":
             self._json(HTTPStatus.OK, self.configuracao.publica())
             return
@@ -373,6 +377,36 @@ class PainelHTTP(BaseHTTPRequestHandler):
             self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Não foi possível gravar os parâmetros."})
             return
         self._json(HTTPStatus.OK, {**self._parametros_publicos(), "mensagem": "Parâmetros salvos. Valem para os próximos pareceres."})
+
+    def _importar_tabela_loja(self) -> None:
+        """Importa (ou remove) a tabela fiscal da loja: JSON {"fonte", "csv"} ou {"remover": true}."""
+        if self.headers.get("Content-Type") != "application/json":
+            self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"mensagem": "Envie a tabela em JSON."})
+            return
+        try:
+            tamanho = int(self.headers.get("Content-Length", "0"))
+            if not 0 < tamanho <= 3 * tabela_loja.MAX_BYTES:
+                raise ValueError("Tamanho da tabela inválido.")
+            pedido = json.loads(self.rfile.read(tamanho))
+            if not isinstance(pedido, dict):
+                raise ValueError("Pedido inválido.")
+            if pedido.get("remover") is True:
+                tabela_loja.remover()
+                self._json(HTTPStatus.OK, {"tabela": None, "mensagem": "Tabela da loja removida."})
+                return
+            if not isinstance(pedido.get("csv"), str) or not isinstance(pedido.get("fonte"), str):
+                raise ValueError("Envie a fonte e o conteúdo do CSV.")
+            tabela = tabela_loja.ler_csv(pedido["csv"].encode("utf-8"), pedido["fonte"])
+            tabela_loja.salvar(tabela)
+        except (ValueError, UnicodeError) as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc) or "Tabela inválida."})
+            return
+        except OSError:
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Não foi possível gravar a tabela."})
+            return
+        resumo = tabela_loja.resumo(tabela)
+        self._json(HTTPStatus.OK, {"tabela": resumo, "mensagem": f"Tabela importada: {resumo['linhas']} linhas. "
+                                   "Vale para as próximas revisões."})
 
     def _salvar_configuracao(self) -> None:
         if self.headers.get("Content-Type") != "application/json":
@@ -586,6 +620,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if destino.path == "/api/parametros-parecer":
             self._salvar_parametros()
             return
+        if destino.path == "/api/tabela-loja":
+            self._importar_tabela_loja()
+            return
         if destino.path == "/api/cenarios":
             self._sugerir_cenarios()
             return
@@ -772,6 +809,7 @@ def main() -> None:
         edicoes = carregar_edicoes(args.cbenef_json) if args.cbenef_json else ()
         catalogo_cest = CatalogoCEST.carregar(RAIZ / "cest-confaz.json", args.validade_cest_dias)
         parametros.caminho = Path(args.banco).resolve().parent / "parametros-parecer.json"
+        tabela_loja.caminho = Path(args.banco).resolve().parent / "tabela-fiscal-loja.json"
         if copia := backup.antes_de_migrar(args.banco, VERSAO_ESQUEMA):
             print(f"Cópia de segurança do banco antes da atualização: {copia}")
         historico = Historico(args.banco)

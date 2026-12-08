@@ -522,3 +522,8 @@ table.memoria tr[data-estado="inconclusivo"] { background: var(--aviso-fundo); }
 .cenario p { margin: 4px 0; }
 .cenarios-origem, .cenarios-faltantes { margin: 4px 0; color: var(--suave); }
 .parecer-cenario { margin: 4px 0 4px 12px; padding-left: 8px; border-left: 3px solid var(--aviso); }
+
+/* Tabela fiscal da loja */
+.tabela-loja { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--linha); }
+.tabela-loja h3 { margin: 0 0 6px; font-size: 15px; }
+.acoes-tabela-loja { display: flex; flex-wrap: wrap; gap: 8px; }

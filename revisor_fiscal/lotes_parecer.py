@@ -5,7 +5,7 @@ from collections.abc import Callable, Iterator
 import hashlib
 import re
 
-from . import parametros, pesquisa_web
+from . import parametros, tabela_loja, pesquisa_web
 from .llm_analyzer import INSTRUCOES, PARAMETROS_PARECER, AnalisadorContextual, ParecerInconsistente, ParecerIndisponivel, _preparar_contexto
 from .fundamentos_deterministicos import contexto_interpretativo, gerar_fundamentos
 
@@ -141,10 +141,16 @@ def config_atual() -> dict:
 def _registro_parametros(config: dict) -> dict:
     """Premissas do parecer: PARAMETROS_PARECER.md + parâmetros do revisor, com SHA-256 conjunto."""
     revisor = {chave: config.get(chave) for chave in ("instrucoes", "pesquisa_web", "dominios_oficiais")}
-    assinatura = hashlib.sha256((PARAMETROS_PARECER + "\n" + parametros.assinatura(config)).encode("utf-8")).hexdigest()
-    return {"sha256": assinatura, "conteudo": PARAMETROS_PARECER,
-            "sha256_documento": hashlib.sha256(PARAMETROS_PARECER.encode("utf-8")).hexdigest(),
-            "parametros_revisor": revisor, "sha256_parametros_revisor": parametros.assinatura(config)}
+    tabela = tabela_loja.resumo(tabela_loja.carregar())
+    # A tabela da loja só entra na assinatura quando existe: pareceres sem tabela mantêm o mesmo SHA-256.
+    extra = f"\ntabela_loja:{tabela['sha256']}" if tabela else ""
+    assinatura = hashlib.sha256((PARAMETROS_PARECER + "\n" + parametros.assinatura(config) + extra).encode("utf-8")).hexdigest()
+    registro = {"sha256": assinatura, "conteudo": PARAMETROS_PARECER,
+                "sha256_documento": hashlib.sha256(PARAMETROS_PARECER.encode("utf-8")).hexdigest(),
+                "parametros_revisor": revisor, "sha256_parametros_revisor": parametros.assinatura(config)}
+    if tabela:
+        registro["tabela_loja"] = {k: tabela[k] for k in ("fonte", "sha256", "importado_em", "linhas")}
+    return registro
 
 
 def gerar_por_grupos(dados: dict, analisador: AnalisadorContextual | None, salvar: Callable[[], None], *, concorrencia: int = 2) -> tuple[str, list[str]]:

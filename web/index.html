@@ -65,6 +65,23 @@
         <button type="submit" class="subtle">Salvar parâmetros</button>
         <p id="status-parametros" class="hint" role="status"></p>
       </form>
+      <form id="form-tabela-loja" class="tabela-loja">
+        <h3>Tabela fiscal da loja</h3>
+        <p class="hint">CSV com alíquota interna, ST e IVA-ST por NCM ou CEST, vindo do cadastro do ERP ou do contador. Substitui os 18% presumidos no DIFAL e calcula o ICMS-ST na entrada (art. 426-A). O Revisor não valida o conteúdo contra a lei: cada cálculo cita a fonte informada.</p>
+        <p id="resumo-tabela-loja" class="hint" role="status"></p>
+        <label class="field" for="fonte-tabela-loja">Fonte da tabela
+          <input id="fonte-tabela-loja" maxlength="200" placeholder="Ex.: cadastro do Bluesoft exportado em 12/2026">
+        </label>
+        <label class="field" for="arquivo-tabela-loja">Arquivo CSV (separador ;)
+          <input id="arquivo-tabela-loja" type="file" accept=".csv,text/csv">
+        </label>
+        <div class="acoes-tabela-loja">
+          <button type="submit" class="subtle">Importar tabela</button>
+          <button type="button" class="subtle" id="modelo-tabela-loja">Baixar modelo</button>
+          <button type="button" class="subtle" id="remover-tabela-loja" hidden>Remover tabela</button>
+        </div>
+        <p id="status-tabela-loja" class="hint" role="status"></p>
+      </form>
     </details>
     <section class="intro" aria-labelledby="titulo">
       <h1 id="titulo">Revisão de NF-e</h1>

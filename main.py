@@ -7,6 +7,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
+from revisor_fiscal import tabela_loja
 from revisor_fiscal.catalogs import carregar_ncm_cest
 from revisor_fiscal.cadastro import Contexto
 from revisor_fiscal.fichas import validar_fichas
@@ -37,6 +38,9 @@ def main(argv: list[str] | None = None) -> int:
     cli.add_argument("--atividade", choices=["atacadista", "fabricante", "varejista", "outra"],
                      help="Atividade efetiva do fornecedor, como no painel.")
     cli.add_argument("--gabarito", type=Path, help="Compara a revisão real com critérios por item em JSON.")
+    cli.add_argument("--tabela-loja", type=Path, help="CSV da tabela fiscal da loja (alíquota interna, ST, IVA-ST).")
+    cli.add_argument("--fonte-tabela-loja", default="tabela informada na linha de comando",
+                     help="Fonte declarada da tabela fiscal da loja.")
     args = cli.parse_args(argv)
 
     try:
@@ -44,6 +48,8 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError("Use --real para homologar uma revisão.")
         xml = args.xml.read_bytes() if args.gabarito else None
         nota = ler_nfe(BytesIO(xml) if xml is not None else args.xml)
+        if args.tabela_loja:
+            tabela_loja.usar(tabela_loja.ler_csv(args.tabela_loja.read_bytes(), args.fonte_tabela_loja))
         parametros = {}
         if args.gabarito:
             gabarito = json.loads(args.gabarito.read_text(encoding="utf-8-sig"))

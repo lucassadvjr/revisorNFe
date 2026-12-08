@@ -18,3 +18,4 @@ __pycache__/
 .env.*
 !.env.example
 parametros-parecer.json
+tabela-fiscal-loja.json
