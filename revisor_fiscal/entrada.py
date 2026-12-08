@@ -11,6 +11,8 @@ devoluções, consignação), crédito de ICMS-ST por ressarcimento e regras pr�
 O Revisor orienta a conferência; não efetua lançamento.
 """
 from decimal import Decimal, InvalidOperation
+
+from .pis_cofins import credito_entrada
 from typing import Any
 
 FINALIDADES = {
@@ -63,6 +65,7 @@ def _com_st(item: dict) -> bool:
 
 
 def _declarado(item: dict) -> str:
+    """CFOP, CST/CSOSN, cBenef, carga, ST e CST do PIS/COFINS declarados pelo fornecedor."""
     partes = [f"CFOP {item.get('cfop')}"]
     if item.get("cst"):
         partes.append(f"CST {item['cst']}")
@@ -75,6 +78,8 @@ def _declarado(item: dict) -> str:
         partes.append(f"carga {_percentual(carga)}")
     if item.get("icms_st"):
         partes.append(f"ICMS-ST {_moeda(item['icms_st'])}")
+    if (pis := item.get("pis") or {}).get("CST"):
+        partes.append(f"PIS/COFINS CST {pis['CST']}")
     return " · ".join(partes)
 
 
@@ -161,6 +166,7 @@ def orientar_entrada(dados: dict[str, Any]) -> dict[str, Any] | None:
             "numero": item.get("numero"), "descricao": item.get("descricao"),
             "fornecedor": _declarado(item), "cfop_entrada": cfop, "motivo": motivo,
             "credito": _credito(item, finalidade, regime), "conferir": _confrontos(item),
+            "credito_pis_cofins": credito_entrada(item, regime, finalidade),
         })
     return {
         "finalidade": finalidade or None,

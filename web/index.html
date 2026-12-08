@@ -48,6 +48,24 @@
         <p class="hint" id="estado-ia" role="status"></p>
       </form>
     </details>
+    <details class="sheet history" id="parametros-parecer">
+      <summary>Parâmetros do parecer</summary>
+      <p class="hint">Orientações da empresa enviadas à IA junto com cada parecer. Elas não substituem as regras do Revisor: a IA continua obrigada a citar só fontes vinculadas e a apontar o dado que falta. O conteúdo entra no SHA-256 das premissas do parecer.</p>
+      <form id="form-parametros">
+        <label class="field" for="instrucoes-revisor">Instruções do revisor
+          <textarea id="instrucoes-revisor" rows="7" maxlength="4000" placeholder="Ex.: Para produtos de padaria, verificar primeiro o art. 3º do Anexo II. Quando o fornecedor for do Simples Nacional, comentar o crédito permitido no pedido de compra."></textarea>
+          <span class="hint"><span id="contador-instrucoes">0</span> de 4.000 caracteres</span>
+        </label>
+        <label class="opcao-pesquisa"><input type="checkbox" id="pesquisa-web"> Pesquisar na web quando um item não tiver fonte legal específica</label>
+        <p class="hint" id="pesquisa-disponibilidade"></p>
+        <label class="field" for="dominios-oficiais">Domínios aceitos como fonte (um por linha)
+          <textarea id="dominios-oficiais" rows="4" spellcheck="false"></textarea>
+          <span class="hint">Só páginas desses domínios viram fonte citável. As demais são descartadas e contadas no parecer.</span>
+        </label>
+        <button type="submit" class="subtle">Salvar parâmetros</button>
+        <p id="status-parametros" class="hint" role="status"></p>
+      </form>
+    </details>
     <section class="intro" aria-labelledby="titulo">
       <h1 id="titulo">Revisão de NF-e</h1>
       <p>Confira a classificação e os registros de ICMS de notas destinadas a empresas de São Paulo.</p>

@@ -24,6 +24,7 @@ class FonteLegal:
     ncm: str | None = None
     cfop: str | None = None
     cbenef: str | None = None  # vincula a fonte aos itens que declaram este código
+    geral: bool = False  # fundamentação geral (base, alíquota, crédito, ST): não enquadra produto
 
 
 class BaseLegal:
@@ -38,8 +39,11 @@ class BaseLegal:
                     ncm TEXT, cfop TEXT
                 )
             """)
-            if "cbenef" not in {linha[1] for linha in banco.execute("PRAGMA table_info(fontes_legais)")}:
+            colunas = {linha[1] for linha in banco.execute("PRAGMA table_info(fontes_legais)")}
+            if "cbenef" not in colunas:
                 banco.execute("ALTER TABLE fontes_legais ADD COLUMN cbenef TEXT")
+            if "geral" not in colunas:
+                banco.execute("ALTER TABLE fontes_legais ADD COLUMN geral INTEGER NOT NULL DEFAULT 0")
 
     def importar(self, arquivo: Path) -> None:
         """Importa um lote curado sem duplicar registros com o mesmo código."""
@@ -67,6 +71,8 @@ class BaseLegal:
                     if codigo is not None and (not isinstance(codigo, str) or
                             len(codigo) != tamanho or not codigo.isascii() or not codigo.isdecimal()):
                         raise ValueError("NCM ou CFOP inválido")
+                if not isinstance(fonte.geral, bool):
+                    raise ValueError("geral deve ser verdadeiro ou falso")
                 if fonte.cbenef is not None and (not isinstance(fonte.cbenef, str)
                                                  or not re.fullmatch(r"SP[0-9]{6}", fonte.cbenef)):
                     raise ValueError("cBenef inválido")
@@ -76,14 +82,14 @@ class BaseLegal:
             raise ValueError(f"Base legal inválida: {exc}") from exc
         with closing(conectar(self.caminho)) as banco, banco:
             banco.executemany("""
-                INSERT INTO fontes_legais (codigo, dispositivo, url, resumo, inicio, fim, uf_emitente, ncm, cfop, cbenef)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO fontes_legais (codigo, dispositivo, url, resumo, inicio, fim, uf_emitente, ncm, cfop, cbenef, geral)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(codigo) DO UPDATE SET
                     dispositivo=excluded.dispositivo, url=excluded.url, resumo=excluded.resumo,
                     inicio=excluded.inicio, fim=excluded.fim, uf_emitente=excluded.uf_emitente,
-                    ncm=excluded.ncm, cfop=excluded.cfop, cbenef=excluded.cbenef
+                    ncm=excluded.ncm, cfop=excluded.cfop, cbenef=excluded.cbenef, geral=excluded.geral
             """, [
-                (f.codigo, f.dispositivo, f.url, f.resumo, f.inicio, f.fim, f.uf_emitente, f.ncm, f.cfop, f.cbenef)
+                (f.codigo, f.dispositivo, f.url, f.resumo, f.inicio, f.fim, f.uf_emitente, f.ncm, f.cfop, f.cbenef, int(f.geral))
                 for f in fontes
             ])
 
@@ -109,5 +115,5 @@ class BaseLegal:
                 and (fonte["cbenef"] is None or fonte["cbenef"] == item.cbenef)
             ]
             if itens:
-                referencias.append({**dict(fonte), "itens": itens})
+                referencias.append({**dict(fonte), "geral": bool(fonte["geral"]), "itens": itens})
         return referencias

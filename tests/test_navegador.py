@@ -27,6 +27,8 @@ def painel_real(tmp_path, monkeypatch):
     def sem_rede(cnpj, fonte="BrasilAPI"):
         raise URLError("rede desligada no teste")
     monkeypatch.setattr(painel, "consultar_cadastro", sem_rede)
+    from revisor_fiscal import parametros
+    monkeypatch.setattr(parametros, "caminho", tmp_path / "parametros-parecer.json")
     handler = partial(PainelHTTP, historico=Historico(tmp_path / "h.sqlite3"), demonstracao=False)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as servidor:
         thread = Thread(target=servidor.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
@@ -66,6 +68,13 @@ def test_fluxo_completo_no_navegador(painel_real, navegador, tmp_path):
     pagina.on("request", lambda r: externas.append(r.url) if not r.url.startswith(painel_real) else None)
     pagina.goto(painel_real)
 
+    pagina.click("#parametros-parecer > summary")
+    pagina.fill("#instrucoes-revisor", "Comente o crédito do pedido.")
+    pagina.check("#pesquisa-web")
+    pagina.click("#form-parametros button[type=submit]")
+    playwright_api.expect(pagina.locator("#status-parametros")).to_contain_text("Parâmetros salvos")
+    assert pagina.inner_text("#contador-instrucoes") == "28"
+
     _revisar(pagina, FIXTURE, destinatario="lucro_real", finalidade="revenda", atividade="atacadista")
     assert "aguardam decisão" in pagina.inner_text("#conclusao-nota")
     assert pagina.locator("#entrada-grupos .cfop-entrada").first.inner_text() == "CFOP 1.102"
@@ -73,10 +82,12 @@ def test_fluxo_completo_no_navegador(painel_real, navegador, tmp_path):
 
     with pagina.expect_download() as baixado:
         pagina.click("#baixar-entrada")
-    planilha = Path(baixado.value.path()).read_text(encoding="utf-8-sig").splitlines()
-    assert planilha[0].startswith("Item;Descrição;NCM;CFOP fornecedor") and len(planilha) == 4
-    colunas = planilha[1].split(";")
-    assert colunas[14] == "1.102" and colunas[12] == "7,00" and colunas[16] == "PC-1001"
+    import csv
+    planilha = list(csv.DictReader(Path(baixado.value.path()).read_text(encoding="utf-8-sig").splitlines(), delimiter=";"))
+    assert len(planilha) == 3
+    linha = planilha[0]
+    assert linha["CFOP entrada"] == "1.102" and linha["Carga efetiva %"] == "7,00" and linha["Pedido"] == "PC-1001"
+    assert linha["Crédito PIS/COFINS"].startswith("XML sem grupo de PIS/COFINS")
 
     cartao = pagina.locator("#alertas > li", has_text="pRedBC 38.89%").first
     pendentes = int(pagina.inner_text("#total-alertas"))

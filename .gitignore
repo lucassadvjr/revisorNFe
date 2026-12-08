@@ -17,3 +17,4 @@ __pycache__/
 /install.ps1
 .env.*
 !.env.example
+parametros-parecer.json

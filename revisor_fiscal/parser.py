@@ -73,10 +73,25 @@ def _item(det: ET.Element) -> Item:
         q_trib=_texto(prod, "qTrib"),
         v_ipi=_texto_declarado(det, "imposto/IPI/IPITrib/vIPI"),
         ind_deduz_deson=_texto(grupo, "indDeduzDeson"),
+        pis=_contribuicao(det, "PIS"),
+        cofins=_contribuicao(det, "COFINS"),
         pedido=_texto(prod, "xPed"),
         item_pedido=_texto(prod, "nItemPed"),
         ibscbs=_ibscbs(det),
     )
+
+
+def _contribuicao(det: ET.Element, nome: str) -> dict[str, str]:
+    """Lê o grupo PIS ou COFINS do item com nomes de campo comuns às duas contribuições."""
+    grupo = next(iter(det.findall(f"imposto/{nome}/*")), None)
+    if grupo is None:
+        return {}
+    campos = {"grupo": grupo.tag}
+    for origem, destino in (("CST", "CST"), ("vBC", "vBC"), (f"p{nome}", "aliquota"), ("qBCProd", "qBCProd"),
+                            ("vAliqProd", "vAliqProd"), (f"v{nome}", "valor")):
+        if (valor := grupo.findtext(origem)) is not None and valor.strip():
+            campos[destino] = valor.strip()[:32]
+    return campos
 
 
 CAMPOS_IBSCBS = ("CST", "cClassTrib", "vBC", "pIBSUF", "vIBSUF", "pIBSMun", "vIBSMun", "vIBS", "pCBS", "vCBS")

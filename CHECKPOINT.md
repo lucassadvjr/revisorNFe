@@ -94,3 +94,17 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R9.3 Estado do painel em `estadoPainel` (web/js/base.js): resultado, operação, nome, consultas e temporizador; nenhum `let` global restante.
 - [x] R9.4 Cópia automática e verificada do banco antes de abrir com esquema novo (PRAGMA user_version = 2); não repete após migrado.
 - [x] R10.1 Planilha CSV da entrada por item (Excel pt-BR, proteção contra fórmula), coberta pelo teste de navegador.
+
+## Rodada 7 — parâmetros do parecer
+- [x] R11.1 Parâmetros do parecer editáveis no painel (instruções do revisor, pesquisa web, domínios oficiais), gravados em parametros-parecer.json ao lado do banco; entram no prompt e no SHA-256 das premissas.
+- [x] R11.2 Fundamentação geral do RICMS/SP (arts. 37–51, 52–56-C, 59–60, 261–267) na base legal, marcada como geral: não basta para concluir CEST/cBenef.
+- [x] R11.3 Pesquisa web (Gemini + Google Search) para itens sem fonte específica; só domínios oficiais viram fonte citável, marcadas como "pesquisa web".
+  Pendente em R11.3: validar a pesquisa com chamada real ao Gemini (testada só com respostas simuladas e redirecionamentos simulados).
+
+## Rodada 8 — PIS e COFINS (branch pis-cofins, a partir da main f8b15b8 + R11 reaplicado)
+- [x] R12.1 Parser lê os grupos PIS/COFINS do item (Aliq, Qtde, NT, Outr, ST).
+- [x] R12.2 Conferência: valor = base × alíquota (ou quantidade × valor por unidade), NT sem valores, CST PIS = CST COFINS, soma × ICMSTot; composição da base informada (com ou sem exclusão do ICMS); memória de cálculo.
+- [x] R12.3 Entrada: crédito de PIS/COFINS pela loja (regime, finalidade, CST), com estimativa para CST 01/03 em Lucro Real (base sem o ICMS, Lei 14.592/2023).
+- [x] R12.4 Pendências documentadas: CST × NCM (monofásicos, alíquota zero) sem tabela; CST 02 (alíquotas diferenciadas) a confirmar com o contador; PIS/COFINS deixam de existir com a CBS (2027).
+  Notas reais: Ambev (CST 02), Polico, Seara, Bravium, Casas Bahia e Hortifruti — todos os itens com PIS/COFINS conferidos, nenhum alerta novo.
+- [x] R12.5 CST × NCM do PIS/COFINS com mapa versionado (Leis 10.147, 10.865, 10.925 e 13.097). Notas reais: 8 itens CST 06 amparados, nenhum alerta falso.

@@ -497,3 +497,12 @@ table.memoria tr[data-estado="inconclusivo"] { background: var(--aviso-fundo); }
   table.memoria td:nth-child(-n+2) { grid-column: 1 / -1; }
   table.memoria td:nth-child(n+3)::before { content: attr(data-rotulo); display: block; font: 600 11.5px var(--sans); color: var(--suave); }
 }
+
+/* Parâmetros do parecer */
+#parametros-parecer { margin-top: 18px; padding-block: 14px; }
+#parametros-parecer summary { font-weight: 650; }
+#form-parametros { display: grid; gap: 4px; max-width: 48rem; }
+#form-parametros textarea { font-family: var(--sans); font-weight: 400; }
+#form-parametros #dominios-oficiais { font-family: var(--mono); font-size: 13px; }
+.opcao-pesquisa { display: flex; gap: 8px; align-items: center; margin-top: 14px; font-weight: 600; font-size: 14px; }
+#form-parametros > button { justify-self: start; margin-top: 10px; }

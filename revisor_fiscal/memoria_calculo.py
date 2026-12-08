@@ -127,6 +127,23 @@ def passos_item(item: dict, nota: dict) -> list[dict[str, str]]:
         passos.append(_passo("ICMS diferido", f"{moeda(c['vICMSOp'])} × {pct(c['pDif'])} = {moeda(dif['vICMSDif_calculado'])}; "
                              f"devido {moeda(c['vICMSOp'])} − {moeda(c['vICMSDif'])} = {moeda(dif['vICMS_calculado'])}",
                              dif["estado"], xml=c.get("vICMSDif"), calculado=dif.get("vICMSDif_calculado")))
+    contribuicoes = item.get("conferencia_pis_cofins") or {}
+    for nome in ("PIS", "COFINS"):
+        parte = contribuicoes.get(nome) or {}
+        if "qBCProd" in parte:
+            formula = f"{parte['qBCProd']} × {moeda(parte['vAliqProd'])} = {moeda(parte['calculado'])}"
+        elif "vBC" in parte:
+            formula = f"{moeda(parte['vBC'])} × {pct(parte['aliquota'])} = {moeda(parte['calculado'])}"
+        elif parte.get("estado") in ("verificado", "divergente"):
+            formula = f"{parte.get('grupo')} (CST {parte.get('CST')}): sem base nem valor"
+        else:
+            continue
+        observacao = f"Base: {contribuicoes['composicao_base']}." if nome == "PIS" and contribuicoes.get("composicao_base") else ""
+        if not contribuicoes.get("cst_igual", True):
+            observacao = (observacao + " CST do PIS difere do CST da COFINS.").strip()
+        passos.append(_passo(f"{nome} (CST {parte.get('CST')})", formula, parte["estado"], xml=parte.get("valor"),
+                             calculado=parte.get("calculado"), diferenca=parte.get("diferenca"),
+                             tolerancia=parte.get("tolerancia"), nota=observacao))
     ibs = item.get("conferencia_ibscbs") or {}
     for nome, parcela in (ibs.get("parcelas") or {}).items():
         reducao = (f" (alíquota cheia {pct(parcela['aliquota_cheia'])}, redução {pct(parcela['reducao'])})"
@@ -141,9 +158,17 @@ def passos_item(item: dict, nota: dict) -> list[dict[str, str]]:
 
 CAMPOS_TOTAIS = (("vProd", "v_prod", "Produtos (indTot=1)"), ("vBC", "base_icms", "Base do ICMS"),
                  ("vICMS", "valor_icms", "ICMS"), ("vST", "icms_st", "ICMS-ST"), ("vIPI", "v_ipi", "IPI"),
+                 ("vPIS", "valor_pis", "PIS"), ("vCOFINS", "valor_cofins", "COFINS"),
                  ("vFrete", "v_frete", "Frete"), ("vOutro", "v_outro", "Outras despesas"), ("vDesc", "v_desc", "Desconto"))
 PARCELAS_VNF = (("vProd", 1), ("vST", 1), ("vFCPST", 1), ("vFrete", 1), ("vSeg", 1), ("vOutro", 1), ("vII", 1),
                 ("vIPI", 1), ("vIPIDevol", 1), ("vServ", 1), ("vDesc", -1))
+
+
+def _valor_item(item: dict, campo: str):
+    """Campo do item; PIS e COFINS vêm dos grupos lidos pelo parser."""
+    if campo in ("valor_pis", "valor_cofins"):
+        return (item.get(campo.removeprefix("valor_")) or {}).get("valor")
+    return item.get(campo)
 
 
 def passos_nota(itens: list[dict], totais: dict[str, str]) -> list[dict[str, str]]:
@@ -153,7 +178,7 @@ def passos_nota(itens: list[dict], totais: dict[str, str]) -> list[dict[str, str
         declarado = _dec(totais.get(total))
         if declarado is None:
             continue
-        valores = [(_dec(i.get(campo)) or Decimal(0)) for i in itens
+        valores = [(_dec(_valor_item(i, campo)) or Decimal(0)) for i in itens
                    if total != "vProd" or i.get("ind_tot") == "1"]
         if not any(valores) and not declarado:
             continue
