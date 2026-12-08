@@ -30,6 +30,7 @@ from revisor_fiscal.llm_analyzer import (
 from time import perf_counter
 from revisor_fiscal import tabela_loja
 from revisor_fiscal.cenarios import sugerir_cenarios
+from revisor_fiscal.memoria_parecer import MemoriaParecer
 from revisor_fiscal.lotes_parecer import config_atual, gerar_por_grupos
 from revisor_fiscal.base_legal import BaseLegal
 from revisor_fiscal.cbenef import Edicao, carregar_edicoes
@@ -910,7 +911,12 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 if self.historico and dados.get("id_historico"):
                     self.historico.atualizar(dados["id_historico"], dados)
             inicio = perf_counter()
-            parecer, citacoes = gerar_por_grupos(dados, analisador, salvar_grupo)
+            usado = analisador
+            if (analisador is not None and self.historico and dados.get("id_historico")
+                    and dados.get("modo_analise") == "real"):
+                # Mesmo produto e mesmo contexto de uma revisão anterior: reaproveita o parecer do item.
+                usado = MemoriaParecer(analisador, self.historico.caminho, dados["id_historico"])
+            parecer, citacoes = gerar_por_grupos(dados, usado, salvar_grupo)
             dados.setdefault("tempos_segundos", {})["parecer"] = round(perf_counter() - inicio, 3)
             dados.update(parecer=parecer, fontes_citadas=citacoes, estado_validacao_parecer="consistente",
                          origem_parecer=analisador.provedor if dados.get("parecer_usa_ia") else "motor",

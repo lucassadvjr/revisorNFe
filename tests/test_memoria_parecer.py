@@ -1,0 +1,81 @@
+"""Reaproveitamento do parecer de um item entre revisões (portado de tolerancias-fiscais)."""
+import sqlite3
+
+import pytest
+
+from revisor_fiscal.memoria_parecer import MemoriaParecer
+
+
+class Modelo:
+    modelo = provedor = "teste"
+
+    def __init__(self):
+        self.chamadas = []
+
+    def gerar_contextual(self, dados):
+        self.chamadas.append(dados)
+        return "Conclusão do item.", ["fonte-1"]
+
+    def completar(self, *argumentos):
+        return "{}"
+
+
+@pytest.fixture
+def banco(tmp_path):
+    caminho = tmp_path / "historico.sqlite"
+    with sqlite3.connect(caminho) as db:
+        db.execute("CREATE TABLE revisoes(id INTEGER PRIMARY KEY)")
+        db.executemany("INSERT INTO revisoes VALUES (?)", [(1,), (2,), (3,)])
+    return caminho
+
+
+def _dados(**item):
+    return {"modo_analise": "real", "cnpj_emitente": "12345678000190", "cnpj_destinatario": "98765432000110",
+            "itens": [{"numero": 1, "codigo_produto": "0010", "cst": "40", "ncm": "07032090", **item}],
+            "casos_semelhantes": [{"revisao": 9}]}
+
+
+def test_reaproveita_so_com_contexto_identico(banco):
+    modelo = Modelo()
+    texto, fontes = MemoriaParecer(modelo, banco, 1).gerar_contextual(_dados())
+    assert texto == "Conclusão do item." and fontes == ["fonte-1"] and len(modelo.chamadas) == 1
+    assert modelo.chamadas[0]["casos_semelhantes"] == []  # casos semelhantes não entram na identidade
+    segunda = MemoriaParecer(modelo, banco, 2)
+    texto, fontes = segunda.gerar_contextual(_dados(numero=7))  # número do item não muda a identidade
+    assert texto.startswith("Reutilizado da revisão nº 1") and fontes == ["fonte-1"] and len(modelo.chamadas) == 1
+    segunda.gerar_contextual(_dados(cst="60"))
+    assert len(modelo.chamadas) == 2
+
+
+def test_sem_identidade_ou_fora_do_modo_real_chama_a_ia(banco):
+    modelo = Modelo()
+    memoria = MemoriaParecer(modelo, banco, 1)
+    memoria.gerar_contextual({**_dados(codigo_produto=None), "cnpj_emitente": None})
+    memoria.gerar_contextual({**_dados(), "modo_analise": "demonstracao"})
+    memoria.gerar_contextual({**_dados(), "itens": [_dados()["itens"][0], {"numero": 2, "codigo_produto": "9"}]})
+    assert len(modelo.chamadas) == 3
+    assert memoria.assinatura({**_dados(codigo_produto=None), "cnpj_emitente": None,
+                               "itens": [{"numero": 1, "gtin": "7894904571956"}]})
+
+
+def test_parecer_sem_fundamento_nao_e_guardado_e_origem_apagada_some(banco):
+    class Vazio(Modelo):
+        def gerar_contextual(self, dados):
+            self.chamadas.append(dados)
+            return "A IA não apresentou fundamento para o item.", []
+    vazio = Vazio()
+    MemoriaParecer(vazio, banco, 1).gerar_contextual(_dados())
+    MemoriaParecer(vazio, banco, 2).gerar_contextual(_dados())
+    assert len(vazio.chamadas) == 2
+    modelo = Modelo()
+    MemoriaParecer(modelo, banco, 3).gerar_contextual(_dados(cst="20"))
+    with sqlite3.connect(banco) as db:
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("DELETE FROM revisoes WHERE id = 3")
+    MemoriaParecer(modelo, banco, 2).gerar_contextual(_dados(cst="20"))
+    assert len(modelo.chamadas) == 2
+
+
+def test_demais_capacidades_seguem_para_o_analisador(banco):
+    memoria = MemoriaParecer(Modelo(), banco, 1)
+    assert memoria.completar("a", "b", {}) == "{}" and memoria.provedor == "teste"

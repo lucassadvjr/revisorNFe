@@ -393,3 +393,12 @@ Auditoria nas notas reais: ICMS, base, carga, alíquota interestadual (MG/RJ →
 - Painel: veredito no topo de cada item ("Não lance até resolver", "Lance só depois de conferir", "Pode lançar se concordar com a interpretação", "Pode lançar"); interpretação com fonte fica visível e nunca entra em "Conferido sem pendência"; interpretação sem fonte ou falta de dado contam como pendentes.
 - Verificado: `pytest` 1237 (2 de LLM + navegador ampliado), JSON do README `revisada`, 2 itens, 13 alertas, captura a 420 px.
 - Não verificado: qualidade das interpretações com modelo real; pareceres antigos não têm certeza e continuam com o visual anterior até serem gerados de novo.
+
+## Rodada 15 — unificação das linhas de desenvolvimento (R19)
+Escolhas do usuário: juntar tudo na `main`; interface da `main` prevalece; o painel roda da `main`.
+- [x] R19.1 `desenvolvimento` (45 commits) integrada: espelho/catálogo do Bluesoft, figuras, diagnóstico NCM/CEST, tolerâncias configuráveis, /blueajuda, pesquisa da IA nas pendências, parâmetros do analista, certeza e "para concluir" no parecer, ressalva de crédito, IEST, leitura tolerante de XML, fixtures anonimizadas.
+- [x] R19.2 Sem duplicatas: um transporte HTTP por provedor (`completar` → `_completar`), `pesquisar_estruturado`, um cálculo de GTIN (`gtin.py`), premissas do parecer com SHA-256 único.
+- [x] R19.3 Decisão automática de pendências pela IA ficou opcional (desligada por padrão) e com selo na lista de conferidos.
+- [x] R19.4 `tolerancias-fiscais`/`reaproveitamento-fiscal`: portada a memória do parecer entre revisões; tolerâncias, evidências e reaproveitamento de decisões já existiam na linha unificada; catálogo CEST atual é mais novo. Não portados: a tela de cartões de reaproveitamento (escrita para o antigo `web/painel.js`) e o marcador de versão das regras nas sugestões.
+- [x] R19.5 `docs/autocritica` e `melhorias-motor-ui`: conteúdo já presente.
+- [ ] R19.6 Portar para a tela da `main` as funções de interface de `desenvolvimento` que hoje só têm API: espelho/importação do Bluesoft, DANFE, "ver trecho do XML", tolerâncias, parâmetros do analista e pesquisa de pendências.

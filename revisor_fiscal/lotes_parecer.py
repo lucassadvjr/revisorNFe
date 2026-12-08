@@ -9,6 +9,7 @@ from . import parametros, tabela_loja, pesquisa_web
 from .parametros_analista import premissa as premissa_analista
 from .llm_analyzer import INSTRUCOES, PARAMETROS_PARECER, AnalisadorContextual, ParecerInconsistente, ParecerIndisponivel, _preparar_contexto
 from .fundamentos_deterministicos import contexto_interpretativo, gerar_fundamentos
+from .memoria_parecer import MemoriaParecer
 from .tolerancias import premissa_tolerancias, tolerancias_da_revisao
 
 
@@ -106,7 +107,8 @@ def _gerar_por_grupos_ia(dados: dict, analisador: AnalisadorContextual, salvar: 
         else:
             pendentes.append((chave, numeros, grupo))
 
-    for grupo in grupos(dados):
+    # Com a memória entre revisões, cada item vira um grupo: a assinatura identifica um produto.
+    for grupo in (grupos(dados, limite=1) if isinstance(analisador, MemoriaParecer) else grupos(dados)):
         agendar(grupo)
     ativos = {}
     falha = None
