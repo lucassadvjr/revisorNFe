@@ -64,7 +64,15 @@ def _origem(item: dict) -> tuple[Decimal, Decimal, str] | None:
     return valor, (valor * aliquota / 100).quantize(CENTAVO, ROUND_HALF_UP), f"sem destaque: alíquota interestadual de {aliquota}%"
 
 
-def difal_contribuinte(item: dict, aliquota_interna: Decimal = ALIQUOTA_INTERNA_PADRAO) -> dict[str, str] | None:
+def _premissa_aliquota(aliquota_interna: Decimal, referencia: str | None) -> str:
+    if referencia:
+        return f"Alíquota interna de {pct(aliquota_interna)} pela {referencia}."
+    return (f"Alíquota interna de {pct(aliquota_interna)} presumida; confira a do produto (RICMS/SP, arts. 52 a 56) "
+            "ou importe a tabela fiscal da loja.")
+
+
+def difal_contribuinte(item: dict, aliquota_interna: Decimal = ALIQUOTA_INTERNA_PADRAO,
+                       referencia: str | None = None) -> dict[str, str] | None:
     """Estimativa do DIFAL devido pela loja paulista (base dupla). None sem valores."""
     origem = _origem(item)
     if origem is None:
@@ -78,28 +86,54 @@ def difal_contribuinte(item: dict, aliquota_interna: Decimal = ALIQUOTA_INTERNA_
     base = ((valor - icms_origem) / (1 - taxa)).quantize(CENTAVO, ROUND_HALF_UP)
     difal = max((base * taxa).quantize(CENTAVO, ROUND_HALF_UP) - icms_origem, Decimal(0))
     texto = (f"DIFAL estimado {moeda(difal)}: base dupla ({moeda(valor)} − {moeda(icms_origem)}) ÷ "
-             f"(1 − {aliquota_interna:.0f}%) = {moeda(base)}; {moeda(base)} × {aliquota_interna:.0f}% − "
-             f"{moeda(icms_origem)} ({descricao}). Alíquota interna de {aliquota_interna:.0f}% presumida; "
-             "confira a do produto (RICMS/SP, arts. 52 a 56) e recolha pelo art. 117."
+             f"(1 − {pct(aliquota_interna)}) = {moeda(base)}; {moeda(base)} × {pct(aliquota_interna)} − "
+             f"{moeda(icms_origem)} ({descricao}). {_premissa_aliquota(aliquota_interna, referencia)} "
+             "Recolha pelo art. 117."
              + (" Base reduzida na origem: confirme a base do diferencial com o contador."
                 if item.get("cst") in ("20", "70") or item.get("reducao") else ""))
     return {"valor_origem": str(valor), "icms_origem": str(icms_origem), "base": str(base),
             "aliquota_interna": f"{aliquota_interna:.2f}", "difal": str(difal), "texto": texto, "fonte": FONTE_DIFAL}
 
 
-def st_na_entrada(item: dict, aliquota_interna: Decimal = ALIQUOTA_INTERNA_PADRAO) -> dict[str, str] | None:
-    """Operandos do art. 426-A para mercadoria sem ST retido; o IVA-ST fica a informar."""
+FONTE_IVA_AJUSTADO = "https://legislacao.fazenda.sp.gov.br/Paginas/RC17337_2018.aspx"
+
+
+def iva_ajustado(iva_original: Decimal, aliquota_inter: Decimal, aliquota_intra: Decimal) -> Decimal:
+    """IVA-ST ajustado (portarias CAT de IVA-ST; RC 17337/2018): [(1 + IVA) × (1 − inter) ÷ (1 − intra)] − 1."""
+    if aliquota_intra <= aliquota_inter:
+        return iva_original
+    fator = (1 - aliquota_inter / 100) / (1 - aliquota_intra / 100)
+    return (((1 + iva_original / 100) * fator - 1) * 100).quantize(CENTAVO, ROUND_HALF_UP)
+
+
+def st_na_entrada(item: dict, aliquota_interna: Decimal = ALIQUOTA_INTERNA_PADRAO, iva_st: Decimal | None = None,
+                  referencia: str | None = None) -> dict[str, str] | None:
+    """Art. 426-A: operandos e, com o IVA-ST original da tabela da loja, o valor estimado (IVA ajustado)."""
     valor = _valor_entrada(item)
     if valor is None:
         return None
     simples = bool(item.get("csosn"))
     imposto = Decimal(0) if simples else (_dec(item.get("valor_icms")) or Decimal(0))
     deducao = ("remetente do Simples: confira a dedução admitida no § 3º" if simples else f"IC {moeda(imposto)}")
-    texto = (f"Se a mercadoria estiver na ST em SP: entrada com CFOP 2.403 e ICMS-ST recolhido na entrada "
-             f"(RICMS/SP, art. 426-A; GARE 063-2): IA = VA × (1 + IVA-ST) × {aliquota_interna:.0f}% − IC, com "
-             f"VA {moeda(valor)} e {deducao}. Informe o IVA-ST do produto para calcular.")
-    return {"va": str(valor.quantize(CENTAVO, ROUND_HALF_UP)), "ic": str(imposto),
-            "aliquota_interna": f"{aliquota_interna:.2f}", "texto": texto, "fonte": FONTE_426A}
+    condicao = "Tabela da loja indica ST em SP" if referencia else "Se a mercadoria estiver na ST em SP"
+    resultado = {"va": str(valor.quantize(CENTAVO, ROUND_HALF_UP)), "ic": str(imposto),
+                 "aliquota_interna": f"{aliquota_interna:.2f}", "fonte": FONTE_426A, "ia": None}
+    if iva_st is None:
+        resultado["texto"] = (f"{condicao}: entrada com CFOP 2.403 e ICMS-ST recolhido na entrada (RICMS/SP, art. "
+                              f"426-A; GARE 063-2): IA = VA × (1 + IVA-ST) × {pct(aliquota_interna)} − IC, com VA "
+                              f"{moeda(valor)} e {deducao}. Informe o IVA-ST do produto para calcular.")
+        return resultado
+    inter = _dec(item.get("aliquota")) or Decimal(4 if item.get("origem") in ORIGENS_4 else 12)
+    ajustado = iva_ajustado(iva_st, inter, aliquota_interna)
+    ia = max((valor * (1 + ajustado / 100) * aliquota_interna / 100 - imposto).quantize(CENTAVO, ROUND_HALF_UP),
+             Decimal(0))
+    resultado.update(ia=str(ia), iva_original=f"{iva_st:.2f}", iva_utilizado=str(ajustado))
+    ajuste = (f"IVA-ST {pct(iva_st)} ajustado para {pct(ajustado)} ({pct(inter)} interestadual)"
+              if ajustado != iva_st else f"IVA-ST {pct(iva_st)}")
+    resultado["texto"] = (f"{condicao}: ICMS-ST na entrada estimado {moeda(ia)} = {moeda(valor)} × (1 + "
+                          f"{pct(ajustado)}) × {pct(aliquota_interna)} − {moeda(imposto)}; {ajuste}; {referencia or ''}"
+                          ". Entrada com CFOP 2.403; recolhimento pelo art. 426-A (GARE 063-2).")
+    return resultado
 
 
 FONTE_MVA = "https://www.sefaz.pe.gov.br/Servicos/Substituicao-Tributaria/Paginas/Formula-da-MVA-Ajustada.aspx"

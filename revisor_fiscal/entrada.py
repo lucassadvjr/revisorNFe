@@ -10,9 +10,11 @@ SINIEF), LC 87/1996 arts. 20 e 33. Pendências: CFOPs de operações especiais (
 devoluções, consignação), crédito de ICMS-ST por ressarcimento e regras próprias da loja no ERP.
 O Revisor orienta a conferência; não efetua lançamento.
 """
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from .interestadual import difal_contribuinte, st_na_entrada
+from .interestadual import ALIQUOTA_INTERNA_PADRAO, difal_contribuinte, st_na_entrada
+from .tabela_loja import carregar, consultar, resumo
 from .embalagem import analisar_embalagem, observacoes_gtin
 from .pis_cofins import credito_entrada
 from typing import Any
@@ -216,6 +218,13 @@ def _confrontos(item: dict) -> list[str]:
     return conferir
 
 
+def _data_emissao(valor: object) -> date | None:
+    try:
+        return date.fromisoformat(str(valor)[:10]) if valor else None
+    except ValueError:
+        return None
+
+
 def _detalhes(item: dict) -> tuple[list[str], dict[str, Any]]:
     """Linhas próprias do item (quantidade, embalagem, custo e GTIN), que não se agrupam com outros itens."""
     embalagem = analisar_embalagem(item)
@@ -238,25 +247,46 @@ def orientar_entrada(dados: dict[str, Any]) -> dict[str, Any] | None:
     regime = str(dados.get("regime_destinatario") or "")
     interna = dados.get("uf_emitente") == dados.get("uf_destinatario")
     itens = []
+    emissao = _data_emissao(dados.get("emissao"))
+    tabela = resumo(carregar())
     for item in dados.get("itens", []):
         cfop, motivo = _cfop_entrada(item, interna, finalidade, dados.get("finalidade_nfe"))
         detalhes, embalagem = _detalhes(item)
         difal = st_entrada = None
+        linha = consultar(item.get("ncm"), item.get("cest"), emissao)
+        aliquota = Decimal(linha["aliquota_interna"]) if linha else ALIQUOTA_INTERNA_PADRAO
+        referencia = linha["referencia"] if linha else None
+        na_st = linha.get("st") if linha else None
+        iva = Decimal(linha["iva_st"]) if linha and linha.get("iva_st") else None
+        if linha:
+            detalhes.append(f"Tabela da loja ({linha['tipo']} {linha['chave']}): alíquota interna "
+                            f"{_percentual(linha['aliquota_interna'])}"
+                            + (f", carga efetiva {_percentual(linha['carga_efetiva'])}" if linha.get("carga_efetiva") else "")
+                            + {True: ", na ST em SP", False: ", fora da ST em SP", None: ""}[na_st]
+                            + (f", IVA-ST {_percentual(linha['iva_st'])}" if iva is not None else "") + ".")
         if not interna and dados.get("uf_emitente") not in (None, "", "EX"):
-            if finalidade in ("uso_consumo", "ativo") and (difal := difal_contribuinte(item)):
+            if finalidade in ("uso_consumo", "ativo") and (difal := difal_contribuinte(item, aliquota, referencia)):
                 detalhes.append(difal["texto"] + (" Se o ICMS-ST retido já incluir o diferencial (Convênio ICMS 142/2018),"
                                                   " não recolha em duplicidade." if _com_st(item) else "")
                                 + (" Loja do Simples: confirme a forma de cálculo do diferencial (LC 123/2006, art. 13,"
                                    " § 1º, XIII, h)." if regime in ("simples_nacional", "mei") else ""))
-            elif (finalidade in ("revenda", "") and item.get("cest") and not _com_st(item)
-                  and str(item.get("cfop", "")).startswith("6") and (st_entrada := st_na_entrada(item))):
+            elif (finalidade in ("revenda", "") and not _com_st(item) and str(item.get("cfop", "")).startswith("6")
+                  and (na_st or (na_st is None and item.get("cest")))
+                  and (st_entrada := st_na_entrada(item, aliquota, iva, referencia if na_st else None))):
                 detalhes.append(st_entrada["texto"])
+                if na_st and cfop and cfop.endswith(".102"):
+                    cfop = cfop[:2] + "403"
+                    motivo = "Compra para comercialização de mercadoria na ST em SP (pela tabela da loja), operação interestadual."
+        elif interna and na_st and finalidade in ("revenda", "") and not _com_st(item):
+            detalhes.append("Tabela da loja indica ST em SP, mas o fornecedor paulista não reteve o ICMS-ST: confirme "
+                            "se ele é o substituto tributário ou se a retenção ocorreu em etapa anterior (CST 60).")
         itens.append({
             "numero": item.get("numero"), "descricao": item.get("descricao"),
             "fornecedor": _declarado(item), "cfop_entrada": cfop, "motivo": motivo,
             "credito": _credito(item, finalidade, regime), "conferir": _confrontos(item),
             "credito_pis_cofins": credito_entrada(item, regime, finalidade),
             "detalhes": detalhes, "embalagem": embalagem, "difal": difal, "st_entrada": st_entrada,
+            "tabela_loja": linha and {k: linha[k] for k in ("tipo", "chave", "aliquota_interna", "st", "iva_st")},
         })
     return {
         "finalidade": finalidade or None,
@@ -264,6 +294,7 @@ def orientar_entrada(dados: dict[str, Any]) -> dict[str, Any] | None:
         "operacao": "interna" if interna else "interestadual",
         "regime_destinatario": regime or None,
         "itens": itens,
+        "tabela_loja": tabela and {k: tabela[k] for k in ("fonte", "sha256", "importado_em", "linhas")},
         "limites": ("Orientação de conferência. CFOPs especiais, ressarcimento de ST e regras próprias da loja "
                     "no ERP não são avaliados." + ("" if interna else
                     " Operação interestadual: o crédito fica limitado ao ICMS destacado; benefício concedido pela UF "

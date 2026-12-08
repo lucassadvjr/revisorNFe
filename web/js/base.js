@@ -173,3 +173,51 @@ el("form-parametros").addEventListener("submit", async (evento) => {
 });
 
 carregarParametros();
+
+// Tabela fiscal da loja (revisor_fiscal/tabela_loja.py)
+let modeloTabelaLoja = "";
+
+function mostrarTabelaLoja(tabela) {
+  el("resumo-tabela-loja").textContent = tabela
+    ? `Em uso: ${tabela.linhas} linhas (${tabela.ncm} NCM, ${tabela.cest} CEST; ${tabela.com_st} na ST, ${tabela.com_iva} com IVA-ST). `
+      + `Fonte: ${tabela.fonte}. Importada em ${tabela.importado_em.replace("T", " ")}. SHA-256 ${tabela.sha256.slice(0, 12)}…`
+    : "Nenhuma tabela importada: o DIFAL e o art. 426-A usam a alíquota interna presumida de 18%.";
+  el("remover-tabela-loja").hidden = !tabela;
+}
+
+async function carregarTabelaLoja() {
+  try {
+    const resposta = await fetch("/api/tabela-loja");
+    const dados = await resposta.json();
+    modeloTabelaLoja = dados.modelo;
+    mostrarTabelaLoja(dados.tabela);
+  } catch { el("resumo-tabela-loja").textContent = "Não foi possível consultar a tabela da loja."; }
+}
+
+async function enviarTabelaLoja(corpo) {
+  const status = el("status-tabela-loja");
+  status.textContent = "Enviando…";
+  try {
+    const resposta = await fetch("/api/tabela-loja", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(corpo)});
+    const dados = await resposta.json();
+    status.textContent = dados.mensagem;
+    if (resposta.ok) mostrarTabelaLoja(dados.tabela);
+  } catch { status.textContent = "Falha ao enviar a tabela."; }
+}
+
+el("form-tabela-loja").addEventListener("submit", async evento => {
+  evento.preventDefault();
+  const arquivo = el("arquivo-tabela-loja").files[0];
+  if (!arquivo) { el("status-tabela-loja").textContent = "Selecione o CSV."; return; }
+  enviarTabelaLoja({fonte: el("fonte-tabela-loja").value, csv: await arquivo.text()});
+});
+el("remover-tabela-loja").addEventListener("click", () => enviarTabelaLoja({remover: true}));
+el("modelo-tabela-loja").addEventListener("click", () => {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([modeloTabelaLoja], {type: "text/csv;charset=utf-8"}));
+  link.download = "modelo-tabela-fiscal-loja.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+carregarTabelaLoja();

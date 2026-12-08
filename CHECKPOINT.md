@@ -137,5 +137,11 @@ Auditoria nas notas reais: ICMS, base, carga, alíquota interestadual (MG/RJ →
 - [x] R16.2 Correções reveladas: crédito de ativo com ST, CST 51 sem destaque, CSOSN 900 sem vCredICMSSN, DIFAL para CST 40/41/50/51 e base reduzida, alerta de diferimento interestadual.
 - [x] R16.3 CFOPs especiais: devolução, complementar, ajuste, entrega futura, venda à ordem, transferência (LC 204/2023), grupo 9; refNFe lido.
 - [x] R16.4 Venda a não contribuinte (6107/6108, indIEDest 9) para a loja.
-- [ ] R16.5 Alíquota interna de SP por NCM: cesta básica por redução de base (Anexo II, art. 3º), § 7º do art. 54 (carga 13,3%) — precisa de validação do contador antes de virar tabela.
-- [ ] R16.6 Lista de mercadorias na ST em SP por CEST e IVA-ST por segmento (para calcular o art. 426-A).
+- [x] R16.5 (via tabela da loja, R17) Alíquota interna de SP por NCM: cesta básica por redução de base (Anexo II, art. 3º), § 7º do art. 54 (carga 13,3%) — precisa de validação do contador antes de virar tabela.
+- [x] R16.6 (via tabela da loja, R17) Lista de mercadorias na ST em SP por CEST e IVA-ST por segmento.
+
+## Rodada 13 — tabela fiscal da loja (R17)
+- [x] R17.1 `tabela_loja.py`: CSV validado (tipo, chave, alíquotas, ST, IVA-ST, vigência), índice por chave, CEST com precedência, prefixo de NCM mais longo.
+- [x] R17.2 Entrada: DIFAL com a alíquota da tabela; art. 426-A com IVA-ST ajustado (portarias CAT, RC 17337/2018) e CFOP 2.403; fora da ST suprime o 426-A; interna na ST sem retenção avisa.
+- [x] R17.3 Painel (GET/POST /api/tabela-loja, tela em Parâmetros), CLI (`--tabela-loja`) e SHA-256 nas premissas do parecer.
+- [ ] R17.4 Conteúdo da tabela é responsabilidade da empresa; validar com o contador antes do uso real.
