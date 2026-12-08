@@ -14,7 +14,8 @@ executado (`python painel.py`).
    - `python tools/matriz_cenarios.py` deve terminar com `0 com lacuna`;
    - se a mudança altera resultados de propósito, regrave o retrato com `python tools/atualizar_golden.py`
      e explique a diferença na PR.
-4. Integre com **merge commit** depois do CI verde. A branch é apagada automaticamente após o merge.
+4. Integre com **merge commit** depois do CI verde e apague a branch em seguida (ou ative, no GitHub,
+   Settings → General → "Automatically delete head branches").
 5. Registre a rodada no `CHECKPOINT.md` (o que foi feito, o que ficou pendente e o motivo).
 
 ## Regras do código
