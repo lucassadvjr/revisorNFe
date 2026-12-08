@@ -28,7 +28,8 @@ from revisor_fiscal.llm_analyzer import (
     MODELO_GEMINI_PADRAO, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, ParecerIndisponivel, ParecerInconsistente,
 )
 from time import perf_counter
-from revisor_fiscal.lotes_parecer import gerar_por_grupos
+from revisor_fiscal.cenarios import sugerir_cenarios
+from revisor_fiscal.lotes_parecer import config_atual, gerar_por_grupos
 from revisor_fiscal.base_legal import BaseLegal
 from revisor_fiscal.cbenef import Edicao, carregar_edicoes
 from revisor_fiscal.cest import CatalogoCEST
@@ -453,6 +454,34 @@ class PainelHTTP(BaseHTTPRequestHandler):
         finally:
             self.configuracao.geracao.release()
 
+    def _sugerir_cenarios(self) -> None:
+        """Até 3 cenários de conclusão por alerta pendente, sugeridos pela IA; nada é gravado."""
+        analisador = self.configuracao.analisador
+        if analisador is None:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "Configure o FreeLLMAPI, o Gemini ou o Ollama para sugerir cenários."})
+            return
+        try:
+            tamanho = int(self.headers.get("Content-Length", 0))
+            if self.headers.get("Content-Type") != "application/json" or not 0 < tamanho <= 262_144:
+                raise ValueError("Envie os alertas em JSON (até 256 KB).")
+            pedido = json.loads(self.rfile.read(tamanho))
+            if isinstance(pedido, dict) and isinstance(pedido.get("nota"), dict):
+                pedido["nota"]["instrucoes_revisor"] = config_atual().get("instrucoes") or ""
+        except (ValueError, UnicodeError) as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc) if isinstance(exc, ValueError) and not isinstance(
+                exc, json.JSONDecodeError) else "JSON inválido."})
+            return
+        if not self.configuracao.geracao.acquire(blocking=False):
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Há uma geração da IA em andamento. Tente em instantes."})
+            return
+        try:
+            self._json(HTTPStatus.OK, sugerir_cenarios(analisador, pedido))
+        except ValueError as exc:
+            status = HTTPStatus.BAD_GATEWAY if isinstance(exc, ParecerIndisponivel) else HTTPStatus.BAD_REQUEST
+            self._json(status, {"mensagem": str(exc)})
+        finally:
+            self.configuracao.geracao.release()
+
     def _gerar_parecer(self, dados: dict[str, object]) -> None:
         analisador = self.configuracao.analisador
         try:
@@ -556,6 +585,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         conferencia = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/conferencia", destino.path)
         if destino.path == "/api/parametros-parecer":
             self._salvar_parametros()
+            return
+        if destino.path == "/api/cenarios":
+            self._sugerir_cenarios()
             return
         if destino.path in {"/api/configuracao-ia", "/api/testar-ia"} or tentativa or conferencia:
             if destino.path == "/api/testar-ia":

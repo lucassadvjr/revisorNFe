@@ -508,3 +508,17 @@ table.memoria tr[data-estado="inconclusivo"] { background: var(--aviso-fundo); }
 #form-parametros #dominios-oficiais { font-family: var(--mono); font-size: 13px; }
 .opcao-pesquisa { display: flex; gap: 8px; align-items: center; margin-top: 14px; font-weight: 600; font-size: 14px; }
 #form-parametros > button { justify-self: start; margin-top: 10px; }
+
+/* Cenários de conclusão sugeridos pela IA */
+.cenarios-ia:empty { display: none; }
+.cenarios-ia { margin: 8px 0 4px; font-size: 13px; }
+.cenarios-ia ol { display: grid; gap: 8px; margin: 6px 0; padding: 0; list-style: none; counter-reset: cenario; }
+.cenario { counter-increment: cenario; padding: 8px 10px; border: 1px solid var(--linha); border-left: 4px solid var(--linha-forte);
+  border-radius: 6px; background: var(--papel-2); }
+.cenario::before { content: "Cenário " counter(cenario); display: block; font-size: 12px; color: var(--suave); }
+.cenario[data-decisao="correto"] { border-left-color: var(--ok); }
+.cenario[data-decisao="divergente"] { border-left-color: var(--erro); }
+.cenario[data-decisao="pendente"] { border-left-color: var(--aviso); }
+.cenario p { margin: 4px 0; }
+.cenarios-origem, .cenarios-faltantes { margin: 4px 0; color: var(--suave); }
+.parecer-cenario { margin: 4px 0 4px 12px; padding-left: 8px; border-left: 3px solid var(--aviso); }
