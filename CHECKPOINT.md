@@ -401,4 +401,11 @@ Escolhas do usuário: juntar tudo na `main`; interface da `main` prevalece; o pa
 - [x] R19.3 Decisão automática de pendências pela IA ficou opcional (desligada por padrão) e com selo na lista de conferidos.
 - [x] R19.4 `tolerancias-fiscais`/`reaproveitamento-fiscal`: portada a memória do parecer entre revisões; tolerâncias, evidências e reaproveitamento de decisões já existiam na linha unificada; catálogo CEST atual é mais novo. Não portados: a tela de cartões de reaproveitamento (escrita para o antigo `web/painel.js`) e o marcador de versão das regras nas sugestões.
 - [x] R19.5 `docs/autocritica` e `melhorias-motor-ui`: conteúdo já presente.
-- [ ] R19.6 Portar para a tela da `main` as funções de interface de `desenvolvimento` que hoje só têm API: espelho/importação do Bluesoft, DANFE, "ver trecho do XML", tolerâncias, parâmetros do analista e pesquisa de pendências.
+- [x] R19.6 (R20) Portar para a tela da `main` as funções de interface de `desenvolvimento` que hoje só têm API: espelho/importação do Bluesoft, DANFE, "ver trecho do XML", tolerâncias, parâmetros do analista e pesquisa de pendências.
+
+## Rodada 16 — funções de 'desenvolvimento' na tela da main (R20)
+- [x] R20.1 Bluesoft: referências (figuras, regras, cadastro, ramo), diagnóstico de NCM e CEST com "Manter", bloco "No Bluesoft" por item; link para /blueajuda. Scripts clássicos (`web/js/bluesoft.js`).
+- [x] R20.2 `web/js/ferramentas.js`: trecho do XML (SHA-256), pesquisa de pendências pela IA (ação explícita), tolerâncias.
+- [x] R20.3 Parâmetros consolidados: leis de fundamentação em `parametros.py`; saem `/api/parametros-analista`, a preferência no banco e a pesquisa prévia duplicada (fica a de `pesquisa_web.py`).
+- [x] R20.4 DANFE de conferência (`web/js/danfe.js` em escopo próprio, `danfe.css` com fontes do sistema).
+- [x] R20.5 Navegador: Bluesoft, trecho/tolerâncias e DANFE cobertos; largura de 390 px sem transbordo.

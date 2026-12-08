@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 from threading import Lock, Thread, Event
-from revisor_fiscal import backup, fila_ia, parametros, parametros_analista, pesquisa_ia
+from revisor_fiscal import backup, fila_ia, parametros, pesquisa_ia
 from revisor_fiscal.banco import VERSAO_ESQUEMA
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -57,6 +57,10 @@ ARQUIVOS = {
     "/js/conclusao.js": ("js/conclusao.js", "text/javascript; charset=utf-8"),
     "/js/itens.js": ("js/itens.js", "text/javascript; charset=utf-8"),
     "/js/acoes.js": ("js/acoes.js", "text/javascript; charset=utf-8"),
+    "/js/bluesoft.js": ("js/bluesoft.js", "text/javascript; charset=utf-8"),
+    "/js/ferramentas.js": ("js/ferramentas.js", "text/javascript; charset=utf-8"),
+    "/js/danfe.js": ("js/danfe.js", "text/javascript; charset=utf-8"),
+    "/danfe.css": ("danfe.css", "text/css; charset=utf-8"),
     # Ajuda do Bluesoft: página própria, sem script nem estilo inline (CSP).
     "/blueajuda": ("blueajuda/blueajuda.html", "text/html; charset=utf-8"),
     "/blueajuda/blueajuda.css": ("blueajuda/blueajuda.css", "text/css; charset=utf-8"),
@@ -344,9 +348,6 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if self.path == "/api/configuracao-tolerancias":
             self._responder_tolerancias()
             return
-        if self.path == "/api/parametros-analista":
-            self._responder_parametros()
-            return
         if self.path == "/api/historico" or self.path.startswith("/api/historico/"):
             self._consultar_historico()
             return
@@ -595,7 +596,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
         analisador = self.configuracao.analisador
         return {**atual, "limite_instrucoes": parametros.LIMITE_INSTRUCOES,
                 "pesquisa_disponivel": getattr(analisador, "pesquisar", None) is not None,
-                "padrao_dominios": list(parametros.DOMINIOS_OFICIAIS)}
+                "padrao_dominios": list(parametros.DOMINIOS_OFICIAIS), "padrao_leis": list(parametros.LEIS_PADRAO),
+                "limite_leis": parametros.LIMITE_LEIS, "limite_lei": parametros.LIMITE_LEI}
 
     def _salvar_parametros(self) -> None:
         """Grava instruções, pesquisa web e domínios oficiais usados no próximo parecer."""
@@ -670,53 +672,6 @@ class PainelHTTP(BaseHTTPRequestHandler):
             "personalizada": ativas != PADRAO, "atualizado_em": gravada["atualizado_em"] if gravada else None,
             "editavel": self.tolerancias is None and self.historico is not None,
         })
-
-    def _parametros_ativos(self) -> dict:
-        """Parâmetros do analista gravados, ou o padrão se não houver ou estiverem ilegíveis."""
-        try:
-            gravada = self.historico.preferencia("parametros_analista") if self.historico else None
-            return parametros_analista.normalizar(gravada["valor"]) if gravada else dict(parametros_analista.PADRAO)
-        except (sqlite3.Error, ValueError, KeyError, TypeError):
-            return dict(parametros_analista.PADRAO)
-
-    def _responder_parametros(self) -> None:
-        ativos = self._parametros_ativos()
-        self._json(HTTPStatus.OK, {"valores": ativos, "padrao": parametros_analista.PADRAO,
-                                   "personalizados": ativos != parametros_analista.PADRAO,
-                                   "limites": {"instrucoes": parametros_analista.LIMITE_INSTRUCOES,
-                                               "leis": parametros_analista.LIMITE_LEIS, "lei": parametros_analista.LIMITE_LEI},
-                                   "busca_web": _provedor_com_busca(self.configuracao.analisador),
-                                   "editavel": self.historico is not None})
-
-    def _salvar_parametros_analista(self) -> None:
-        """Parâmetros do analista (leis de fundamentação e pesquisa prévia), gravados no banco."""
-        if self.historico is None:
-            self._json(HTTPStatus.CONFLICT, {"mensagem": "Não há banco de preferências para gravar os parâmetros."})
-            return
-        if self.headers.get_content_type() != "application/json":
-            self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"mensagem": "Envie os parâmetros em JSON."})
-            return
-        try:
-            tamanho = int(self.headers.get("Content-Length", "0"))
-            if not 0 < tamanho <= 8192:
-                raise ValueError("Tamanho dos parâmetros inválido.")
-            dados = json.loads(self.rfile.read(tamanho).decode("utf-8"))
-            novos = dict(parametros_analista.PADRAO) if dados == {"restaurar": True} else parametros_analista.normalizar(dados)
-        except (UnicodeError, json.JSONDecodeError):
-            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "JSON de parâmetros inválido."})
-            return
-        except ValueError as exc:
-            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc)})
-            return
-        try:
-            if novos == parametros_analista.PADRAO:
-                self.historico.apagar_preferencia("parametros_analista")
-            else:
-                self.historico.salvar_preferencia("parametros_analista", novos)
-        except sqlite3.Error:
-            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Não foi possível gravar os parâmetros."})
-            return
-        self._responder_parametros()
 
     def _salvar_tolerancias(self) -> None:
         if self.tolerancias is not None or self.historico is None:
@@ -902,11 +857,11 @@ class PainelHTTP(BaseHTTPRequestHandler):
             if config_atual().get("ia_decide_pendencias"):
                 # Opt-in: a IA grava decisões de enquadramento; sem a opção, toda decisão é do revisor.
                 self._analise_ia(dados, analisador)
-            parametros = self._parametros_ativos()
-            dados["parametros_analista"] = parametros
+            # Leis de fundamentação geral vêm de "Parâmetros do parecer"; as instruções seguem em instrucoes_revisor
+            # e a pesquisa na web do parecer é a de pesquisa_web.py (uma só de cada).
+            dados["parametros_analista"] = {"instrucoes": "", "pesquisar_web": False,
+                                            "leis": config_atual().get("leis") or []}
             dados.pop("pesquisa_previa", None)
-            if parametros["pesquisar_web"] and analisador is not None:
-                dados["pesquisa_previa"] = parametros_analista.pesquisa_previa(analisador, dados, parametros)
             def salvar_grupo() -> None:
                 if self.historico and dados.get("id_historico"):
                     self.historico.atualizar(dados["id_historico"], dados)
@@ -1045,7 +1000,6 @@ class PainelHTTP(BaseHTTPRequestHandler):
         simples = {"/api/parametros-parecer": self._salvar_parametros, "/api/tabela-loja": self._importar_tabela_loja,
                    "/api/cenarios": self._sugerir_cenarios, "/api/testar-ia": self._testar_ia,
                    "/api/configuracao-ia": self._salvar_configuracao,
-                   "/api/parametros-analista": self._salvar_parametros_analista,
                    "/api/configuracao-tolerancias": self._salvar_tolerancias,
                    "/api/bluesoft/importar": self._importar_bluesoft}
         if destino.path in simples:

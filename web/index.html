@@ -6,12 +6,16 @@
   <title>Revisor Fiscal — São Paulo</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/estilo.css">
+  <link rel="stylesheet" href="/danfe.css">
   <script src="/js/base.js" defer></script>
   <script src="/js/formulario.js" defer></script>
   <script src="/js/alertas.js" defer></script>
   <script src="/js/conclusao.js" defer></script>
   <script src="/js/itens.js" defer></script>
   <script src="/js/acoes.js" defer></script>
+  <script src="/js/bluesoft.js" defer></script>
+  <script src="/js/ferramentas.js" defer></script>
+  <script src="/js/danfe.js" defer></script>
 </head>
 <body>
   <a class="pular-resultado" href="#resultado">Pular para o resultado</a>
@@ -60,6 +64,10 @@
         <label class="opcao-pesquisa"><input type="checkbox" id="ia-decide-pendencias"> Deixar a IA decidir pendências de enquadramento ao gerar o parecer</label>
         <p class="hint">Desligado, toda decisão é sua. Ligado, as decisões da IA aparecem marcadas como "decidido pela IA" e podem ser revistas.</p>
         <p class="hint" id="pesquisa-disponibilidade"></p>
+        <label class="field" for="leis-fundamentacao">Leis de fundamentação geral (uma por linha)
+          <textarea id="leis-fundamentacao" rows="6" spellcheck="false"></textarea>
+          <span class="hint">Orientam a IA sobre onde procurar o fundamento; não viram fonte citável sem vínculo ao item. Até 12 leis, 140 caracteres cada. <button type="button" class="subtle" id="restaurar-leis">Restaurar lista padrão</button></span>
+        </label>
         <label class="field" for="dominios-oficiais">Domínios aceitos como fonte (um por linha)
           <textarea id="dominios-oficiais" rows="4" spellcheck="false"></textarea>
           <span class="hint">Só páginas desses domínios viram fonte citável. As demais são descartadas e contadas no parecer.</span>
@@ -83,6 +91,57 @@
           <button type="button" class="subtle" id="remover-tabela-loja" hidden>Remover tabela</button>
         </div>
         <p id="status-tabela-loja" class="hint" role="status"></p>
+      </form>
+    </details>
+    <details class="sheet history" id="referencias-bluesoft">
+      <summary>Referências do Bluesoft <span id="selo-referencias" class="hint"></span></summary>
+      <form id="form-referencias" novalidate>
+        <p class="hint">Cole o que você exporta do ERP: a lista de figuras (um nome por linha), as regras de uma figura (JSON da grade, texto da grade ou texto copiado) ou o cadastro de produtos. Fica só neste banco local. Cada importação substitui a anterior do mesmo tipo.</p>
+        <label class="field" for="ramo-loja">Ramo de atividade da loja no Bluesoft <span class="hint">(escolhe entre regras de ramos diferentes)</span>
+          <select id="ramo-loja"><option value="">Não informado</option><option>Varejo</option><option>Atacado</option><option>Distribuidor</option></select>
+        </label>
+        <label class="field" for="tipo-referencia">O que você vai colar
+          <select id="tipo-referencia">
+            <option value="figuras">Lista de figuras fiscais</option>
+            <option value="regras">Regras de uma figura</option>
+            <option value="catalogo">Cadastro de produtos</option>
+          </select>
+        </label>
+        <label class="field" id="campo-figura" for="figura-referencia" hidden>Nome da figura
+          <input id="figura-referencia" type="text" autocomplete="off">
+        </label>
+        <label class="field" for="arquivo-referencia">Ou escolha um arquivo de texto
+          <input id="arquivo-referencia" type="file" accept=".txt,.tsv,.csv,.json,.html">
+        </label>
+        <label class="field" for="texto-referencia">Conteúdo
+          <textarea id="texto-referencia" rows="6" spellcheck="false"></textarea>
+        </label>
+        <button type="submit" class="subtle">Importar referências</button>
+        <p class="hint" id="estado-referencias" role="status"></p>
+      </form>
+      <section id="diagnostico-cadastro" class="tabela-loja" aria-labelledby="titulo-diagnostico">
+        <h3 id="titulo-diagnostico">Diagnóstico do cadastro de produtos</h3>
+        <p class="hint">Aponta NCM que parece errado no cadastro importado, GTIN inválido e GTIN repetido. É triagem pelo próprio cadastro: não prova erro nem define o NCM correto. Confirme com o contador antes de alterar o ERP.</p>
+        <div class="acoes-tabela-loja">
+          <button type="button" class="subtle" id="diagnosticar-cadastro">Diagnosticar o cadastro</button>
+          <button type="button" class="subtle" id="diagnosticar-cest">Conferir CEST do cadastro</button>
+          <a id="baixar-diagnostico-cest" class="subtle" href="/api/bluesoft/diagnostico-cest?formato=csv" download="diagnostico-cest.csv" hidden>Baixar CEST (CSV)</a>
+          <a id="baixar-diagnostico" class="subtle" href="/api/bluesoft/diagnostico-ncm?formato=csv" download="diagnostico-ncm.csv" hidden>Baixar planilha completa (CSV)</a>
+        </div>
+        <p class="hint" id="estado-diagnostico" role="status"></p>
+        <div id="resultado-diagnostico"></div>
+      </section>
+    </details>
+    <details class="sheet history" id="tolerancias">
+      <summary>Tolerâncias das contas <span id="selo-tolerancias" class="hint"></span></summary>
+      <p class="hint">Diferença aceita antes de uma conta virar divergência. O padrão é R$ 0,01 nas contas em reais; valores maiores são conveniência de triagem, sem alcance legal, e aparecem nas premissas do parecer. Valide com o contador.</p>
+      <form id="form-tolerancias">
+        <div id="campos-tolerancias" class="campos-tolerancias"></div>
+        <div class="acoes-tabela-loja">
+          <button type="submit" class="subtle" id="salvar-tolerancias">Salvar tolerâncias</button>
+          <button type="button" class="subtle" id="restaurar-tolerancias">Restaurar padrão</button>
+        </div>
+        <p id="estado-tolerancias" class="hint" role="status"></p>
       </form>
     </details>
     <section class="intro" aria-labelledby="titulo">
@@ -144,6 +203,7 @@
             <details id="aprofundada" hidden><summary>Análise aprofundada dos produtos</summary><div id="fichas"></div></details>
           </fieldset>
           <button class="primary" id="revisar" type="submit">Revisar NF-e <span aria-hidden="true">→</span></button>
+          <button class="subtle abre-danfe" id="abrir-danfe-form" type="button" disabled>Ver DANFE deste XML</button>
           <button class="example" id="exemplo" type="button">Testar com XML de exemplo</button>
           <p class="error" id="erro" role="alert" hidden></p>
         </form>
@@ -153,6 +213,7 @@
           <h2 id="resultado" tabindex="-1">Resultado da revisão</h2>
           <button class="subtle" id="ampliar-relatorio" type="button" aria-pressed="false">Ampliar relatório</button>
           <button class="subtle" id="imprimir" type="button" hidden>Imprimir conferência</button>
+          <button class="subtle abre-danfe" id="abrir-danfe-relatorio" type="button" disabled>DANFE do XML</button>
           <button class="subtle" id="baixar" type="button" hidden>Baixar JSON</button>
         </div>
         <p class="report-state" id="estado" role="status">Aguardando documento</p>
@@ -189,8 +250,15 @@
               </table>
             </div>
             <p class="hint">Na Consulta e Processamento da NF-e, vincule o pedido e abra o confronto NF-e × Pedido. O Revisor orienta a conferência; não lança a entrada. <span id="entrada-limites"></span></p>
+            <section id="bluesoft-espelho" hidden aria-labelledby="titulo-espelho">
+              <h4 id="titulo-espelho">No Bluesoft</h4>
+              <p class="hint">Produto, figura fiscal e regra esperados segundo as referências importadas. Conferência de triagem: a figura vinculada ao produto e a regra vigente valem as do ERP.</p>
+              <p class="hint" id="aviso-bluesoft" role="status"></p>
+              <ul id="bluesoft-itens" class="bluesoft-lista"></ul>
+              <ul id="bluesoft-pendencias" class="hint"></ul>
+            </section>
             <button type="button" class="subtle" id="baixar-entrada">Baixar planilha da entrada (CSV)</button>
-            <p class="links-entrada"><a href="https://ajuda.bluesoft.com.br/sistema/melhoria/melhoria-estoques-e-nf-e-tela-de-confronto-nf-e-x-pedido/104238" target="_blank" rel="noopener noreferrer">Confronto no Bluesoft</a>
+            <p class="links-entrada"><a href="https://ajuda.bluesoft.com.br/sistema/melhoria/melhoria-estoques-e-nf-e-tela-de-confronto-nf-e-x-pedido/104238" target="_blank" rel="noopener noreferrer">Confronto no Bluesoft</a> · <a href="/blueajuda">Ajuda passo a passo do Bluesoft</a> ·
               <a href="https://www.fazenda.sp.gov.br/vdtit/consultarvotos.aspx?cdvoto=4343175" target="_blank" rel="noopener noreferrer">CFOPs de compra em SP</a></p>
           </section>
           <button id="abrir-gabarito" class="subtle" type="button" hidden>Preparar gabarito de conferência</button>
@@ -205,6 +273,9 @@
           <p id="tabela-cbenef" class="hint" hidden></p>
           <section id="secao-erros" hidden><div class="secao-cabecalho"><h3>Divergências</h3><p class="hint">Apontadas pelo motor. Resolva antes de concluir a entrada.</p></div><ul id="erros"></ul></section>
           <section id="secao-alertas" hidden><div class="secao-cabecalho"><h3>Alertas pendentes</h3><p class="hint">Agrupados por apontamento. Registre a decisão para o grupo ou escolha os itens.</p></div>
+            <p class="acoes-pesquisa"><button type="button" class="subtle" id="pesquisar-pendencias" hidden>Pesquisar pendências com a IA</button>
+              <span class="hint" id="estado-pesquisa-pendencias" role="status"></span></p>
+            <ul id="lista-pesquisa-pendencias" class="hint"></ul>
           <div id="acoes-lote" hidden><label><input type="checkbox" id="todos-alertas"> Selecionar todos</label>
           <button type="button" id="conferir-lote" class="subtle" disabled>Conferir selecionados</button></div>
           <ul id="alertas"></ul>
@@ -213,6 +284,8 @@
           <dialog id="conferencia" aria-labelledby="pergunta" aria-describedby="alerta-texto"><h3 id="pergunta"></h3><p id="alerta-texto"></p><div id="opcoes-alerta"></div>
           <label id="escolha-decisao">Resultado da conferência<select id="decisao"><option value="">Selecione o resultado</option><option value="correto">Os dados do XML estão corretos neste ponto</option><option value="divergente">Há divergência no XML neste ponto</option></select></label>
           <label id="escolha-resposta">Fundamento da decisão (opcional)<select id="resposta-conferencia"></select></label>
+          <button type="button" class="subtle" id="ver-trecho-xml" aria-expanded="false" aria-controls="trecho-xml">Ver trecho do XML</button>
+          <div id="trecho-xml" hidden><p class="hint" id="trecho-xml-estado" role="status"></p><pre class="trecho-xml"><code id="trecho-xml-codigo"></code></pre></div>
           <p id="status-conferencia" role="status"></p><button type="button" id="salvar-conferencia" class="primary">Confirmar</button>
           <button type="button" id="cancelar-conferencia" autofocus>Sair sem alterar</button></dialog></section>
           <details id="secao-achados" hidden><summary>Rastreabilidade das regras aplicadas</summary>
@@ -276,5 +349,16 @@
     <footer>Processamento local <span aria-hidden="true">·</span> Cobertura fiscal parcial</footer>
   </main>
   <article id="espelho"></article>
+  <dialog id="danfe-visualizador" class="danfe-visualizador" aria-labelledby="danfe-titulo-viewer">
+    <div class="danfe-barra">
+      <h2 id="danfe-titulo-viewer">DANFE de conferência</h2>
+      <p class="hint" id="danfe-estado" role="status">Na janela de impressão, escolha "Salvar como PDF" para gerar o arquivo.</p>
+      <button type="button" class="subtle" id="danfe-imprimir">Imprimir ou salvar PDF</button>
+      <button type="button" class="subtle" id="danfe-fechar">Fechar</button>
+    </div>
+    <div class="danfe-rolagem" id="danfe-rolagem" tabindex="0" role="region" aria-label="Pré-visualização do DANFE">
+      <div class="danfe-papel" id="danfe-papel"></div>
+    </div>
+  </dialog>
 </body>
 </html>

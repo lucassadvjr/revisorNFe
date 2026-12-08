@@ -528,3 +528,16 @@ table.memoria tr[data-estado="inconclusivo"] { background: var(--aviso-fundo); }
 .tabela-loja h3 { margin: 0 0 6px; font-size: 15px; }
 .acoes-tabela-loja { display: flex; flex-wrap: wrap; gap: 8px; }
 .decidido-ia { color: var(--aviso); font-weight: 600; }
+
+/* Espelho do Bluesoft */
+.bluesoft-lista { display: grid; gap: 8px; margin: 8px 0; padding: 0; list-style: none; }
+.bluesoft-item { padding: 8px 10px; border: 1px solid var(--linha); border-radius: 6px; background: var(--papel-2); }
+.bluesoft-item ul { margin: 6px 0 0; padding-left: 18px; }
+.bloco-detalhe { display: block; margin-top: 2px; }
+#bluesoft-espelho { margin: 12px 0; }
+
+/* Trecho do XML, pesquisa de pendências e tolerâncias */
+.trecho-xml { max-height: 280px; overflow: auto; padding: 8px; border: 1px solid var(--linha); border-radius: 6px;
+  background: var(--papel-2); font-size: 12px; white-space: pre; }
+.acoes-pesquisa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0; }
+.campos-tolerancias { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 8px 0; }

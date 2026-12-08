@@ -130,6 +130,9 @@ const historicoEstado = el("historico-estado");
 const historicoLista = el("historico-lista");
 
 // Parâmetros do parecer: instruções do revisor, pesquisa web e domínios oficiais.
+let leisPadrao = [];
+el("restaurar-leis").addEventListener("click", () => { el("leis-fundamentacao").value = leisPadrao.join("\n"); });
+
 async function carregarParametros() {
   try {
     const resposta = await fetch("/api/parametros-parecer");
@@ -143,6 +146,8 @@ function preencherParametros(dados) {
   el("contador-instrucoes").textContent = el("instrucoes-revisor").value.length;
   el("pesquisa-web").checked = Boolean(dados.pesquisa_web);
   el("ia-decide-pendencias").checked = Boolean(dados.ia_decide_pendencias);
+  el("leis-fundamentacao").value = (dados.leis ?? []).join("\n");
+  leisPadrao = dados.padrao_leis ?? leisPadrao;
   el("dominios-oficiais").value = (dados.dominios_oficiais ?? dados.padrao_dominios ?? []).join("\n");
   el("pesquisa-disponibilidade").textContent = dados.pesquisa_disponivel
     ? "Disponível com o Gemini configurado. Até 4 pesquisas por parecer; o resumo da busca é marcado como gerado por IA."
@@ -160,6 +165,7 @@ el("form-parametros").addEventListener("submit", async (evento) => {
     instrucoes: el("instrucoes-revisor").value,
     pesquisa_web: el("pesquisa-web").checked,
     ia_decide_pendencias: el("ia-decide-pendencias").checked,
+    leis: el("leis-fundamentacao").value.split("\n").map(l => l.trim()).filter(Boolean),
     dominios_oficiais: el("dominios-oficiais").value.split(/\s+/).map(d => d.trim()).filter(Boolean),
   };
   el("status-parametros").textContent = "Salvando…";

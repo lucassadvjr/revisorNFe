@@ -1,4 +1,4 @@
-"""Parâmetros do analista: validação, API, entrada nas premissas e pesquisa prévia na web."""
+"""Leis de fundamentação: validação, premissas e consolidação em "Parâmetros do parecer" (R20)."""
 import json
 from collections.abc import Iterator
 from functools import partial
@@ -57,29 +57,8 @@ PARAMS = pa.normalizar({"instrucoes": "Pesquise tributo ausente.", "pesquisar_we
 NOTA = {"assunto": "ST de biscoitos", "resumo": "Ver Anexo do RICMS/SP."}
 
 
-def test_pesquisa_previa_so_aceita_dominio_oficial_e_leva_as_instrucoes() -> None:
-    ia = ComBusca([NOTA], [{"url": "https://legislacao.fazenda.sp.gov.br"}, {"url": "https://blog.com"}])
-    saida = pa.pesquisa_previa(ia, DADOS, PARAMS)
-    assert saida["notas"] == [{**NOTA, "fontes": ["https://legislacao.fazenda.sp.gov.br"]}]
-    assert "Pesquise tributo ausente." in ia.pedido and "RICMS/SP" in ia.pedido
-    sem_oficial = pa.pesquisa_previa(ComBusca([NOTA], [{"url": "https://blog.com"}]), DADOS, PARAMS)
-    assert sem_oficial["notas"] == [] and "oficial" in sem_oficial["aviso"]
 
 
-def test_pesquisa_previa_nao_derruba_o_parecer() -> None:
-    class SemBusca:
-        provedor, modelo = "ollama", "x"
-    assert "não faz busca" in pa.pesquisa_previa(SemBusca(), DADOS, PARAMS)["aviso"]
-
-    class Cai(ComBusca):
-        def pesquisar_estruturado(self, *a):
-            raise ParecerIndisponivel("fora do ar")
-    assert "falhou" in pa.pesquisa_previa(Cai([], []), DADOS, PARAMS)["aviso"]
-
-    class Lixo(ComBusca):
-        def pesquisar_estruturado(self, *a):
-            return "não é json", []
-    assert "inválido" in pa.pesquisa_previa(Lixo([], []), DADOS, PARAMS)["aviso"]
 
 
 @pytest.fixture
@@ -98,34 +77,31 @@ def servidor(tmp_path: Path) -> Iterator[tuple[HTTPConnection, ConfiguracaoIA, H
             thread.join()
 
 
-def _chamar(cliente, metodo, corpo=None, tipo="application/json"):
-    cliente.request(metodo, "/api/parametros-analista", None if corpo is None else (corpo if isinstance(corpo, bytes) else json.dumps(corpo).encode()),
-                    {"Content-Type": tipo} if corpo is not None else {})
-    resposta = cliente.getresponse()
-    return resposta.status, json.loads(resposta.read())
 
 
-def test_api_grava_restaura_e_valida(servidor) -> None:
-    cliente, configuracao, _ = servidor
-    status, dados = _chamar(cliente, "GET")
-    assert status == 200 and dados["valores"] == pa.PADRAO and not dados["personalizados"] and dados["busca_web"] is False
-    configuracao.analisador = ComBusca([], [])
-    novos = {"instrucoes": "Pesquise IPI.", "leis": ["RICMS/SP"], "pesquisar_web": True}
-    status, dados = _chamar(cliente, "POST", novos)
-    assert status == 200 and dados["valores"] == novos and dados["personalizados"] and dados["busca_web"] is True
-    assert _chamar(cliente, "GET")[1]["valores"] == novos
-    assert _chamar(cliente, "POST", {"instrucoes": "x" * 2000})[0] == 400
-    assert _chamar(cliente, "POST", b"{", )[0] == 400
-    assert _chamar(cliente, "POST", novos, tipo="text/plain")[0] == 415
-    assert _chamar(cliente, "POST", b" " * 9000)[0] == 400
-    status, dados = _chamar(cliente, "POST", {"restaurar": True})
-    assert status == 200 and dados["valores"] == pa.PADRAO and not dados["personalizados"]
 
 
-def test_parecer_leva_parametros_e_pesquisa_na_revisao(servidor, monkeypatch) -> None:
+
+
+def test_leis_ficam_em_parametros_do_parecer_e_chegam_ao_parecer(servidor, monkeypatch, tmp_path) -> None:
+    from revisor_fiscal import parametros
+    monkeypatch.setattr(parametros, "caminho", tmp_path / "parametros-parecer.json")
     cliente, configuracao, historico = servidor
-    configuracao.analisador = ComBusca([NOTA], [{"url": "https://www.fazenda.sp.gov.br"}])
-    _chamar(cliente, "POST", {"instrucoes": "Pesquise tributo ausente.", "pesquisar_web": True})
+    cliente.request("GET", "/api/parametros-parecer")
+    publico = json.loads(cliente.getresponse().read())
+    assert publico["leis"] == list(pa.LEIS_PADRAO) and publico["padrao_leis"] == list(pa.LEIS_PADRAO)
+    corpo = json.dumps({"instrucoes": "Cite o pedido.", "leis": ["RICMS/SP, art. 3º do Anexo II", "RICMS/SP, art. 3º do Anexo II"]})
+    cliente.request("POST", "/api/parametros-parecer", corpo.encode(), {"Content-Type": "application/json"})
+    resposta = cliente.getresponse()
+    assert resposta.status == 200 and json.loads(resposta.read())["leis"] == ["RICMS/SP, art. 3º do Anexo II"]
+    cliente.request("POST", "/api/parametros-parecer", json.dumps({"leis": ["x" * 200]}).encode(), {"Content-Type": "application/json"})
+    resposta = cliente.getresponse()
+    assert resposta.status == 400 and "140" in json.loads(resposta.read())["mensagem"]
+    cliente.request("GET", "/api/parametros-analista")
+    resposta = cliente.getresponse()
+    resposta.read()
+    assert resposta.status == 404  # rota antiga: um só lugar para os parâmetros
+
     capturado = {}
 
     def falso(dados, analisador, salvar, **_):
@@ -135,12 +111,13 @@ def test_parecer_leva_parametros_e_pesquisa_na_revisao(servidor, monkeypatch) ->
     monkeypatch.setattr(painel, "gerar_por_grupos", falso)
     handler = PainelHTTP.__new__(PainelHTTP)
     handler.configuracao, handler.historico = configuracao, historico
-    dados = {"itens": [], "alertas": []}
-    PainelHTTP._gerar_parecer(handler, dados)
-    assert capturado["parametros_analista"]["instrucoes"] == "Pesquise tributo ausente."
-    assert capturado["pesquisa_previa"]["notas"][0]["fontes"] == ["https://www.fazenda.sp.gov.br"]
-    # Desligar a pesquisa remove as anotações da próxima geração.
-    _chamar(cliente, "POST", {"pesquisar_web": False})
-    dados = {"itens": [], "alertas": [], "pesquisa_previa": {"notas": []}}
-    PainelHTTP._gerar_parecer(handler, dados)
-    assert "pesquisa_previa" not in capturado or "pesquisa_previa" not in dados
+    PainelHTTP._gerar_parecer(handler, {"itens": [], "alertas": [], "pesquisa_previa": {"notas": []}})
+    assert capturado["parametros_analista"]["leis"] == ["RICMS/SP, art. 3º do Anexo II"]
+    assert "pesquisa_previa" not in capturado
+
+
+def test_assinatura_dos_parametros_so_muda_com_leis_diferentes_do_padrao() -> None:
+    from revisor_fiscal import parametros
+    base = parametros.validar({})
+    assert parametros.assinatura(base) == parametros.assinatura({k: v for k, v in base.items() if k != "leis"})
+    assert parametros.assinatura({**base, "leis": ["Outra lei"]}) != parametros.assinatura(base)

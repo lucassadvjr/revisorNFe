@@ -1,0 +1,103 @@
+/* DANFE de conferência — papel A4 em retrato, preto sobre branco em qualquer tema.
+   Leiaute segue a ordem dos blocos do Anexo II do MOC da NF-e 7.0 (canhoto, emitente/DANFE/chave, natureza,
+   destinatário, fatura, cálculo do imposto, transporte, itens, dados adicionais). Representação para conferência:
+   não é o documento autorizado. Medidas em mm para a impressão; na tela o papel encolhe com --escala. */
+
+/* <dialog> modal nativo: o navegador cuida do foco, do Esc e do conteúdo inerte atrás. */
+.danfe-visualizador {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: color-mix(in srgb, var(--fundo) 88%, #000); color: var(--tinta);
+}
+.danfe-visualizador[open] { display: grid; }
+.danfe-barra {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e4);
+  padding: var(--e3) clamp(16px, 3vw, 32px); background: var(--papel); border-bottom: 2px solid var(--tinta);
+}
+.danfe-barra h2 { margin-right: auto; font-size: clamp(20px, 2vw, 26px); }
+.danfe-barra .hint { margin: 0; max-width: 46ch; }
+.danfe-rolagem { overflow: auto; padding: var(--e5) 12px var(--e7); }
+.danfe-rolagem:focus-visible { outline-offset: -4px; }
+body.danfe-aberto { overflow: hidden; }
+
+.danfe-papel { --escala: 1; width: 794px; margin-inline: auto; zoom: var(--escala); }
+.danfe {
+  position: relative; box-sizing: border-box; width: 794px; padding: 28px 30px; background: #fff; color: #000;
+  font: 400 9.5px/1.25 Arial, sans-serif; box-shadow: 0 18px 60px #0000006b;
+  --b: 1px solid #000;
+}
+.danfe *, .danfe *::before, .danfe *::after { box-sizing: border-box; }
+.danfe table { font-size: inherit; }
+.dc { display: flex; flex-direction: column; justify-content: space-between; gap: 2px; min-width: 0; padding: 3px 5px 4px; }
+.dc-r { font-size: 7px; line-height: 1.1; font-weight: 700; color: #000; }
+.dc-v { font: 500 9.5px/1.25 Arial, sans-serif; overflow-wrap: anywhere; }
+.dc-forte { font-weight: 800; font-size: 13px; }
+.dc.num .dc-v { text-align: right; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 9px; }
+.dc.destaque .dc-v { font-weight: 800; }
+
+.db { margin-top: 5px; }
+.db-t { margin: 0 0 1px; font: 800 8px/1.2 Arial, sans-serif; letter-spacing: 0; color: #000; }
+.dl { display: grid; border: var(--b); }
+.dl + .dl { border-top: 0; }
+.dl > .dc + .dc { border-left: var(--b); }
+.db > .dl + .dl { margin-top: 0; }
+
+.danfe-canhoto { display: grid; grid-template-columns: 1fr 120px; border: var(--b); border-bottom: 1px dashed #000; margin-bottom: 6px; }
+.canhoto-coluna { display: grid; }
+.canhoto-texto { border-bottom: var(--b); }
+.canhoto-linha { display: grid; grid-template-columns: 130px 1fr; min-height: 28px; }
+.canhoto-linha > .dc + .dc { border-left: var(--b); }
+.canhoto-nf { border-left: var(--b); align-items: center; justify-content: center; text-align: center; }
+
+.danfe-topo { display: grid; grid-template-columns: 1.15fr .8fr 1.35fr; border: var(--b); }
+.danfe-topo > * + * { border-left: var(--b); }
+.topo-emitente { min-height: 120px; gap: 3px; }
+.emit-nome { font: 800 12.5px/1.15 Arial, sans-serif; overflow-wrap: anywhere; }
+.topo-danfe { align-items: center; text-align: center; gap: 3px; }
+.danfe-titulo { font: 800 20px/1 Arial, sans-serif; letter-spacing: .02em; }
+.es { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; font-size: 8px; text-align: left; margin-block: 2px; }
+.es span:nth-child(1) { grid-row: 1; } .es span:nth-child(2) { grid-row: 2; }
+.es-caixa { grid-column: 2; grid-row: 1 / 3; display: grid; place-items: center; width: 24px; height: 24px; border: var(--b); font-size: 14px; }
+.topo-chave { display: grid; grid-template-rows: auto auto 1fr; }
+.barras { padding: 6px 8px 4px; border-bottom: var(--b); }
+.danfe-barras { display: block; width: 100%; height: 38px; shape-rendering: crispEdges; }
+.danfe-barras rect { fill: #000; }
+.chave { border-bottom: var(--b); }
+.chave .dc-v { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 9px; letter-spacing: -.01em; }
+.consulta { margin: 0; padding: 3px 5px; font-size: 7.5px; line-height: 1.3; }
+
+.danfe .dl + .dl, .danfe-topo + .dl, .danfe-topo + .dl + .dl { margin-top: 0; }
+.danfe-topo + .dl { border-top: 0; }
+.dup-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); border: var(--b); }
+.dup-grade > .dc { border-right: var(--b); border-bottom: var(--b); margin: 0 -1px -1px 0; }
+
+.danfe-itens { width: 100%; border-collapse: collapse; table-layout: fixed; border: var(--b); }
+.danfe-itens th, .danfe-itens td { padding: 2px 3px; border: var(--b); font: 500 8px/1.2 Arial, sans-serif; text-align: left; vertical-align: top; white-space: normal; overflow-wrap: anywhere; }
+.danfe-itens th { position: static; color: #000; background: #fff; font-weight: 800; font-size: 7px; text-align: center; }
+.danfe-itens td { font-family: Arial, sans-serif; }
+.danfe-itens td.num { text-align: right; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 7.6px; white-space: nowrap; }
+.danfe-itens th:nth-child(1) { width: 6%; } .danfe-itens th:nth-child(2) { width: 22%; } .danfe-itens th:nth-child(3) { width: 8%; }
+.danfe-itens th:nth-child(4) { width: 4.5%; } .danfe-itens th:nth-child(5) { width: 4.5%; } .danfe-itens th:nth-child(6) { width: 3.5%; }
+.danfe-itens tbody tr:nth-child(even) { background: #fff; }
+.adicional { min-height: 70px; }
+.adicional .dc-v { font-size: 8.5px; white-space: pre-line; }
+.danfe-aviso { margin: 6px 0 0; font-size: 7.5px; line-height: 1.35; }
+.danfe-erro { margin: 0; padding: 24px; color: #9e0b1d; font-size: 14px; }
+.danfe-marca {
+  position: absolute; inset: 40% 0 auto; display: grid; place-items: center; pointer-events: none;
+  font: 800 74px/1 Arial, sans-serif; color: #00000014; transform: rotate(-24deg); white-space: nowrap;
+}
+
+@page { size: A4 portrait; margin: 8mm; }
+@media print {
+  body.danfe-aberto > :not(#danfe-visualizador) { display: none !important; }
+  body.danfe-aberto { overflow: visible; background: #fff; }
+  .danfe-visualizador { position: static; display: block; background: #fff; }
+  .danfe-barra { display: none; }
+  .danfe-rolagem { overflow: visible; padding: 0; }
+  .danfe-papel { width: auto; zoom: 1; }
+  .danfe { width: auto; padding: 0; box-shadow: none; font-size: 9px; }
+  .danfe-itens thead { display: table-header-group; }
+  .danfe-itens tr, .db, .danfe-topo, .danfe-canhoto { break-inside: avoid; }
+  .danfe, .danfe * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
