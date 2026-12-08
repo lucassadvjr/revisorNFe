@@ -183,3 +183,76 @@ def test_tabela_da_loja_pela_tela(painel_real, navegador, tmp_path, monkeypatch)
     pagina.click("#remover-tabela-loja")
     playwright_api.expect(pagina.locator("#resumo-tabela-loja")).to_contain_text("Nenhuma tabela")
     assert not (tmp_path / "tabela-fiscal-loja.json").exists() and erros == []
+
+
+def test_bluesoft_pela_tela(painel_real, navegador, tmp_path):
+    """Referências do Bluesoft importadas pela tela, bloco 'No Bluesoft' na entrada e diagnóstico do cadastro."""
+    pagina = navegador.new_page(viewport={"width": 1280, "height": 900})
+    erros = []
+    pagina.on("pageerror", lambda e: erros.append(str(e)))
+    pagina.goto(painel_real)
+    pagina.click("#referencias-bluesoft > summary")
+    pagina.select_option("#tipo-referencia", "catalogo")
+    pagina.fill("#texto-referencia", "Código\tProduto\tGTIN\tNCM\n10\tCERVEJA ORIGINAL LATA 269ML\t7891991307048\t22030000\n"
+                                     "11\tCERVEJA SKOL LATA 269ML\t7891149109043\t22021000\n")
+    pagina.click("#form-referencias button[type=submit]")
+    playwright_api.expect(pagina.locator("#estado-referencias")).to_contain_text("Importado")
+    playwright_api.expect(pagina.locator("#selo-referencias")).to_contain_text("2 produtos")
+    pagina.click("#diagnosticar-cadastro")
+    playwright_api.expect(pagina.locator("#estado-diagnostico")).to_contain_text("2 produtos")
+    assert pagina.is_visible("#baixar-diagnostico")
+    pagina.click("#referencias-bluesoft > summary")
+
+    _revisar(pagina, Path(__file__).parent / "fixtures" / "st_pauta_ibscbs.xml", destinatario="lucro_real", finalidade="revenda")
+    playwright_api.expect(pagina.locator("#bluesoft-espelho")).to_be_visible()
+    cartoes = pagina.locator("#bluesoft-itens > li")
+    playwright_api.expect(cartoes).to_have_count(2)
+    texto = cartoes.nth(1).inner_text()
+    assert "Código no ERP: 11" in texto and "NCM: XML 22030000 × ERP 22021000" in texto
+    assert "Código no ERP: 10" in cartoes.nth(0).inner_text()
+    assert erros == []
+
+
+def test_trecho_do_xml_e_tolerancias_pela_tela(painel_real, navegador):
+    pagina = navegador.new_page(viewport={"width": 1280, "height": 900})
+    erros = []
+    pagina.on("pageerror", lambda e: erros.append(str(e)))
+    pagina.goto(painel_real)
+    pagina.click("#tolerancias > summary")
+    playwright_api.expect(pagina.locator("#campos-tolerancias input")).to_have_count(5)
+    playwright_api.expect(pagina.locator("#selo-tolerancias")).to_contain_text("padrão")
+    pagina.fill("#campos-tolerancias input[name=valor_reais]", "0,05")
+    pagina.click("#salvar-tolerancias")
+    playwright_api.expect(pagina.locator("#estado-tolerancias")).to_contain_text("Tolerâncias salvas")
+    playwright_api.expect(pagina.locator("#selo-tolerancias")).to_contain_text("personalizadas")
+    pagina.click("#restaurar-tolerancias")
+    playwright_api.expect(pagina.locator("#selo-tolerancias")).to_contain_text("padrão")
+    pagina.click("#tolerancias > summary")
+
+    _revisar(pagina, FIXTURE, destinatario="lucro_real", finalidade="revenda", atividade="atacadista")
+    assert pagina.is_visible("#pesquisar-pendencias")
+    cartao = pagina.locator("#alertas > li", has_text="pRedBC 38.89%").first
+    cartao.get_by_role("button", name="Conferir").click()
+    pagina.click("#ver-trecho-xml")
+    playwright_api.expect(pagina.locator("#trecho-xml-estado")).to_contain_text("Trecho do XML dos itens marcados")
+    assert '<det nItem="1">' in pagina.inner_text("#trecho-xml-codigo")
+    assert pagina.get_attribute("#ver-trecho-xml", "aria-expanded") == "true"
+    pagina.keyboard.press("Escape")
+    assert erros == []
+
+
+def test_danfe_de_conferencia(painel_real, navegador):
+    pagina = navegador.new_page(viewport={"width": 1280, "height": 900})
+    erros = []
+    pagina.on("pageerror", lambda e: erros.append(str(e)))
+    pagina.goto(painel_real)
+    assert pagina.is_disabled("#abrir-danfe-form")
+    pagina.set_input_files("#arquivo", str(FIXTURE))
+    playwright_api.expect(pagina.locator("#abrir-danfe-form")).to_be_enabled()
+    pagina.click("#abrir-danfe-form")
+    playwright_api.expect(pagina.locator("#danfe-visualizador")).to_have_attribute("open", "")
+    assert pagina.eval_on_selector("#danfe-visualizador", "d => d.matches(':modal')")
+    assert "000.008.973" in pagina.inner_text("#danfe-titulo-viewer")
+    assert "ALHO" in pagina.inner_text("#danfe-papel")
+    pagina.keyboard.press("Escape")
+    assert not pagina.eval_on_selector("#danfe-visualizador", "d => d.open") and erros == []

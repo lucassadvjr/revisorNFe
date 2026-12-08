@@ -126,6 +126,7 @@ function mostrarCenarios(grupo, area, sugestao) {
 
 function conferirGrupo(grupo, confirmar, cenario = null) {
   const resultado = estadoPainel.resultado;
+  if (typeof prepararTrecho === "function") prepararTrecho(grupo);
   const opcoes = el("opcoes-alerta");
   opcoes.replaceChildren();
   el("escolha-decisao").hidden = !confirmar;
@@ -373,6 +374,7 @@ function mostrarAlertas(resultado) {
   el("qtd-confirmados").textContent = feitos.size;
   el("conferidos").hidden = !feitos.size;
   el("secao-alertas").hidden = !resultado.alertas.length;
+  if (typeof exibirPesquisaPendencias === "function") exibirPesquisaPendencias(resultado);
 }
 
 function exibirAchados(resultado) {
