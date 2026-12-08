@@ -114,3 +114,72 @@ def test_fluxo_completo_no_navegador(painel_real, navegador, tmp_path):
     pagina.set_viewport_size({"width": 390, "height": 800})
     assert pagina.evaluate("document.documentElement.scrollWidth") <= 390
     assert erros == [] and externas == []
+
+
+def test_cenarios_da_ia_preenchem_o_dialogo_sem_gravar(painel_real, navegador):
+    """A rota da IA é interceptada: o teste cobre a tela, não o provedor."""
+    import json
+    pedidos, gravacoes, erros = [], [], []
+    pagina = navegador.new_page(viewport={"width": 1280, "height": 900})
+    pagina.on("pageerror", lambda e: erros.append(str(e)))
+    pagina.on("request", lambda r: gravacoes.append(r.url) if r.method == "POST" and "/api/conferencias" in r.url else None)
+
+    def responder(rota):
+        corpo = json.loads(rota.request.post_data)
+        pedidos.append(corpo)
+        alerta = corpo["alertas"][0]
+        cenario = {"premissa": "A ficha técnica confirma o produto", "decisao": "correto",
+                   "fundamento": alerta["opcoes"][0] if alerta["opcoes"] else "", "conclusao": "O destaque confere.",
+                   "entrada": "CFOP 1.102 com crédito.", "confirmar": "Ficha técnica.", "sustentacao": "hipótese sem evidência"}
+        rota.fulfill(status=200, content_type="application/json", body=json.dumps({
+            "origem": "teste · simulado", "aviso": "Sugestões da IA: nada é gravado até você confirmar.",
+            "por_alerta": {alerta["texto"]: {"cenarios": [
+                cenario, {**cenario, "premissa": "A ficha indica outro produto", "decisao": "divergente", "fundamento": ""},
+                {**cenario, "premissa": "Não há ficha", "decisao": "pendente", "fundamento": ""}],
+                "dados_faltantes": ["Ficha técnica"]}}}))
+    pagina.route("**/api/cenarios", responder)
+    pagina.goto(painel_real)
+    _revisar(pagina, FIXTURE, destinatario="lucro_real", finalidade="revenda", atividade="atacadista")
+
+    pendentes = pagina.inner_text("#total-alertas")
+    cartao = pagina.locator("#alertas > li", has_text="pRedBC 38.89%").first
+    cartao.get_by_role("button", name="Sugerir conclusões (IA)").click()
+    playwright_api.expect(pagina.locator(".cenario")).to_have_count(3)
+    assert pedidos and pedidos[0]["itens"] and pedidos[0]["alertas"][0]["itens"]
+    assert pagina.locator(".cenario[data-decisao=pendente] button").count() == 0
+    assert "Ficha técnica" in pagina.inner_text(".cenarios-faltantes")
+
+    cartao.locator(".cenario[data-decisao=correto] button", has_text="Usar este cenário").click()
+    assert pagina.eval_on_selector("#decisao", "s => s.value") == "correto"
+    assert "Cenário sugerido pela IA" in pagina.inner_text("#status-conferencia")
+    pagina.keyboard.press("Escape")
+    assert pagina.inner_text("#total-alertas") == pendentes and gravacoes == [] and erros == []
+
+
+def test_tabela_da_loja_pela_tela(painel_real, navegador, tmp_path, monkeypatch):
+    from revisor_fiscal import tabela_loja
+    monkeypatch.setattr(tabela_loja, "caminho", tmp_path / "tabela-fiscal-loja.json")
+    csv = tmp_path / "tabela.csv"
+    csv.write_text("tipo;chave;aliquota_interna;carga_efetiva;st\nNCM;0703;18;0;nao\nNCM;07122000;18;;nao\n", encoding="utf-8")
+    pagina = navegador.new_page(viewport={"width": 1280, "height": 900})
+    erros = []
+    pagina.on("pageerror", lambda e: erros.append(str(e)))
+    pagina.goto(painel_real)
+    pagina.click("#parametros-parecer > summary")
+    playwright_api.expect(pagina.locator("#resumo-tabela-loja")).to_contain_text("Nenhuma tabela")
+    pagina.fill("#fonte-tabela-loja", "planilha de teste")
+    pagina.set_input_files("#arquivo-tabela-loja", str(csv))
+    pagina.click("#form-tabela-loja button[type=submit]")
+    playwright_api.expect(pagina.locator("#status-tabela-loja")).to_contain_text("2 linhas")
+    playwright_api.expect(pagina.locator("#resumo-tabela-loja")).to_contain_text("Fonte: planilha de teste")
+    assert pagina.is_visible("#remover-tabela-loja")
+    pagina.click("#parametros-parecer > summary")
+
+    _revisar(pagina, FIXTURE, destinatario="lucro_real", finalidade="revenda", atividade="atacadista")
+    detalhes = " ".join(pagina.locator(".detalhes-item li").all_inner_texts())
+    assert "Tabela da loja (NCM 0703): alíquota interna 18,00%" in detalhes and "fora da ST em SP" in detalhes
+
+    pagina.click("#parametros-parecer > summary")
+    pagina.click("#remover-tabela-loja")
+    playwright_api.expect(pagina.locator("#resumo-tabela-loja")).to_contain_text("Nenhuma tabela")
+    assert not (tmp_path / "tabela-fiscal-loja.json").exists() and erros == []

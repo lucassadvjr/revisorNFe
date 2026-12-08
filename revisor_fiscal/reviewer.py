@@ -158,6 +158,8 @@ def revisar(
             _triagem_beneficios(nota, item, t, regime_destinatario, contexto, resultado)
             _consultar_cest(item, t, catalogo_cest)
             _cobertura(nota, item, t, estados, resultado)
+            _conferir_pmpf(nota, item, t)
+            _conferir_tributos_do_item(nota, item, t)
             _conferir_st_e_valores(nota, item, t, contexto)
             erros, alertas = t.erros, t.alertas
         # Atividade e CNAE descrevem o fornecedor, não o item: viram um único apontamento da nota.
@@ -239,33 +241,7 @@ def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho) -> dict[str, obje
                        f"{ipi} Desoneração fora do cálculo. Confira a composição da base.")
     elif base_icms["estado"] == "inconclusivo":
         t.alertas.append("Base do ICMS inconclusiva. " + base_icms["motivo"])
-    if interestadual := conferir_aliquota_interestadual(nota, item):
-        t.dados["conferencia_aliquota_interestadual"] = interestadual
-        if interestadual["estado"] == "divergente":
-            t.alertas.append(
-                f"Alíquota interestadual {item.aliquota}% com origem {item.origem}: para destino SP espera-se "
-                f"{interestadual['esperada']}% (RSF 22/1989 e 13/2012). Confira a origem e a FCI.")
-    if (nota.uf_emitente not in ("SP", "", "EX") and item.cfop.startswith("6") and item.icms_st
-            and (leitura := mva_equivalentes(asdict(item)))):
-        t.dados["conferencia_mva_interestadual"] = leitura
-    if nota.uf_emitente not in ("SP", "", "EX") and (item.cfop in ("6107", "6108") or nota.ind_ie_destinatario == "9"):
-        t.alertas.append(
-            f"Operação interestadual tratada como venda a não contribuinte (CFOP {item.cfop}, indIEDest "
-            f"{nota.ind_ie_destinatario or 'ausente'}): a loja é contribuinte. Confira a inscrição estadual no XML; "
-            "o fornecedor pode ter aplicado a alíquota interna da origem e recolhido o diferencial (DIFAL) indevidamente.")
-    if item.cst == "51" and item.cfop.startswith("6"):
-        t.alertas.append("Diferimento (CST 51) em operação interestadual: o diferimento é instrumento da legislação "
-                         "interna de cada UF. Confirme o CST com o fornecedor antes da entrada.")
-    if (nota.uf_emitente not in ("SP", "", "EX") and item.cfop.startswith("6") and item.origem in ORIGENS_FCI
-            and not item.n_fci):
-        t.alertas.append(
-            f"FCI: item de origem {item.origem} em operação interestadual sem o número da FCI (nFCI). A origem 3, 5 "
-            "ou 8 depende do conteúdo de importação apurado na FCI (Ajuste SINIEF 19/2012); peça o número ao fornecedor.")
-    if (nota.uf_emitente != "SP" and nota.uf_destinatario == "SP" and item.cest
-            and item.cfop.startswith("6") and not indica_st(item)):
-        t.alertas.append(
-            f"Item com CEST {item.cest} recebido de {nota.uf_emitente} sem ICMS-ST retido. Confirme se a "
-            "mercadoria está sujeita à ST em SP na data da entrada e, se estiver, quem recolhe o imposto.")
+    interestadual = _conferir_interestadual(nota, item, t)
     icms_st = t.dados["conferencia_icms_st"] = conferir_icms_st(item)
     if icms_st["estado"] == "divergente":
         t.erros.append(f"ICMS-ST destacado R$ {item.icms_st}, calculado R$ {icms_st['calculado']}; "
@@ -346,8 +322,42 @@ def _cobertura(nota: Nota, item: Item, t: _Trabalho, estados: dict[str, object],
     }
 
 
-def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Contexto) -> None:
-    """PMPF, base por MVA, IVA de referência, diferimento e FCP."""
+def _conferir_interestadual(nota: Nota, item: Item, t: _Trabalho) -> dict | None:
+    """Operação vinda de outra UF: alíquota interestadual, MVA, não contribuinte, diferimento, FCI e ST.
+    Devolve a conferência da alíquota interestadual (None quando não se aplica)."""
+    interestadual = conferir_aliquota_interestadual(nota, item)
+    if interestadual:
+        t.dados["conferencia_aliquota_interestadual"] = interestadual
+        if interestadual["estado"] == "divergente":
+            t.alertas.append(
+                f"Alíquota interestadual {item.aliquota}% com origem {item.origem}: para destino SP espera-se "
+                f"{interestadual['esperada']}% (RSF 22/1989 e 13/2012). Confira a origem e a FCI.")
+    if (nota.uf_emitente not in ("SP", "", "EX") and item.cfop.startswith("6") and item.icms_st
+            and (leitura := mva_equivalentes(asdict(item)))):
+        t.dados["conferencia_mva_interestadual"] = leitura
+    if nota.uf_emitente not in ("SP", "", "EX") and (item.cfop in ("6107", "6108") or nota.ind_ie_destinatario == "9"):
+        t.alertas.append(
+            f"Operação interestadual tratada como venda a não contribuinte (CFOP {item.cfop}, indIEDest "
+            f"{nota.ind_ie_destinatario or 'ausente'}): a loja é contribuinte. Confira a inscrição estadual no XML; "
+            "o fornecedor pode ter aplicado a alíquota interna da origem e recolhido o diferencial (DIFAL) indevidamente.")
+    if item.cst == "51" and item.cfop.startswith("6"):
+        t.alertas.append("Diferimento (CST 51) em operação interestadual: o diferimento é instrumento da legislação "
+                         "interna de cada UF. Confirme o CST com o fornecedor antes da entrada.")
+    if (nota.uf_emitente not in ("SP", "", "EX") and item.cfop.startswith("6") and item.origem in ORIGENS_FCI
+            and not item.n_fci):
+        t.alertas.append(
+            f"FCI: item de origem {item.origem} em operação interestadual sem o número da FCI (nFCI). A origem 3, 5 "
+            "ou 8 depende do conteúdo de importação apurado na FCI (Ajuste SINIEF 19/2012); peça o número ao fornecedor.")
+    if (nota.uf_emitente != "SP" and nota.uf_destinatario == "SP" and item.cest
+            and item.cfop.startswith("6") and not indica_st(item)):
+        t.alertas.append(
+            f"Item com CEST {item.cest} recebido de {nota.uf_emitente} sem ICMS-ST retido. Confirme se a "
+            "mercadoria está sujeita à ST em SP na data da entrada e, se estiver, quem recolhe o imposto.")
+    return interestadual
+
+
+def _conferir_pmpf(nota: Nota, item: Item, t: _Trabalho) -> None:
+    """Base do ICMS-ST pela tabela de PMPF (pauta)."""
     if pmpf := conferir_pmpf(nota, item):
         t.dados["conferencia_pmpf"] = pmpf
         # Sem linha da tabela local para o item: limite da revisão, registrado uma vez na nota.
@@ -360,6 +370,10 @@ def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Conte
             )
         elif not fora and pmpf["estado"] == "inconclusivo":
             t.alertas.append("PMPF inconclusivo. " + pmpf["motivo"])
+
+
+def _conferir_tributos_do_item(nota: Nota, item: Item, t: _Trabalho) -> None:
+    """GTIN, IPI, PIS/COFINS (cálculo e CST × NCM) e IBS/CBS."""
     t.alertas.extend(conferir_gtin(item.gtin, item.gtin_trib))
     if ipi := conferir_ipi(item):
         t.dados["conferencia_ipi"] = ipi
@@ -379,6 +393,10 @@ def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Conte
         if ibscbs["estado"] == "divergente":
             t.alertas.append("IBS/CBS: valor destacado difere de base × alíquota: " + "; ".join(ibscbs["divergencias"])
                              + ". Valores informativos em 2026; confira com o fornecedor.")
+
+
+def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Contexto) -> None:
+    """Base por MVA, IVA de referência, diferimento e FCP."""
     if mva := conferir_base_mva(nota, item):
         t.dados["conferencia_base_mva"] = mva
         t.dados["cobertura"]["Base ICMS-ST por MVA declarada"] = mva["estado"]

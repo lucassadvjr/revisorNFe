@@ -145,3 +145,12 @@ Auditoria nas notas reais: ICMS, base, carga, alíquota interestadual (MG/RJ →
 - [x] R17.2 Entrada: DIFAL com a alíquota da tabela; art. 426-A com IVA-ST ajustado (portarias CAT, RC 17337/2018) e CFOP 2.403; fora da ST suprime o 426-A; interna na ST sem retenção avisa.
 - [x] R17.3 Painel (GET/POST /api/tabela-loja, tela em Parâmetros), CLI (`--tabela-loja`) e SHA-256 nas premissas do parecer.
 - [ ] R17.4 Conteúdo da tabela é responsabilidade da empresa; validar com o contador antes do uso real.
+
+## Rodada 14 — piloto: integração, testes de tela, organização e gabarito (R18)
+- [x] R18.1 PRs #2 a #7 integradas na `main` (merge commit, em ordem); `CONTRIBUTING.md` com o fluxo sem PRs empilhadas. Branches antigas no GitHub aguardam exclusão manual (o ambiente bloqueou a exclusão remota).
+- [x] R18.2 `test_navegador.py`: cenários da IA (rota interceptada; nada gravado sem confirmação) e tabela da loja (importar, usar na entrada, remover).
+- [x] R18.3 Refatoração sem mudança de comportamento (golden igual): revisor em etapas `_conferir_interestadual`, `_conferir_pmpf`, `_conferir_tributos_do_item`; `orientar_entrada` em `_Contexto`, `_orientar_item`, `_impostos_na_entrada`; `_post` do painel em despacho + `_revisar_xml` (173 → 16 linhas). Corrigido o texto de limites que citava 18% mesmo com tabela da loja.
+- [x] R18.4 Testes diretos de `diferimento.py` e `fichas.py`.
+- [x] R18.5 `tools/gabarito.py` (gerar/avaliar) para a homologação com o contador.
+- [ ] R18.6 Preencher o gabarito com o contador (20 a 30 notas reais) e medir a taxa de acerto.
+- [ ] R18.7 Testar o parecer e os cenários com Gemini/FreeLLMAPI reais.
