@@ -146,3 +146,9 @@ def test_linha_de_comando_usa_tabela_em_memoria(tmp_path, capsys):
         assert saida["orientacao_entrada"]["tabela_loja"]["fonte"] == "contador"
     finally:
         tabela_loja.usar(None)
+
+
+def test_limites_citam_a_alicota_conforme_haja_tabela(tabela, tmp_path, monkeypatch):
+    assert "alíquota interna da tabela da loja" in orientar_entrada(_dados("revenda"))["limites"]
+    monkeypatch.setattr(tabela_loja, "caminho", tmp_path / "ausente.json")
+    assert "presumida de 18%" in orientar_entrada(_dados("revenda"))["limites"]

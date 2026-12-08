@@ -613,29 +613,24 @@ class PainelHTTP(BaseHTTPRequestHandler):
             self._json(HTTPStatus.OK, {"salvo": True})
 
     def _post(self) -> None:
-        """Revisa um XML enviado pelo formulário ou usa o exemplo local."""
+        """Despacha as rotas POST; revisão de XML (/api/revisar, /api/exemplo) em _revisar_xml."""
         destino = urlsplit(self.path)
-        tentativa = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/parecer", destino.path)
-        conferencia = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/conferencia", destino.path)
-        if destino.path == "/api/parametros-parecer":
-            self._salvar_parametros()
+        simples = {"/api/parametros-parecer": self._salvar_parametros, "/api/tabela-loja": self._importar_tabela_loja,
+                   "/api/cenarios": self._sugerir_cenarios, "/api/testar-ia": self._testar_ia,
+                   "/api/configuracao-ia": self._salvar_configuracao}
+        if destino.path in simples:
+            simples[destino.path]()
             return
-        if destino.path == "/api/tabela-loja":
-            self._importar_tabela_loja()
+        if tentativa := re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/parecer", destino.path):
+            self._recuperar_parecer(int(tentativa[1]))
             return
-        if destino.path == "/api/cenarios":
-            self._sugerir_cenarios()
+        if conferencia := re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/conferencia", destino.path):
+            self._conferir_alertas(int(conferencia[1]))
             return
-        if destino.path in {"/api/configuracao-ia", "/api/testar-ia"} or tentativa or conferencia:
-            if destino.path == "/api/testar-ia":
-                self._testar_ia()
-            elif conferencia:
-                self._conferir_alertas(int(conferencia[1]))
-            elif tentativa:
-                self._recuperar_parecer(int(tentativa[1]))
-            else:
-                self._salvar_configuracao()
-            return
+        self._revisar_xml(destino)
+
+    def _revisar_xml(self, destino) -> None:
+        """Revisa um XML enviado pelo formulário ou usa o exemplo local."""
         if destino.path not in {"/api/revisar", "/api/exemplo"}:
             self._json(HTTPStatus.NOT_FOUND, {"mensagem": "Rota inexistente."})
             return
