@@ -144,6 +144,15 @@ def passos_item(item: dict, nota: dict) -> list[dict[str, str]]:
         passos.append(_passo(f"{nome} (CST {parte.get('CST')})", formula, parte["estado"], xml=parte.get("valor"),
                              calculado=parte.get("calculado"), diferenca=parte.get("diferenca"),
                              tolerancia=parte.get("tolerancia"), nota=observacao))
+    ipi = item.get("conferencia_ipi") or {}
+    if ipi.get("calculado"):
+        dados_ipi = item.get("ipi") or {}
+        formula = (f"{moeda(dados_ipi.get('vBC'))} × {pct(dados_ipi.get('pIPI'))} = {moeda(ipi['calculado'])}"
+                   if ipi.get("formula") == "vBC × pIPI" else
+                   f"{dados_ipi.get('qUnid')} × {moeda(dados_ipi.get('vUnid'))} = {moeda(ipi['calculado'])}")
+        passos.append(_passo(f"IPI (CST {ipi.get('CST')})", formula, ipi["estado"], xml=ipi.get("vIPI"),
+                             calculado=ipi["calculado"], diferenca=ipi.get("diferenca"), tolerancia="0.01",
+                             nota="Crédito de IPI só para industrial ou equiparado; no comércio o IPI integra o custo."))
     ibs = item.get("conferencia_ibscbs") or {}
     for nome, parcela in (ibs.get("parcelas") or {}).items():
         reducao = (f" (alíquota cheia {pct(parcela['aliquota_cheia'])}, redução {pct(parcela['reducao'])})"

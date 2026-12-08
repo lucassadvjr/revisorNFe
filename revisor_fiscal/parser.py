@@ -75,6 +75,8 @@ def _item(det: ET.Element) -> Item:
         ind_deduz_deson=_texto(grupo, "indDeduzDeson"),
         pis=_contribuicao(det, "PIS"),
         cofins=_contribuicao(det, "COFINS"),
+        ipi=_ipi(det),
+        n_fci=_texto(prod, "nFCI"),
         pedido=_texto(prod, "xPed"),
         item_pedido=_texto(prod, "nItemPed"),
         ibscbs=_ibscbs(det),
@@ -91,6 +93,21 @@ def _contribuicao(det: ET.Element, nome: str) -> dict[str, str]:
                             ("vAliqProd", "vAliqProd"), (f"v{nome}", "valor")):
         if (valor := grupo.findtext(origem)) is not None and valor.strip():
             campos[destino] = valor.strip()[:32]
+    return campos
+
+
+def _ipi(det: ET.Element) -> dict[str, str]:
+    """Lê o grupo IPI do item (IPITrib ou IPINT) e o código de enquadramento."""
+    raiz = det.find("imposto/IPI")
+    if raiz is None:
+        return {}
+    grupo = next((g for g in raiz if g.tag in ("IPITrib", "IPINT")), None)
+    campos = {"grupo": grupo.tag if grupo is not None else ""}
+    if (enquadramento := raiz.findtext("cEnq")) and enquadramento.strip():
+        campos["cEnq"] = enquadramento.strip()[:8]
+    for tag in ("CST", "vBC", "pIPI", "qUnid", "vUnid", "vIPI"):
+        if grupo is not None and (valor := grupo.findtext(tag)) is not None and valor.strip():
+            campos[tag] = valor.strip()[:32]
     return campos
 
 

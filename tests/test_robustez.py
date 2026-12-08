@@ -20,7 +20,7 @@ EDICOES = carregar_edicoes(RAIZ / "cbenef-sp-20260901.json")
 TAGS = ("vProd", "vBC", "pICMS", "vICMS", "pRedBC", "qCom", "vUnCom", "qTrib", "uTrib", "vBCST", "pICMSST",
         "vICMSST", "modBCST", "vOutro", "vIPI", "vNF", "orig", "CST", "CFOP", "NCM", "CEST", "cBenef", "indTot",
         "pFCPST", "vFCPST", "pCBS", "vCBS", "pIBSUF", "indFinal", "finNFe", "dhEmi", "CRT", "xPed",
-        "pPIS", "vPIS", "pCOFINS", "vCOFINS")
+        "pPIS", "vPIS", "pCOFINS", "vCOFINS", "pIPI", "vIPI")
 VALORES = ("", "-1.00", "abc", "1e5", "99999999999999.99", "0", "NaN", " 12.00 ", "0.0000001")
 
 

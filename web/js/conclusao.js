@@ -462,7 +462,8 @@ function csvEntrada(resultado) {
     "Valor produto", "Base ICMS", "Alíquota ICMS", "ICMS", "Carga efetiva %", "ICMS-ST", "CFOP entrada",
     "Crédito", "CST PIS/COFINS", "PIS XML", "COFINS XML", "Crédito PIS estimado", "Crédito COFINS estimado",
     "Crédito PIS/COFINS", "GTIN", "GTIN tributável", "Unidade tributável", "Quantidade tributável", "Unidades por embalagem",
-    "Origem do fator", "Custo pela nota", "Custo por unidade comercial", "Custo por unidade", "Pedido", "Item pedido", "Divergências", "Alertas pendentes"];
+    "Origem do fator", "Custo pela nota", "Custo por unidade comercial", "Custo por unidade", "IPI XML",
+    "DIFAL estimado", "ST na entrada: VA", "ST na entrada: IC", "Pedido", "Item pedido", "Divergências", "Alertas pendentes"];
   const linhas = resultado.itens.map(item => {
     const entrada = orientacao?.itens.find(e => e.numero === item.numero) ?? {};
     const p = pendencias.get(item.numero) ?? {erros: 0, pendentes: 0, divergentes: 0};
@@ -474,6 +475,7 @@ function csvEntrada(resultado) {
       item.gtin, item.gtin_trib, item.u_trib, numero(item.q_trib), numero(entrada.embalagem?.fator),
       entrada.embalagem?.origem_fator ?? "", numero(entrada.embalagem?.custo_total),
       numero(entrada.embalagem?.custo_comercial), numero(entrada.embalagem?.custo_unidade),
+      numero(item.ipi?.vIPI), numero(entrada.difal?.difal), numero(entrada.st_entrada?.va), numero(entrada.st_entrada?.ic),
       item.pedido, item.item_pedido, p.erros + p.divergentes, p.pendentes];
   });
   const celula = valor => {

@@ -29,7 +29,7 @@ CAMPOS_MEMORIA_ITEM = (
 )
 # Regras cujo resultado depende dos valores da nota: a decisão anterior não se transfere.
 REGRAS_SEM_MEMORIA = frozenset({
-    "ICMS_PROPRIO", "BASE_ICMS", "ICMS_ST", "PMPF", "BASE_MVA", "TOTAIS", "PRODUTO", "DIFERIMENTO", "FCP", "IBSCBS", "PIS_COFINS", "GTIN",
+    "ICMS_PROPRIO", "BASE_ICMS", "ICMS_ST", "PMPF", "BASE_MVA", "TOTAIS", "PRODUTO", "DIFERIMENTO", "FCP", "IBSCBS", "PIS_COFINS", "GTIN", "IPI",
 })
 
 

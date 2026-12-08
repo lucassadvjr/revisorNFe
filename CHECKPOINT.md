@@ -122,3 +122,12 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R14.3 Tela: botão por grupo, cartões por decisão, "Usar este cenário" pré-preenche o diálogo (sem gravar); sessão guarda as sugestões.
 - [x] R14.4 Parecer: até 3 cenários por fundamento pendente, exibidos como hipóteses.
 - [ ] R14.5 Testar com Gemini/FreeLLMAPI reais e medir qualidade dos cenários nas notas do usuário (sem chave neste ambiente).
+
+## Rodada 11 — auditoria dos tributos e notas interestaduais (R15)
+Auditoria nas notas reais: ICMS, base, carga, alíquota interestadual (MG/RJ → SP a 4%, origem 2), PIS/COFINS e IBS/CBS conferem; "fora do recorte" só em CST 40/60. Lacunas encontradas: IPI sem conferência e FCI não verificada.
+- [x] R15.1 IPI: aritmética, grupo × CST, CST de saída; memória de cálculo e fundamento determinístico.
+- [x] R15.2 FCI ausente em origem 3/5/8 interestadual.
+- [x] R15.3 DIFAL com base dupla (art. 117) para uso e consumo e ativo vindos de outra UF.
+- [x] R15.4 ICMS-ST na entrada (art. 426-A): VA, IC, CFOP 2.403 e GARE 063-2 para item com CEST sem retenção.
+- [ ] R15.5 Tabela de alíquotas internas de SP por NCM e lista de mercadorias na ST (para calcular o 426-A e trocar os 18% presumidos).
+- [ ] R15.6 MVA ajustada nas operações interestaduais com ST retido (Convênio ICMS 142/2018) e IVA-ST de SP por segmento.
