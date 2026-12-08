@@ -40,6 +40,7 @@ def conexao(tmp_path: Path) -> Iterator[HTTPConnection]:
 
 def test_painel_entrega_pagina_e_assets(conexao: HTTPConnection) -> None:
     scripts = [(f"/js/{nome}.js", "text/javascript") for nome in ("base", "formulario", "alertas", "conclusao", "itens", "acoes")]
+    scripts += [("/blueajuda", "text/html"), ("/blueajuda/blueajuda.js", "text/javascript")]
     for rota, tipo in [("/", "text/html"), ("/estilo.css", "text/css"), ("/favicon.svg", "image/svg+xml"), *scripts]:
         conexao.request("GET", rota)
         resposta = conexao.getresponse()
@@ -341,6 +342,8 @@ def test_freellm_le_env_do_projeto(tmp_path, monkeypatch):
     ("GET", "/estilo.css", "Host"),
     ("GET", "/", "Origin"),
     ("POST", "/api/exemplo", "Origin"),
+    ("POST", "/api/parametros-analista", "Origin"),
+    ("GET", "/api/parametros-analista", "Host"),
     ("OPTIONS", "/", "Host"),
 ])
 def test_painel_rejeita_origem_externa(conexao, metodo, rota, cabecalho):
@@ -487,6 +490,7 @@ ENTRADAS_INVALIDAS = [
     ("POST", "/api/historico/999/parecer", b"", {}),
     ("POST", "/api/configuracao-ia", b"[]", {"Content-Type": "application/json"}),
     ("POST", "/api/configuracao-ia", b'{"provedor": "ollama", "porta": "x"}', {"Content-Type": "application/json"}),
+    ("POST", "/api/configuracao-ia", b'{"provedor": "ollama", "modelo": "m", "porta": 22}', {"Content-Type": "application/json"}),
     ("POST", "/api/configuracao-ia", b"x" * 5000, {"Content-Type": "application/json"}),
     ("GET", "/api/historico/999", None, {}),
     ("GET", "/api/historico/abc", None, {}),
@@ -538,3 +542,12 @@ def test_parametros_do_parecer_pelo_painel(conexao_real, tmp_path, monkeypatch):
     conexao_real.request("POST", "/api/parametros-parecer", b'{"instrucoes": 1}', {"Content-Type": "application/json"})
     resposta = conexao_real.getresponse()
     assert resposta.status == 400 and "instruções" in json.loads(resposta.read())["mensagem"]
+def test_freellm_aceita_chave_digitada_sem_expo_la(conexao, capsys):
+    corpo = json.dumps({"provedor": "freellm", "modelo": "", "chave": "export FREELLM_API_KEY='sk-digitada-123'"}).encode()
+    conexao.request("POST", "/api/configuracao-ia", corpo, {"Content-Type": "application/json"})
+    resposta = conexao.getresponse()
+    texto = resposta.read().decode()
+    assert resposta.status == 200 and "sk-digitada-123" not in texto
+    conexao.request("GET", "/api/configuracao-ia")
+    assert "sk-digitada-123" not in conexao.getresponse().read().decode()
+    assert "sk-digitada-123" not in capsys.readouterr().err

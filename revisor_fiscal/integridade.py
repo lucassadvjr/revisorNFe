@@ -7,14 +7,13 @@ import re
 from decimal import Decimal
 
 from .models import Item, Nota
+from .tolerancias import PADRAO, Tolerancias
 
 FONTE_LEIAUTE = "https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf"
 FONTE_CFOP = "Tabela de CFOP do CONFAZ (Convênio s/nº de 1970 e ajustes SINIEF)"
 # Status de uso autorizado: 100 (autorizado) e 150 (autorizado fora de prazo).
 # TODO: citar a tabela oficial de cStat do MOC com link direto.
 CSTAT_AUTORIZADO = frozenset({"100", "150"})
-TOLERANCIA_TOTAL = Decimal("0.01")
-TOLERANCIA_PRODUTO = Decimal("0.01")
 
 # CFOPs de mercadoria sujeita a ST. Regra simplificada, pendente de validação com a tabela vigente.
 CFOP_ST_SUBSTITUIDO = frozenset({"5405", "6404"})
@@ -28,14 +27,25 @@ def _dec(valor: str | None) -> Decimal | None:
     return Decimal(valor)
 
 
+# CNPJ alfanumérico (em vigor desde julho de 2026): 12 posições [0-9A-Z] e 2 dígitos verificadores
+# numéricos. Fonte: Receita Federal, Nota Técnica conjunta COCAD/SUARA/RFB nº 49/2024 (cálculo do DV
+# com valor ASCII - 48 de cada caractere); MOC/NT 2025.001 para a chave de acesso.
+PADRAO_CNPJ = r"[0-9A-Z]{12}[0-9]{2}"
+PADRAO_CHAVE = r"[0-9]{6}[0-9A-Z]{12}[0-9]{26}"
+
+
+def _valor_dv(caractere: str) -> int:
+    return ord(caractere) - 48
+
+
 def dv_cnpj_valido(cnpj: str) -> bool:
-    """Confere o dígito verificador de um CNPJ numérico de 14 dígitos (módulo 11)."""
-    if not re.fullmatch(r"[0-9]{14}", cnpj) or len(set(cnpj)) == 1:
+    """Confere o dígito verificador do CNPJ (numérico ou alfanumérico, módulo 11)."""
+    if not re.fullmatch(PADRAO_CNPJ, cnpj) or len(set(cnpj)) == 1:
         return False
     for tamanho in (12, 13):
         pesos = ([5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] if tamanho == 12
                  else [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
-        resto = sum(int(d) * p for d, p in zip(cnpj[:tamanho], pesos)) % 11
+        resto = sum(_valor_dv(d) * p for d, p in zip(cnpj[:tamanho], pesos)) % 11
         if int(cnpj[tamanho]) != (0 if resto < 2 else 11 - resto):
             return False
     return True
@@ -43,9 +53,9 @@ def dv_cnpj_valido(cnpj: str) -> bool:
 
 def dv_chave_valido(chave: str) -> bool:
     """Confere o dígito verificador da chave de acesso de 44 dígitos (módulo 11, pesos 2 a 9)."""
-    if not re.fullmatch(r"[0-9]{44}", chave):
+    if not re.fullmatch(PADRAO_CHAVE, chave):
         return False
-    soma = sum(int(d) * (2 + i % 8) for i, d in enumerate(reversed(chave[:43])))
+    soma = sum(_valor_dv(d) * (2 + i % 8) for i, d in enumerate(reversed(chave[:43])))
     resto = soma % 11
     return int(chave[43]) == (0 if resto < 2 else 11 - resto)
 
@@ -59,8 +69,8 @@ def validar_chave(nota: Nota) -> tuple[list[str], list[str]]:
     if not nota.chave:
         return [], ["Chave de acesso ausente no XML (atributo Id de infNFe)."]
     chave = nota.chave
-    if not re.fullmatch(r"[0-9]{44}", chave):
-        return ["Chave de acesso deve conter 44 dígitos."], []
+    if not re.fullmatch(PADRAO_CHAVE, chave):
+        return ["Chave de acesso deve conter 44 posições (CNPJ numérico ou alfanumérico)."], []
     erros = []
     if not dv_chave_valido(chave):
         erros.append("Dígito verificador da chave de acesso inválido.")
@@ -103,14 +113,15 @@ def validar_autorizacao(nota: Nota) -> list[str]:
     return []
 
 
-def conferir_totais(nota: Nota) -> list[str]:
+def conferir_totais(nota: Nota, tolerancias: Tolerancias = PADRAO) -> list[str]:
     """Compara a soma dos itens com ICMSTot (vProd, vBC, vICMS, vST, vIPI, vFrete, vDesc).
 
     MOC Anexo I, W07-10: só itens com indTot=1 compõem vProd.
     Nos demais campos, valores ausentes entram como zero. vNF segue fora do recorte.
     """
     if not nota.totais:
-        return []
+        # ICMSTot é obrigatório no leiaute da NF-e: sem ele a soma dos itens e o vNF não foram conferidos.
+        return ["ICMSTot ausente no XML: a soma dos itens e o vNF não foram conferidos. Confira os totais no DANFE ou na SEFAZ."]
     soma_itens = {
         "vProd": [i.v_prod for i in nota.itens if i.ind_tot == "1"], "vBC": [i.base_icms for i in nota.itens],
         "vICMS": [i.valor_icms for i in nota.itens], "vST": [i.icms_st for i in nota.itens],
@@ -129,8 +140,12 @@ def conferir_totais(nota: Nota) -> list[str]:
             if any(_dec(v) is None for v in valores):
                 alertas.append("ICMSTot/vProd inconclusivo: vProd ausente ou inválido em item com indTot=1.")
                 continue
+        elif any(v is not None and _dec(v) is None for v in valores):
+            # Campo ausente vale zero; campo presente e ilegível não pode ser somado como zero.
+            alertas.append(f"ICMSTot/{campo} inconclusivo: valor inválido em item da nota.")
+            continue
         soma = sum((_dec(v) or Decimal(0) for v in valores), Decimal(0))
-        if abs(total - soma) > TOLERANCIA_TOTAL:
+        if abs(total - soma) > tolerancias.totais_reais:
             criterio = "Somente itens com indTot=1." if campo == "vProd" else "Itens sem o campo entram como zero."
             alertas.append(f"ICMSTot/{campo} R$ {total:.2f} difere da soma dos itens R$ {soma:.2f} "
                            f"(diferença R$ {total - soma:.2f}). {criterio}")
@@ -140,16 +155,18 @@ def conferir_totais(nota: Nota) -> list[str]:
 PARCELAS_VNF_SOMA = ("vProd", "vST", "vFCPST", "vFrete", "vSeg", "vOutro", "vII", "vIPI", "vIPIDevol", "vServ")
 
 
-def conferir_vnf(nota: Nota) -> list[str]:
+def conferir_vnf(nota: Nota, tolerancias: Tolerancias = PADRAO) -> list[str]:
     """Recompõe ICMSTot/vNF a partir dos totais declarados (MOC, Anexo I, regra de validação W16).
 
     vNF = vProd − vDesc − vICMSDeson(*) + vST + vFCPST + vFrete + vSeg + vOutro + vII + vIPI
     + vIPIDevol + vServ. (*) A dedução da desoneração segue indDeduzDeson dos itens (NT 2023.004);
     sem o indicador, aceitam-se as duas composições. Limite: grupos da Reforma Tributária (vNFTot) ficam fora.
     """
+    if not nota.totais:
+        return []  # a ausência de ICMSTot já foi apontada por conferir_totais
     total = _dec(nota.totais.get("vNF"))
     if total is None:
-        return []
+        return ["ICMSTot/vNF ausente ou inválido: a recomposição do valor da nota não foi conferida."]
     valores = {campo: _dec(nota.totais.get(campo, "0")) for campo in (*PARCELAS_VNF_SOMA, "vDesc", "vICMSDeson")}
     invalidos = [campo for campo, valor in valores.items() if valor is None]
     if invalidos:
@@ -160,19 +177,19 @@ def conferir_vnf(nota: Nota) -> list[str]:
         # Com indDeduzDeson nos itens (NT 2023.004), só deduz a desoneração marcada com 1.
         deduzido = sum((_dec(i.v_icms_deson) or Decimal(0) for i in nota.itens if i.ind_deduz_deson == "1"), Decimal(0))
         aceitos = {base - deduzido}
-    if min(abs(total - valor) for valor in aceitos) <= TOLERANCIA_TOTAL:
+    if min(abs(total - valor) for valor in aceitos) <= tolerancias.totais_reais:
         return []
     return [f"ICMSTot/vNF R$ {total:.2f} difere da recomposição dos totais R$ {base:.2f} "
             f"(diferença R$ {total - base:.2f}). Confira o valor a pagar antes de lançar a entrada (MOC W16)."]
 
 
-def conferir_produto(item: Item) -> list[str]:
-    """Confere qCom × vUnCom contra vProd, com tolerância de um centavo de arredondamento."""
+def conferir_produto(item: Item, tolerancias: Tolerancias = PADRAO) -> list[str]:
+    """Confere qCom × vUnCom contra vProd, com a tolerância de arredondamento configurada (padrão R$ 0,01)."""
     q, unitario, produto = _dec(item.q_com), _dec(item.v_un_com), _dec(item.v_prod)
     if None in (q, unitario, produto):
         return []
     esperado = q * unitario
-    if abs(esperado - produto) > TOLERANCIA_PRODUTO:
+    if abs(esperado - produto) > tolerancias.produto_reais:
         return [f"vProd R$ {produto:.2f} difere de qCom × vUnCom R$ {esperado:.2f}."]
     return []
 

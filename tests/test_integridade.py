@@ -73,7 +73,8 @@ def test_cnpjs_e_autorizacao():
 
 def test_totais():
     assert conferir_totais(_nota()) == []
-    assert conferir_totais(_nota(totais={})) == []
+    ausente = conferir_totais(_nota(totais={}))
+    assert len(ausente) == 1 and ausente[0].startswith("ICMSTot ausente")
     alertas = conferir_totais(_nota(totais={"vProd": "100.00", "vICMS": "13.00"}))
     assert len(alertas) == 1 and "vICMS" in alertas[0]
 
@@ -179,3 +180,30 @@ def test_cst_60_com_cfop_de_venda_comum_gera_alerta():
     alerta, = alertas_cfop_cst(item)
     assert codigo_de(alerta) == "CST_ST_CFOP_COMUM"
     assert alertas_cfop_cst(_replace(item, cfop="5405")) == []
+
+
+def test_validar_crt_com_regime_a_confirmar_nao_levanta_excecao():
+    from revisor_fiscal.models import Regime
+    from revisor_fiscal.validators import validar_crt
+    assert validar_crt(Regime.A_CONFIRMAR, "3") == []
+
+
+def test_cnpj_alfanumerico_oficial_e_chave_alfanumerica_sao_aceitos():
+    from revisor_fiscal.integridade import dv_chave_valido, dv_cnpj_valido
+    assert dv_cnpj_valido("12ABC34501DE35")      # exemplo da Nota Técnica da Receita Federal
+    assert not dv_cnpj_valido("12ABC34501DE36")
+    assert dv_cnpj_valido("11222333000181")      # numérico continua valendo
+    base = "35" + "2612" + "12ABC34501DE35" + "55" + "001" + "000000123" + "1" + "12345678"
+    soma = sum((ord(c) - 48) * (2 + i % 8) for i, c in enumerate(reversed(base)))
+    dv = 0 if soma % 11 < 2 else 11 - soma % 11
+    assert dv_chave_valido(base + str(dv)) and not dv_chave_valido(base + str((dv + 1) % 10))
+
+
+def test_total_com_valor_invalido_em_item_fica_inconclusivo_e_nao_vira_zero():
+    from dataclasses import replace
+    from revisor_fiscal.integridade import conferir_totais
+    from revisor_fiscal.parser import ler_nfe
+    from pathlib import Path
+    nota = ler_nfe(Path(__file__).parent.parent / "exemplo.xml")
+    nota = replace(nota, totais={"vICMS": "0.00"}, itens=(replace(nota.itens[0], valor_icms="1,50"),))
+    assert any("ICMSTot/vICMS inconclusivo" in a for a in conferir_totais(nota))

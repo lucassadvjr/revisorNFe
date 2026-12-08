@@ -316,6 +316,13 @@ function preencherLista(id, valores, resultado = estadoPainel.resultado) {
         item.append(memoria, " ");
       }
     }
+    const pelaIa = new Set(resultado?.alertas_decididos_pela_ia ?? []);
+    if (id !== "alertas" && grupo.ocorrencias.some(o => pelaIa.has(o.valor))) {
+      const selo = document.createElement("small");
+      selo.className = "decidido-ia";
+      selo.textContent = "Decidido pela IA: reabra para revisar.";
+      item.append(selo, " ");
+    }
     if (id !== "erros") {
       const botao = document.createElement("button");
       botao.type = "button";

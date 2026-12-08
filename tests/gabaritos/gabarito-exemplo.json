@@ -53,7 +53,7 @@
     {
       "item": 2,
       "campo": "cobertura.Correspondência cBenef na edição",
-      "esperado": "sem código no item"
+      "esperado": "ausente, exigido para o CST 40"
     }
   ]
 }

@@ -205,6 +205,16 @@ def _credito(item: dict, finalidade: str, regime_destinatario: str) -> str:
     return prefixo + "Sem valor de ICMS no item; confira a regra de crédito no pedido."
 
 
+def _ressalva_credito(item: dict, erros: list[str]) -> str:
+    """Aviso de que o motor registrou divergência no item; o valor do crédito vem do XML e não foi validado."""
+    numero = item.get("numero")
+    com_erro = any(str(msg).startswith(f"Item {numero}: ") for msg in erros)
+    carga_invertida = (item.get("conferencia_carga") or {}).get("estado") == "predbc_invertido"
+    if com_erro or carga_invertida:
+        return " Atenção: o motor registrou divergência neste item. Confirme o valor do crédito antes de lançar."
+    return ""
+
+
 def _confrontos(item: dict) -> list[str]:
     conferir = []
     if item.get("pedido"):
@@ -247,6 +257,7 @@ class _Contexto:
     uf_emitente: str
     finalidade_nfe: str | None
     emissao: date | None
+    erros: tuple[str, ...] = ()
 
 
 def _texto_tabela(linha: dict) -> str:
@@ -296,7 +307,8 @@ def _orientar_item(item: dict, ctx: _Contexto) -> dict[str, Any]:
     return {
         "numero": item.get("numero"), "descricao": item.get("descricao"),
         "fornecedor": _declarado(item), "cfop_entrada": cfop, "motivo": motivo,
-        "credito": _credito(item, ctx.finalidade, ctx.regime), "conferir": _confrontos(item),
+        "credito": _credito(item, ctx.finalidade, ctx.regime) + _ressalva_credito(item, list(ctx.erros)),
+        "conferir": _confrontos(item),
         "credito_pis_cofins": credito_entrada(item, ctx.regime, ctx.finalidade),
         "detalhes": detalhes, "embalagem": embalagem, "difal": difal, "st_entrada": st_entrada,
         "tabela_loja": linha and {k: linha[k] for k in ("tipo", "chave", "aliquota_interna", "st", "iva_st")},
@@ -312,7 +324,7 @@ def orientar_entrada(dados: dict[str, Any]) -> dict[str, Any] | None:
                     regime=str(dados.get("regime_destinatario") or ""),
                     interna=dados.get("uf_emitente") == dados.get("uf_destinatario"),
                     uf_emitente=str(dados.get("uf_emitente") or ""), finalidade_nfe=dados.get("finalidade_nfe"),
-                    emissao=_data_emissao(dados.get("emissao")))
+                    emissao=_data_emissao(dados.get("emissao")), erros=tuple(dados.get("erros") or ()))
     tabela = resumo(carregar())
     aliquota = ("a alíquota interna da tabela da loja" if tabela else "alíquota interna presumida de 18%")
     return {

@@ -8,6 +8,8 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from .tolerancias import PADRAO, Tolerancias
+
 MOC = "https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf"
 ROTULOS_ESTADO = {"verificado": "confere", "coerente": "confere", "divergente": "diverge",
                   "predbc_invertido": "diverge", "inconclusivo": "inconclusivo"}
@@ -183,9 +185,10 @@ def _valor_item(item: dict, campo: str):
     return item.get(campo)
 
 
-def passos_nota(itens: list[dict], totais: dict[str, str]) -> list[dict[str, str]]:
+def passos_nota(itens: list[dict], totais: dict[str, str], tolerancias: Tolerancias = PADRAO) -> list[dict[str, str]]:
     """Soma dos itens contra ICMSTot e recomposição do vNF (MOC W16)."""
     passos = []
+    limite = tolerancias.totais_reais
     for total, campo, titulo in CAMPOS_TOTAIS:
         declarado = _dec(totais.get(total))
         if declarado is None:
@@ -197,8 +200,8 @@ def passos_nota(itens: list[dict], totais: dict[str, str]) -> list[dict[str, str
         soma = sum(valores, Decimal(0))
         diferenca = declarado - soma
         passos.append(_passo(f"Total · {titulo}", " + ".join(moeda(v) for v in valores) + f" = {moeda(soma)}",
-                             "verificado" if abs(diferenca) <= Decimal("0.01") else "divergente",
-                             xml=declarado, calculado=soma, diferenca=diferenca, tolerancia="0.01"))
+                             "verificado" if abs(diferenca) <= limite else "divergente",
+                             xml=declarado, calculado=soma, diferenca=diferenca, tolerancia=f"{limite:.2f}"))
     vnf = _dec(totais.get("vNF"))
     if vnf is not None:
         termos, soma = [], Decimal(0)
@@ -208,19 +211,19 @@ def passos_nota(itens: list[dict], totais: dict[str, str]) -> list[dict[str, str
                 soma += sinal * numero
                 termos.append(("− " if sinal < 0 else "+ ") + f"{moeda(numero)} ({campo})")
         deson = _dec(totais.get("vICMSDeson")) or Decimal(0)
-        confere = abs(vnf - soma) <= Decimal("0.01") or (deson and abs(vnf - soma + deson) <= Decimal("0.01"))
+        confere = abs(vnf - soma) <= limite or (deson and abs(vnf - soma + deson) <= limite)
         passos.append(_passo("Total da nota (vNF)", " ".join(termos).removeprefix("+ ") + f" = {moeda(soma)}",
                              "verificado" if confere else "divergente", xml=vnf, calculado=soma,
-                             diferenca=vnf - soma, tolerancia="0.01",
+                             diferenca=vnf - soma, tolerancia=f"{limite:.2f}",
                              nota=f"Desoneração declarada: {moeda(deson)}." if deson else ""))
     return passos
 
 
-def montar_memoria(itens: list[dict], totais: dict[str, str]) -> dict[str, Any]:
+def montar_memoria(itens: list[dict], totais: dict[str, str], tolerancias: Tolerancias = PADRAO) -> dict[str, Any]:
     """Memória de cálculo da revisão: contas por item e da nota, com contagem por estado."""
     por_item = [{"numero": item.get("numero"), "descricao": item.get("descricao"), "passos": passos_item(item, {})}
                 for item in itens]
-    nota = passos_nota(itens, totais)
+    nota = passos_nota(itens, totais, tolerancias)
     estados = [p["estado"] for grupo in por_item for p in grupo["passos"]] + [p["estado"] for p in nota]
     return {"itens": [i for i in por_item if i["passos"]], "nota": nota,
             "resumo": {estado: estados.count(estado) for estado in ("confere", "diverge", "inconclusivo") if estado in estados}}

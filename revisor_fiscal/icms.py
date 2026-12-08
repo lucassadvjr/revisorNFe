@@ -2,12 +2,13 @@
 import re
 from decimal import Decimal, ROUND_HALF_UP
 from .models import Item, Nota
+from .tolerancias import PADRAO, Tolerancias
 from .validators import validar_grupo_icms
 
 FONTE = "https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf"
 
 
-def conferir_icms(item: Item, finalidade: str | None) -> dict[str, str]:
+def conferir_icms(item: Item, finalidade: str | None, tolerancias: Tolerancias = PADRAO) -> dict[str, str]:
     """Compara vICMS com a base própria declarada do XML, conforme N17-20."""
     evidencia = {"regra": "MOC N17-20", "fonte": FONTE}
     if item.cst in {"40", "41"}:
@@ -26,11 +27,12 @@ def conferir_icms(item: Item, finalidade: str | None) -> dict[str, str]:
             faltas.append(nome)
     if faltas:
         return {**evidencia, "estado": "inconclusivo", "motivo": "Ausente ou inválido: " + ", ".join(faltas)}
-    centavo = Decimal("0.01")
-    esperado = (Decimal(item.base_icms) * Decimal(item.aliquota) / 100).quantize(centavo, rounding=ROUND_HALF_UP)
+    esperado = (Decimal(item.base_icms) * Decimal(item.aliquota) / 100).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP)
     diferenca = Decimal(item.valor_icms) - esperado
+    limite = tolerancias.valor_reais
     return {**evidencia, **valores, "calculado": str(esperado), "diferenca": f"{diferenca:.2f}",
-            "tolerancia": "0.01", "estado": "verificado" if abs(diferenca) <= centavo else "divergente"}
+            "tolerancia": f"{limite:.2f}", "estado": "verificado" if abs(diferenca) <= limite else "divergente"}
 
 
 _NUMERO = re.compile(r"-?[0-9]+(?:\.[0-9]+)?")
@@ -42,7 +44,8 @@ def _dec(valor: str | None) -> Decimal | None:
     return Decimal(valor) if valor is not None and _NUMERO.fullmatch(valor) else None
 
 
-def conferir_base_icms(item: Item, finalidade: str | None, ind_final: str | None = None) -> dict[str, str]:
+def conferir_base_icms(item: Item, finalidade: str | None, ind_final: str | None = None,
+                       tolerancias: Tolerancias = PADRAO) -> dict[str, str]:
     """Compara vBC com a base integral do item, reduzida por pRedBC nos CST 20 e 70.
 
     Base integral = vProd + vFrete + vSeg + vOutro − vDesc, acrescida de vIPI quando indFinal=1:
@@ -80,7 +83,7 @@ def conferir_base_icms(item: Item, finalidade: str | None, ind_final: str | None
     if integral < 0:
         return {**base, "estado": "inconclusivo", "motivo": "Composição simplificada resultou em base integral negativa."}
     esperado = (integral * (1 - reducao / 100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    tolerancia = Decimal("0.01") + (integral * Decimal("0.0001")).quantize(Decimal("0.01"))
+    tolerancia = tolerancias.valor_reais + (integral * tolerancias.base_relativa_pct / 100).quantize(Decimal("0.01"))
     diferenca = Decimal(item.base_icms) - esperado
     if incluir_ipi:
         base["ipi_na_base"] = "vIPI somado à base: indFinal=1 (CF, art. 155, § 2º, XI)."
@@ -89,7 +92,7 @@ def conferir_base_icms(item: Item, finalidade: str | None, ind_final: str | None
             "estado": "verificado" if abs(diferenca) <= tolerancia else "divergente"}
 
 
-def conferir_icms_st(item: Item) -> dict[str, str]:
+def conferir_icms_st(item: Item, tolerancias: Tolerancias = PADRAO) -> dict[str, str]:
     """Recalcula somente o passo final do ICMS-ST: vBCST × pICMSST − ICMS próprio.
 
     Abrange CST 10, 30 e 70. No CST 30 o ICMS próprio é zero. Limites: a formação da base
@@ -109,8 +112,9 @@ def conferir_icms_st(item: Item) -> dict[str, str]:
     esperado = (Decimal(item.base_icms_st) * Decimal(item.aliquota_st) / 100 - proprio).quantize(
         Decimal("0.01"), rounding=ROUND_HALF_UP)
     diferenca = Decimal(item.icms_st) - esperado
-    return {**base, **valores, "calculado": str(esperado), "diferenca": f"{diferenca:.2f}", "tolerancia": "0.01",
-            "estado": "verificado" if abs(diferenca) <= Decimal("0.01") else "divergente"}
+    limite = tolerancias.valor_reais
+    return {**base, **valores, "calculado": str(esperado), "diferenca": f"{diferenca:.2f}", "tolerancia": f"{limite:.2f}",
+            "estado": "verificado" if abs(diferenca) <= limite else "divergente"}
 
 
 def conferir_base_mva(nota: Nota, item: Item) -> dict[str, str] | None:
@@ -153,7 +157,6 @@ def conferir_base_mva(nota: Nota, item: Item) -> dict[str, str] | None:
             "tolerancia": "0.01", "estado": "verificado" if abs(diferenca) <= centavo else "divergente"}
 
 
-TOLERANCIA_CARGA = Decimal("0.02")  # pontos percentuais; absorve arredondamento de vBC e vICMS.
 TOLERANCIA_INVERSAO = Decimal("0.05")  # pontos percentuais entre vBC/base integral e pRedBC.
 
 
@@ -170,7 +173,8 @@ def base_integral(item: Item, ind_final: str | None = None) -> Decimal | None:
     return total if total > 0 else None
 
 
-def conferir_carga(item: Item, ind_final: str | None = None) -> dict[str, str] | None:
+def conferir_carga(item: Item, ind_final: str | None = None,
+                   tolerancias: Tolerancias = PADRAO) -> dict[str, str] | None:
     """Compara a carga efetiva (vICMS ÷ base integral) com a carga pelos percentuais do XML.
 
     A carga nominal (pICMS × (1 − pRedBC/100)) descreve o que o emitente declarou; a efetiva
@@ -178,7 +182,7 @@ def conferir_carga(item: Item, ind_final: str | None = None) -> dict[str, str] |
     próprio pRedBC, o campo de redução foi preenchido com o percentual da base aplicada
     (pRedBC "invertido"). Regra aritmética; não avalia o direito ao benefício.
     Fonte: MOC, Anexo I, grupos ICMS00 e ICMS20 (N14 pRedBC = percentual de redução da BC).
-    Limites: desoneração fora da base; IPI só entra com indFinal=1; tolerância de 0,02 p.p.
+    Limites: desoneração fora da base; IPI só entra com indFinal=1; tolerância padrão de 0,02 p.p.
     """
     if item.cst not in {"00", "20"} or item.csosn:
         return None
@@ -198,8 +202,8 @@ def conferir_carga(item: Item, ind_final: str | None = None) -> dict[str, str] |
     base_aplicada = (Decimal(item.base_icms) / integral * 100).quantize(centesimo, rounding=ROUND_HALF_UP)
     dados = {"base_integral": f"{integral:.2f}", "carga_nominal": f"{nominal:.2f}",
              "carga_efetiva": f"{efetiva:.2f}", "base_aplicada_percentual": f"{base_aplicada:.2f}",
-             "pRedBC": reducao_texto, "pICMS": item.aliquota, "tolerancia_pp": f"{TOLERANCIA_CARGA:.2f}"}
-    if abs(efetiva - nominal) <= TOLERANCIA_CARGA:
+             "pRedBC": reducao_texto, "pICMS": item.aliquota, "tolerancia_pp": f"{tolerancias.carga_pontos_pct:.2f}"}
+    if abs(efetiva - nominal) <= tolerancias.carga_pontos_pct:
         return {**dados, "estado": "coerente"}
     invertido = (item.cst == "20" and reducao not in (0, 100)
                  and abs(base_aplicada - reducao) <= TOLERANCIA_INVERSAO

@@ -17,7 +17,8 @@ DOMINIOS_OFICIAIS = (
     "fazenda.sp.gov.br", "sp.gov.br", "confaz.fazenda.gov.br", "fazenda.gov.br", "planalto.gov.br",
     "gov.br", "nfe.fazenda.gov.br", "in.gov.br", "senado.leg.br", "camara.leg.br",
 )
-PADRAO = {"instrucoes": "", "pesquisa_web": False, "dominios_oficiais": list(DOMINIOS_OFICIAIS), "atualizado_em": None}
+PADRAO = {"instrucoes": "", "pesquisa_web": False, "dominios_oficiais": list(DOMINIOS_OFICIAIS),
+          "ia_decide_pendencias": False, "atualizado_em": None}
 _DOMINIO = re.compile(r"(?:[a-z0-9-]+\.)+[a-z]{2,}")
 
 caminho: Path | None = None  # definido pelo painel: <pasta do banco>/parametros-parecer.json
@@ -37,8 +38,12 @@ def validar(dados: object) -> dict:
     if (not isinstance(dominios, list) or not 1 <= len(dominios) <= 30
             or not all(isinstance(d, str) and _DOMINIO.fullmatch(d.strip().lower()) for d in dominios)):
         raise ValueError("Informe de 1 a 30 domínios válidos, como fazenda.sp.gov.br.")
+    ia_decide = dados.get("ia_decide_pendencias", False)
+    if not isinstance(ia_decide, bool):
+        raise ValueError("Indique se a IA pode decidir pendências de enquadramento.")
     return {"instrucoes": instrucoes.strip(), "pesquisa_web": pesquisa,
-            "dominios_oficiais": list(dict.fromkeys(d.strip().lower() for d in dominios))}
+            "dominios_oficiais": list(dict.fromkeys(d.strip().lower() for d in dominios)),
+            "ia_decide_pendencias": ia_decide}
 
 
 def carregar() -> dict:
@@ -66,6 +71,8 @@ def salvar(dados: object) -> dict:
 def assinatura(dados: dict) -> str:
     """SHA-256 do que influencia o parecer (sem a data de atualização)."""
     conteudo = {chave: dados.get(chave) for chave in ("instrucoes", "pesquisa_web", "dominios_oficiais")}
+    if dados.get("ia_decide_pendencias"):  # só entra quando ligada: assinaturas antigas não mudam
+        conteudo["ia_decide_pendencias"] = True
     return hashlib.sha256(json.dumps(conteudo, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
 
 

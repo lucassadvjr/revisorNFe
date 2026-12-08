@@ -527,3 +527,4 @@ table.memoria tr[data-estado="inconclusivo"] { background: var(--aviso-fundo); }
 .tabela-loja { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--linha); }
 .tabela-loja h3 { margin: 0 0 6px; font-size: 15px; }
 .acoes-tabela-loja { display: flex; flex-wrap: wrap; gap: 8px; }
+.decidido-ia { color: var(--aviso); font-weight: 600; }

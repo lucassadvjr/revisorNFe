@@ -152,6 +152,12 @@ def gerar_fundamentos(dados: dict[str, Any]) -> str:
                 f"Critério: {regra.descricao}. Limite: {regra.limites} {regra.pendente}".strip(),
                 f"Conclusão: {_conclusao(estado, regra_id, item)}",
             ))
+            # Conta conferida (confere ou diverge) é fato; sem referência ou dado, falta o que decide.
+            if estado in {"verificado", "divergente", "coerente", "localizado"}:
+                linhas.append("Certeza: Comprovado pela nota")
+            elif estado not in {"não aplicável", "fora do recorte", "fora de cobertura"}:
+                linhas.append("Certeza: Falta dado para concluir")
+                linhas.append(f"Para concluir: {regra.pendente or 'Referência documental aplicável à operação.'}")
     for achado in dados.get("achados", []):
         if (not isinstance(achado, dict) or achado.get("regra") not in REGRAS_DETERMINISTICAS
                 or achado.get("severidade") == "cobertura"):
@@ -166,7 +172,9 @@ def gerar_fundamentos(dados: dict[str, Any]) -> str:
             "verificado" if decisao == "correto" else achado.get("severidade", "apontamento")
         )
         if decisao in {"correto", "divergente"}:
-            conclusao = f"Decisão registrada pelo revisor: {decisao}."
+            quem = ("Decisão da pesquisa da IA (não do revisor)" if achado.get("mensagem") in dados.get("alertas_decididos_pela_ia", [])
+                    else "Decisão registrada pelo revisor")
+            conclusao = f"{quem}: {decisao}."
         elif estado == "erro":
             conclusao = "Divergência registrada pelo motor; revisar antes de lançar."
         else:

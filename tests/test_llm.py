@@ -370,3 +370,92 @@ def test_conclusao_catalogo_sem_fonte_usa_decisao_do_revisor():
     texto, _ = llm_analyzer._ler_parecer(json.dumps(resposta), dados)
     assert "Decisão registrada pelo revisor: correto" in texto
     assert "Ficha confirma" in texto and "inconclusivo" not in texto
+
+
+def _resposta_conclusao(conclusao):
+    return json.dumps({"parecer": "Conferido.", "fontes_citadas": [], "fundamentos": [
+        {"item": 1, "regra": "ICMS em reais", "evidencia": "vICMS 12.00.", "criterio": "MOC.",
+         "conclusao": conclusao, "fontes": [], "apontamentos": ["alertas-1"]}]})
+
+
+@pytest.mark.parametrize("estado", ["divergente", "inconclusivo"])
+def test_parecer_nao_conclui_compativel_em_regra_divergente_ou_inconclusiva(estado):
+    dados = _dados_com_valores()
+    dados["itens"][0]["cobertura"]["ICMS em reais"] = estado
+    with pytest.raises(llm_analyzer.ParecerInconsistente, match=estado):
+        llm_analyzer._ler_parecer(_resposta_conclusao("Compatível nas verificações executadas."), dados)
+
+
+@pytest.mark.parametrize("conclusao", [
+    "Pendente de comprovação: falta o pedido de compra.",
+    "Divergência identificada: o vICMS difere do calculado.",
+    "Não compatível com a regra; confira o XML.",
+])
+def test_parecer_aceita_conclusao_que_preserva_a_pendencia(conclusao):
+    dados = _dados_com_valores()
+    dados["itens"][0]["cobertura"]["ICMS em reais"] = "inconclusivo"
+    assert llm_analyzer._ler_parecer(_resposta_conclusao(conclusao), dados)[0]
+
+
+def test_parecer_aceita_compativel_em_regra_verificada():
+    assert llm_analyzer._ler_parecer(
+        _resposta_conclusao("Compatível nas verificações executadas."), _dados_com_valores())[0]
+
+
+def test_decisao_correto_do_revisor_resolve_regra_inconclusiva_no_parecer():
+    dados = _dados_com_valores()
+    dados["itens"][0]["cobertura"]["ICMS em reais"] = "inconclusivo"
+    achados = llm_analyzer._apontamentos(dados)
+    numero, texto = achados["alertas-1"]
+    dados["decisoes_alertas"] = {f"Item {numero}: {texto}": "correto"}
+    texto_parecer, _ = llm_analyzer._ler_parecer(_resposta_conclusao("Compatível por confirmação do revisor."), dados)
+    assert "Decisão registrada pelo revisor: correto" in texto_parecer
+
+
+def test_decisao_correto_nao_apaga_divergencia_do_motor():
+    dados = _dados_com_valores()
+    dados["itens"][0]["cobertura"]["ICMS em reais"] = "divergente"
+    numero, texto = llm_analyzer._apontamentos(dados)["alertas-1"]
+    dados["decisoes_alertas"] = {f"Item {numero}: {texto}": "correto"}
+    with pytest.raises(llm_analyzer.ParecerInconsistente):
+        llm_analyzer._ler_parecer(_resposta_conclusao("Compatível nas verificações executadas."), dados)
+
+
+def test_contexto_inclui_decisao_de_nota_anterior_como_historico():
+    dados = _dados_com_valores()
+    dados["sugestoes_memoria"] = [{"alerta": "Item 1: x", "decisao": "correto", "resposta": "ficha ok",
+                                   "criada_em": "2026-12-01", "origem": {"revisao": 7}}]
+    contexto = json.loads(llm_analyzer._preparar_contexto(dados))
+    assert contexto["sugestoes_decisoes_anteriores"][0]["revisao_origem"] == 7
+
+
+def test_parecer_tecnico_tem_interpretacao_certeza_e_o_que_falta():
+    import json
+    from revisor_fiscal.llm_analyzer import _ler_parecer, _formato
+    dados = {"itens": [{"numero": 1, "cobertura": {"ICMS em reais": "verificado", "CEST": "referências candidatas"}}],
+             "fontes_legais": [{"codigo": "A", "itens": [1]}]}
+    obrigatorios = _formato(dados)["properties"]["fundamentos"]["items"]["required"]
+    assert {"interpretacao", "certeza", "para_concluir"} <= set(obrigatorios)
+    resposta = {"parecer": "Revisão", "fontes_citadas": ["A"], "fundamentos": [
+        # O modelo exagera: chama de comprovado um enquadramento sem conta conferida.
+        {"item": 1, "regra": "CEST", "evidencia": "NCM 19059090.", "criterio": "Convênio 142/2018.",
+         "interpretacao": "Biscoito se enquadra no segmento de alimentos.", "conclusao": "Provável CEST 17.",
+         "certeza": "comprovado", "para_concluir": "Ficha técnica do produto.", "fontes": ["A"]},
+        {"item": 1, "regra": "ICMS em reais", "evidencia": "vBC 100 x 18%.", "criterio": "Conta.",
+         "interpretacao": "", "conclusao": "Confere.", "certeza": "comprovado", "para_concluir": "", "fontes": []}]}
+    texto, _ = _ler_parecer(json.dumps(resposta), dados)
+    assert "Interpretação: Biscoito se enquadra" in texto
+    assert "Certeza: Interpretação com fonte" in texto  # rebaixado: o motor não comprovou o CEST
+    assert "Para concluir: Ficha técnica do produto." in texto
+    assert "Certeza: Comprovado pela nota" in texto  # a conta conferida mantém comprovado
+    # Sem fonte e sem dizer o que falta: certeza mínima e texto padrão do que falta.
+    resposta["fundamentos"][0].update(fontes=[], para_concluir="", certeza="fundamentado")
+    resposta["fontes_citadas"] = []
+    texto, _ = _ler_parecer(json.dumps(resposta), dados)
+    assert "Certeza: Interpretação sem fonte citada" in texto and "Para concluir: Documento ou fonte oficial" in texto
+
+
+def test_fundamentos_do_motor_indicam_certeza():
+    from revisor_fiscal.fundamentos_deterministicos import gerar_fundamentos
+    texto = gerar_fundamentos({"itens": [{"numero": 1, "cobertura": {"ICMS em reais": "verificado"}}]})
+    assert "Certeza: Comprovado pela nota" in texto

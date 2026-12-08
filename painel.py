@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 from threading import Lock, Thread, Event
-from revisor_fiscal import backup, fila_ia, parametros
+from revisor_fiscal import backup, fila_ia, parametros, parametros_analista, pesquisa_ia
 from revisor_fiscal.banco import VERSAO_ESQUEMA
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -25,18 +25,23 @@ from revisor_fiscal.models import Regime
 from revisor_fiscal.historico import Historico, RevisaoDuplicada
 from revisor_fiscal.embeddings import EmbeddingsIndisponiveis, EmbeddingsOllama
 from revisor_fiscal.llm_analyzer import (
-    MODELO_GEMINI_PADRAO, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, ParecerIndisponivel, ParecerInconsistente,
+    MODELO_GEMINI_PADRAO, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, FalhaTemporaria, ParecerIndisponivel, ParecerInconsistente,
 )
 from time import perf_counter
 from revisor_fiscal import tabela_loja
 from revisor_fiscal.cenarios import sugerir_cenarios
+from revisor_fiscal.memoria_parecer import MemoriaParecer
 from revisor_fiscal.lotes_parecer import config_atual, gerar_por_grupos
 from revisor_fiscal.base_legal import BaseLegal
 from revisor_fiscal.cbenef import Edicao, carregar_edicoes
 from revisor_fiscal.cest import CatalogoCEST
+from datetime import date
+from revisor_fiscal import blueajuda, diagnostico_cest, diagnostico_ncm, espelho_erp
+from revisor_fiscal.referencias_erp import ReferenciasERP, LIMITE_TEXTO
 from revisor_fiscal.entrada import FINALIDADES as ROTULOS_FINALIDADE, orientar_entrada
 from revisor_fiscal.parser import XMLInvalido, ler_nfe
 from revisor_fiscal.reviewer import revisar
+from revisor_fiscal.tolerancias import PADRAO, Tolerancias, carregar_tolerancias
 
 RAIZ = Path(__file__).resolve().parent
 CATALOGO_OFICIAL = RAIZ / "cbenef-sp-20260901.json"
@@ -52,6 +57,10 @@ ARQUIVOS = {
     "/js/conclusao.js": ("js/conclusao.js", "text/javascript; charset=utf-8"),
     "/js/itens.js": ("js/itens.js", "text/javascript; charset=utf-8"),
     "/js/acoes.js": ("js/acoes.js", "text/javascript; charset=utf-8"),
+    # Ajuda do Bluesoft: página própria, sem script nem estilo inline (CSP).
+    "/blueajuda": ("blueajuda/blueajuda.html", "text/html; charset=utf-8"),
+    "/blueajuda/blueajuda.css": ("blueajuda/blueajuda.css", "text/css; charset=utf-8"),
+    "/blueajuda/blueajuda.js": ("blueajuda/blueajuda.js", "text/javascript; charset=utf-8"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
 }
 
@@ -105,7 +114,14 @@ class ConfiguracaoIA:
         }
 
 
+def _provedor_com_busca(analisador) -> bool:
+    """O provedor atual consegue pesquisar na web? (hoje, só o Gemini)"""
+    return analisador is not None and pesquisa_ia._busca(analisador) is not None
+
+
 class PainelHTTP(BaseHTTPRequestHandler):
+    timeout = 60  # segundos sem tráfego: uma conexão parada não prende a thread do servidor
+
     def __init__(
         self, *args, edicoes_cbenef: tuple[Edicao, ...] = (),
         historico: Historico | None = None, base_legal: BaseLegal | None = None,
@@ -114,7 +130,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         configuracao: ConfiguracaoIA | None = None,
         demonstracao: bool = False,
         catalogo_cest: CatalogoCEST | None = None,
+        tolerancias: Tolerancias | None = None,
     ) -> None:
+        self.tolerancias = tolerancias  # fixadas por --tolerancias-json; None = preferência gravada no banco
         self.edicoes_cbenef = edicoes_cbenef
         self.historico = historico
         self.base_legal = base_legal
@@ -287,8 +305,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 pass
 
     def _get(self) -> None:
+        self.consulta = urlsplit(self.path).query
         self.path = urlsplit(self.path).path  # parâmetros de consulta não alteram as rotas GET
-        if consulta := re.fullmatch(r"/api/cnpj/([0-9]{14})(/alternativa)?", self.path):
+        if consulta := re.fullmatch(r"/api/cnpj/([0-9A-Z]{12}[0-9]{2})(/alternativa)?", self.path):
             fonte = "CNPJ.ws" if consulta[2] else "BrasilAPI"
             try:
                 dados = self._cadastro_com_cache(consulta[1], fonte)
@@ -310,7 +329,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
             else:
                 self._json(HTTPStatus.OK, dados)
             return
-        if perfis := re.fullmatch(r"/api/perfis/([0-9]{14})/([0-9]{14})", self.path):
+        if perfis := re.fullmatch(r"/api/perfis/([0-9A-Z]{12}[0-9]{2})/([0-9A-Z]{12}[0-9]{2})", self.path):
             self._consultar_perfis(perfis[1], perfis[2])
             return
         if self.path == "/api/parametros-parecer":
@@ -322,15 +341,232 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if self.path == "/api/configuracao-ia":
             self._json(HTTPStatus.OK, self.configuracao.publica())
             return
+        if self.path == "/api/configuracao-tolerancias":
+            self._responder_tolerancias()
+            return
+        if self.path == "/api/parametros-analista":
+            self._responder_parametros()
+            return
         if self.path == "/api/historico" or self.path.startswith("/api/historico/"):
             self._consultar_historico()
             return
+        if self.path == "/api/blueajuda/temas":
+            self._json(HTTPStatus.OK, {"aviso": blueajuda.carregar_conteudo()["aviso"], "confianca": blueajuda.carregar_conteudo()["confianca"],
+                                       "fontes": blueajuda.carregar_conteudo()["fontes"], "temas": blueajuda.indice(),
+                                       "ia": self.configuracao.analisador is not None})
+            return
+        if tema := re.fullmatch(r"/api/blueajuda/temas/([a-z0-9-]{1,60})", self.path):
+            self._ajuda_tema(tema[1])
+            return
         arquivo = ARQUIVOS.get(self.path)
+        if self.path == "/api/bluesoft/referencias":
+            self._consultar_bluesoft()
+            return
+        if self.path == "/api/bluesoft/diagnostico-ncm":
+            self._diagnostico_ncm()
+            return
+        if self.path == "/api/bluesoft/diagnostico-cest":
+            self._diagnostico_cest()
+            return
         if arquivo is None:
             self._json(HTTPStatus.NOT_FOUND, {"mensagem": "Página inexistente."})
             return
         nome, tipo = arquivo
         self._responder(HTTPStatus.OK, (RAIZ / "web" / nome).read_bytes(), tipo)
+
+    def _ajuda_tema(self, identificador: str) -> None:
+        """Tema curado completo, com o tutorial já gerado pela IA para o conteúdo-fonte atual (se houver)."""
+        tema = blueajuda.tema_por_id(identificador)
+        if tema is None:
+            self._json(HTTPStatus.NOT_FOUND, {"mensagem": "Tema inexistente."})
+            return
+        hash_fonte = blueajuda.hash_tema(tema)
+        gerado = self.historico.tutorial_blueajuda(identificador, hash_fonte) if self.historico else None
+        self._json(HTTPStatus.OK, {"tema": tema, "hash": hash_fonte, "tutorial": gerado,
+                                   "ia": self.configuracao.analisador is not None})
+
+    def _ajuda_corpo(self) -> dict | None:
+        """Lê o JSON pequeno das rotas da ajuda; responde o erro e devolve None se inválido."""
+        if self.headers.get("Content-Type") != "application/json":
+            self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"mensagem": "Envie JSON."})
+            return None
+        try:
+            tamanho = int(self.headers.get("Content-Length", "0"))
+            if not 0 <= tamanho <= 2048:
+                raise ValueError
+            dados = json.loads(self.rfile.read(tamanho) or b"{}")
+            if not isinstance(dados, dict):
+                raise ValueError
+        except ValueError:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "Corpo inválido."})
+            return None
+        return dados
+
+    def _ajuda_ia(self, identificador: str, gerar) -> None:
+        """Executa uma chamada de IA da ajuda com o mesmo bloqueio de geração do parecer."""
+        tema = blueajuda.tema_por_id(identificador)
+        if tema is None:
+            self._json(HTTPStatus.NOT_FOUND, {"mensagem": "Tema inexistente."})
+            return
+        analisador = self.configuracao.analisador
+        if analisador is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Configure a IA (FreeLLMAPI, Gemini ou Ollama) no painel principal para usar este recurso. O conteúdo do tema continua disponível sem ela."})
+            return
+        if not self.configuracao.geracao.acquire(blocking=False):
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Há uma geração em andamento. Tente de novo em instantes."})
+            return
+        try:
+            resultado = gerar(analisador, tema)
+        except blueajuda.BlueAjudaInvalida as exc:
+            self._json(HTTPStatus.BAD_GATEWAY, {"mensagem": f"{exc} Tente novamente; o conteúdo-fonte do tema continua válido."})
+        except ParecerIndisponivel as exc:
+            self._json(HTTPStatus.BAD_GATEWAY, {"mensagem": str(exc)})
+        else:
+            self._json(HTTPStatus.OK, {**resultado, "provedor": analisador.provedor, "modelo": analisador.modelo})
+        finally:
+            self.configuracao.geracao.release()
+
+    def _ajuda_tutorial(self, identificador: str) -> None:
+        if self._ajuda_corpo() is None:
+            return
+
+        def gerar(analisador, tema: dict) -> dict:
+            conteudo = blueajuda.gerar_tutorial(analisador, tema)
+            if self.historico:
+                self.historico.salvar_tutorial_blueajuda(identificador, blueajuda.hash_tema(tema), analisador.provedor,
+                                                         analisador.modelo, conteudo)
+            return conteudo
+        self._ajuda_ia(identificador, gerar)
+
+    def _ajuda_pergunta(self, identificador: str) -> None:
+        dados = self._ajuda_corpo()
+        if dados is None:
+            return
+        pergunta = dados.get("pergunta")
+        if not isinstance(pergunta, str) or not pergunta.strip() or len(pergunta) > blueajuda.LIMITE_PERGUNTA:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": f"Escreva uma pergunta de até {blueajuda.LIMITE_PERGUNTA} caracteres."})
+            return
+        self._ajuda_ia(identificador, lambda analisador, tema: blueajuda.responder_pergunta(analisador, tema, pergunta))
+
+    def _referencias(self) -> ReferenciasERP | None:
+        """Referências do Bluesoft no mesmo banco do histórico; None sem banco."""
+        if self.historico is None:
+            return None
+        if getattr(self.historico, "_referencias_erp", None) is None:
+            self.historico._referencias_erp = ReferenciasERP(self.historico.caminho)
+        return self.historico._referencias_erp
+
+    def _anexar_bluesoft(self, dados: dict) -> None:
+        """Calcula o bloco "No Bluesoft" na hora; falha das referências nunca derruba a revisão."""
+        try:
+            if referencias := self._referencias():
+                carregado = referencias.carregar()
+                if bloco := espelho_erp.montar_bloco(dados, catalogo=carregado["catalogo"], figuras=carregado["figuras"],
+                                                     regras_por_figura=carregado["regras_por_figura"], hoje=date.today(),
+                                                     ramo_loja=carregado["ramo_loja"], catalogo_cest=self.catalogo_cest):
+                    dados["bluesoft"] = bloco
+                    return
+        except (sqlite3.Error, ValueError, KeyError):
+            dados["aviso_bluesoft"] = "As referências do Bluesoft estão ilegíveis. Importe-as novamente."
+        dados.pop("bluesoft", None)
+
+    def _consultar_bluesoft(self) -> None:
+        referencias = self._referencias()
+        if referencias is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Não há banco para guardar as referências."})
+            return
+        try:
+            self._json(HTTPStatus.OK, referencias.resumo())
+        except sqlite3.Error:
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Referências indisponíveis."})
+
+    def _diagnostico_ncm(self) -> None:
+        """Triagem do cadastro importado: NCM suspeito, GTIN inválido e duplicado. ?formato=csv baixa a planilha."""
+        referencias = self._referencias()
+        try:
+            catalogo = referencias.carregar()["catalogo"] if referencias else None
+        except (sqlite3.Error, ValueError, KeyError):
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "As referências do Bluesoft estão ilegíveis. Importe-as novamente."})
+            return
+        if catalogo is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Importe o cadastro de produtos antes de pedir o diagnóstico."})
+            return
+        diagnostico = diagnostico_ncm.diagnosticar(catalogo.produtos, catalogo_cest=self.catalogo_cest, mantidos=referencias.mantidos("ncm"))
+        if parse_qs(self.consulta).get("formato") == ["csv"]:
+            self._responder(HTTPStatus.OK, diagnostico_ncm.para_csv(diagnostico).encode("utf-8"), "text/csv; charset=utf-8")
+            return
+        diagnostico["suspeitos_total"] = len(diagnostico["suspeitos"])
+        diagnostico["suspeitos"] = [s for s in diagnostico["suspeitos"] if s["nivel"] == "capitulo"][:50]
+        diagnostico["gtin_duplicados"] = diagnostico["gtin_duplicados"][:20]
+        self._json(HTTPStatus.OK, diagnostico)
+
+    def _diagnostico_cest(self) -> None:
+        """CEST do cadastro importado contra o recorte do Convênio ICMS 142/18. ?formato=csv baixa a planilha."""
+        referencias = self._referencias()
+        try:
+            catalogo = referencias.carregar()["catalogo"] if referencias else None
+        except (sqlite3.Error, ValueError, KeyError):
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "As referências do Bluesoft estão ilegíveis. Importe-as novamente."})
+            return
+        if catalogo is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Importe o cadastro de produtos antes de pedir o diagnóstico."})
+            return
+        if self.catalogo_cest is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "O recorte do CEST não está carregado neste painel."})
+            return
+        diagnostico = diagnostico_cest.conferir_cest_cadastro(
+            catalogo.produtos, self.catalogo_cest, mantidos={d: referencias.mantidos(d) for d in ("cest", "sem_cest")})
+        if parse_qs(self.consulta).get("formato") == ["csv"]:
+            self._responder(HTTPStatus.OK, diagnostico_cest.para_csv(diagnostico).encode("utf-8"), "text/csv; charset=utf-8")
+            return
+        diagnostico["sem_cest"] = diagnostico["sem_cest"][:30]
+        diagnostico["cest_incompativel"] = diagnostico["cest_incompativel"][:30]
+        diagnostico["cest_inexistente"] = diagnostico["cest_inexistente"][:10]
+        self._json(HTTPStatus.OK, diagnostico)
+
+    def _importar_bluesoft(self) -> None:
+        """Importa figuras, regras de uma figura ou catálogo de produtos; cada tipo substitui o anterior."""
+        referencias = self._referencias()
+        if referencias is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Não há banco para guardar as referências."})
+            return
+        if self.headers.get_content_type() != "application/json":
+            self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"mensagem": "Envie os dados em JSON."})
+            return
+        try:
+            tamanho = int(self.headers.get("Content-Length", "0"))
+            if not 0 < tamanho <= LIMITE_TEXTO:
+                raise ValueError("Tamanho da importação inválido (máximo 12 MB).")
+            dados = json.loads(self.rfile.read(tamanho).decode("utf-8"))
+            if not isinstance(dados, dict) or not isinstance(dados.get("texto", ""), str):
+                raise ValueError("Envie {\"tipo\": ..., \"texto\": ...}.")
+            tipo, texto = dados.get("tipo"), dados.get("texto", "")
+            if dados.get("apagar"):
+                referencias.apagar(tipo, str(dados.get("figura", "")))
+                resposta = {"apagado": tipo}
+            elif tipo == "figuras":
+                resposta = referencias.importar_figuras(texto)
+            elif tipo == "regras":
+                resposta = referencias.importar_regras(str(dados.get("figura", "")), texto)
+            elif tipo == "catalogo":
+                resposta = referencias.importar_catalogo(texto)
+            elif tipo == "decisao":
+                resposta = referencias.decidir(str(dados.get("dominio", "")), str(dados.get("codigo", "")),
+                                               str(dados.get("valor", "")), str(dados.get("decisao", "")))
+            elif tipo == "ramo_loja":
+                resposta = referencias.definir_ramo_loja(texto)
+            else:
+                raise ValueError("Tipo desconhecido: use figuras, regras ou catalogo.")
+        except (UnicodeError, json.JSONDecodeError):
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "JSON de importação inválido."})
+            return
+        except ValueError as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc)})
+            return
+        except sqlite3.Error:
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Não foi possível gravar as referências."})
+            return
+        self._json(HTTPStatus.OK, {**resposta, "resumo": referencias.resumo()})
 
     def _consultar_historico(self) -> None:
         try:
@@ -348,6 +584,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
             return
         if resultado.get("modo_analise") == "real" and "orientacao_entrada" not in resultado:
             resultado["orientacao_entrada"] = orientar_entrada(resultado)
+        self._anexar_bluesoft(resultado)
         if fila := resultado.get("fila_ia"):
             if aviso := fila_ia.aviso_configuracao(fila, self.configuracao.analisador):
                 resultado["aviso_configuracao_fila"] = aviso
@@ -408,6 +645,114 @@ class PainelHTTP(BaseHTTPRequestHandler):
         self._json(HTTPStatus.OK, {"tabela": resumo, "mensagem": f"Tabela importada: {resumo['linhas']} linhas. "
                                    "Vale para as próximas revisões."})
 
+    def _tolerancias_ativas(self) -> Tolerancias:
+        """Limites desta revisão: os fixados pelo processo, a preferência gravada ou o padrão."""
+        if self.tolerancias is not None:
+            return self.tolerancias
+        try:
+            gravada = self.historico.preferencia("tolerancias") if self.historico else None
+            return Tolerancias.de_dados(gravada["valor"]) if gravada else PADRAO
+        except (sqlite3.Error, ValueError, KeyError, TypeError):
+            return PADRAO  # preferência ilegível não impede a revisão; o painel mostra o padrão
+
+    def _responder_tolerancias(self) -> None:
+        ativas = self._tolerancias_ativas()
+        gravada = None
+        if self.tolerancias is None and self.historico:
+            try:
+                gravada = self.historico.preferencia("tolerancias")
+            except sqlite3.Error:
+                gravada = None
+        self._json(HTTPStatus.OK, {
+            "valores": ativas.valores(), "padrao": PADRAO.valores(),
+            "limites": {campo: {"unidade": unidade, "maximo": format(maximo, "f")}
+                        for campo, unidade, maximo in Tolerancias.LIMITES},
+            "personalizada": ativas != PADRAO, "atualizado_em": gravada["atualizado_em"] if gravada else None,
+            "editavel": self.tolerancias is None and self.historico is not None,
+        })
+
+    def _parametros_ativos(self) -> dict:
+        """Parâmetros do analista gravados, ou o padrão se não houver ou estiverem ilegíveis."""
+        try:
+            gravada = self.historico.preferencia("parametros_analista") if self.historico else None
+            return parametros_analista.normalizar(gravada["valor"]) if gravada else dict(parametros_analista.PADRAO)
+        except (sqlite3.Error, ValueError, KeyError, TypeError):
+            return dict(parametros_analista.PADRAO)
+
+    def _responder_parametros(self) -> None:
+        ativos = self._parametros_ativos()
+        self._json(HTTPStatus.OK, {"valores": ativos, "padrao": parametros_analista.PADRAO,
+                                   "personalizados": ativos != parametros_analista.PADRAO,
+                                   "limites": {"instrucoes": parametros_analista.LIMITE_INSTRUCOES,
+                                               "leis": parametros_analista.LIMITE_LEIS, "lei": parametros_analista.LIMITE_LEI},
+                                   "busca_web": _provedor_com_busca(self.configuracao.analisador),
+                                   "editavel": self.historico is not None})
+
+    def _salvar_parametros_analista(self) -> None:
+        """Parâmetros do analista (leis de fundamentação e pesquisa prévia), gravados no banco."""
+        if self.historico is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Não há banco de preferências para gravar os parâmetros."})
+            return
+        if self.headers.get_content_type() != "application/json":
+            self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"mensagem": "Envie os parâmetros em JSON."})
+            return
+        try:
+            tamanho = int(self.headers.get("Content-Length", "0"))
+            if not 0 < tamanho <= 8192:
+                raise ValueError("Tamanho dos parâmetros inválido.")
+            dados = json.loads(self.rfile.read(tamanho).decode("utf-8"))
+            novos = dict(parametros_analista.PADRAO) if dados == {"restaurar": True} else parametros_analista.normalizar(dados)
+        except (UnicodeError, json.JSONDecodeError):
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "JSON de parâmetros inválido."})
+            return
+        except ValueError as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc)})
+            return
+        try:
+            if novos == parametros_analista.PADRAO:
+                self.historico.apagar_preferencia("parametros_analista")
+            else:
+                self.historico.salvar_preferencia("parametros_analista", novos)
+        except sqlite3.Error:
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Não foi possível gravar os parâmetros."})
+            return
+        self._responder_parametros()
+
+    def _salvar_tolerancias(self) -> None:
+        if self.tolerancias is not None or self.historico is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "As tolerâncias foram fixadas ao iniciar o painel "
+                                                          "(--tolerancias-json) ou não há banco de preferências."})
+            return
+        if self.headers.get_content_type() != "application/json":
+            self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"mensagem": "Envie as tolerâncias em JSON."})
+            return
+        try:
+            tamanho = int(self.headers.get("Content-Length", "0"))
+            if not 0 < tamanho <= 4096:
+                raise ValueError("Tamanho da configuração inválido.")
+            bruto = self.rfile.read(tamanho)
+            dados = json.loads(bruto.decode("utf-8"), parse_float=str)
+            if isinstance(dados, dict) and dados == {"restaurar": True}:
+                novas = PADRAO
+            else:
+                novas = Tolerancias.de_dados(dados)
+        except (UnicodeError, json.JSONDecodeError):
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "JSON de tolerâncias inválido."})
+            return
+        except ValueError as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc)})
+            return
+        try:
+            if novas == PADRAO:
+                self.historico.apagar_preferencia("tolerancias")
+            else:
+                self.historico.salvar_preferencia("tolerancias", novas.valores())
+        except sqlite3.Error:
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Não foi possível gravar as tolerâncias."})
+            return
+        self._responder_tolerancias()
+
+
     def _salvar_configuracao(self) -> None:
         if self.headers.get("Content-Type") != "application/json":
             self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"mensagem": "Envie a configuração em JSON."})
@@ -447,11 +792,18 @@ class PainelHTTP(BaseHTTPRequestHandler):
                     except (OSError, TimeoutError, subprocess.SubprocessError):
                         raise ValueError("Falha ao salvar a chave protegida no perfil Windows.") from None
             elif provedor == "freellm":
-                analisador = AnalisadorFreeLLM(_chave_freellm(), modelo or "auto")
+                chave = dados.get("chave", "").strip()
+                chave = re.sub(r"^(?:\$env:|export\s+)?FREELLM_API_KEY\s*=\s*", "", chave, flags=re.I).strip()
+                if len(chave) >= 2 and chave[0] == chave[-1] and chave[0] in ("'", '"'):
+                    chave = chave[1:-1].strip()
+                if not chave and isinstance(atual, AnalisadorFreeLLM):
+                    chave = atual._chave  # reaplica sem pedir a chave de novo
+                # Chave digitada fica só na memória do processo; nunca em arquivo nem na resposta.
+                analisador = AnalisadorFreeLLM(chave or _chave_freellm(), modelo or "auto")
             elif provedor == "ollama":
                 porta = dados.get("porta", 11434)
-                if not modelo or type(porta) is not int or not 1 <= porta <= 65535:
-                    raise ValueError("Informe o modelo Ollama e uma porta entre 1 e 65535.")
+                if not modelo or type(porta) is not int or not 1024 <= porta <= 65535:
+                    raise ValueError("Informe o modelo Ollama e uma porta entre 1024 e 65535.")
                 analisador = AnalisadorOllama(modelo, porta)
             elif provedor == "simulado":
                 analisador = None
@@ -516,14 +868,55 @@ class PainelHTTP(BaseHTTPRequestHandler):
         finally:
             self.configuracao.geracao.release()
 
+    def _analise_ia(self, dados: dict[str, object], analisador) -> None:
+        """A IA decide as pendências de enquadramento antes do parecer; as contas seguem com o motor.
+
+        Falha da IA não impede o parecer: vira aviso e as pendências continuam com a pessoa.
+        """
+        dados.pop("aviso_analise_ia", None)
+        identificador = dados.get("id_historico")
+        if analisador is None or not self.historico or not identificador or dados.get("modo_analise") != "real":
+            return
+        feitos = set(dados.get("alertas_confirmados", []))
+        pendentes = [a for a in dict.fromkeys(dados.get("alertas", [])) if a not in feitos]
+        try:
+            saida = pesquisa_ia.pesquisar(analisador, dados, pendentes)
+            gravados = self.historico.conferir_pela_ia(
+                identificador, [(d["alerta"], d["decisao"], d["resposta"]) for d in saida["decididas"]])
+            atual = self.historico.obter(identificador) or {}
+        except (ParecerIndisponivel, FalhaTemporaria, ValueError, sqlite3.Error) as exc:
+            dados["aviso_analise_ia"] = f"A análise da IA não concluiu ({exc}). As pendências continuam com você."
+            return
+        for chave in ("alertas_confirmados", "decisoes_alertas", "respostas_conferencia", "alertas_decididos_pela_ia",
+                      "versao_conferencias"):
+            if chave in atual:
+                dados[chave] = atual[chave]
+        dados["analise_ia"] = {"resolvidas": gravados, "inconclusivas": saida["inconclusivas"],
+                               "conflitos": [i["alerta"] for i in saida["inconclusivas"] if i.get("conflito")],
+                               "com_o_revisor": saida["com_o_revisor"], "usou_busca_web": saida["usou_busca_web"],
+                               "provedor": analisador.provedor, "modelo": analisador.modelo}
+
     def _gerar_parecer(self, dados: dict[str, object]) -> None:
         analisador = self.configuracao.analisador
         try:
+            if config_atual().get("ia_decide_pendencias"):
+                # Opt-in: a IA grava decisões de enquadramento; sem a opção, toda decisão é do revisor.
+                self._analise_ia(dados, analisador)
+            parametros = self._parametros_ativos()
+            dados["parametros_analista"] = parametros
+            dados.pop("pesquisa_previa", None)
+            if parametros["pesquisar_web"] and analisador is not None:
+                dados["pesquisa_previa"] = parametros_analista.pesquisa_previa(analisador, dados, parametros)
             def salvar_grupo() -> None:
                 if self.historico and dados.get("id_historico"):
                     self.historico.atualizar(dados["id_historico"], dados)
             inicio = perf_counter()
-            parecer, citacoes = gerar_por_grupos(dados, analisador, salvar_grupo)
+            usado = analisador
+            if (analisador is not None and self.historico and dados.get("id_historico")
+                    and dados.get("modo_analise") == "real"):
+                # Mesmo produto e mesmo contexto de uma revisão anterior: reaproveita o parecer do item.
+                usado = MemoriaParecer(analisador, self.historico.caminho, dados["id_historico"])
+            parecer, citacoes = gerar_por_grupos(dados, usado, salvar_grupo)
             dados.setdefault("tempos_segundos", {})["parecer"] = round(perf_counter() - inicio, 3)
             dados.update(parecer=parecer, fontes_citadas=citacoes, estado_validacao_parecer="consistente",
                          origem_parecer=analisador.provedor if dados.get("parecer_usa_ia") else "motor",
@@ -585,6 +978,40 @@ class PainelHTTP(BaseHTTPRequestHandler):
         finally:
             self.configuracao.geracao.release()
 
+    def _pesquisar_pendencias(self, revisao: int) -> None:
+        """A IA pesquisa os alertas pendentes de enquadramento; o que ela sustenta com fonte sai das pendências."""
+        analisador = self.configuracao.analisador
+        if not self.historico or (resultado := self.historico.obter(revisao)) is None:
+            self._json(HTTPStatus.NOT_FOUND, {"mensagem": "Revisão inexistente."})
+            return
+        if analisador is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Configure a IA (FreeLLMAPI, Gemini ou Ollama) no painel para pesquisar as pendências."})
+            return
+        if resultado.get("modo_analise") != "real":
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "A pesquisa vale só para revisões reais."})
+            return
+        feitos = set(resultado.get("alertas_confirmados", []))
+        pendentes = [a for a in dict.fromkeys(resultado.get("alertas", [])) if a not in feitos]
+        if not self.configuracao.geracao.acquire(blocking=False):
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Há uma geração em andamento. Tente de novo em instantes."})
+            return
+        try:
+            saida = pesquisa_ia.pesquisar(analisador, resultado, pendentes)
+            gravados = self.historico.conferir_pela_ia(
+                revisao, [(d["alerta"], d["decisao"], d["resposta"]) for d in saida["decididas"]])
+        except (ParecerIndisponivel, FalhaTemporaria, ValueError) as exc:
+            self._json(HTTPStatus.BAD_GATEWAY, {"mensagem": f"{exc} As pendências continuam como estavam."})
+            return
+        except sqlite3.Error:
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Falha ao salvar as decisões da pesquisa."})
+            return
+        finally:
+            self.configuracao.geracao.release()
+        self._json(HTTPStatus.OK, {"resolvidas": gravados, "inconclusivas": saida["inconclusivas"],
+                                   "conflitos": [i["alerta"] for i in saida["inconclusivas"] if i.get("conflito")],
+                                   "com_o_revisor": saida["com_o_revisor"], "usou_busca_web": saida["usou_busca_web"],
+                                   "provedor": analisador.provedor, "modelo": analisador.modelo})
+
     def _conferir_alertas(self, revisao: int) -> None:
         try:
             tamanho = int(self.headers.get("Content-Length", 0))
@@ -617,9 +1044,18 @@ class PainelHTTP(BaseHTTPRequestHandler):
         destino = urlsplit(self.path)
         simples = {"/api/parametros-parecer": self._salvar_parametros, "/api/tabela-loja": self._importar_tabela_loja,
                    "/api/cenarios": self._sugerir_cenarios, "/api/testar-ia": self._testar_ia,
-                   "/api/configuracao-ia": self._salvar_configuracao}
+                   "/api/configuracao-ia": self._salvar_configuracao,
+                   "/api/parametros-analista": self._salvar_parametros_analista,
+                   "/api/configuracao-tolerancias": self._salvar_tolerancias,
+                   "/api/bluesoft/importar": self._importar_bluesoft}
         if destino.path in simples:
             simples[destino.path]()
+            return
+        if pesquisa := re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/pesquisar-pendencias", destino.path):
+            self._pesquisar_pendencias(int(pesquisa[1]))
+            return
+        if ajuda := re.fullmatch(r"/api/blueajuda/temas/([a-z0-9-]{1,60})/(tutorial|pergunta)", destino.path):
+            (self._ajuda_tutorial if ajuda[2] == "tutorial" else self._ajuda_pergunta)(ajuda[1])
             return
         if tentativa := re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/parecer", destino.path):
             self._recuperar_parecer(int(tentativa[1]))
@@ -678,6 +1114,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 edicoes_cbenef=self.edicoes_cbenef if destino.path != "/api/exemplo" else (),
                 demonstracao=demonstracao,
                 catalogo_cest=self.catalogo_cest, contexto=contexto, fichas=fichas,
+                tolerancias=self._tolerancias_ativas(),
             )
         except (XMLInvalido, ValueError) as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc)})
@@ -712,6 +1149,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 dados["aviso_parecer"] = "Parecer pendente. Configure um provedor de IA para gerar."
         if resultado.status == "revisada" and not demonstracao:
             dados["orientacao_entrada"] = orientar_entrada(dados)
+        if resultado.status == "revisada" and not demonstracao:
+            self._anexar_bluesoft(dados)
         if self.base_legal and resultado.status == "revisada":
             try:
                 dados["fontes_legais"] = self.base_legal.buscar(nota)
@@ -798,9 +1237,12 @@ def main() -> None:
                      help="Catálogo de edições cBenef SP (padrão: edição oficial 20260901).")
     cli.add_argument("--validade-cest-dias", type=int, default=90,
                      help="Idade máxima do snapshot CEST em dias (padrão: 90).")
+    cli.add_argument("--tolerancias-json", type=Path,
+                     help="Fixa as tolerâncias aritméticas nesta execução (a aba de configuração fica somente leitura).")
     cli.add_argument("--concorrencia-ia", type=int, choices=(1, 2), default=2, help="Chamadas simultâneas por parecer na fila.")
     args = cli.parse_args()
     try:
+        tolerancias = carregar_tolerancias(args.tolerancias_json) if args.tolerancias_json else None
         edicoes = carregar_edicoes(args.cbenef_json) if args.cbenef_json else ()
         catalogo_cest = CatalogoCEST.carregar(RAIZ / "cest-confaz.json", args.validade_cest_dias)
         parametros.caminho = Path(args.banco).resolve().parent / "parametros-parecer.json"
@@ -815,8 +1257,8 @@ def main() -> None:
             base_legal.importar(args.base_legal_json)
     except (OSError, ValueError, sqlite3.Error) as exc:
         cli.error(str(exc))
-    if not 1 <= args.porta_ollama <= 65535:
-        cli.error("A porta do Ollama deve estar entre 1 e 65535.")
+    if not 1024 <= args.porta_ollama <= 65535:
+        cli.error("A porta do Ollama deve estar entre 1024 e 65535.")
     chave = _chave_gemini()
     modelo_salvo = None
     try:
@@ -849,7 +1291,7 @@ def main() -> None:
     handler = partial(
         PainelHTTP, edicoes_cbenef=edicoes, historico=historico,
         base_legal=base_legal, configuracao=configuracao, vetorizador=vetorizador,
-        catalogo_cest=catalogo_cest,
+        catalogo_cest=catalogo_cest, tolerancias=tolerancias,
     )
     with ThreadingHTTPServer(("127.0.0.1", args.porta), handler) as servidor:
         print(f"Painel disponível em http://127.0.0.1:{servidor.server_port}", flush=True)
