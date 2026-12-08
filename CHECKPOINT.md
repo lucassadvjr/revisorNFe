@@ -154,3 +154,242 @@ Auditoria nas notas reais: ICMS, base, carga, alíquota interestadual (MG/RJ →
 - [x] R18.5 `tools/gabarito.py` (gerar/avaliar) para a homologação com o contador.
 - [ ] R18.6 Preencher o gabarito com o contador (20 a 30 notas reais) e medir a taxa de acerto.
 - [ ] R18.7 Testar o parecer e os cenários com Gemini/FreeLLMAPI reais.
+## Branch feature/tolerancias-no-motor
+- [x] T1 Módulo `revisor_fiscal/tolerancias.py` (reaproveitado da branch `tolerancias-fiscais`, padrão de carga 0,02 p.p. como no motor), funções de integridade e ICMS recebem `tolerancias` (padrão idêntico ao anterior; golden inalterado), `revisar(..., tolerancias=)`, `Resultado.tolerancias`, memória de cálculo da nota e `--tolerancias-json` no CLI. 1.051 testes.
+- [x] T2 Preferência em `preferencias` (esquema 3, com cópia de segurança antes de migrar), rotas GET/POST `/api/configuracao-tolerancias`, `--tolerancias-json` fixa as tolerâncias e deixa a tela somente leitura; preferência ilegível volta ao padrão.
+- [x] T3 Seção "Tolerâncias de arredondamento" (web/js/tolerancias.js): 5 campos com padrão e máximo, salvar, restaurar, aviso do contador; a revisão mostra os limites personalizados em "Limites desta revisão" e no espelho de impressão. Verificado no Chromium em 1366 e 390 px, sem erros de JS (o 400 do log é a tentativa inválida do roteiro).
+- [x] Limite visível ao lado de cada diferença: coluna "Diferença" da memória de cálculo e linha de ICMS do item ("limite aceito R$ 0,02"). Verificado: o mesmo XML (vICMS com R$ 0,02 a mais) diverge no padrão e confere com limite de R$ 0,02.
+- Observação do ambiente: a consulta cadastral automática do CNPJ responde 502 sem rede; não afeta a revisão.
+- [x] T4 `parametros_do_parecer` (lotes_parecer.py): o texto das premissas inclui "Tolerâncias desta revisão" e o SHA-256 passa a identificar o conjunto (mesma nota com margens diferentes gera hashes diferentes); a IA recebe `tolerancias` e `premissa_tolerancias` no contexto (só quando a revisão as registrou), o que também invalida grupos de parecer já gerados com outra margem. O SHA-256 de pareceres anteriores não é comparável com o novo.
+- Fora do escopo configurável (centavo fixo): FCP, diferimento, IBS/CBS, PMPF, `TOLERANCIA_INVERSAO` (0,05 p.p., heurística do pRedBC invertido).
+## Reaproveitamento de análises: avaliação da branch `reaproveitamento-fiscal` (02/12/2026)
+- Verificado de ponta a ponta (painel real, XMLs sintéticos do mesmo fornecedor): decisão "correto" no item 1 da revisão #1 gerou sugestão no mesmo produto da revisão #2 e #3 ("Mesmo produto deste fornecedor... revisão #1"), sem sugestão para outro produto com o mesmo código de achado. A chave atual de `memorias_decisoes` (CNPJ, NCM, CFOP, CST, CSOSN, cBenef, código do achado, versão da regra) cobre o caso principal; a sugestão exige confirmação do usuário.
+- A `reaproveitamento-fiscal` nasceu de uma base antiga (o diff contra a `main` apaga `pmpf.py`, retenção e o aviso de duplicidade); **não fazer merge** dela. Portar por peças, só o que acrescentar valor medido.
+- `MemoriaParecer` (texto de parecer reaproveitado): **não portar por ora.** A assinatura inclui valores e numeração dos itens, o que reduz a chance de acerto entre notas diferentes a quase zero; só ajuda a regerar a mesma nota. Além disso, `item, = dados["itens"]` quebra em grupos com 2 itens (o limite atual é 2) e a tabela usa `sqlite3.connect` sem `PRAGMA foreign_keys` (o CASCADE não vale) e fica fora da retenção.
+- Pendentes que ainda valem o porte, nesta ordem: (1) impressão de produto (cProd do fornecedor/GTIN válido) para achar o mesmo produto mesmo com NCM corrigido; (2) FTS5 na descrição e vetores float32, só se o benchmark com histórico grande mostrar ganho sobre os 0,5 s atuais; (3) cartões de comparação e filtros da interface, adaptados aos arquivos de `web/js`.
+- Observações da tela: a lista de CEST candidatos é longa e traz "Anexo não identificado" em vários registros; vale revisar a qualidade do snapshot e resumir a lista na tela.
+
+## Branch feature/cest-anexo-derivado
+- [x] 425 dos 1.475 registros do `cest-confaz.json` vinham com anexo "não identificado". `CatalogoCEST` agora deriva o anexo pelo segmento do CEST (dois primeiros dígitos) quando o mapa é unívoco no próprio snapshot (1:1 em todos os 1.050 registros identificados); a referência sai como "Anexo XVII, derivado do segmento". O arquivo e o hash do snapshot não mudam. Segmento ambíguo ou sem anexo conhecido continua "não identificado". Limite: é inferência estrutural, não leitura do anexo oficial; refazer a extração com o anexo na origem segue desejável.
+- [x] Item na tela: quatro candidatos de CEST à vista e "+N candidatos" recolhido.
+
+## Auditoria do front (acessibilidade)
+- Corrigido: rolagem horizontal a 320 px na configuração de IA; rótulos acessíveis distintos em "Conferir/Reabrir", "Pesquisar base legal" e "Ver as contas deste item"; alvos mínimos de 24 px em resumos e links isolados; contraste do botão dentro do aviso de erro no tema escuro.
+- Não corrigido: links dentro de frases (17 px, exceção do WCAG 2.2 para links em linha); nomes repetidos dos resumos de memória de cálculo por item; página mobile longa (~20 mil px); leitor de tela real não testado.
+
+## Branch feature/impressao-produto
+- Casos semelhantes do histórico indicam `mesmo_produto` ("GTIN" ou "código do fornecedor") e sobem na ordenação, mesmo com descrição diferente; o painel mostra "Mesmo produto (…)". GTIN vale entre fornecedores (8/12/13/14 dígitos, não zerado); cProd só vale no mesmo CNPJ emitente.
+- A memória de decisões já incluía `codigo_produto` e `gtin` na assinatura (`versao_regra`), então a sugestão de decisão continua restrita ao mesmo produto. Nada mudou ali.
+- Limite: GTIN reaproveitado ou cProd reciclado parece o mesmo produto; por isso a sugestão segue exigindo confirmação.
+- Não verificado: XML real; o campo novo no navegador (só `node --check`).
+
+## Branch feature/espelho-bluesoft (fatia 1, somente leitura)
+- Modelo observado nas telas do Bluesoft: produto → figura fiscal → várias regras (CFOP de entrada, UF origem/destino, ramo do fornecedor, ramo da loja, regime, vigência → CST/CSOSN). O ERP avisa que as regras valem, por ora, só para a entrada.
+- `revisor_fiscal/espelho_bluesoft.py`: importa o texto copiado da grade, lista as regras que casam com a operação e compara o CST/CSOSN esperado com o do XML (compatível / divergente / ambíguo / sem regra). Não escolhe entre regras que casam ao mesmo tempo e não escreve no ERP.
+- Ainda NÃO ligado ao painel nem a `entrada.py`. Premissas pendentes listadas no módulo (regime = do fornecedor; coluna "Não" sem significado conhecido; precedência e fim de vigência).
+
+### Espelho Bluesoft: grade completa (fatia 1b)
+- Colunas da grade confirmadas pelos prints: Código, Tipo de Regra, CFOP, UF Origem/Destino, Ramo do Fornecedor, Ramo da Loja, Regime Tributário (aceita mais de um, ex. "Regime Normal, Simples"), Operação Fiscal, Tipo de Operação, Destinação, Fornecedor/Cliente, ICMS (CST/CSOSN), Básica, Vigência Inicial/Final, Status, Ativa.
+- A coluna "Não" do texto antigo é **Básica**. Vigente ≠ Ativa: há regras vigentes e inativas (ex.: 13135, 17755, 12640).
+- `importar_grade` lê a grade copiada com cabeçalho (tabulação); ignora regras inativas, não aprovadas e fora da vigência; regras com restrição por operação, destinação ou fornecedor ficam em `dependentes` até o critério ser informado. O texto legado de 9 linhas continua aceito, mas avisa que Status/Ativa são desconhecidos.
+- Removida a heurística "vigência mais recente vence": agora o módulo expõe a ambiguidade em vez de escolher.
+- Falta: ligar ao painel/entrada.py; vocabulário de Destinação/Operação Fiscal; precedência real do ERP; regras por NCM (aba "NCM Entrada") e pauta.
+- HTML da grade recebido (02/12): o Bluesoft usa AngularJS ui-grid **virtualizado**; o DOM só tinha 19 das 86 linhas e 11 das 18 colunas (sem Código, Tipo de Regra, CFOP, UF Origem). Por isso não serve de importação. Também revelou: ICMS em formatos "041 - SN 400 - Não Trib." e "000 - CSOSN 102 - ICMS 4,00%" (agora lidos, com alíquota), regras de **Venda** com Operação Fiscal "Venda Frente de Caixa PDV" e Destinação "Consumidor" (ignoradas: só entrada), linhas com Ativa = Não mostram "Visualizar/Clonar".
+- **Dados reais recebidos (02/12): 86 regras da figura "IST CST 40", JSON interno da grade.** 53 de entrada (36 ativas) e 33 de saída; 55 ativas no total; todas Aprovadas. A chave composta da regra (`chave`) não inclui a vigência: 14 chaves repetem, como versões (a antiga inativa, a nova ativa), e há inativas com vigência POSTERIOR à ativa (ex.: 17755 em 15/07 inativa, 17757 em 01/01 ativa), o que confirma que "vigência mais recente vence" estaria errado. 5 chaves têm duas ativas e 2 não têm nenhuma ativa (ver pendências).
+- **Exceções existem como regras por fornecedor** (`pessoasKeys`, chaves internas do ERP, 10 regras). Exemplos: fornecedor 6140 → CSOSN 102 alíquota zero; 2018, 2879 e 3728 → "020 - 18% Red. 61.11%" (carga de 7%) ou "Red. 33.3297% - 18.0%" (carga de 12%). Os campos de cálculo (alíquota interna, IVA-ST, base, pauta, ICMS antecipado) estão todos zerados nesta figura; outras figuras devem usá-los.
+- `importar_json` lê esse formato; a exceção por fornecedor prevalece sobre a regra geral de mesmas condições (premissa registrada nas pendências do resultado).
+- Os dados reais NÃO foram versionados (repositório público): os testes usam dados sintéticos. Falta mapear chave de fornecedor do ERP → CNPJ.
+- **Relatório de Figura Fiscal (PDF, 1545 páginas)** recebido em 02/12: na verdade é a "Classificação Fiscal" dos produtos ativos de SP (Código Interno, Produto, GTIN, NCM, EX, CEST, descrição do NCM), **sem coluna de figura**. ~17,9 mil produtos, ~1,1 mil NCMs. Achados: (a) o campo GTIN guarda códigos internos (ex.: 2000001005149, 375658), então `gtin_valido` agora exige dígito verificador e rejeita faixas 02x/2xx; (b) ~2,5 mil produtos (14%) têm NCM 6904.10.00 "tijolos de cerâmica" mesmo sendo câmeras, buchas etc.: provável NCM genérico no cadastro, a confirmar com o fiscal. Dados do relatório não versionados (repositório público).
+- Nomes das figuras vistos no dropdown seguem um padrão: "IST CST 40", "TB 12% CST 00", "ST MVA 64,95% CST 10 RED 00,00% [PIS COFINS 10%]": a figura é um tratamento reutilizável (MVA, CST, redução no nome). Gramática ainda não fechada.
+- `revisor_fiscal/catalogo_erp.py`: lê o texto do relatório de produtos do ERP (`pdftotext -layout`), indexa por GTIN válido e compara NCM/CEST do XML com o cadastro. No relatório real: 20.936 produtos, 11.381 (54%) com GTIN válido e únicos, só o NCM 6904.1000 passa de 10% do cadastro (12,2%). Ainda não ligado ao painel; falta persistir o catálogo (SQLite) e importar por tela. `gtin_valido` foi movido para `revisor_fiscal/gtin.py`.
+- **Lista completa das figuras (161, 02/12/2026)** lida por `revisor_fiscal/figuras_bluesoft.py`: 127 ST por MVA, 21 tributadas (TB/TRIB), 4 ST por pauta, 3 isentas, 2 uso e consumo, 2 ativo imobilizado, 1 diferida, 1 fora do padrão. `ler_nome` extrai CST, MVA, redução, carga, PC 10%, variante de compra; `figuras_compativeis` acha a figura pelo CST e MVA do XML (e diz se a redução bate com pRedBC ou pRedBCST) e sugere o nome de uma figura nova. Nomes incoerentes na base: ST PAUTA 18% CST 70 com descrição CST 10 (SORVETES); "RED 00,00%%"; uma figura com dois CSTs e duas reduções (ST MVA 41,82%). Premissas pendentes: o que "RED" referencia no XML e o que é "PC 10%". A lista de nomes não foi versionada.
+- Resposta do usuário (02/12): pRedBC é redução da base própria (não necessariamente de produto ST); pRedBCST é a dos produtos ST. `figuras_compativeis` agora compara a RED da figura ST primeiro com pRedBCST; coincidir só com pRedBC gera o estado `reducao_so_na_base_propria` (confirmar com o analista). Segue em aberto o significado do 10% de "PC 10%" / "PIS COFINS 10%".
+
+## Espelho Bluesoft no painel (fatia 2)
+
+- Novo: `referencias_erp.py` (importa e guarda figuras, regras por figura e catálogo no mesmo SQLite; `VERSAO_ESQUEMA=4`), rotas `POST /api/bluesoft/importar` e `GET /api/bluesoft/referencias`, `espelho_erp.montar_bloco` e `web/js/bluesoft.js` (painel "Referências do Bluesoft" e bloco "No Bluesoft" por item, dentro de "Entrada no Bluesoft").
+- O bloco `bluesoft` é calculado a cada consulta com as referências atuais e **não é gravado** na revisão (`historico._sem_derivados`). Sem referências importadas, nada aparece.
+- `figuras_compativeis` cobre também CST 00/20 (alíquota; alíquota cheia + redução) e 40/41/50 (figuras isentas). A figura é só sugerida: o vínculo real do produto continua sendo o do ERP.
+- Regra esperada: com o ramo da loja não informado, o resultado é `ambiguo` em vez de escolher uma regra.
+- Verificado: `pytest -v` (1117 aprovados), JSON do exemplo do README (`revisada`, 2 itens), `node --check`, e fluxo real com servidor loopback: importar figuras → revisar `exemplo.xml` → bloco presente na resposta e no GET, ausente do JSON gravado.
+- Não verificado: tela no navegador (só `node --check`), importação de dados reais do ERP (JSON de 86 regras, PDF do cadastro; o PDF precisa virar texto/TSV na máquina do analista), Windows/Python 3.11, precedência entre regras ativas conflitantes no ERP, significado de "PC 10%", chave do fornecedor → CNPJ.
+- Ramo da loja (Varejo/Atacado/Distribuidor) é guardado com as referências e passado a `regras_aplicaveis`. Com os dados reais (IST CST 40, CFOP 1.102, fornecedor normal/atacado, SP→SP): sem ramo = ambíguo (3 regras); Varejo → 748 "040 - Isento"; Distribuidor → 13005 "040 - Isento"; Atacado → 10044 "090 - Outras". Seletor de arquivo na importação.
+
+## Diagnóstico do cadastro do Bluesoft (fatia 3)
+
+- `tools/extrair_catalogo_relatorio.py` converte o PDF do relatório em TSV (Código, Produto, GTIN, NCM, CEST) por coordenadas (`pdftotext -bbox`): 20.952 produtos (a leitura por texto perdia 16 e 2.293 GTINs). O importador do painel aceita a coluna Produto; a tabela `catalogo_erp` ganhou `nome` (migração por `ALTER TABLE`).
+- `diagnostico_ncm.py` (puro): NCM concentrado (≥10%) lista todos os seus produtos; sugestão por palavras do nome que quase sempre usam o mesmo NCM em outros produtos (apoio ≥5, pureza ≥70%, duas palavras fora do NCM padrão); divergência por capítulo/posição/subitem; GTIN inválido e repetido. Rotas `GET /api/bluesoft/diagnostico-ncm` (JSON) e `?formato=csv`.
+- Dados reais: 2.640 para revisar, 2.565 no NCM 69041000, 422 com capítulo diferente do sugerido, 8.229 sem GTIN válido, 0 GTIN repetido.
+- Precisão: amostra manual de 25 suspeitos de capítulo diferente deu cerca de 60% de acerto no apontamento. Marcas confundem a sugestão (Dolce Gusto/Nescafé, NCM de café correto, sugerido como chocolate). É lista de revisão, não correção.
+- Não verificado: leitor de tela, outros navegadores, classificação contra a TIPI oficial.
+
+### Diagnóstico de CEST e evidência oficial (fatia 3b)
+
+- `diagnostico_cest.py` confere o cadastro contra `cest-confaz.json` (Convênio ICMS 142/18): produtos sem CEST cujo NCM consta no Convênio, CEST incompatível com o NCM (mostrando o NCM que o Convênio associa ao CEST) e CEST ausente do recorte. Rotas `GET /api/bluesoft/diagnostico-cest` (+`?formato=csv`). `RegistroCEST` ganhou `descricao`.
+- No diagnóstico de NCM, produtos do NCM padrão que têm CEST conhecido recebem NCM sugerido pelo CEST (fonte oficial, confiança "pelo CEST"), antes da sugestão por nome.
+- Dados reais: 6.588 produtos sem CEST em 306 NCMs, 907 com CEST incompatível com o NCM, 294 com CEST fora do recorte; 511 dos 2.565 do NCM 69041000 têm CEST conhecido.
+- Limites: o snapshot não tem vigência por registro e a obrigatoriedade do CEST depende da descrição no anexo; "sem CEST" é triagem e tem muito falso positivo (ex.: NCM 19059090 casa com CEST de pão, mas o produto pode ser outro).
+
+### Rascunho de cadastro para produto não localizado (fatia 3c)
+
+- No bloco "No Bluesoft", item com GTIN ausente/inválido ou fora do cadastro ganha `cadastro_sugerido`: nome, GTIN (só se válido), NCM, CEST, unidade e código do fornecedor do XML, figuras sugeridas, CEST possíveis do Convênio 142/18 quando o XML não traz CEST, produtos parecidos por nome (`CatalogoERP.parecidos`, cosseno de termos, mínimo 0,5) e avisos (NCM concentrado, CEST incompatível, GTIN inválido).
+- É rascunho de conferência: os dados são do fornecedor e a figura é só sugerida; nada é gravado no ERP nem no histórico.
+- Verificado com o cadastro real importado pela tela: o item 1 do `exemplo.xml` mostrou "Já existe parecido (58%)": LINGUICA SUINA SEARA KG, e o item 2 listou os CEST possíveis. Não verificado: qualidade dos parecidos em XMLs reais (nome do XML costuma ser mais longo que o do ERP), leitor de tela.
+
+## Validação com 4 NF-e reais (03/12/2026)
+
+- Fixtures anonimizadas em `tests/fixtures/nfe_reais_anonimizadas/` (gerador `tools/anonimizar_xml.py`: CNPJ/chave válidos fictícios, sem assinatura, transportadora, responsável técnico nem infCpl). Teste de regressão `tests/test_nfes_reais_anonimizadas.py`; golden regravado (só inserções).
+- Achados e correções:
+  1. XML com `&` sem escape em `xProd` (Aurora) era rejeitado. Agora é lido, corrigido só na leitura, com alerta `XML_CORRIGIDO` (assinatura do original não confere). Outros defeitos continuam rejeitando.
+  2. Emitente de MG com IEST (substituto em SP) e itens com CEST sem ST: o alerta de ST agora cita a IEST (`Nota.ie_st_emitente`).
+  3. Figura sugerida para CST 00 interestadual (CFOP 6/7) não compara a alíquota (4%) com o nome da figura: estado `depende_da_regra`, porque a alíquota vem da regra por UF de origem.
+  4. Divergência de NCM/CEST entre XML e cadastro mostra qual par combina no Convênio 142/18 (`evidencia_cest`), com a descrição do anexo. Caso real: BISC WAFFLE — ERP 19053100/1705300, XML 19053200/1705800 "Waffles e wafers".
+  5. "PC 10%" nas figuras é "PIS COFINS 10%" (confirmado pelo nome completo da figura); o significado do 10% continua por confirmar.
+- Fora do alcance atual: ST em SP para os CEST 21.xxx (eletroeletrônicos) em SP→SP e `modBC=0` em CST 00 não geram alerta; precisam de decisão fiscal.
+
+### Memória das decisões do cadastro e busca de parecidos indexada (fatia 3d)
+
+- O fiscal pode marcar "Manter: está correto" num apontamento de NCM, de CEST incompatível ou de NCM sem CEST. A decisão é gravada (`decisoes_cadastro`) para o valor decidido: se o NCM/CEST do produto mudar numa nova importação, o apontamento volta. Dá para desfazer na própria tela. Rota: `POST /api/bluesoft/importar` com `tipo=decisao`. O resumo mostra `mantidos_pelo_fiscal`.
+- `CatalogoERP.parecidos` usa índice invertido: de 75 ms para menos de 1 ms por item não localizado (cadastro de 20.952 produtos), então nota grande não trava a consulta.
+- Verificado no navegador com o cadastro real: marcar o 1º apontamento reduz a lista de 2.640 para 2.639 e o item some do diagnóstico seguinte. Não verificado: uso por leitor de tela, aprendizado automático a partir das decisões (ainda não há).
+
+## Redesenho da interface (papel de trabalho do revisor)
+
+- Análise: espaçamento sem escala (NCM colado no link, rótulo/valor colados, três caixas de configuração empilhadas), visual genérico (verde+dourado, serifado, cartões iguais) e veredito sem destaque.
+- Conceito: tinta de caneta azul (`#16205B`), caneta vermelha (divergente), marca-texto (pendente), tique verde (conferido), carimbo para o veredito, itens como campos de DANFE. Status tem forma além da cor (× ! ✓).
+- Tipografia (autohospedada em `web/fontes`, SIL OFL 1.1, licenças em `LICENCAS.txt`): Bricolage Grotesque (títulos), Atkinson Hyperlegible Next (texto) e Atkinson Hyperlegible Mono (NCM, CEST, CFOP). A família Atkinson foi escolhida por distinguir 0/O e 1/l/I.
+- Escala de espaço 4·8·12·16·24·32·48 (`--e1…--e7`). Ajustes (IA, tolerâncias, referências) numa faixa única. Animação única: o carimbo ao aparecer; respeita `prefers-reduced-motion`.
+- IDs, classes geradas no JS e contratos mantidos. `painel.py` serve `/fontes/*`; CSP continua só `'self'`. Teste novo: `tests/test_interface_estatica.py`.
+- Verificado: Chromium (Playwright) em 1440 e 390 px, claro e escuro, sem erro de JS, sem overflow horizontal, zero requisição externa; `pytest -v` verde; JSON do README (`revisada`, 2 itens, 12 alertas).
+- Não verificado: leitor de tela, Firefox/Safari, Windows, impressão física, contraste medido por ferramenta (valores escolhidos por cálculo, não auditados).
+
+## Redesenho 2: folha holográfica, animações e DANFE de conferência
+
+- Paleta nova (claro e escuro): azul-noite com folha iridescente (`--h1…--h5`), guilhochê nos blocos de destaque e linhas finas holográficas. O veredito é um selo holográfico (DIVERGENTE / PENDENTE / CONFERIDO), cada estado com a sua paleta; inclinação e brilho seguem o ponteiro (`web/js/efeitos.js`, só em resposta à ação e desligado com movimento reduzido). Fontes mantidas (Bricolage Grotesque + Atkinson Hyperlegible).
+- Animações: o carimbo entra uma vez; scanner de documento enquanto a revisão roda (`#scanner-revisao`) e enquanto o parecer é gerado (`#parecer-scanner`), com o progresso real da fila (itens concluídos / total) e, sem dado, barra indeterminada; o botão Revisar ganha anel holográfico ao passar o ponteiro ou ocupado.
+- DANFE de conferência (`web/js/danfe.js`, `web/danfe.css`): lê o XML escolhido no navegador (DOMParser, sem servidor), monta o DANFE retrato com canhoto, emitente, chave, código de barras Code 128-C, destinatário, duplicatas, impostos, transporte, itens e dados adicionais. "Imprimir ou salvar PDF" usa a impressão do navegador (A4, cabeçalho da tabela repetido, bloco sem quebra); o PDF sai ao escolher "Salvar como PDF". Fonte do leiaute: MOC 7.0, Anexo II; NT 2013.005 para o código de barras.
+- Limites declarados (também impressos no documento): não é o DANFE autorizado, não consulta a SEFAZ, não valida a assinatura, não traz ISSQN nem QR Code de contingência. Sem protocolo ou em homologação, a marca "SEM PROTOCOLO" / "SEM VALOR FISCAL" aparece no fundo.
+- Verificado: código de barras idêntico ao do reportlab em 304 chaves (fora do repositório; o repositório testa a consistência da tabela); DANFE das 4 NF-e reais anonimizadas renderizado e exportado por `page.pdf` (1 página A4 cada, bordas íntegras); Esc fecha e devolve o foco; movimento reduzido desliga a animação; zero requisição externa; `pytest -v` e JSON do README verdes.
+- Não verificado: leitura do código de barras por leitor físico/app, PDF com muitos itens (várias páginas), Firefox/Safari, Windows, leitor de tela, contraste medido por ferramenta, desempenho do `backdrop-filter` em máquinas fracas. O botão "Imprimir ou salvar PDF" não gera o arquivo sozinho: depende do diálogo do navegador.
+
+## Redesenho 3: grafite e laranja (03/12/2026)
+
+- Substitui a aparência holográfica por uma base neutra (grafite), uma cor de marca (laranja) e cores de status só onde há significado. Escolhida pelo usuário entre três opções (azul-tinta, verde-petróleo, grafite e laranja).
+- Removidos: fundos em gradiente, guilhochê, linhas holográficas, anel cônico do botão, desfoque. Mantidos: selo de carimbo do veredito (único destaque, borda dupla na cor do estado), scanner de revisão/parecer, DANFE, fontes, layout e marcadores × ! ✓.
+- Só `web/estilo.css` (tokens e regras) e comentários de `web/js/efeitos.js` mudaram; motor fiscal intacto. O selo ainda inclina com o ponteiro (desligado com movimento reduzido).
+- Verificado: `pytest` 1161 aprovados; JSON do README `revisada`, 2 itens, 12 alertas; Playwright em 1440 e 390 px, claro e escuro, sem erros de página nem rolagem horizontal.
+- Não verificado: contraste medido por ferramenta (apenas inspeção visual), impressão do DANFE após a troca de tokens, leitor de tela.
+
+## Avaliação da equipe de agentes e correções (03/12/2026)
+
+- Cinco agentes (papéis do ECC) avaliaram o projeto; consolidado em `docs/AVALIACAO-EQUIPE.md`, relatórios em `docs/avaliacao-equipe/`.
+- Corrigido com teste: parecer compatível em regra divergente/inconclusiva, perda de decisão em `historico.atualizar`, `ICMSTot` ausente sem alerta, crédito sem ressalva, `validar_crt` com regime a confirmar, porta do Ollama, permissão do SQLite, timeout de socket.
+- Verificado: `pytest` 1173 aprovados. JSON do README: `revisada`, 2 itens, 13 alertas (era 12; o `exemplo.xml` não tem `ICMSTot`).
+- Pendente: decisões fiscais (vigência de 31/12/2026, privacidade nos provedores de IA) e as fases de engenharia e de front-end listadas no consolidado.
+
+## Front-end, fase 1 e contrato dos alertas (03/12/2026)
+
+- Contrato aditivo: cada achado traz `categoria` (art39, predbc, origem, st_entrada, cest, cbenef, regime, carga, geral), definida em `regras.categoria_de`. O JS usa esse campo e só cai no código ou no texto em revisões antigas.
+- Fase 1 (acessibilidade e ordem): "Alertas pendentes" e "Divergências" vêm antes de "Entrada no Bluesoft"; ao registrar uma decisão o foco vai para o título da seção e `role="status"` anuncia o resultado; o estado do veredito também está no texto (antes só em CSS); borda dos campos no tema escuro subiu de 2,65:1 para 4,45:1; checkboxes de 24 px; links isolados com no mínimo 24 px de altura; em tela estreita a revisão leva direto ao veredito.
+- Verificado: `pytest` 1176 aprovados; JSON do README `revisada`, 2 itens, 13 alertas; Playwright em 1440 e 390 px (tema escuro): foco, aviso, texto do veredito, ordem das seções e rolagem no celular, sem erro de JS.
+- Não verificado: leitor de tela real, tema claro nesta fase, zoom de 400 %, impressão.
+- Próximas fases: 2 (módulos ES, store e API separados), 3 (alertas por produto com opções inline, exige mover as opções do JS para o backend), 4 (cartões no lugar das tabelas reescritas, DANFE em `<dialog>`, teste ponta a ponta).
+
+## Front-end, fase 2: módulos ES (03/12/2026)
+
+- Os 10 scripts clássicos viraram módulos ES. `index.html` carrega só `web/js/main.js`, que chama `iniciar()` de cada módulo na ordem das antigas tags. Imports e exports foram gerados por análise (acorn) e revisados pelos testes; o código que rodava no carregamento foi para `iniciar()`, o que evita erro de avaliação em dependências circulares. `el` virou função declarada.
+- CSP `script-src 'self'` mantida. Nenhuma variável global (`typeof estadoPainel` é `undefined`).
+- Verificado: `pytest` 1177; Playwright (1440 px): revisão, decisão com foco e aviso, DANFE (abrir, Esc), ampliar relatório, inclinação do selo; zero requisição externa; único erro de console é o 502 da BrasilAPI sem rede.
+- Limite: os módulos ainda se importam em ciclo (alertas, conclusão, itens, base); a separação em store e API é da fase 3. Imports gerados incluem nomes não usados (ruído, sem efeito).
+
+## Front-end, fase 3: orientação das decisões vem do motor (03/12/2026)
+
+- Novo `revisor_fiscal/orientacao.py`: pergunta, motivo, fonte e opções de decisão por categoria de alerta. Cada achado traz `orientacao`. O JS exibe esse conteúdo e só usa o texto antigo em revisões gravadas sem o campo. Opções de CEST continuam somando os candidatos do item no cliente (`incluir_candidatos_cest`).
+- Decisão de escopo: o agrupamento continua por apontamento, com itens afetados (como pede a descrição do projeto), e não por produto.
+- Verificado: `pytest` 1180; Playwright com nota real: perguntas de regime e de ST na entrada vieram do motor.
+- Não feito: remover o código de fallback do JS (depende de descartar revisões antigas).
+
+## Front-end, fase 4: DANFE em `<dialog>` e tabelas acessíveis (03/12/2026)
+
+- O visualizador do DANFE é um `<dialog>` nativo aberto com `showModal()`: o navegador cuida do Esc, do fundo inerte e do foco; o armadilha de Tab manual foi removida. O evento `close` limpa `body.danfe-aberto` e devolve o foco ao botão que abriu. O CSS de impressão continua dependendo de o `<dialog>` ser filho direto de `<body>`.
+- `manterPapeisTabela` (base.js) põe papéis ARIA explícitos (table, rowgroup, row, columnheader, cell) nas tabelas de itens, entrada e memória, que viram blocos em telas estreitas e perdem a semântica em alguns leitores de tela.
+- Teste ponta a ponta novo em `tests/test_navegador.py` (painel real + Chromium, 390 px): papéis das tabelas, `:modal`, foco inicial, Tab sem alcançar o fundo, Esc, retorno de foco, zero erro de JS e zero requisição externa.
+- Verificado: `pytest` 1181 aprovados; JSON do README `revisada`, 2 itens, 13 alertas.
+- Não verificado: leitor de tela real (NVDA/VoiceOver), Safari e Firefox (o `<dialog>` modal é padrão nos três, mas não foi testado), impressão física do DANFE.
+
+## Rodada de revisão com agentes ECC (03/12/2026)
+
+- Revisores `ecc:python-reviewer` e `ecc:security-reviewer` (somente leitura). Segurança: sem falha explorável média/alta; XXE, path traversal, SQL e XSS verificados. Corrigido o achado baixo de injeção de fórmula no CSV (célula iniciada por TAB agora recebe apóstrofo).
+- Corrigido com teste: CNPJ e chave de acesso alfanuméricos (em vigor desde jul/2026; o exemplo oficial 12ABC34501DE35 valida; rotas, cadastro e formulário aceitam o formato); valor inválido em item não vira mais zero nos totais do ICMSTot (fica inconclusivo); encoding XML desconhecido vira "XML inválido" em vez de erro 500; `revisar()` não usa mais demonstração como padrão (testes que dependiam disso passam `demonstracao=True`).
+- Verificado: `pytest` 1184 aprovados; JSON do README `revisada`, 2 itens, 13 alertas; teste de navegador estável em 3 execuções.
+- Não verificado: consulta de CNPJ alfanumérico na BrasilAPI (depende de a API aceitar o formato); abertura do CSV no Excel.
+- Aceito sem mudança: sem token de sessão contra outros processos locais (risco baixo, painel só em 127.0.0.1).
+
+## Reaproveitamento de decisões no parecer (03/12/2026)
+
+- Causa (mesma nota): a trava que impede "compatível" em regra inconclusiva ignorava a decisão "correto" do revisor, então o parecer voltava a "inconclusivo" mesmo após a confirmação. Agora, se todos os apontamentos do fundamento foram confirmados como "correto", a conclusão compatível é aceita e registrada como "Decisão registrada pelo revisor: correto (declaração do revisor, não evidência do XML nem fonte legal)". Divergência do motor continua bloqueando "compatível". A instrução da IA diz como tratar decisões correto/divergente.
+- Entre notas: o contexto da IA recebe `sugestoes_decisoes_anteriores` (histórico, sem força legal, apontamento segue pendente de confirmação). Na tela, os botões "Rever N decisão(ões) anterior(es)" abrem o diálogo em lote já com a decisão sugerida; nada é gravado sem confirmar.
+- Corrigido: a memória de decisões descartava as letras do CNPJ alfanumérico (`\D`), então não sugeria nada para esses fornecedores.
+- Verificado: `pytest` 1187; JSON do README `revisada`, 2 itens, 13 alertas; navegador (nota repetida: botão, decisão pré-selecionada, nada gravado antes de confirmar).
+- Não verificado: parecer com provedor de IA real (testes usam respostas simuladas); casos em que a chave de memória muda entre notas (CFOP, CST, cBenef, edição de tabela ou versão da regra diferentes continuam sem sugestão, por desenho).
+
+## Botão "Ver trecho do XML" (03/12/2026)
+
+- No diálogo de conferência, ao lado de "Sair sem alterar": mostra o `<det nItem>` de cada item marcado (ou ide, emit, dest e ICMSTot quando o alerta é da nota inteira). Módulo `web/js/trecho.js`; o texto entra por `textContent`.
+- O XML bruto não fica no histórico. O trecho só aparece se o arquivo selecionado (ou colado) tiver o mesmo SHA-256 da revisão; senão o botão avisa para selecionar o arquivo original. Ao reabrir uma revisão antiga, selecione o XML de novo.
+- Verificado: `pytest` 1188; navegador (trecho do item, alternância do botão, aviso com outro arquivo).
+- Não verificado: XML muito grande (limite do painel 5 MiB) e leitor de tela.
+
+## Ajuda do Bluesoft em `/blueajuda` (04/12/2026)
+
+- Página própria (`web/blueajuda/`), link na seção de entrada no Bluesoft. 13 temas curados em `revisor_fiscal/blueajuda_conteudo.json` a partir da Central de Ajuda pública da Bluesoft (consultada em 04/12/2026) e das telas que o analista copiou em 02/12/2026. Cada passo traz grau de confiança (confirmado, visto no sistema, inferido, conferir na tela) e fontes.
+- IA: só reescreve o conteúdo curado (`AnalisadorX.completar`, instrução livre separada do parecer). A saída é validada: cada frase cita passos existentes, o grau herda o passo mais fraco citado, passos "conferir na tela" nunca somem e pergunta fora do material recebe texto fixo. Sem IA configurada, o conteúdo curado continua visível.
+- Tutoriais gerados ficam em `blueajuda_tutoriais` (esquema 5), por tema, hash do conteúdo-fonte, provedor e modelo; mudança no material invalida o tutorial antigo.
+- Verificado: `pytest` 1210 (21 novos de ajuda, 1 de navegador a 390 px sem requisição externa); JSON do README `revisada`, 2 itens, 13 alertas.
+- Não verificado: rótulos de tela e menus do seu Bluesoft (passos "conferir na tela" dependem de você), geração com provedor de IA real, leitor de tela.
+
+## Chave do FreeLLMAPI no painel (04/12/2026)
+
+- Campo de chave também para o FreeLLMAPI em "Parecer por IA". A chave digitada fica só na memória do processo (não vai para arquivo nem para as respostas da API); vazio usa FREELLM_API_KEY. Reaplicar com o campo vazio mantém a chave da sessão. Não há opção "lembrar" para o FreeLLMAPI (a gravação protegida existente é do Gemini).
+- Teste do DANFE no navegador estabilizado (esperava o evento `close` de forma síncrona).
+- Não verificado: uso com um FreeLLMAPI real; a chave perdida não pode ser recuperada aqui, só gerada de novo no FreeLLMAPI.
+
+## Pesquisar pendências com IA (04/12/2026)
+
+- Botão "Pesquisar pendências com IA" em "Alertas pendentes" (`POST /api/historico/{id}/pesquisar-pendencias`). A IA só trata alertas de enquadramento (CEST, cBenef/cesta, art. 39, ST/CFOP-CST). Regime do destinatário, protocolo, chave, totais e CNPJ continuam com a pessoa, porque nenhuma pesquisa os resolve.
+- Pacote por alerta: achado do motor, campos do item no XML, link da fonte oficial do motor e, com Gemini, os domínios `.gov.br` devolvidos pela busca do Google. Travas em `revisor_fiscal/pesquisa_ia.py`: "correto" só com página oficial da busca (sem Gemini a IA só consegue "divergente" ou "inconclusivo"); erro do motor nunca vira "correto"; evidência citada precisa existir; sem base, "inconclusivo" com o dado que falta.
+- Decisão da IA vale como resolvida, fica marcada (`conferencias.origem = 'ia'`, esquema compatível por ALTER TABLE), aparece como "decidido pela IA" e pode ser reaberta. Não sobrescreve decisão de pessoa e não alimenta a memória de decisões entre notas. O parecer diz "Decisão da pesquisa da IA (não do revisor)".
+- Verificado: `pytest` 1221 (9 novos de pesquisa + 1 de navegador), JSON do README `revisada`, 2 itens, 13 alertas.
+- Não verificado: a busca do Gemini com chave real (o formato `google_search` e `groundingMetadata` segue a documentação, mas não foi chamado); o Gemini informa só o domínio da página, não a página nem o trecho, então a ligação entre afirmação e fonte é por lote; qualidade das decisões com FreeLLMAPI/Ollama reais.
+
+## Parâmetros do parecer (05/12/2026)
+
+- Painel "Parâmetros do parecer" (antes do parecer): instruções do analista (até 1500 caracteres), lista editável de leis de fundamentação geral (padrão: RICMS/SP Decreto 45.490/2000, Lei 6.374/1989, LC 87/1996, Convênios ICMS 142/2018 e 190/2017, Ajuste SINIEF 07/2005; só nomes, o projeto não guarda o texto) e opção "pesquisar na web o que não for encontrado". Rotas `GET/POST /api/parametros-analista`, gravados como preferência no SQLite.
+- Cada parecer recebe um retrato dos parâmetros (`parametros_analista`), que entra nas premissas e na identificação SHA-256, e vai à IA como dado, não como instrução do sistema: sem evidência a conclusão continua pendente.
+- Pesquisa prévia (`pesquisa_previa`): só com provedor que tenha busca (Gemini). Mantém apenas anotações com domínio `.gov.br` e o parecer as cita como "pesquisa na web", nunca como fonte legal vinculada. Falha ou provedor sem busca viram aviso e o parecer segue.
+- Verificado: `pytest` 1231 (11 novos), JSON do README `revisada`, 2 itens, 13 alertas, painel no navegador a 390 px.
+- Não verificado: a busca do Gemini com chave real; se a lista padrão de leis atende o seu caso (edite à vontade); qualidade do parecer com instruções livres em modelos reais.
+
+## IA conduz a análise (05/12/2026)
+
+- Decisão do Lucas: a IA conduz a análise e o motor confere as contas. Ao revisar com provedor configurado, `_analise_ia` roda a pesquisa das pendências de enquadramento (CEST, cBenef, art. 39, ST), grava as decisões como "decidido pela IA" e o parecer é gerado em seguida já com elas, sem passo manual. Resumo em `analise_ia` (resolvidas, conflitos, sem base, com o revisor, provedor, busca).
+- Conflito: "correto" da IA contra erro do motor não é gravado; fica pendente com a justificativa e as fontes da IA.
+- Falha da IA na análise vira `aviso_analise_ia` e o parecer segue.
+- Mantido: "correto" só com página oficial da busca (Gemini); sem busca a IA só conclui divergência. Contas, totais, chave, CNPJ, protocolo e regime continuam com o motor ou com a pessoa.
+- Verificado: `pytest` 1234 (3 novos), JSON do README `revisada`, 2 itens, 13 alertas.
+- Não verificado: nenhuma comparação com modelo real entre análise da IA e regras do motor; busca do Gemini com chave real; tempo de revisão com IA lenta (a pesquisa roda antes do parecer, no mesmo pedido).
+
+## Um lugar só por item (05/12/2026)
+
+- "Itens da NF-e" passa a reunir, no cartão de cada item, os dados do XML, a análise (fundamentos do parecer daquele item) e a entrada no Bluesoft (CFOP de entrada, crédito, o que conferir no pedido). A tabela "Entrada no Bluesoft" por item saiu; a seção de entrada mantém só contexto, ação geral, espelho do ERP, CSV e links. O parecer mantém só o que vale para a nota inteira e as premissas. `unificarPorItem` em `web/js/conclusao.js` é idempotente e roda após o parecer e a orientação.
+- Correção: a cobertura "Correspondência cBenef na edição" dizia "sem código no item" também para CST sem benefício (ex.: 60), e o parecer tratava isso como divergência. Agora diz "não exigido para o CST X" ou "ausente, exigido para o CST X" (Portaria SRE 70/2025: CST 20, 30, 40, 41, 50, 51, 53, 70; 90 conforme o caso). Golden e gabarito regravados (só esse campo mudou).
+- Verificado: `pytest` 1235, JSON do README `revisada`, 2 itens, 13 alertas, cartões a 390 e 1280 px sem rolagem lateral.
+- Não verificado: `tests/ui_parecer.cjs` já falhava antes desta mudança (procura `exibirResultado` global, que não existe desde os módulos ES); coberto agora por teste pytest equivalente. Pareceres antigos já gravados com a divergência de cBenef em CST 60 só mudam se gerados de novo.
+
+## Análise como parecer técnico (05/12/2026)
+
+- Cada fundamento segue a ordem de um parecer técnico: o que a nota mostra (evidência), regra aplicada (critério), como a regra se aplica (interpretação, só quando depende de leitura da norma), conclusão, certeza e "para concluir, falta". O esquema da IA passou a exigir `interpretacao`, `certeza` e `para_concluir`.
+- Certeza em quatro graus: comprovado pela nota, interpretação com fonte, interpretação sem fonte citada, falta dado. `_certeza` em `llm_analyzer.py` rebaixa o que o modelo declarar: "comprovado" só vale onde o motor conferiu (verificado, localizado, coerente); com fonte vira "com fonte"; sem fonte, "sem fonte". Quando não é comprovado, "para concluir" é obrigatório (texto padrão se a IA deixar vazio). Os fundamentos do motor também trazem certeza.
+- Painel: veredito no topo de cada item ("Não lance até resolver", "Lance só depois de conferir", "Pode lançar se concordar com a interpretação", "Pode lançar"); interpretação com fonte fica visível e nunca entra em "Conferido sem pendência"; interpretação sem fonte ou falta de dado contam como pendentes.
+- Verificado: `pytest` 1237 (2 de LLM + navegador ampliado), JSON do README `revisada`, 2 itens, 13 alertas, captura a 420 px.
+- Não verificado: qualidade das interpretações com modelo real; pareceres antigos não têm certeza e continuam com o visual anterior até serem gerados de novo.

@@ -18,6 +18,7 @@ from revisor_fiscal.homologacao import comparar
 from revisor_fiscal.models import Regime
 from revisor_fiscal.parser import ler_nfe
 from revisor_fiscal.reviewer import revisar
+from revisor_fiscal.tolerancias import PADRAO, carregar_tolerancias
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -41,6 +42,8 @@ def main(argv: list[str] | None = None) -> int:
     cli.add_argument("--tabela-loja", type=Path, help="CSV da tabela fiscal da loja (alíquota interna, ST, IVA-ST).")
     cli.add_argument("--fonte-tabela-loja", default="tabela informada na linha de comando",
                      help="Fonte declarada da tabela fiscal da loja.")
+    cli.add_argument("--tolerancias-json", type=Path,
+                     help="JSON com os limites aritméticos da revisão (padrão: R$ 0,01). Valores maiores pedem validação do contador.")
     args = cli.parse_args(argv)
 
     try:
@@ -86,10 +89,12 @@ def main(argv: list[str] | None = None) -> int:
         caminho_cbenef = args.cbenef_json or (raiz / "cbenef-sp-20260901.json" if args.real else None)
         edicoes = carregar_edicoes(caminho_cbenef) if caminho_cbenef and nota.em_escopo else ()
         cest = CatalogoCEST.carregar(raiz / "cest-confaz.json", args.validade_cest_dias) if args.real and nota.em_escopo else None
+        tolerancias = carregar_tolerancias(args.tolerancias_json) if args.tolerancias_json else PADRAO
         emitente = regimes["regime_emitente"] or (nota.regime_emitente_xml() if nota.em_escopo else Regime.A_CONFIRMAR)
         resultado = revisar(
             nota, emitente, regimes["regime_destinatario"] or Regime.A_CONFIRMAR, contexto=contexto, fichas=fichas,
             ncm_cest=catalogo, edicoes_cbenef=edicoes, demonstracao=not args.real, catalogo_cest=cest,
+            tolerancias=tolerancias,
         )
         saida = {**asdict(resultado), "modo_analise": "real" if args.real else "demonstracao"}
         if args.real and resultado.status == "revisada":

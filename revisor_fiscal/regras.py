@@ -7,7 +7,8 @@ passa a depender do código, não do texto.
 """
 import re
 from .pmpf import FONTE as FONTE_PMPF
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from .orientacao import orientacao_de
 from typing import NamedTuple
 
 MOC = "https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf"
@@ -56,6 +57,9 @@ REGRAS: dict[str, Regra] = {r.id: r for r in (
           "https://www.planalto.gov.br/ccivil_03/Congresso/RSF/RSF13-2012.htm", "RSF 22/1989 e RSF 13/2012",
           "12% ou 4% conforme a origem; exceções da RSF 13/2012 e FCI não verificadas.",
           "Confirmar a origem declarada com a FCI quando houver conteúdo de importação."),
+    Regra("LEITURA_XML", "Leitura de XML com defeito tolerado (&amp; ausente)", MOC, "Leiaute 4.00",
+          "Só corrige \"&\" sem escape; a assinatura do original não confere com o texto corrigido.",
+          "Confirmar a autorização pela chave de acesso."),
     Regra("ST_ENTRADA", "Mercadoria com CEST recebida de outra UF sem ST retido", CV142, "Legislação de SP vigente",
           "Só ponto de conferência; não afirma que a ST é devida.",
           "Mapear as hipóteses de recolhimento na entrada previstas no RICMS/SP."),
@@ -173,6 +177,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("PREDBC_INVERTIDO", "CARGA_EFETIVA", r"^pRedBC \S+% parece indicar a base aplicada"),
     _p("BASE_ICMS_INCONCLUSIVA", "BASE_ICMS", r"^Base do ICMS inconclusiva"),
     _p("ALIQUOTA_INTERESTADUAL_DIVERGE", "ALIQUOTA_INTERESTADUAL", r"^Alíquota interestadual \S+% com origem"),
+    _p("XML_CORRIGIDO", "LEITURA_XML", r'^O XML recebido tem \d+ "&" sem escape'),
     _p("ST_ENTRADA_SEM_RETENCAO", "ST_ENTRADA", r"^Item com CEST \d+ recebido de \S+ sem ICMS-ST retido"),
     _p("ICMS_ST_DIVERGENTE", "ICMS_ST", r"^ICMS-ST destacado"),
     _p("ICMS_ST_INCONCLUSIVO", "ICMS_ST", r"^ICMS-ST inconclusivo"),
@@ -223,7 +228,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("PROTOCOLO_NAO_AUTORIZADO", "PROTOCOLO", r"^Protocolo com cStat"),
     _p("PROTOCOLO_VINCULO_INCONCLUSIVO", "PROTOCOLO", r"^Vínculo do protocolo inconclusivo"),
     _p("PROTOCOLO_CHAVE_DIVERGE", "PROTOCOLO", r"^A chave em infProt/chNFe diverge"),
-    _p("TOTAL_INCONCLUSIVO", "TOTAIS", r"^ICMSTot/vProd inconclusivo"),
+    _p("TOTAL_INCONCLUSIVO", "TOTAIS", r"^ICMSTot/(vProd|vBC|vICMS|vST|vIPI|vFrete|vDesc) inconclusivo"),
     _p("IPI_DIVERGE", "IPI", r"^IPI: vIPI "),
     _p("IPI_CST", "IPI", r"^IPI: CST do IPI "),
     _p("IPI_OPERANDOS", "IPI", r"^IPI: Operandos "),
@@ -240,6 +245,8 @@ PADROES: tuple[_Padrao, ...] = (
     _p("IBSCBS_DIVERGE", "IBSCBS", r"^IBS/CBS: valor destacado difere"),
     _p("IBSCBS_TOTAL_DIVERGE", "IBSCBS", r"^IBSCBSTot/"),
     _p("TOTAL_VNF_INCONCLUSIVO", "TOTAIS", r"^ICMSTot/vNF inconclusivo"),
+    _p("TOTAL_AUSENTE", "TOTAIS", r"^ICMSTot ausente"),
+    _p("TOTAL_VNF_AUSENTE", "TOTAIS", r"^ICMSTot/vNF ausente"),
     _p("TOTAL_VNF_DIVERGE", "TOTAIS", r"^ICMSTot/vNF R\$"),
     _p("TOTAL_DIVERGE", "TOTAIS", r"^ICMSTot/"),
     _p("PRODUTO_QCOM_VUNCOM", "PRODUTO", r"^vProd R\$ \S+ difere de qCom"),
@@ -259,6 +266,30 @@ class Achado:
     mensagem: str
     fonte: str
     vigencia: str
+    categoria: str = "geral"
+    orientacao: dict = field(default_factory=dict)
+
+
+def categoria_de(codigo: str) -> str:
+    """Tipo de pergunta que o painel faz ao analista para este código. Contrato com a interface:
+    o front usa este valor em vez de reconhecer o texto da mensagem."""
+    if codigo == "ART39_HIPOTESE":
+        return "art39"
+    if codigo == "PREDBC_INVERTIDO":
+        return "predbc"
+    if codigo == "ALIQUOTA_INTERESTADUAL_DIVERGE":
+        return "origem"
+    if codigo == "ST_ENTRADA_SEM_RETENCAO":
+        return "st_entrada"
+    if codigo.startswith("CEST"):
+        return "cest"
+    if codigo.startswith(("CBENEF", "CESTA")):
+        return "cbenef"
+    if codigo.startswith("REGIME") or codigo == "ART39_DESTINATARIO_PENDENTE":
+        return "regime"
+    if codigo in ("ART39_DADOS_INSUFICIENTES", "CARGA_DADOS_INSUFICIENTES"):
+        return "carga"
+    return "geral"
 
 
 def separar_item(mensagem: str) -> tuple[int | None, str]:
@@ -287,7 +318,9 @@ def montar_achados(erros: list[str], alertas: list[str], cobertura: list[str] = 
     for severidade, mensagens in (("erro", erros), ("alerta", alertas), ("cobertura", cobertura)):
         for mensagem in mensagens:
             codigo, regra = classificar(mensagem)
+            categoria = categoria_de(codigo)
             definicao = REGRAS[regra]
             achados.append(Achado(codigo, regra, separar_item(mensagem)[0], severidade, mensagem,
-                                  definicao.fonte, definicao.vigencia))
+                                  definicao.fonte, definicao.vigencia, categoria,
+                                  orientacao_de(categoria, separar_item(mensagem)[1])))
     return achados

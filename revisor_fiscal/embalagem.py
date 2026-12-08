@@ -19,6 +19,7 @@ consultados.
 import re
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
+from .gtin import digito_verificador_ok, uso_restrito
 from .memoria_calculo import moeda
 
 SEM_GTIN = "SEM GTIN"
@@ -42,12 +43,8 @@ def _dec(valor: object) -> Decimal | None:
 
 
 def gtin_valido(codigo: str | None) -> bool:
-    """Dígito verificador GS1 (módulo 10) para GTIN-8, 12, 13 e 14."""
-    if not codigo or not re.fullmatch(r"\d{8}|\d{12,14}", codigo):
-        return False
-    corpo, digito = codigo[:-1], int(codigo[-1])
-    soma = sum(int(c) * (3 if i % 2 == 0 else 1) for i, c in enumerate(reversed(corpo)))
-    return (10 - soma % 10) % 10 == digito
+    """Estrutura do campo da NF-e: só dígitos, 8/12/13/14 posições e dígito GS1 correto (gtin.py)."""
+    return bool(codigo) and re.fullmatch(r"\d{8}|\d{12,14}", codigo) is not None and digito_verificador_ok(codigo)
 
 
 def conferir_gtin(gtin: str | None, gtin_trib: str | None) -> list[str]:
@@ -67,6 +64,10 @@ def observacoes_gtin(gtin: str | None, gtin_trib: str | None, codigo_produto: st
                 if codigo_produto else "Sem GTIN no XML: localize o produto pela descrição."]
     if not gtin_valido(gtin) or not gtin_valido(gtin_trib):
         return []
+    restritos = [c for c in dict.fromkeys((gtin, gtin_trib)) if uso_restrito(c)]
+    if restritos:
+        return [f"GTIN {', '.join(restritos)} é de circulação restrita (prefixo 2 ou 02, código interno): não "
+                "identifica o produto fora da empresa; localize-o pelo código do fornecedor."]
     if gtin == gtin_trib:
         return ([f"cEANTrib {gtin_trib} é GTIN-14 (embalagem); a unidade tributável costuma ter o GTIN da unidade."]
                 if len(gtin_trib) == 14 else [f"GTIN {gtin}."])

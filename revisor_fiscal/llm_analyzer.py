@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 from typing import Protocol
 
+from .tolerancias import premissa_tolerancias
+
 
 class Analisador(Protocol):
     def gerar(self, erros: Sequence[str], alertas: Sequence[str]) -> str:
@@ -66,9 +68,23 @@ INSTRUCOES = (
     "Redija cada fundamento como parte de um relatório. Em evidencia descreva o valor, campo XML ou declaração observada; em criterio explique a regra aplicável; em conclusao compare os dois e explique por que conferem, divergem ou são insuficientes. Use números reais do item quando disponíveis. Trate uma questão por fundamento, sem repetir um alerta como justificativa. "
     "Cubra todos os itens e identifique nos fundamentos cada apontamento pelo ID recebido. "
     "Não repita fundamentos equivalentes do mesmo item. Se a questão for inconclusiva, cite o dado, documento ou fonte que falta para decidir. "
+    "Estruture cada fundamento como um parecer técnico curto: evidencia = o fato da nota; criterio = a norma (com artigo, se houver); "
+    "interpretacao = como a norma se aplica a este produto e operação, em até duas frases, quando a questão depender de leitura da norma "
+    "(deixe vazio se for só conta ou campo do XML); conclusao = o resultado; certeza = comprovado (conta ou campo do XML conferido), "
+    "fundamentado (interpretação apoiada em fonte citada ou pesquisa oficial), interpretacao (raciocínio sem fonte citada) ou falta_dado; "
+    "para_concluir = o dado ou documento exato que decidiria, obrigatório quando certeza não for comprovado. "
     "Para conclusões legais sem fonte aplicável, declare a questão inconclusiva. "
     "Separe a aritmética do ICMS do enquadramento no benefício. Decisões de conferência do usuário são declarações do revisor, "
     "não fatos do XML nem fontes legais. Registre-as como informação fornecida e explique seu efeito no apontamento. "
+    "O campo parametros_analista traz as instruções do analista e as leis de fundamentação geral que ele indicou; use-as para "
+    "orientar o foco, mas elas não substituem evidência: sem fonte ou dado, a conclusão continua pendente e você nomeia o que falta. "
+    "O campo pesquisa_previa traz anotações de busca na web em páginas oficiais; cite-as como 'pesquisa na web (domínio)', nunca como "
+    "fonte legal vinculada, e não as use sozinhas para declarar um item compatível. "
+    "Em conferencias_registradas_pelo_revisor, origem ia indica decisão da pesquisa automática, não do revisor: diga isso ao citá-la. "
+    "Quando conferencias_registradas_pelo_revisor trouxer decisão correto para um apontamento, não o repita como inconclusivo: "
+    "conclua como compatível por confirmação do revisor, diga que a conclusão se apoia nessa declaração e use o fundamento_informado. "
+    "Uma decisão divergente continua sendo divergência. Em sugestoes_decisoes_anteriores, a decisão de uma nota anterior idêntica "
+    "ainda não foi aplicada a esta nota: mencione-a como histórico e mantenha o apontamento pendente de confirmação. "
     "Casos semelhantes são históricos, sem força legal. Não aprove "
     "a nota e não prescreva alterações fiscais. Escreva um parecer breve. Em fontes_citadas, informe somente "
     "os códigos das fontes efetivamente mencionadas no parecer. Nos fundamentos use a chave exata de cobertura "
@@ -83,6 +99,24 @@ INSTRUCOES += (
     "busca em domínio oficial: cite-as como tal e recomende conferir o texto vigente. Fontes com abrangencia geral "
     "fundamentam regras gerais (base, alíquota, crédito, ST), não o enquadramento de um produto específico."
 )
+
+# Grau de certeza de cada fundamento, do mais forte ao mais fraco (rótulos mostrados no painel e no texto).
+CERTEZAS = {"comprovado": "Comprovado pela nota", "fundamentado": "Interpretação com fonte",
+            "interpretacao": "Interpretação sem fonte citada", "falta_dado": "Falta dado para concluir"}
+ESTADOS_COMPROVAVEIS = {"verificado", "localizado", "coerente", "cesta conferida"}
+
+
+def _certeza(f: dict, estado_regra: str, refs: list, decidido: bool) -> str:
+    """Grau de certeza aceito: nunca mais forte do que a evidência permite, seja o que for que o modelo declare."""
+    declarada = f.get("certeza") if f.get("certeza") in CERTEZAS else None
+    if estado_regra in ESTADOS_COMPROVAVEIS and declarada in (None, "comprovado"):
+        return "comprovado"
+    if declarada == "falta_dado" or estado_regra in {"inconclusivo", "pendente", "sem código no item"}:
+        return "falta_dado" if not (refs or decidido) else "fundamentado" if refs else "interpretacao"
+    if refs or decidido:
+        return "fundamentado" if declarada != "interpretacao" else "interpretacao"
+    return "interpretacao" if declarada != "falta_dado" else "falta_dado"
+
 
 FORMATO_PARECER = {
     "type": "object",
@@ -146,11 +180,14 @@ def _formato(dados: dict[str, object]) -> dict:
     fundamento = {"type": "object", "properties": {
         "item": {"type": "integer"}, "regra": {"type": "string"},
         "evidencia": {"type": "string"}, "criterio": {"type": "string"},
-        "conclusao": {"type": "string"}, "fontes": {"type": "array", "items": {"type": "string"}},
+        "interpretacao": {"type": "string"}, "conclusao": {"type": "string"},
+        "certeza": {"type": "string", "enum": list(CERTEZAS)}, "para_concluir": {"type": "string"},
+        "fontes": {"type": "array", "items": {"type": "string"}},
         "cenarios": {"type": "array", "maxItems": MAX_CENARIOS_PARECER, "items": {"type": "object", "properties": {
             "premissa": {"type": "string"}, "conclusao": {"type": "string"}, "entrada": {"type": "string"},
             "confirmar": {"type": "string"}}, "required": ["premissa", "conclusao", "entrada", "confirmar"]}}},
-        "required": ["item", "regra", "evidencia", "criterio", "conclusao", "fontes", "cenarios"]}
+        "required": ["item", "regra", "evidencia", "criterio", "interpretacao", "conclusao", "certeza", "para_concluir",
+                     "fontes", "cenarios"]}
     itens = dados["itens"]
     fundamento["properties"]["item"]["enum"] = [item["numero"] for item in itens]
     fundamento["properties"]["regra"]["enum"] = sorted({
@@ -173,7 +210,11 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
     contexto = {campo: dados[campo] for campo in (
         "emissao", "uf_emitente", "regime_emitente", "regime_destinatario",
             "premissa_alimentacao_humana", "contexto_declarado", "finalidade_compra", "perfis_aplicados", "instrucoes_revisor", "ind_final", "erros", "alertas", "tabela_cbenef", "tabela_cest", "fontes_legais", "casos_semelhantes", "itens_art39_compativeis",
+            "tolerancias", "parametros_analista", "pesquisa_previa",
     ) if campo in dados}
+    # A margem aceita nas contas muda o que é divergência; a IA precisa dela para explicar o resultado.
+    if "tolerancias" in dados:
+        contexto["premissa_tolerancias"] = premissa_tolerancias(dados)
     if dados.get("modo_analise") == "real":
         contexto["premissa_alimentacao_humana"] = True
     contexto["itens"] = [
@@ -191,12 +232,20 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
     conferencias = {
         alerta: {
             "decisao": decisoes_alertas.get(alerta, "anterior"),
+            "origem": "ia" if alerta in dados.get("alertas_decididos_pela_ia", []) else "revisor",
             "fundamento_informado": dados.get("respostas_conferencia", {}).get(alerta, ""),
         }
         for alerta in alertas_confirmados
     }
     if conferencias:
         contexto["conferencias_registradas_pelo_revisor"] = conferencias
+    anteriores = [
+        {"apontamento": s.get("alerta"), "decisao": s.get("decisao"), "resposta": s.get("resposta"),
+         "revisao_origem": (s.get("origem") or {}).get("revisao"), "data": s.get("criada_em")}
+        for s in dados.get("sugestoes_memoria", []) if s.get("alerta") not in alertas_confirmados
+    ]
+    if anteriores:
+        contexto["sugestoes_decisoes_anteriores"] = anteriores
     respostas = dados.get("informacoes_usuario", {})
     if respostas:
         respostas_nota = {k: v for k, v in respostas.items()
@@ -239,6 +288,18 @@ def _linhas_cenarios(cenarios: object, numero: int) -> list[str]:
             linha += f" Para confirmar: {campos['confirmar']}"
         linhas.append(linha)
     return linhas
+
+# Estados de cobertura em que o motor não sustenta conformidade; o parecer não pode concluir "compatível".
+ESTADOS_SEM_CONFORMIDADE = frozenset({"divergente", "diverge", "inconclusivo", "predbc_invertido"})
+
+
+def _conclusao_compativel(conclusao: str) -> bool:
+    """Reconhece a conclusão positiva que o próprio prompt manda usar ("compatível nas verificações executadas")."""
+    achado = re.search(r"(?<![\w])compat[ií]vel\b", conclusao)
+    if not achado:
+        return False
+    antes = conclusao[max(0, achado.start() - 24):achado.start()]
+    return not re.search(r"\b(n[aã]o|parcialmente|pendente|inconclusiv[oa])\b", antes)
 
 
 def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, list[str]]:
@@ -286,6 +347,22 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                 r"\b(n[aã]o|inconclusiv[oa]|pendente)\b",
                 conclusao_normalizada[max(0, conclusao_positiva.start() - 24):conclusao_positiva.start()],
             )
+            estado_regra = str(cobertura.get(regra, "")).casefold()
+            # Todos os apontamentos do fundamento já foram confirmados como "correto" pelo revisor?
+            ids_declarados = f.get("apontamentos")
+            decisoes_nota = dados.get("decisoes_alertas", {})
+            confirmado_pelo_revisor = (
+                isinstance(ids_declarados, list) and bool(ids_declarados)
+                and all(isinstance(k, str) and k in achados
+                        and decisoes_nota.get(f"Item {achados[k][0]}: {achados[k][1]}") == "correto"
+                        for k in ids_declarados))
+            # A confirmação do revisor resolve a pendência "inconclusivo", mas não apaga uma divergência do motor.
+            bloqueados = ESTADOS_SEM_CONFORMIDADE - ({"inconclusivo"} if confirmado_pelo_revisor else set())
+            if estado_regra in bloqueados and _conclusao_compativel(conclusao_normalizada):
+                raise ParecerInconsistente(
+                    f"Item {f['item']}: parecer declara compatibilidade em regra que o motor marcou como "
+                    f"{estado_regra} ({regra})."
+                )
             if erros_item and conclusao_positiva and not negacao_proxima:
                 raise ParecerInconsistente(
                     f"Item {f['item']}: parecer declara conformidade apesar de erro registrado pelo motor."
@@ -315,7 +392,9 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
             if regra in {"CEST", "Correspondência cBenef na edição"} and not especificas and len(decisoes_registradas) == 1:
                 # A declaração do revisor resolve a pendência documental; a falta de fonte fica explícita.
                 detalhe = "decisão do revisor; fonte legal não vinculada ao item"
-                conclusao = (f"Decisão registrada pelo revisor: {decisoes_registradas.pop()}. "
+                pela_ia = all(f"Item {f['item']}: {achados[i][1]}" in dados.get("alertas_decididos_pela_ia", []) for i in ids)
+                quem = "Decisão da pesquisa da IA (não do revisor)" if pela_ia else "Decisão registrada pelo revisor"
+                conclusao = (f"{quem}: {decisoes_registradas.pop()}. "
                              "Sem fonte legal vinculada ao item, a conclusão se apoia nessa declaração. " + conclusao)
             elif regra in {"CEST", "Correspondência cBenef na edição"} and not especificas:
                 detalhe = "conferência documental pendente"
@@ -326,11 +405,14 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                 decisoes.get(f"Item {f['item']}: {achados[identificador][1]}") == "divergente"
                 for identificador in ids
             )
+            if confirmado_pelo_revisor and not conclusao.startswith("Decisão registrada pelo revisor"):
+                conclusao = ("Decisão registrada pelo revisor: correto (declaração do revisor, não evidência do XML "
+                             "nem fonte legal). " + conclusao)
             if divergencia_confirmada and not conclusao.startswith("Decisão registrada pelo revisor"):
                 conclusao = "Decisão registrada pelo revisor: divergente. " + conclusao
             cabecalho = f"Item {f['item']} · {regra} ({cobertura[regra]}) · {detalhe}."
             partes = [cabecalho]
-            for campo, rotulo in (("evidencia", "Evidência"), ("criterio", "Critério")):
+            for campo, rotulo in (("evidencia", "Evidência"), ("criterio", "Critério"), ("interpretacao", "Interpretação")):
                 valor = f.get(campo)
                 if isinstance(valor, str) and valor.strip():
                     if campo == "criterio" and detalhe == "conferência documental pendente":
@@ -342,6 +424,13 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                 if chave in fundamentos_vistos:
                     continue
                 fundamentos_vistos.add(chave)
+            certeza = _certeza(f, estado_regra, refs, bool(decisoes_registradas) or confirmado_pelo_revisor)
+            partes.append("Certeza: " + CERTEZAS[certeza])
+            falta = f.get("para_concluir")
+            if certeza != "comprovado":
+                falta = " ".join(falta.split()) if isinstance(falta, str) and falta.strip() else (
+                    "Documento ou fonte oficial que confirme o enquadramento deste produto na operação.")
+                partes.append("Para concluir: " + falta)
             partes.extend(_linhas_cenarios(f.get("cenarios"), f["item"]))
             blocos_por_item[f["item"]]["\n".join(partes)] = None
         faltantes = sorted({i for i, item in itens.items() if item.get("cobertura")} - cobertos)
@@ -383,6 +472,10 @@ class AnalisadorOllama:
     def __init__(self, modelo: str, porta: int = 11434) -> None:
         self.modelo = modelo
         self.porta = porta
+
+    def completar(self, sistema: str, usuario: str, esquema: dict) -> str:
+        """JSON bruto de uma instrução livre (ajuda do Bluesoft, pesquisa de pendências): mesmo transporte do parecer."""
+        return self._completar(sistema, usuario, esquema, str)
 
     def gerar_contextual(self, dados: dict[str, object]) -> tuple[str, list[str]]:
         """Pede um parecer ao Ollama local e confere os identificadores citados."""
@@ -433,6 +526,52 @@ class AnalisadorGemini:
             raise ValueError("Informe apenas o identificador do modelo Gemini.")
         self._chave = chave
         self.modelo = modelo
+
+    def completar(self, sistema: str, usuario: str, esquema: dict) -> str:
+        """JSON bruto de uma instrução livre (ajuda do Bluesoft, pesquisa de pendências): mesmo transporte do parecer."""
+        return self._completar(sistema, usuario, esquema, str)
+
+    def pesquisar_estruturado(self, sistema: str, usuario: str, esquema: dict) -> tuple[str, list[dict]]:
+        """Instrução livre com busca do Google. Devolve (JSON bruto, páginas consultadas com o domínio de cada uma).
+
+        A API não aceita esquema estruturado junto com a busca, então o esquema segue no texto do pedido.
+        O Gemini informa só o domínio de cada página consultada; é isso que a validação usa.
+        Não verificado com chave real: se a API recusar, o chamador volta para `completar` sem busca.
+        """
+        requisicao = {
+            "systemInstruction": {"parts": [{"text": sistema + " Responda apenas com JSON neste esquema: "
+                                             + json.dumps(esquema, ensure_ascii=False)}]},
+            "contents": [{"role": "user", "parts": [{"text": usuario}]}],
+            "tools": [{"google_search": {}}],
+            "generationConfig": {"maxOutputTokens": LIMITE_SAIDA_TOKENS, "temperature": 0},
+        }
+        conexao = HTTPSConnection("generativelanguage.googleapis.com", timeout=90)
+        try:
+            conexao.request("POST", f"/v1beta/models/{self.modelo}:generateContent",
+                            json.dumps(requisicao).encode("utf-8"),
+                            {"Content-Type": "application/json", "x-goog-api-key": self._chave})
+            resposta = conexao.getresponse()
+            if resposta.status != 200:
+                raise _falha_http("A API Gemini", resposta.status)
+            candidato = (json.loads(resposta.read(1_048_576)).get("candidates") or [{}])[0]
+            if candidato.get("finishReason") != "STOP":
+                raise ParecerIndisponivel("A API Gemini não entregou uma resposta completa.")
+            texto = "".join(p.get("text", "") for p in candidato["content"]["parts"] if not p.get("thought"))
+            texto = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", texto)
+            paginas = []
+            for trecho in (candidato.get("groundingMetadata") or {}).get("groundingChunks") or []:
+                dominio = str((trecho.get("web") or {}).get("title") or "").strip().lower()
+                if re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}", dominio):
+                    paginas.append({"url": f"https://{dominio}", "titulo": dominio})
+            return texto, paginas
+        except ParecerIndisponivel:
+            raise
+        except TimeoutError:
+            raise FalhaTemporaria("A API Gemini excedeu o tempo de espera de 90 segundos.") from None
+        except (OSError, HTTPException, ValueError, KeyError, TypeError, AttributeError):
+            raise ParecerIndisponivel("A API Gemini está indisponível ou a resposta é inválida.") from None
+        finally:
+            conexao.close()
 
     def gerar_contextual(self, dados: dict[str, object]) -> tuple[str, list[str]]:
         """Solicita JSON estruturado à API Gemini e valida as fontes."""
@@ -530,6 +669,10 @@ class AnalisadorFreeLLM:
         self._chave = chave
         self.modelo = modelo
 
+    def completar(self, sistema: str, usuario: str, esquema: dict) -> str:
+        """JSON bruto de uma instrução livre (ajuda do Bluesoft, pesquisa de pendências): mesmo transporte do parecer."""
+        return self._completar(sistema, usuario, esquema, str)
+
     def gerar_contextual(self, dados: dict[str, object]) -> tuple[str, list[str]]:
         """Solicita JSON e verifica o parecer com as regras locais."""
         return self._completar(INSTRUCOES, _preparar_contexto(dados), _formato(dados), lambda texto: _ler_parecer(texto, dados))
@@ -595,6 +738,17 @@ class AnalisadorComReserva:
         except FalhaTemporaria as primeira:
             try:
                 return self.reserva._completar(instrucoes, prompt, formato, ler)
+            except FalhaTemporaria as segunda:
+                raise FalhaTemporaria(f"{primeira} Reserva: {segunda}",
+                                      max(getattr(primeira, "espera", 0), segunda.espera)) from segunda
+
+    def completar(self, sistema: str, usuario: str, esquema: dict) -> str:
+        """Instrução livre com a mesma reserva do parecer: só falha temporária aciona o provedor alternativo."""
+        try:
+            return self.principal.completar(sistema, usuario, esquema)
+        except (FalhaTemporaria, ParecerInconsistente) as primeira:
+            try:
+                return self.reserva.completar(sistema, usuario, esquema)
             except FalhaTemporaria as segunda:
                 raise FalhaTemporaria(f"{primeira} Reserva: {segunda}",
                                       max(getattr(primeira, "espera", 0), segunda.espera)) from segunda

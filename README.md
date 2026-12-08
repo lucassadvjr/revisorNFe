@@ -45,6 +45,10 @@ Use `python main.py --real --xml exemplo.xml` para executar o motor com os catá
 
 Para um piloto com XML real, inicie o painel com `python painel.py --banco piloto.sqlite3 --base-legal-json exemplo-base-legal.json`. Se houver catálogos preparados para as datas do piloto, acrescente `--cbenef-json caminho.json`. Selecione o XML modelo 55, informe os regimes efetivos e compare as pendências com a legislação e com a tabela correspondente. Os catálogos incluídos têm cobertura parcial.
 
+### Tolerâncias aritméticas
+
+As conferências de arredondamento usam limites que podem ser ajustados com `--tolerancias-json arquivo.json` no CLI (`revisor_fiscal/tolerancias.py`). Campos aceitos, todos decimais com ponto ou vírgula: `valor_reais` (ICMS próprio e ICMS-ST, padrão R$ 0,01), `base_relativa_pct` (parcela proporcional à base integral somada ao `valor_reais` na base do ICMS, padrão 0,01%), `totais_reais` (ICMSTot e vNF, padrão R$ 0,01), `produto_reais` (qCom × vUnCom, padrão R$ 0,01) e `carga_pontos_pct` (carga efetiva × nominal, padrão 0,02 ponto percentual). Há tetos de segurança por campo; valor fora do teto, negativo, com expoente ou desconhecido recusa a execução. A revisão registra os limites usados em `tolerancias` (com `personalizada`) e a memória de cálculo mostra o limite de cada conta. São conveniências de triagem, sem alcance legal: valores acima do padrão devem ser validados com o contador. FCP, diferimento, IBS/CBS e PMPF continuam comparando ao centavo.
+
 ### Consulta NCM × CEST
 
 Na coluna NCM, clique em **Pesquisar base legal** para abrir uma busca no Google restrita aos domínios da legislação paulista e do CONFAZ. A consulta inclui NCM e, quando disponível, CEST, com e sem pontuação. Confira a descrição e a vigência do dispositivo em relação à emissão da nota. A abertura da busca é manual.
@@ -160,6 +164,20 @@ Informe a **finalidade da compra** no painel (revenda, uso e consumo, industrial
 O botão **Baixar planilha da entrada (CSV)** gera uma linha por item (valores, carga efetiva, CFOP de entrada, crédito, pedido e pendências) no formato do Excel em português, para conferir o pedido no ERP.
 
 O painel guarda, por CNPJ, o último regime e a finalidade declarados para a loja destinatária e o CNAE e a atividade declarados para o fornecedor. Na próxima nota, esses campos são preenchidos com a origem visível ("revisão #N, data"); o valor do formulário sempre prevalece. A memória de decisões vale para o mesmo produto do mesmo fornecedor (código, GTIN, NCM, CEST, CST, cBenef, CFOP, origem e percentuais), independentemente de quantidade e valor; regras aritméticas (base, ICMS, ST, totais) não geram sugestão. Sugestões continuam exigindo confirmação.
+
+## Parâmetros do parecer
+
+Em "Parâmetros do parecer" você escreve instruções para a IA (por exemplo, pesquisar o artigo do RICMS/SP quando faltar um tributo), edita a lista de leis de fundamentação geral e liga a pesquisa na web. Os parâmetros valem para os próximos pareceres e entram na identificação SHA-256 das premissas. A pesquisa na web exige Gemini; ela aproveita só páginas `.gov.br` e o parecer a cita como "pesquisa na web", não como fonte legal. As instruções orientam o foco e não substituem evidência.
+
+## Pesquisa da IA nas pendências
+
+Com um provedor de IA configurado, a análise passa pela IA automaticamente ao revisar: ela decide as pendências de enquadramento e o parecer já sai com essas decisões e a fundamentação usada, sem etapa manual. O motor continua responsável pelas contas (base × alíquota, totais, chave, CNPJ). Quando a IA considera correto algo que o motor marcou como erro, o alerta fica como conflito para você decidir. O botão abaixo só repete a pesquisa.
+
+Em "Alertas pendentes", o botão "Pesquisar pendências com IA" pede ao provedor configurado que analise os alertas de enquadramento (CEST, cBenef, art. 39, ST) com o XML, o achado do motor e, no Gemini, páginas `.gov.br` da busca. A decisão fica marcada como "decidido pela IA", pode ser reaberta e não vira memória entre notas. "Correto" exige página oficial da busca; sem ela a IA só aponta divergência ou diz qual dado falta. Pendências que dependem de informação sua (regime do destinatário, protocolo na SEFAZ) continuam com você. A busca do Gemini ainda não foi testada com chave real.
+
+## Ajuda do Bluesoft (`/blueajuda`)
+
+Tutoriais curtos de como conferir a entrada no Bluesoft, em `http://127.0.0.1:8771/blueajuda`. O conteúdo vem de `revisor_fiscal/blueajuda_conteudo.json` (fontes e grau de confiança por passo). Com IA configurada, o botão "Simplificar com IA" reescreve o tema em linguagem simples e a caixa de pergunta responde só com base no material; sem IA, o conteúdo curado aparece igual. Para corrigir um passo, edite o JSON: o hash muda e tutoriais antigos deixam de valer. A ajuda orienta; não lança nada no ERP.
 
 ## Como trocar as tabelas e o parecer
 

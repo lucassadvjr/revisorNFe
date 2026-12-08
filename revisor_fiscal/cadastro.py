@@ -7,8 +7,8 @@ from urllib.request import urlopen
 
 def consultar_cadastro(cnpj: str, fonte: str = "BrasilAPI") -> dict:
     """Consulta apenas o estabelecimento solicitado e filtra os campos públicos."""
-    if not re.fullmatch(r"[0-9]{14}", cnpj):
-        raise ValueError("A consulta exige CNPJ numérico de 14 dígitos.")
+    if not re.fullmatch(r"[0-9A-Z]{12}[0-9]{2}", cnpj):
+        raise ValueError("A consulta exige CNPJ de 14 posições.")
     endpoints = {"BrasilAPI": "https://brasilapi.com.br/api/cnpj/v1/", "CNPJ.ws": "https://publica.cnpj.ws/cnpj/"}
     with urlopen(endpoints[fonte] + cnpj, timeout=8) as resposta:
         dados = json.loads(resposta.read(512_000))

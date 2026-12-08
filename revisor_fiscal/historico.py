@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from .banco import conectar
 
+from .gtin import gtin_valido
 from .models import Item, Nota, Regime
 from .embeddings import cosseno_denso
 from .integridade import dv_cnpj_valido
@@ -41,6 +42,32 @@ class RevisaoDuplicada(Exception):
         self.identificador = identificador
 
 
+def _digitos(valor: object) -> str:
+    return re.sub(r"\D", "", str(valor or ""))
+
+
+def identidade_produto(atual: dict, anterior: dict, mesmo_emitente: bool) -> str | None:
+    """Diz por qual identificador o item anterior é o mesmo produto, sem inferir por descrição.
+
+    GTIN válido (8, 12, 13 ou 14 dígitos, não zerado) vale entre fornecedores; o código interno (cProd)
+    só identifica o produto dentro do mesmo CNPJ emitente. Limite: um GTIN reaproveitado pelo fabricante
+    ou um cProd reciclado pelo fornecedor ainda pareceria o mesmo produto; por isso a sugestão segue
+    dependendo de confirmação do analista.
+    """
+    gtin = _digitos(atual.get("gtin"))
+    if gtin_valido(gtin) and gtin == _digitos(anterior.get("gtin")):
+        return "GTIN"
+    codigo = str(atual.get("codigo_produto") or "").strip().casefold()
+    if mesmo_emitente and codigo and codigo == str(anterior.get("codigo_produto") or "").strip().casefold():
+        return "código do fornecedor"
+    return None
+
+
+def _sem_derivados(resultado: dict) -> str:
+    """Serializa a revisão sem blocos recalculados a cada consulta (ex.: o espelho do Bluesoft)."""
+    return json.dumps({k: v for k, v in resultado.items() if k not in {"bluesoft", "aviso_bluesoft"}}, ensure_ascii=False)
+
+
 class Historico:
     def __init__(self, caminho: Path) -> None:
         self.caminho = caminho
@@ -68,6 +95,10 @@ class Historico:
                 cnpj TEXT NOT NULL, fonte TEXT NOT NULL, consultado REAL NOT NULL,
                 dados TEXT NOT NULL, PRIMARY KEY (cnpj, fonte)
             )""")
+            banco.execute("""CREATE TABLE IF NOT EXISTS blueajuda_tutoriais (
+                tema TEXT NOT NULL, hash_fonte TEXT NOT NULL, provedor TEXT NOT NULL, modelo TEXT NOT NULL,
+                gerado_em TEXT NOT NULL, conteudo TEXT NOT NULL, PRIMARY KEY (tema, hash_fonte, provedor, modelo)
+            )""")
             banco.execute("CREATE TABLE IF NOT EXISTS conferencias (revisao INTEGER, alerta TEXT, PRIMARY KEY(revisao, alerta))")
             if "decisao" not in {r[1] for r in banco.execute("PRAGMA table_info(conferencias)")} :
                 banco.execute("ALTER TABLE conferencias ADD COLUMN decisao TEXT DEFAULT 'anterior'")
@@ -75,6 +106,8 @@ class Historico:
                 banco.execute("ALTER TABLE conferencias ADD COLUMN resposta TEXT")
             # Código estável do achado (regras.py). Migração aditiva: registros antigos são
             # preenchidos pelo texto, que continua sendo a chave primária.
+            if "origem" not in {r[1] for r in banco.execute("PRAGMA table_info(conferencias)")}:
+                banco.execute("ALTER TABLE conferencias ADD COLUMN origem TEXT NOT NULL DEFAULT 'revisor'")
             if "codigo" not in {r[1] for r in banco.execute("PRAGMA table_info(conferencias)")}:
                 banco.execute("ALTER TABLE conferencias ADD COLUMN codigo TEXT")
             banco.executemany("UPDATE conferencias SET codigo=? WHERE revisao=? AND alerta=?",
@@ -104,6 +137,9 @@ class Historico:
                 cnpj TEXT NOT NULL, papel TEXT NOT NULL, dados TEXT NOT NULL, atualizado_em TEXT NOT NULL,
                 revisao_origem INTEGER, PRIMARY KEY (cnpj, papel)
             )""")
+            banco.execute("""CREATE TABLE IF NOT EXISTS preferencias (
+                chave TEXT PRIMARY KEY, valor TEXT NOT NULL, atualizado_em TEXT NOT NULL
+            )""")
             banco.execute("""
                 CREATE TABLE IF NOT EXISTS embeddings_itens (
                     revisao_id INTEGER NOT NULL,
@@ -113,6 +149,38 @@ class Historico:
                     PRIMARY KEY (revisao_id, numero, modelo)
                 )
             """)
+
+    def preferencia(self, chave: str) -> dict | None:
+        """Lê uma preferência do painel (JSON) com a data da última alteração; None se nunca gravada."""
+        with closing(conectar(self.caminho)) as banco:
+            linha = banco.execute("SELECT valor, atualizado_em FROM preferencias WHERE chave=?", (chave,)).fetchone()
+        return None if linha is None else {"valor": json.loads(linha[0]), "atualizado_em": linha[1]}
+
+    def salvar_preferencia(self, chave: str, valor: dict) -> None:
+        """Grava (ou substitui) uma preferência do painel."""
+        agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with closing(conectar(self.caminho)) as banco, banco:
+            banco.execute("INSERT OR REPLACE INTO preferencias VALUES (?,?,?)",
+                          (chave, json.dumps(valor, ensure_ascii=False), agora))
+
+    def apagar_preferencia(self, chave: str) -> None:
+        with closing(conectar(self.caminho)) as banco, banco:
+            banco.execute("DELETE FROM preferencias WHERE chave=?", (chave,))
+
+    def tutorial_blueajuda(self, tema: str, hash_fonte: str) -> dict | None:
+        """Último tutorial gerado para o tema com o conteúdo-fonte atual; None se o material mudou ou nunca foi gerado."""
+        with closing(conectar(self.caminho)) as banco:
+            linha = banco.execute("""SELECT conteudo, provedor, modelo, gerado_em FROM blueajuda_tutoriais
+                                     WHERE tema=? AND hash_fonte=? ORDER BY gerado_em DESC LIMIT 1""",
+                                  (tema, hash_fonte)).fetchone()
+        return None if not linha else {**json.loads(linha[0]), "provedor": linha[1], "modelo": linha[2], "gerado_em": linha[3]}
+
+    def salvar_tutorial_blueajuda(self, tema: str, hash_fonte: str, provedor: str, modelo: str, conteudo: dict) -> None:
+        """Grava (ou substitui) o tutorial do tema para este conteúdo-fonte e este modelo; versões antigas ficam."""
+        with closing(conectar(self.caminho)) as banco, banco:
+            banco.execute("""INSERT OR REPLACE INTO blueajuda_tutoriais VALUES (?, ?, ?, ?, ?, ?)""",
+                          (tema, hash_fonte, provedor, modelo, datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                           json.dumps(conteudo, ensure_ascii=False)))
 
     def perfil(self, cnpj: str | None, papel: str) -> dict | None:
         """Devolve o último contexto declarado para o CNPJ no papel (destinatario ou fornecedor)."""
@@ -177,7 +245,7 @@ class Historico:
                     raise RevisaoDuplicada(anterior[0])
             cursor = banco.execute(
                 "INSERT INTO revisoes (criada_em, emissao, uf_emitente, resultado) VALUES (?, ?, ?, ?)",
-                (criada_em, emissao, uf_emitente, json.dumps(resultado, ensure_ascii=False)),
+                (criada_em, emissao, uf_emitente, _sem_derivados(resultado)),
             )
             revisao_id = int(cursor.lastrowid)
             if nota:
@@ -213,6 +281,7 @@ class Historico:
                 return []
             consultas: dict[tuple, list] = {}
             itens_anteriores: dict[int, dict[int, dict]] = {}
+            cnpjs_anteriores: dict[int, str] = {}
             for item in nota.itens:
                 vetor = vetor_descricao(item.descricao)
                 subposicao = item.ncm[:6] if len(item.ncm) == 8 and item.ncm.isascii() and item.ncm.isdigit() else None
@@ -235,19 +304,28 @@ class Historico:
                     usa_embedding = bool(semantico and embedding and len(embedding) == len(semantico))
                     score = cosseno_denso(semantico, embedding) if usa_embedding else similaridade(vetor, json.loads(salvo))
                     exato = ncm == item.ncm
+                    if rid not in itens_anteriores:
+                        linha = banco.execute("""SELECT json_extract(resultado, '$.itens'),
+                            json_extract(resultado, '$.cnpj_emitente') FROM revisoes WHERE id = ?""", (rid,)).fetchone()
+                        itens_anteriores[rid] = {i.get("numero"): i for i in json.loads(linha[0] or "[]")} if linha else {}
+                        cnpjs_anteriores[rid] = _digitos(linha[1]) if linha else ""
+                    produto = identidade_produto(
+                        {"gtin": item.gtin, "codigo_produto": item.codigo_produto},
+                        itens_anteriores[rid].get(numero, {}),
+                        bool(_digitos(nota.cnpj_emitente)) and _digitos(nota.cnpj_emitente) == cnpjs_anteriores[rid])
                     limite = (0.65 if usa_embedding else 0.35) if exato else 0.80
-                    if score >= limite:
-                        ranking.append((exato, score, rid, numero, emissao, ncm, usa_embedding))
-                for exato, score, rid, numero, emissao, ncm, sem in sorted(ranking, reverse=True)[:3]:
+                    if produto and exato:
+                        # Mesmo produto por identificador: a descrição pode variar entre notas.
+                        ranking.append((True, 1.0 + score, rid, numero, emissao, ncm, usa_embedding, produto))
+                    elif score >= limite:
+                        ranking.append((exato, score, rid, numero, emissao, ncm, usa_embedding, produto))
+                for exato, score, rid, numero, emissao, ncm, sem, produto in sorted(
+                        ranking, key=lambda r: (r[7] is not None, r[0], r[1], r[2]), reverse=True)[:3]:
                     prefixo = f"Item {numero}: "
                     decisoes = banco.execute(
                         "SELECT alerta, decisao, codigo FROM conferencias WHERE revisao=? AND alerta LIKE ? ORDER BY alerta",
                         (rid, prefixo + "%"),
                     )
-                    if rid not in itens_anteriores:
-                        linha = banco.execute("SELECT json_extract(resultado, '$.itens') FROM revisoes WHERE id = ?",
-                                              (rid,)).fetchone()
-                        itens_anteriores[rid] = {i.get("numero"): i for i in json.loads(linha[0] or "[]")} if linha else {}
                     anterior = itens_anteriores[rid].get(numero, {})
                     diferencas = {campo: {"atual": getattr(item, campo), "anterior": anterior.get(campo)}
                                   for campo in ("cst", "csosn", "cest", "cbenef", "aliquota", "reducao")
@@ -257,6 +335,7 @@ class Historico:
                         "emissao": emissao, "similaridade": round(score, 3),
                         "metodo": "semantico" if sem else "lexical", "ncm_historico": ncm,
                         "correspondencia": "mesmo NCM" if exato else "mesma subposição (6 dígitos)",
+                        "mesmo_produto": produto,
                         "conferencias": [{"alerta": alerta[len(prefixo):], "decisao": decisao, "codigo": codigo or codigo_de(alerta)}
                                          for alerta, decisao, codigo in decisoes if decisao in ("correto", "divergente")],
                     })
@@ -287,6 +366,7 @@ class Historico:
             decisoes = dict(banco.execute(
                 "SELECT alerta, decisao FROM conferencias WHERE revisao=? ORDER BY alerta", (id_revisao,)))
             respostas = dict(banco.execute("SELECT alerta, resposta FROM conferencias WHERE revisao=? AND resposta IS NOT NULL", (id_revisao,)))
+            pela_ia = [a for (a,) in banco.execute("SELECT alerta FROM conferencias WHERE revisao=? AND origem='ia'", (id_revisao,))]
         if linha is None:
             return None
         resultado = json.loads(linha[0])
@@ -297,6 +377,8 @@ class Historico:
         if decisoes:
             resultado["alertas_confirmados"] = list(decisoes)
             resultado["decisoes_alertas"] = decisoes
+        if pela_ia:
+            resultado["alertas_decididos_pela_ia"] = pela_ia
         if sugestoes := self._sugestoes_memoria(resultado, id_revisao):
             resultado["sugestoes_memoria"] = sugestoes
         resultado["id_historico"] = id_revisao
@@ -310,7 +392,7 @@ class Historico:
 
     @staticmethod
     def _chave_memoria(resultado: dict, alerta: str) -> tuple | None:
-        cnpj = re.sub(r"\D", "", str(resultado.get("cnpj_emitente") or ""))
+        cnpj = re.sub(r"[^0-9A-Z]", "", str(resultado.get("cnpj_emitente") or "").upper())
         numero, _ = separar_item(alerta)
         if not dv_cnpj_valido(cnpj) or numero is None:
             return None
@@ -399,7 +481,7 @@ class Historico:
                 resultado["estado_validacao_parecer"] = "desatualizado"
             resultado["versao_conferencias"] = resultado.get("versao_conferencias", 0) + 1
             banco.execute("UPDATE revisoes SET resultado=? WHERE id=?",
-                          (json.dumps(resultado, ensure_ascii=False), revisao))
+                          (_sem_derivados(resultado), revisao))
             if confirmar:
                 banco.executemany("INSERT OR REPLACE INTO conferencias(revisao, alerta, decisao, resposta, codigo) VALUES (?,?,?,?,?)",
                                   [(revisao, alerta, decisao, resposta or None, codigo_de(alerta)) for alerta in alertas])
@@ -421,13 +503,53 @@ class Historico:
                 banco.executemany("DELETE FROM conferencias WHERE revisao=? AND alerta=?",
                                   [(revisao, alerta) for alerta in alertas])
 
+    def conferir_pela_ia(self, revisao: int, decisoes: list[tuple[str, str, str]]) -> list[str]:
+        """Grava decisões da pesquisa da IA só em alertas ainda pendentes e devolve os alertas gravados.
+
+        Cada tupla é (alerta, "correto" ou "divergente", justificativa com as fontes). A decisão de uma pessoa
+        nunca é substituída, e a decisão da IA não entra na memória entre notas (que guarda só o que o revisor confirmou).
+        """
+        gravados: list[str] = []
+        with closing(conectar(self.caminho)) as banco, banco:
+            banco.execute("BEGIN IMMEDIATE")
+            linha = banco.execute("SELECT resultado FROM revisoes WHERE id=?", (revisao,)).fetchone()
+            if not linha:
+                raise ValueError("Revisão ausente.")
+            resultado = json.loads(linha[0])
+            existentes = set(resultado.get("alertas", []))
+            for alerta, decisao, resposta in decisoes:
+                if alerta not in existentes or decisao not in ("correto", "divergente"):
+                    continue
+                cursor = banco.execute(
+                    "INSERT OR IGNORE INTO conferencias(revisao, alerta, decisao, resposta, codigo, origem) VALUES (?,?,?,?,?,'ia')",
+                    (revisao, alerta, decisao, resposta[:480] or None, codigo_de(alerta)))
+                if cursor.rowcount:
+                    gravados.append(alerta)
+            if gravados:
+                if resultado.get("parecer"):
+                    resultado["estado_validacao_parecer"] = "desatualizado"
+                resultado["versao_conferencias"] = resultado.get("versao_conferencias", 0) + 1
+                banco.execute("UPDATE revisoes SET resultado=? WHERE id=?", (_sem_derivados(resultado), revisao))
+        return gravados
+
     def atualizar(self, id_revisao: int, resultado: dict[str, object]) -> None:
         """Atualiza o JSON de uma revisão existente, preservando seus índices."""
         dados = {campo: valor for campo, valor in resultado.items() if campo not in (
-            "id_historico", "alertas_confirmados", "decisoes_alertas", "respostas_conferencia", "sugestoes_memoria")}
+            "id_historico", "alertas_confirmados", "decisoes_alertas", "respostas_conferencia", "sugestoes_memoria",
+        "alertas_decididos_pela_ia")}
         with closing(conectar(self.caminho)) as banco, banco:
+            banco.execute("BEGIN IMMEDIATE")
+            linha = banco.execute("SELECT resultado FROM revisoes WHERE id=?", (id_revisao,)).fetchone()
+            if linha:
+                # Uma decisão registrada depois da leitura (outra aba) não pode sumir: preserva a versão do banco
+                # e mantém o parecer como desatualizado, em vez de gravá-lo como consistente.
+                versao_banco = json.loads(linha[0]).get("versao_conferencias", 0)
+                if versao_banco != dados.get("versao_conferencias", 0):
+                    dados["versao_conferencias"] = versao_banco
+                    if dados.get("parecer"):
+                        dados["estado_validacao_parecer"] = "desatualizado"
             banco.execute("UPDATE revisoes SET resultado = ? WHERE id = ?",
-                          (json.dumps(dados, ensure_ascii=False), id_revisao))
+                          (_sem_derivados(dados), id_revisao))
 
     def reenfileirar(self, numero: int, pedido: dict) -> None:
         """Reabre apenas trabalhos interrompidos, sem alterar as conferências."""

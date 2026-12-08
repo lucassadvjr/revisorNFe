@@ -21,7 +21,7 @@ from .cest import CatalogoCEST
 from .llm_analyzer import Analisador, AnalisadorSimulado
 from .cadastro import Contexto
 from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml
-from .validators import GRUPOS_CST, GRUPOS_CSOSN, validar_grupo_icms
+from .validators import CST_COM_CBENEF, GRUPOS_CST, GRUPOS_CSOSN, validar_grupo_icms
 from .fichas import aplicar_ficha, validar_fichas
 from .regras import codigo_de, montar_achados
 from .icms import (
@@ -33,6 +33,7 @@ from .integridade import (
     validar_cfop_uf, validar_chave, validar_cnpjs,
 )
 from .models import Item, Nota, Regime
+from .tolerancias import PADRAO, Tolerancias
 from .pmpf import conferir_iva_refrigerante, conferir_pmpf
 from .validators import (
     INICIO_CBENEF_SP, alertas_cest, indica_st, alertas_item, validar_cbenef, validar_crt,
@@ -62,6 +63,8 @@ class Resultado:
     avisos_cobertura: list[str] = field(default_factory=list)
     # Contas da revisão com os valores do XML, por item e da nota (modo real).
     memoria_calculo: dict[str, object] | None = None
+    # Limites aritméticos usados nesta revisão (padrão ou personalizados). Entram na memória de cálculo.
+    tolerancias: dict[str, object] | None = None
 
 
 def revisar(
@@ -70,11 +73,12 @@ def revisar(
     beneficios: Mapping[str, Beneficio] = BENEFICIOS_SP,
     edicoes_cbenef: tuple[Edicao, ...] = (),
     analisador: Analisador | None = None,
-    demonstracao: bool = True,
+    demonstracao: bool = False,
     contexto: Contexto = Contexto(),
     fichas: dict[str, str] | None = None,
     catalogo_cest: CatalogoCEST | None = None,
     hoje: date | None = None,
+    tolerancias: Tolerancias = PADRAO,
 ) -> Resultado:
     """Filtra o escopo, agrega os achados por item e solicita o parecer."""
     resultado = Resultado(regime_emitente, regime_destinatario, nota.uf_destinatario)
@@ -102,6 +106,7 @@ def revisar(
         raise ValueError("Informe o regime do emitente ou utilize o CRT do XML.")
     if regime_destinatario == Regime.A_CONFIRMAR:
         resultado.alertas.append("Regime do destinatário pendente. Confirme o enquadramento na data da emissão.")
+    resultado.alertas.extend(nota.avisos_leitura)
     resultado.erros.extend(validar_crt(regime_emitente, nota.crt))
     if nota.uf_emitente != "SP":
         resultado.avisos_cobertura.append(f"Tabela cBenef SP fora da análise para emitente de {nota.uf_emitente}.")
@@ -115,7 +120,7 @@ def revisar(
     if not demonstracao:
         erros_chave, alertas_chave = validar_chave(nota)
         resultado.erros.extend(erros_chave + validar_cnpjs(nota))
-        resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota) + conferir_vnf(nota)
+        resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota, tolerancias) + conferir_vnf(nota, tolerancias)
                                  + conferir_totais_ibscbs(nota) + conferir_totais_pis_cofins(nota))
     if nota.uf_emitente == "SP" and nota.emissao >= INICIO_CBENEF_SP:
         edicao = next((edicao for edicao in edicoes_cbenef if edicao.cobre(nota.emissao)), None)
@@ -154,7 +159,7 @@ def revisar(
         alertas = alertas_item(item, nota.uf_emitente, nota.emissao, catalogo_ncm_cest, catalogo)
         if not demonstracao:
             t = _Trabalho(item, dados, erros, alertas, beneficio)
-            estados = _conferir_aritmetica(nota, item, t)
+            estados = _conferir_aritmetica(nota, item, t, tolerancias)
             _triagem_beneficios(nota, item, t, regime_destinatario, contexto, resultado)
             _consultar_cest(item, t, catalogo_cest)
             _cobertura(nota, item, t, estados, resultado)
@@ -181,7 +186,8 @@ def revisar(
     resultado.premissa_alimentacao_humana = not demonstracao
     resultado.status = "revisada"
     if not demonstracao:
-        resultado.memoria_calculo = montar_memoria(resultado.itens, nota.totais)
+        resultado.tolerancias = tolerancias.registrar()
+        resultado.memoria_calculo = montar_memoria(resultado.itens, nota.totais, tolerancias)
     resultado.achados = [asdict(achado) for achado in montar_achados(
         resultado.erros, resultado.alertas, resultado.avisos_cobertura)]
     motor = analisador if analisador is not None else (AnalisadorSimulado() if demonstracao else None)
@@ -200,7 +206,7 @@ class _Trabalho:
     beneficio: Beneficio | None
 
 
-def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho) -> dict[str, object]:
+def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho, tolerancias: Tolerancias = PADRAO) -> dict[str, object]:
     """Grupo ICMS, ICMS próprio, base, carga, CFOP, alíquota interestadual e passo final da ST."""
     erros_grupo = validar_grupo_icms(item)
     t.erros.extend(erros_grupo)
@@ -210,7 +216,7 @@ def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho) -> dict[str, obje
     carga = carga_xml(item)
     if carga is not None:
         t.dados["carga_nominal_xml"] = format(carga, ".2f")
-    evidencia = conferir_icms(item, nota.finalidade_nfe)
+    evidencia = conferir_icms(item, nota.finalidade_nfe, tolerancias)
     t.dados["conferencia_icms"] = evidencia
     if evidencia["estado"] == "divergente":
         t.erros.append(f"ICMS destacado R$ {item.valor_icms}, calculado R$ {evidencia['calculado']}; diferença R$ {evidencia['diferenca']} (MOC N17-20).")
@@ -218,9 +224,9 @@ def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho) -> dict[str, obje
         t.alertas.append("ICMS em reais inconclusivo. " + evidencia["motivo"])
     erros_cfop_uf = validar_cfop_uf(item, nota.uf_emitente, nota.uf_destinatario, nota.tipo_operacao)
     t.erros.extend(erros_cfop_uf)
-    t.alertas.extend(alertas_cfop_cst(item) + conferir_produto(item))
-    base_icms = t.dados["conferencia_base_icms"] = conferir_base_icms(item, nota.finalidade_nfe, nota.ind_final)
-    carga_conf = conferir_carga(item, nota.ind_final)
+    t.alertas.extend(alertas_cfop_cst(item) + conferir_produto(item, tolerancias))
+    base_icms = t.dados["conferencia_base_icms"] = conferir_base_icms(item, nota.finalidade_nfe, nota.ind_final, tolerancias)
+    carga_conf = conferir_carga(item, nota.ind_final, tolerancias)
     if carga_conf:
         t.dados["conferencia_carga"] = carga_conf
         t.dados["carga_efetiva_xml"] = carga_conf["carga_efetiva"]
@@ -242,7 +248,7 @@ def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho) -> dict[str, obje
     elif base_icms["estado"] == "inconclusivo":
         t.alertas.append("Base do ICMS inconclusiva. " + base_icms["motivo"])
     interestadual = _conferir_interestadual(nota, item, t)
-    icms_st = t.dados["conferencia_icms_st"] = conferir_icms_st(item)
+    icms_st = t.dados["conferencia_icms_st"] = conferir_icms_st(item, tolerancias)
     if icms_st["estado"] == "divergente":
         t.erros.append(f"ICMS-ST destacado R$ {item.icms_st}, calculado R$ {icms_st['calculado']}; "
                      f"diferença R$ {icms_st['diferenca']}. Conferido só o passo vBCST × pICMSST − ICMS próprio.")
@@ -289,7 +295,7 @@ def _consultar_cest(item: Item, t: _Trabalho, catalogo_cest: CatalogoCEST | None
     if catalogo_cest and len(item.ncm) == 8 and item.ncm.isascii() and item.ncm.isdecimal():
         registros = catalogo_cest.buscar(item.ncm, item.cest)
         correspondencias = list(dict.fromkeys(
-            f"{registro.cest} (Anexo {registro.anexo}, item {registro.item})"
+            registro.rotulo
             for registro in registros if item.ncm.startswith(registro.prefixos)
         ))
         t.dados["referencias_cest"] = correspondencias
@@ -313,7 +319,9 @@ def _cobertura(nota: Nota, item: Item, t: _Trabalho, estados: dict[str, object],
         "CFOP × operação": "divergente" if erros_cfop_uf else "verificado",
         "Correspondência cBenef na edição": (
             "fora do escopo paulista" if nota.uf_emitente != "SP" else
-            "sem código no item" if not item.cbenef else
+            # Portaria SRE 70/2025: cBenef só é exigido nos CST com benefício (20, 30, 40, 41, 50, 51, 53, 70; 90 conforme o caso).
+            (f"ausente, exigido para o CST {item.cst}" if item.cst in CST_COM_CBENEF else
+             f"não exigido para o CST {item.cst}" if item.cst else "sem código no item") if not item.cbenef else
             "edição indisponível" if not resultado.tabela_cbenef else
             "localizado" if t.beneficio else "ausente na edição"),
         "CEST": ("CEST do XML localizado" if item.cest and t.dados.get("referencias_cest") else
@@ -352,7 +360,9 @@ def _conferir_interestadual(nota: Nota, item: Item, t: _Trabalho) -> dict | None
             and item.cfop.startswith("6") and not indica_st(item)):
         t.alertas.append(
             f"Item com CEST {item.cest} recebido de {nota.uf_emitente} sem ICMS-ST retido. Confirme se a "
-            "mercadoria está sujeita à ST em SP na data da entrada e, se estiver, quem recolhe o imposto.")
+            "mercadoria está sujeita à ST em SP na data da entrada e, se estiver, quem recolhe o imposto."
+            + (f" O emitente informa IEST {nota.ie_st_emitente} (substituto tributário na UF de destino): "
+               "pergunte por que este item veio sem ST retido." if nota.ie_st_emitente else ""))
     return interestadual
 
 

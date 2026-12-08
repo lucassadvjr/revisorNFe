@@ -1,0 +1,99 @@
+1.101 - Compra para industrialização ou Produção Rural
+SP
+SP
+Indústria, Distribuidor, Varejo, Atacado
+Varejo
+Simples
+090 - SN 900 - Outros
+Não
+01/01/2026
+1.101 - Compra para industrialização ou Produção Rural
+SP
+SP
+Distribuidor, Varejo, Atacado
+Varejo
+Regime Normal
+040 - Isento
+Não
+01/01/2026
+1.101 - Compra para industrialização ou Produção Rural
+SP
+SP
+Indústria
+Varejo
+Regime Normal
+040 - Isento
+Não
+01/01/2026
+1.102 - Compra no Estado
+SP
+SP
+Distribuidor, Atacado
+Distribuidor
+Regime Normal
+040 - Isento
+Não
+01/01/2026
+1.102 - Compra no Estado
+SP
+SP
+Indústria, Distribuidor, Varejo, Atacado
+Varejo
+Simples
+090 - SN 900 - Outros
+Não
+01/01/2026
+1.102 - Compra no Estado
+SP
+SP
+Distribuidor, Varejo, Atacado
+Atacado
+Regime Normal
+090 - Outras
+Não
+01/01/2026
+1.102 - Compra no Estado
+SP
+SP
+Distribuidor, Varejo, Atacado
+Atacado
+Simples
+040 - SN 102 - Aliq. Zero
+Não
+01/01/2026
+1.102 - Compra no Estado
+SP
+SP
+Distribuidor, Varejo, Atacado
+Atacado
+Simples
+040 - SN 102 - Aliq. Zero
+Não
+15/07/2026
+1.102 - Compra no Estado
+SP
+SP
+Distribuidor, Varejo, Atacado
+Atacado
+Simples
+040 - SN 102 - Aliq. Zero
+Não
+01/01/2026
+1.102 - Compra no Estado
+SP
+SP
+Distribuidor, Varejo, Atacado
+Distribuidor
+Regime Normal
+040 - Isento
+Não
+01/01/2026
+1.102 - Compra no Estado
+SP
+SP
+Distribuidor, Varejo, Atacado
+Distribuidor
+Simples
+040 - SN 102 - Aliq. Zero
+Não
+01/01/2026

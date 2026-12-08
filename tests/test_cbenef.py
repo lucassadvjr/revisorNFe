@@ -39,11 +39,11 @@ def test_revisao_usa_edicao_da_data_e_expoe_dispositivo() -> None:
     nota = ler_nfe(RAIZ / "exemplo.xml")
     nota = replace(nota, itens=(replace(nota.itens[0], cbenef="SP040200"),))
     regimes = (Regime.LUCRO_PRESUMIDO, Regime.SIMPLES_NACIONAL)
-    atual = revisar(nota, *regimes, edicoes_cbenef=edicoes)
+    atual = revisar(nota, *regimes, edicoes_cbenef=edicoes, demonstracao=True)
     assert atual.tabela_cbenef["inicio"] == "2026-09-01"
     assert atual.itens[0]["dispositivo_cbenef"] == "Decreto 62.647/2017"
     assert any("incompatível com CST 20" in erro for erro in atual.erros)
-    anterior = revisar(replace(nota, emissao=date(2026, 8, 31)), *regimes, edicoes_cbenef=edicoes)
+    anterior = revisar(replace(nota, emissao=date(2026, 8, 31)), *regimes, edicoes_cbenef=edicoes, demonstracao=True)
     assert anterior.tabela_cbenef is None
     assert not anterior.erros
     assert any("Nenhuma edição" in aviso for aviso in anterior.avisos_cobertura)
