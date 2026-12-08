@@ -652,22 +652,16 @@ class AnalisadorGemini:
         """Reaproveita a chave em memória ao alterar o modelo."""
         return AnalisadorGemini(self._chave, modelo)
 
-class AnalisadorFreeLLM:
-    """Solicita pareceres pelo roteador local FreeLLMAPI."""
+class _AnalisadorChat:
+    """Contrato compartilhado para provedores com a API Chat Completions."""
 
-    provedor = "freellm"
+    modelo: str
+    nome: str
+    variavel_chave: str
+    _chave: str
 
-    def __init__(self, chave: str, modelo: str = "auto") -> None:
-        if not chave or not re.fullmatch(r"[!-~]+", chave):
-            raise ValueError("Configure a chave unificada em FREELLM_API_KEY.")
-        try:
-            self.porta = int(os.getenv("FREELLM_PORT", "31415"))
-        except ValueError:
-            raise ValueError("FREELLM_PORT deve ser uma porta entre 1 e 65535.") from None
-        if not 1 <= self.porta <= 65535:
-            raise ValueError("FREELLM_PORT deve ser uma porta entre 1 e 65535.")
-        self._chave = chave
-        self.modelo = modelo
+    def _conexao(self) -> HTTPConnection:
+        raise NotImplementedError
 
     def completar(self, sistema: str, usuario: str, esquema: dict) -> str:
         """JSON bruto de uma instrução livre (ajuda do Bluesoft, pesquisa de pendências): mesmo transporte do parecer."""
@@ -689,29 +683,72 @@ class AnalisadorFreeLLM:
                 {"role": "user", "content": prompt},
             ],
         }
-        conexao = HTTPConnection("127.0.0.1", self.porta, timeout=120)
+        conexao = self._conexao()
         try:
             conexao.request("POST", "/v1/chat/completions", json.dumps(requisicao).encode(),
                             {"Authorization": f"Bearer {self._chave}", "Content-Type": "application/json"})
             resposta = conexao.getresponse()
             if resposta.status == 401:
-                raise ParecerIndisponivel("FreeLLMAPI recusou a chave (HTTP 401). Atualize FREELLM_API_KEY no .env do Revisor e reinicie o painel.")
+                raise ParecerIndisponivel(f"{self.nome} recusou a chave (HTTP 401). Confira {self.variavel_chave}.")
             if resposta.status != 200:
-                raise _falha_http("FreeLLMAPI", resposta.status)
+                raise _falha_http(self.nome, resposta.status)
             escolha = json.loads(resposta.read(1_048_576))["choices"][0]
             if escolha["finish_reason"] == "length":
-                raise RespostaTruncada("O FreeLLMAPI atingiu o limite de saída; o grupo será dividido.")
+                raise RespostaTruncada(f"{self.nome} atingiu o limite de saída; o grupo será dividido.")
             if escolha["finish_reason"] != "stop":
-                raise ParecerIndisponivel("O FreeLLMAPI entregou uma resposta incompleta.")
+                raise ParecerIndisponivel(f"{self.nome} entregou uma resposta incompleta.")
             return ler(escolha["message"]["content"])
         except ParecerIndisponivel:
             raise
         except (OSError, HTTPException) as exc:
-            raise FalhaTemporaria(f"Falha de conexão com o FreeLLMAPI local na porta {self.porta}.") from exc
+            raise FalhaTemporaria(f"Falha de conexão com {self.nome}.") from exc
         except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
-            raise ParecerInconsistente("Resposta inválida do FreeLLMAPI.") from exc
+            raise ParecerInconsistente(f"Resposta inválida de {self.nome}.") from exc
         finally:
             conexao.close()
+
+
+class AnalisadorFreeLLM(_AnalisadorChat):
+    """Solicita pareceres pelo roteador local FreeLLMAPI."""
+
+    nome = "FreeLLMAPI"
+    variavel_chave = "FREELLM_API_KEY"
+    provedor = "freellm"
+
+    def __init__(self, chave: str, modelo: str = "auto") -> None:
+        if not chave or not re.fullmatch(r"[!-~]+", chave):
+            raise ValueError("Configure a chave unificada em FREELLM_API_KEY.")
+        try:
+            self.porta = int(os.getenv("FREELLM_PORT", "31415"))
+        except ValueError:
+            raise ValueError("FREELLM_PORT deve ser uma porta entre 1 e 65535.") from None
+        if not 1 <= self.porta <= 65535:
+            raise ValueError("FREELLM_PORT deve ser uma porta entre 1 e 65535.")
+        self._chave = chave
+        self.modelo = modelo
+
+    def _conexao(self) -> HTTPConnection:
+        return HTTPConnection("127.0.0.1", self.porta, timeout=120)
+
+
+class AnalisadorEazyData(_AnalisadorChat):
+    """Usa a chave da EazyData para solicitar o modelo DeepSeek escolhido."""
+
+    nome = "EazyData"
+    provedor = "eazydata"
+    variavel_chave = "EAZYDATA_API_KEY"
+    modelo_padrao = "deepseek-v4-1-flash"
+
+    def __init__(self, chave: str, modelo: str = modelo_padrao) -> None:
+        if not chave or not re.fullmatch(r"[!-~]+", chave):
+            raise ValueError("Informe uma chave EazyData válida ou configure EAZYDATA_API_KEY.")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}", modelo):
+            raise ValueError("Informe o identificador de modelo fornecido pela EazyData.")
+        self._chave = chave
+        self.modelo = modelo
+
+    def _conexao(self) -> HTTPSConnection:
+        return HTTPSConnection("eazydata.org", timeout=120)
 
 
 class AnalisadorComReserva:

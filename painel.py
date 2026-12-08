@@ -25,7 +25,7 @@ from revisor_fiscal.models import Regime
 from revisor_fiscal.historico import Historico, RevisaoDuplicada
 from revisor_fiscal.embeddings import EmbeddingsIndisponiveis, EmbeddingsOllama
 from revisor_fiscal.llm_analyzer import (
-    MODELO_GEMINI_PADRAO, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, FalhaTemporaria, ParecerIndisponivel, ParecerInconsistente,
+    MODELO_GEMINI_PADRAO, AnalisadorEazyData, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, FalhaTemporaria, ParecerIndisponivel, ParecerInconsistente,
 )
 from time import perf_counter
 from revisor_fiscal import tabela_loja
@@ -746,6 +746,12 @@ class PainelHTTP(BaseHTTPRequestHandler):
                         credenciais.salvar(chave, analisador.modelo)
                     except (OSError, TimeoutError, subprocess.SubprocessError):
                         raise ValueError("Falha ao salvar a chave protegida no perfil Windows.") from None
+            elif provedor == "eazydata":
+                chave = dados.get("chave", "").strip()
+                if not chave and isinstance(atual, AnalisadorEazyData):
+                    chave = atual._chave
+                analisador = AnalisadorEazyData(chave or _chave_configurada("EAZYDATA_API_KEY"),
+                                               modelo or _chave_configurada("EAZYDATA_MODEL") or AnalisadorEazyData.modelo_padrao)
             elif provedor == "freellm":
                 chave = dados.get("chave", "").strip()
                 chave = re.sub(r"^(?:\$env:|export\s+)?FREELLM_API_KEY\s*=\s*", "", chave, flags=re.I).strip()
@@ -909,7 +915,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                     return
                 self._json(HTTPStatus.OK, self.historico.obter(identificador))
                 return
-            if dados.get("origem_parecer") not in {"gemini", "ollama", "freellm"}:
+            if dados.get("origem_parecer") not in {"gemini", "ollama", "freellm", "eazydata"}:
                 if dados.get("modo_analise") != "real" and not self.demonstracao:
                     self._json(HTTPStatus.CONFLICT, {
                         "mensagem": "Essa revisão usou regras de demonstração. Reenvie o XML para revisar com a base oficial.",
@@ -1216,6 +1222,7 @@ def main() -> None:
     chave = _chave_gemini()
     modelo_salvo = None
     try:
+        chave_eazy = _chave_configurada("EAZYDATA_API_KEY")
         chave_free = _chave_freellm()
     except ValueError as exc:
         cli.error(str(exc))
@@ -1231,6 +1238,11 @@ def main() -> None:
     analisador: AnalisadorContextual | None = None
     if args.modelo_ollama:
         analisador = AnalisadorOllama(args.modelo_ollama, args.porta_ollama)
+    elif chave_eazy and not args.modelo_gemini:
+        try:
+            analisador = AnalisadorEazyData(chave_eazy, _chave_configurada("EAZYDATA_MODEL") or AnalisadorEazyData.modelo_padrao)
+        except ValueError as exc:
+            cli.error(str(exc))
     elif chave_free and not args.modelo_gemini:
         try:
             analisador = AnalisadorFreeLLM(chave_free)

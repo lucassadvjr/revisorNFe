@@ -33,15 +33,16 @@
         <label class="field">Provedor
           <select id="provedor-ia">
             <option value="simulado">Simulado</option>
+            <option value="eazydata">DeepSeek via EazyData</option>
             <option value="freellm">FreeLLMAPI (chave em FREELLM_API_KEY)</option>
             <option value="gemini">Google Gemini</option>
             <option value="ollama">Ollama local</option>
           </select>
         </label>
         <label class="field" id="campo-modelo-ia" hidden>Modelo <input id="modelo-ia" maxlength="128"></label>
-        <label class="field" id="campo-chave-ia" hidden>Chave da API Gemini
+        <label class="field" id="campo-chave-ia" hidden><span id="rotulo-chave-ia">Chave da API Gemini</span>
           <input id="chave-ia" type="password" autocomplete="off" spellcheck="false">
-          <span class="hint">O Gemini recebe as descrições dos produtos e os dados fiscais usados no parecer.</span>
+          <span class="hint">O provedor selecionado recebe as descrições dos produtos e os dados fiscais usados no parecer.</span>
         </label>
         <label id="campo-lembrar" hidden><input type="checkbox" id="lembrar-chave"> Salvar chave e modelo no meu perfil Windows para os próximos acessos</label>
         <label class="field" id="campo-porta-ia" hidden>Porta do Ollama

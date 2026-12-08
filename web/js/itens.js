@@ -118,7 +118,7 @@ function exibirResultado(resultado, nome) {
   estadoPainel.resultado = resultado;
   estadoPainel.nome = nome;
   tentarParecer.disabled = false;
-  tentarParecer.hidden = !resultado.id_historico || ["gemini", "ollama", "freellm", "motor"].includes(resultado.origem_parecer);
+  tentarParecer.hidden = !resultado.id_historico || ["gemini", "ollama", "freellm", "eazydata", "motor"].includes(resultado.origem_parecer);
   el("tentativa-estado").textContent = "";
   baixar.hidden = false;
   const revisada = resultado.status === "revisada";
@@ -354,7 +354,7 @@ function exibirResultado(resultado, nome) {
   el("secao-itens").hidden = !resultado.itens.length;
   exibirMemoria(resultado);
   exibirParecer(resultado);
-  const rotulo = {ollama: "Ollama local", gemini: "Google Gemini", freellm: "FreeLLMAPI", motor: "Motor determinístico"}[resultado.origem_parecer];
+  const rotulo = {ollama: "Ollama local", gemini: "Google Gemini", freellm: "FreeLLMAPI", eazydata: "DeepSeek via EazyData", motor: "Motor determinístico"}[resultado.origem_parecer];
   if (rotulo) {
     el("parecer-origem").textContent = rotulo + " · " + resultado.modelo_parecer;
   } else if (resultado.origem_parecer === "pendente") {
@@ -363,7 +363,7 @@ function exibirResultado(resultado, nome) {
     el("parecer-origem").textContent = ["Parecer simulado.", resultado.aviso_parecer].filter(Boolean).join(" ");
   }
   const progresso = resultado.progresso_parecer;
-  if (progresso && !["gemini", "ollama", "freellm", "motor"].includes(resultado.origem_parecer)) {
+  if (progresso && !["gemini", "ollama", "freellm", "eazydata", "motor"].includes(resultado.origem_parecer)) {
     const feitos = new Set(progresso.itens_concluidos);
     const avaliados = new Set(progresso.itens_interpretativos ?? resultado.itens.map(i => i.numero));
     const faltantes = [...avaliados].filter(numero => !feitos.has(numero));

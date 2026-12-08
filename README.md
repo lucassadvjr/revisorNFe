@@ -298,3 +298,7 @@ O painel aceita apenas `127.0.0.1:<porta>`. A busca de CNAE usa o CNPJ do emiten
 O banco contém CNPJs, dados da NF-e, decisões e resultados de análises. Liste revisões antigas com `python -m revisor_fiscal.retencao --dias 90` e use `--banco` para apontar para o arquivo escolhido no painel. Acrescente `--aplicar` para remover as revisões listadas e seus registros vinculados. A operação exclui trabalhos ativos da fila e gera um backup verificado antes da remoção. Proteja o backup, pois ele ainda contém os dados removidos do banco ativo.
 
 O modo real confere a aritmética de FCP próprio, FCP-ST e FCP-ST retido quando declarados. Usa tolerância local de R$ 0,01. No CST 00 usa vBC e no FCP-ST desconta o FCP próprio, conforme MOC Anexo I. A incidência e a alíquota legal seguem para conferência. FCP diferido fica inconclusivo.
+
+### DeepSeek via EazyData
+
+Em **Configuração de IA**, escolha **DeepSeek via EazyData** e informe a chave emitida pela EazyData. O campo modelo aceita o identificador habilitado na sua conta e sugere `deepseek-v4-1-flash`. Clique em **Aplicar configuração** e em **Testar modelo aplicado com item fictício** antes de revisar notas reais. A chave digitada fica na memória do processo. Para iniciar com o provedor configurado, defina `EAZYDATA_API_KEY` e, opcionalmente, `EAZYDATA_MODEL` no ambiente ou no arquivo local `.env`. O parecer envia o contexto fiscal selecionado ao endpoint HTTPS da EazyData.

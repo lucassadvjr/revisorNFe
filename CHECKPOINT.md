@@ -424,3 +424,6 @@ rejeitadas e 16 itens sem CFOP de entrada. Depois: 238 revisadas, 0 exceções, 
 - Conferidos e mantidos: IPI CST 01 em CFOP 5101 (37 itens; o código de saída seria 51) e PIS/COFINS de NCM
   1905.90.90 (40 itens; a alíquota zero depende do Ex 01 da TIPI, que o XML não informa).
 - Limite: em `tpNF 0` o motor ainda trata o emitente (a loja) como fornecedor nas demais conferências.
+
+## DeepSeek via EazyData
+Adaptador HTTPS com credencial própria, modelo selecionável e integração ao painel. Configuração HTTP verificada com chave fictícia. 1840 testes aprovados, sete pulados; CLI real revisou exemplo.xml. Pendente autenticação e geração pelo serviço com chave do operador.
