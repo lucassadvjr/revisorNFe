@@ -47,7 +47,84 @@ function agruparMensagens(valores) {
 
 const dialogo = el("conferencia");
 el("cancelar-conferencia").onclick = () => dialogo.close();
-function conferirGrupo(grupo, confirmar) {
+// Cenários de conclusão sugeridos pela IA (revisor_fiscal/cenarios.py): ficam só nesta sessão.
+function chaveCenarios(grupo) {
+  return JSON.stringify([grupo.texto, grupo.ocorrencias.map(o => o.valor)]);
+}
+
+async function sugerirCenarios(grupo, area, botao) {
+  const resultado = estadoPainel.resultado;
+  const numeros = [...new Set(grupo.ocorrencias.map(o => Number(o.numero)).filter(Boolean))];
+  const opcoes = grupo.ocorrencias.map(o => opcoesConferencia(o.texto ?? grupo.texto,
+    resultado.itens.find(i => String(i.numero) === o.numero) ?? {}));
+  const comuns = (opcoes[0] ?? []).filter(v => opcoes.every(lista => lista.includes(v)));
+  const pedido = {
+    alertas: [{texto: grupo.ocorrencias.length === 1 ? grupo.ocorrencias[0].valor : grupo.texto, opcoes: comuns, itens: numeros}],
+    itens: resultado.itens.filter(i => numeros.includes(i.numero)),
+    nota: {uf_emitente: resultado.uf_emitente, uf_destinatario: resultado.uf_destinatario,
+      regime_emitente: resultado.regime_emitente, regime_destinatario: resultado.regime_destinatario,
+      finalidade_compra: resultado.finalidade_compra, emissao: resultado.emissao,
+      natureza_operacao: resultado.natureza_operacao, contexto_declarado: resultado.contexto_declarado},
+    decisoes: resultado.decisoes_alertas ?? {},
+  };
+  botao.disabled = true;
+  area.textContent = "Consultando a IA…";
+  try {
+    const resposta = await fetch("/api/cenarios", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(pedido)});
+    const dados = await resposta.json();
+    if (!resposta.ok) throw new Error(dados.mensagem || "Falha ao sugerir cenários.");
+    const sugestao = {...Object.values(dados.por_alerta)[0], origem: dados.origem, aviso: dados.aviso};
+    (estadoPainel.cenarios ??= new Map()).set(chaveCenarios(grupo), sugestao);
+    mostrarCenarios(grupo, area, sugestao);
+  } catch (erro) {
+    area.textContent = erro.message;
+  } finally { botao.disabled = false; }
+}
+
+const ROTULO_DECISAO = {correto: "XML correto", divergente: "Divergência", pendente: "Continua pendente"};
+
+function mostrarCenarios(grupo, area, sugestao) {
+  const titulo = document.createElement("p");
+  titulo.className = "cenarios-origem";
+  titulo.textContent = (sugestao.cenarios.length > 1 ? sugestao.cenarios.length + " conclusões possíveis" : "Conclusão sugerida")
+    + " · " + sugestao.origem + ". " + sugestao.aviso;
+  const lista = document.createElement("ol");
+  sugestao.cenarios.forEach(cenario => {
+    const li = document.createElement("li");
+    li.className = "cenario";
+    li.dataset.decisao = cenario.decisao;
+    const cabecalho = document.createElement("strong");
+    cabecalho.textContent = ROTULO_DECISAO[cenario.decisao] + " · " + cenario.sustentacao;
+    li.append(cabecalho);
+    for (const [rotulo, campo] of [["Se", "premissa"], ["Conclusão", "conclusao"], ["Na entrada", "entrada"], ["Para confirmar", "confirmar"]]) {
+      if (!cenario[campo]) continue;
+      const p = document.createElement("p");
+      const r = document.createElement("b");
+      r.textContent = rotulo + ": ";
+      p.append(r, cenario[campo]);
+      li.append(p);
+    }
+    if (cenario.decisao !== "pendente") {
+      const usar = document.createElement("button");
+      usar.type = "button";
+      usar.className = "subtle";
+      usar.textContent = "Usar este cenário";
+      usar.onclick = () => conferirGrupo(grupo, true, cenario);
+      li.append(usar);
+    }
+    lista.append(li);
+  });
+  area.replaceChildren(titulo, lista);
+  if (sugestao.dados_faltantes?.length) {
+    const faltam = document.createElement("p");
+    faltam.className = "cenarios-faltantes";
+    faltam.textContent = "Para decidir entre eles: " + sugestao.dados_faltantes.join("; ") + ".";
+    area.append(faltam);
+  }
+}
+
+function conferirGrupo(grupo, confirmar, cenario = null) {
   const resultado = estadoPainel.resultado;
   const opcoes = el("opcoes-alerta");
   opcoes.replaceChildren();
@@ -96,6 +173,12 @@ function conferirGrupo(grupo, confirmar) {
   const anteriores = grupo.ocorrencias.map(o => resultado.respostas_conferencia?.[o.valor] || resultado.informacoes_usuario?.[o.valor]);
   if (anteriores[0] && anteriores.every(v => v === anteriores[0]) &&
       [...fundamento.options].some(o => o.value === anteriores[0])) fundamento.value = anteriores[0];
+  if (cenario) {
+    el("decisao").value = cenario.decisao;
+    if (cenario.fundamento && [...fundamento.options].some(o => o.value === cenario.fundamento)) fundamento.value = cenario.fundamento;
+    el("status-conferencia").textContent = "Cenário sugerido pela IA (" + cenario.sustentacao + "): " + cenario.premissa
+      + ". Confira os itens e a justificativa antes de registrar.";
+  }
   opcoes.onchange = atualizarFundamentos;
   if (confirmar) el("pergunta").textContent = grupo.lote ? "Qual decisão se aplica aos alertas selecionados?" : orientarConferencia(grupo.texto).pergunta;
   const salvar = el("salvar-conferencia");
@@ -240,6 +323,20 @@ function preencherLista(id, valores, resultado = estadoPainel.resultado) {
       botao.textContent = id === "alertas" ? "Conferir" : "Reabrir";
       botao.onclick = () => conferirGrupo(grupo, id === "alertas");
       item.append(botao);
+    }
+    if (id === "alertas") {
+      const ia = document.createElement("button");
+      ia.type = "button";
+      ia.className = "subtle";
+      ia.textContent = "Sugerir conclusões (IA)";
+      ia.title = "A IA propõe até 3 conclusões possíveis; nada é gravado sem a sua confirmação.";
+      const area = document.createElement("div");
+      area.className = "cenarios-ia";
+      area.setAttribute("aria-live", "polite");
+      ia.onclick = () => sugerirCenarios(grupo, area, ia);
+      item.append(" ", ia, area);
+      const guardado = estadoPainel.cenarios?.get(chaveCenarios(grupo));
+      if (guardado) mostrarCenarios(grupo, area, guardado);
     }
     lista.append(item);
   }

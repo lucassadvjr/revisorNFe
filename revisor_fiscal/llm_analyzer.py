@@ -92,6 +92,14 @@ FORMATO_PARECER = {
     },
     "required": ["parecer", "fontes_citadas"],
 }
+MAX_CENARIOS_PARECER = 3
+INSTRUCOES += (
+    "\n\nEm cada fundamento, preencha cenarios somente quando a conclusão for pendente de comprovação ou "
+    "inconclusiva por falta de dado: proponha 2 ou 3 conclusões alternativas, mutuamente excludentes, cada uma com a "
+    "premissa que a tornaria correta, a conclusão que decorre dela, o efeito na entrada (CFOP, crédito de ICMS ou "
+    "PIS/COFINS, ST) e o dado ou documento que a confirma. Não atribua probabilidade nem invente valores. Com a "
+    "conclusão sustentada pelos dados, deixe cenarios vazio."
+)
 MODELO_GEMINI_PADRAO = "gemini-3.5-flash-lite"
 # Teto de saída por chamada. Um grupo de dois itens com fundamentos por regra costuma passar de 900
 # tokens; se ainda assim truncar, RespostaTruncada divide o grupo.
@@ -138,8 +146,11 @@ def _formato(dados: dict[str, object]) -> dict:
     fundamento = {"type": "object", "properties": {
         "item": {"type": "integer"}, "regra": {"type": "string"},
         "evidencia": {"type": "string"}, "criterio": {"type": "string"},
-        "conclusao": {"type": "string"}, "fontes": {"type": "array", "items": {"type": "string"}}},
-        "required": ["item", "regra", "evidencia", "criterio", "conclusao", "fontes"]}
+        "conclusao": {"type": "string"}, "fontes": {"type": "array", "items": {"type": "string"}},
+        "cenarios": {"type": "array", "maxItems": MAX_CENARIOS_PARECER, "items": {"type": "object", "properties": {
+            "premissa": {"type": "string"}, "conclusao": {"type": "string"}, "entrada": {"type": "string"},
+            "confirmar": {"type": "string"}}, "required": ["premissa", "conclusao", "entrada", "confirmar"]}}},
+        "required": ["item", "regra", "evidencia", "criterio", "conclusao", "fontes", "cenarios"]}
     itens = dados["itens"]
     fundamento["properties"]["item"]["enum"] = [item["numero"] for item in itens]
     fundamento["properties"]["regra"]["enum"] = sorted({
@@ -206,6 +217,27 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
     if len(prompt) > 12_000:
         raise ParecerIndisponivel("A revisão excede o limite de contexto do parecer.")
     return prompt
+
+
+def _linhas_cenarios(cenarios: object, numero: int) -> list[str]:
+    """Linhas "Cenário N:" do fundamento; ausentes ou vazios não geram linhas."""
+    if cenarios in (None, []):
+        return []
+    if not isinstance(cenarios, list) or len(cenarios) > MAX_CENARIOS_PARECER:
+        raise ParecerInconsistente(f"Item {numero}: o parecer trouxe mais de {MAX_CENARIOS_PARECER} cenários.")
+    linhas = []
+    for indice, cenario in enumerate(cenarios, 1):
+        campos = {c: " ".join(str(cenario.get(c, "")).split()) if isinstance(cenario, dict) else ""
+                  for c in ("premissa", "conclusao", "entrada", "confirmar")}
+        if not campos["premissa"] or not campos["conclusao"]:
+            raise ParecerInconsistente(f"Item {numero}: cenário sem premissa ou conclusão.")
+        linha = f"Cenário {indice}: Se {campos['premissa'].rstrip('.')}: {campos['conclusao']}"
+        if campos["entrada"]:
+            linha += f" Entrada: {campos['entrada']}"
+        if campos["confirmar"]:
+            linha += f" Para confirmar: {campos['confirmar']}"
+        linhas.append(linha)
+    return linhas
 
 
 def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, list[str]]:
@@ -309,6 +341,7 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                 if chave in fundamentos_vistos:
                     continue
                 fundamentos_vistos.add(chave)
+            partes.extend(_linhas_cenarios(f.get("cenarios"), f["item"]))
             blocos_por_item[f["item"]]["\n".join(partes)] = None
         faltantes = sorted({i for i, item in itens.items() if item.get("cobertura")} - cobertos)
         if faltantes:
@@ -352,14 +385,18 @@ class AnalisadorOllama:
 
     def gerar_contextual(self, dados: dict[str, object]) -> tuple[str, list[str]]:
         """Pede um parecer ao Ollama local e confere os identificadores citados."""
-        prompt = _preparar_contexto(dados)
+        return self._completar(INSTRUCOES, _preparar_contexto(dados), _formato(dados), lambda texto: _ler_parecer(texto, dados))
+
+    def _completar(self, instrucoes: str, prompt: str, formato: dict, ler):
+        """Transporte: envia instruções, contexto e esquema; ler valida o JSON recebido."""
+        prompt = prompt
         requisicao = {
             "model": self.modelo,
             "stream": False,
             "think": False,
-            "system": INSTRUCOES,
+            "system": instrucoes,
             "prompt": prompt,
-            "format": _formato(dados),
+            "format": formato,
             "options": {"temperature": 0, "num_predict": LIMITE_SAIDA_TOKENS},
         }
         conexao = HTTPConnection("127.0.0.1", self.porta, timeout=120)
@@ -376,7 +413,7 @@ class AnalisadorOllama:
                 raise RespostaTruncada("O Ollama atingiu o limite de saída; o grupo será dividido.")
             if envelope.get("done") is not True:
                 raise ParecerIndisponivel("O Ollama entregou uma resposta incompleta.")
-            return _ler_parecer(envelope["response"], dados)
+            return ler(envelope["response"])
         except ParecerIndisponivel:
             raise
         except TimeoutError as exc:
@@ -398,12 +435,16 @@ class AnalisadorGemini:
 
     def gerar_contextual(self, dados: dict[str, object]) -> tuple[str, list[str]]:
         """Solicita JSON estruturado à API Gemini e valida as fontes."""
+        return self._completar(INSTRUCOES, _preparar_contexto(dados), _formato(dados), lambda texto: _ler_parecer(texto, dados))
+
+    def _completar(self, instrucoes: str, prompt: str, formato: dict, ler):
+        """Transporte: envia instruções, contexto e esquema; ler valida o JSON recebido."""
         requisicao = {
-            "systemInstruction": {"parts": [{"text": INSTRUCOES}]},
-            "contents": [{"role": "user", "parts": [{"text": _preparar_contexto(dados)}]}],
+            "systemInstruction": {"parts": [{"text": instrucoes}]},
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {
                 "responseMimeType": "application/json",
-                "responseJsonSchema": _formato(dados),
+                "responseJsonSchema": formato,
                 "maxOutputTokens": LIMITE_SAIDA_TOKENS,
                 "temperature": 0,
             },
@@ -426,7 +467,7 @@ class AnalisadorGemini:
                 raise ParecerIndisponivel("A API Gemini não entregou um parecer completo.")
             partes = candidatos[0]["content"]["parts"]
             texto = "".join(parte.get("text", "") for parte in partes if not parte.get("thought"))
-            return _ler_parecer(texto, dados)
+            return ler(texto)
         except ParecerIndisponivel:
             raise
         except TimeoutError:
@@ -490,14 +531,18 @@ class AnalisadorFreeLLM:
 
     def gerar_contextual(self, dados: dict[str, object]) -> tuple[str, list[str]]:
         """Solicita JSON e verifica o parecer com as regras locais."""
+        return self._completar(INSTRUCOES, _preparar_contexto(dados), _formato(dados), lambda texto: _ler_parecer(texto, dados))
+
+    def _completar(self, instrucoes: str, prompt: str, formato: dict, ler):
+        """Transporte: envia instruções, contexto e esquema; ler valida o JSON recebido."""
         requisicao = {
             "model": self.modelo,
             "stream": False,
             "temperature": 0,
             "messages": [
-                {"role": "system", "content": INSTRUCOES + " Responda em JSON conforme o esquema: "
-                 + json.dumps(_formato(dados), ensure_ascii=False)},
-                {"role": "user", "content": _preparar_contexto(dados)},
+                {"role": "system", "content": instrucoes + " Responda em JSON conforme o esquema: "
+                 + json.dumps(formato, ensure_ascii=False)},
+                {"role": "user", "content": prompt},
             ],
         }
         conexao = HTTPConnection("127.0.0.1", self.porta, timeout=120)
@@ -514,7 +559,7 @@ class AnalisadorFreeLLM:
                 raise RespostaTruncada("O FreeLLMAPI atingiu o limite de saída; o grupo será dividido.")
             if escolha["finish_reason"] != "stop":
                 raise ParecerIndisponivel("O FreeLLMAPI entregou uma resposta incompleta.")
-            return _ler_parecer(escolha["message"]["content"], dados)
+            return ler(escolha["message"]["content"])
         except ParecerIndisponivel:
             raise
         except (OSError, HTTPException) as exc:
@@ -541,6 +586,17 @@ class AnalisadorComReserva:
             if (metodo := getattr(analisador, "pesquisar", None)) is not None:
                 return metodo
         return None
+
+    def _completar(self, instrucoes: str, prompt: str, formato: dict, ler):
+        """Transporte com reserva: só falha temporária do principal aciona o alternativo."""
+        try:
+            return self.principal._completar(instrucoes, prompt, formato, ler)
+        except FalhaTemporaria as primeira:
+            try:
+                return self.reserva._completar(instrucoes, prompt, formato, ler)
+            except FalhaTemporaria as segunda:
+                raise FalhaTemporaria(f"{primeira} Reserva: {segunda}",
+                                      max(getattr(primeira, "espera", 0), segunda.espera)) from segunda
 
     def gerar_contextual(self, dados: dict[str, object]) -> tuple[str, list[str]]:
         """Tenta uma alternativa para o mesmo grupo e identifica sua contribuição."""

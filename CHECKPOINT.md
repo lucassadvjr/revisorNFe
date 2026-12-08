@@ -115,3 +115,10 @@ Regra: um item por ciclo; teste focado → `pytest -q` → commit → marcar aqu
 - [x] R13.3 Custo pela nota por embalagem e por unidade; linhas por item fora da chave de agrupamento da tabela; colunas no CSV.
   Notas reais: Seara com fator em 7 de 7 itens (18, 12, 12, 12, 12, 12, 16); Hortifruti 36/24/24; headphone com GTIN-14 no cEANTrib sinalizado.
 - [ ] R13.4 Validar com o usuário se o custo deve abater créditos (ICMS e PIS/COFINS) para comparar com o custo do Bluesoft.
+
+## Rodada 10 — IA propõe até 3 conclusões (R14)
+- [x] R14.1 Transporte dos provedores separado da leitura (`_completar`), com reserva; parecer sem mudança de comportamento.
+- [x] R14.2 `cenarios.py` + `POST /api/cenarios`: 1 a 3 cenários por grupo de alertas, fundamento restrito às opções da tela, validação de valores.
+- [x] R14.3 Tela: botão por grupo, cartões por decisão, "Usar este cenário" pré-preenche o diálogo (sem gravar); sessão guarda as sugestões.
+- [x] R14.4 Parecer: até 3 cenários por fundamento pendente, exibidos como hipóteses.
+- [ ] R14.5 Testar com Gemini/FreeLLMAPI reais e medir qualidade dos cenários nas notas do usuário (sem chave neste ambiente).

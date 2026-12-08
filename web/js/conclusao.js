@@ -278,8 +278,13 @@ function renderizarFundamento(fundamento, estado) {
   }
   for (const linha of fundamento.linhas) {
     const p = document.createElement("p");
-    const campo = /^(Evidência|Critério|Conclusão): (.*)$/.exec(linha);
-    if (campo) {
+    const campo = /^(Evidência|Critério|Conclusão|Cenário \d+): (.*)$/.exec(linha);
+    if (campo?.[1].startsWith("Cenário")) {
+      p.className = "parecer-cenario";
+      const rotulo = document.createElement("strong");
+      rotulo.textContent = campo[1] + " (hipótese): ";
+      p.append(rotulo, campo[2]);
+    } else if (campo) {
       const rotulo = document.createElement("strong");
       rotulo.textContent = campo[1] + ": ";
       if (campo[1] === "Conclusão") p.className = "parecer-conclusao";
