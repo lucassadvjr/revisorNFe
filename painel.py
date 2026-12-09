@@ -1,5 +1,7 @@
 """Servidor HTTP local do painel de revisão."""
 import argparse
+import base64
+import hmac
 import hashlib
 from functools import partial
 import json
@@ -152,13 +154,45 @@ class PainelHTTP(BaseHTTPRequestHandler):
             return False
         # Só nomes de loopback: um domínio externo apontado para 127.0.0.1 (DNS rebinding) é recusado.
         enderecos = {f"{nome}:{self.server.server_port}" for nome in ("127.0.0.1", "localhost")}
+        dominio_render = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").lower()
+        if dominio_render:
+            enderecos.add(dominio_render)
         host = self.headers.get_all("Host") or []
+        autoridade = host[0].lower() if len(host) == 1 else ""
+        esquema = "https" if dominio_render and autoridade == dominio_render else "http"
         if (len(host) != 1 or host[0].lower() not in enderecos
-                or self.headers.get_all("Origin") not in (None, [f"http://{host[0].lower()}"])):
+                or self.headers.get_all("Origin") not in (None, [f"{esquema}://{autoridade}"])):
             self.close_connection = True
-            self._json(HTTPStatus.FORBIDDEN, {"mensagem": "Abra o painel pelo endereço 127.0.0.1 ou localhost."})
+            self._json(HTTPStatus.FORBIDDEN, {"mensagem": "Use o endereço configurado para o painel."})
+            return False
+        if dominio_render and not self._autorizar_render():
             return False
         return True
+
+    def _autorizar_render(self) -> bool:
+        """Protege o painel hospedado e permite uma verificação de saúde."""
+        if self.command in ("GET", "HEAD") and self.path == "/healthz":
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return False
+
+        senha = os.getenv("REVISOR_RENDER_PASSWORD")
+        if senha:
+            token = base64.b64encode(f"revisor:{senha}".encode("utf-8"))
+            recebidos = self.headers.get_all("Authorization") or []
+            if len(recebidos) == 1 and hmac.compare_digest(
+                recebidos[0].encode("latin-1"), b"Basic " + token
+            ):
+                return True
+
+        self.close_connection = True
+        self.send_response(HTTPStatus.UNAUTHORIZED if senha else HTTPStatus.SERVICE_UNAVAILABLE)
+        if senha:
+            self.send_header("WWW-Authenticate", 'Basic realm="Revisor NF-e"')
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+        return False
 
     def end_headers(self) -> None:
         """Aplica as políticas de isolamento inclusive a respostas de erro."""
@@ -1247,8 +1281,9 @@ def main() -> None:
         base_legal=base_legal, configuracao=configuracao, vetorizador=vetorizador,
         catalogo_cest=catalogo_cest, tolerancias=tolerancias,
     )
-    with ThreadingHTTPServer(("127.0.0.1", args.porta), handler) as servidor:
-        print(f"Painel disponível em http://127.0.0.1:{servidor.server_port}", flush=True)
+    endereco = "0.0.0.0" if os.getenv("RENDER_EXTERNAL_HOSTNAME") else "127.0.0.1"
+    with ThreadingHTTPServer((endereco, args.porta), handler) as servidor:
+        print(f"Painel disponível em http://{endereco}:{servidor.server_port}", flush=True)
         if analisador:
             print(f"Parecer: {analisador.provedor} ({analisador.modelo})", flush=True)
         parar = Event()
