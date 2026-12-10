@@ -131,6 +131,7 @@ function exibirResultado(resultado, nome) {
   if (estadoPainel.resultado !== resultado && (!resultado.id_historico ||
       estadoPainel.resultado?.id_historico !== resultado.id_historico)) {
     estadoPainel.filtroAlertas = [];
+    el("filtro-parecer").querySelector('[value="todos"]').checked = true;
     el("retorno-conferencia").hidden = true;
     el("alertas").replaceChildren();
   }

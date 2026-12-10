@@ -241,6 +241,9 @@ function prepararEspelho() {
     escrever("h2", "Parecer · " + (r.origem_parecer ?? "origem não registrada"));
     const parecer = el("parecer").cloneNode(true);
     parecer.removeAttribute("id");
+    for (const filtrado of parecer.querySelectorAll("section[hidden], .parecer-fundamento[hidden], .parecer-outras-conferencias[hidden]")) {
+      filtrado.hidden = false;
+    }
     for (const grupo of parecer.querySelectorAll("details")) grupo.open = true;
     folha.append(parecer);
   }

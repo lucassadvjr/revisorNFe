@@ -625,9 +625,64 @@ def test_render_restringe_painel_e_informa_versao(monkeypatch):
             assert json.loads(resposta.read()) == {"status": "ok", "commit": "commit-de-teste"}
 
             headers = {"Host": "revisor.onrender.com"}
-            cliente.request("GET", "/", headers=headers)
+            cliente.request("GET", "/historico", headers=headers)
             resposta = cliente.getresponse()
-            assert resposta.status == 401 and resposta.getheader("WWW-Authenticate")
+            assert resposta.status == 200 and resposta.getheader("WWW-Authenticate") is None
+            assert resposta.getheader("Cache-Control") == "no-store"
+            formulario = resposta.read().decode()
+            assert 'action="/login"' in formulario and 'value="/historico"' in formulario
+            assert "senha-teste" not in formulario
+
+            cliente.request("GET", "/login.css", headers=headers)
+            resposta = cliente.getresponse()
+            assert resposta.status == 200 and "text/css" in resposta.getheader("Content-Type")
+            resposta.read()
+
+            cliente.request("GET", "/api/historico", headers=headers)
+            resposta = cliente.getresponse()
+            assert resposta.status == 401
+            resposta.read()
+
+            post = {**headers, "Content-Type": "application/x-www-form-urlencoded", "Origin": "https://revisor.onrender.com"}
+            cliente.request("POST", "/login", "senha=errada&destino=%2Fhistorico", headers=post)
+            resposta = cliente.getresponse()
+            assert resposta.status == 401 and resposta.getheader("Set-Cookie") is None
+            assert "Senha incorreta" in resposta.read().decode()
+
+            cliente.request("POST", "/login", "senha=senha-teste", headers={**post, "Origin": "https://outro.example"})
+            resposta = cliente.getresponse()
+            assert resposta.status == 403
+            resposta.read()
+
+            cliente.request("POST", "/login", "senha=senha-teste&destino=%2Fhistorico", headers=post)
+            resposta = cliente.getresponse()
+            assert resposta.status == 303 and resposta.getheader("Location") == "/historico"
+            cookie = resposta.getheader("Set-Cookie")
+            assert "; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=28800" in cookie
+            resposta.read()
+
+            sessao = cookie.split(";", 1)[0]
+            cliente.request("GET", "/api/historico", headers={**headers, "Cookie": sessao})
+            resposta = cliente.getresponse()
+            assert resposta.status == 200
+            assert json.loads(resposta.read()) == {"revisoes": []}
+
+            sessao_alterada = sessao[:-1] + ("1" if sessao[-1] == "0" else "0")
+            cliente.request("GET", "/api/historico", headers={**headers, "Cookie": sessao_alterada})
+            resposta = cliente.getresponse()
+            assert resposta.status == 401
+            resposta.read()
+
+            cliente.request("POST", "/login", "senha=senha-teste&destino=https%3A%2F%2Foutro.example", headers=post)
+            resposta = cliente.getresponse()
+            assert resposta.status == 303 and resposta.getheader("Location") == "/"
+            resposta.read()
+
+            expiracao = int(sessao.split("=", 1)[1].split(".", 1)[0])
+            monkeypatch.setattr("painel.time", lambda: expiracao)
+            cliente.request("GET", "/api/historico", headers={**headers, "Cookie": sessao})
+            resposta = cliente.getresponse()
+            assert resposta.status == 401
             resposta.read()
 
             headers["Authorization"] = "Basic " + b64encode(b"revisor:senha-teste").decode("ascii")

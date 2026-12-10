@@ -233,8 +233,18 @@
             <div id="memoria-conteudo"></div>
           </section>
           <section id="secao-parecer" hidden>
-            <h3>Parecer</h3>
-            <p id="parecer-origem" role="status" class="hint"></p>
+            <div class="secao-cabecalho">
+              <h3>Parecer</h3>
+              <p id="parecer-origem" role="status" class="hint"></p>
+            </div>
+            <div id="filtros-parecer" class="filtros-parecer" hidden>
+              <fieldset id="filtro-parecer" aria-label="Filtrar apontamentos do parecer">
+                <label><input type="radio" name="filtro-parecer" value="todos" checked><span>Todos <b id="total-parecer-todos"></b></span></label>
+                <label><input type="radio" name="filtro-parecer" value="divergente"><span>Divergências <b id="total-parecer-divergente"></b></span></label>
+                <label><input type="radio" name="filtro-parecer" value="inconclusivo"><span>Pendências <b id="total-parecer-inconclusivo"></b></span></label>
+              </fieldset>
+              <span id="contagem-filtro-parecer" class="hint" role="status"></span>
+            </div>
             <div id="parecer"></div>
             <details id="premissas-parecer" hidden>
               <summary>Premissas usadas neste parecer</summary>

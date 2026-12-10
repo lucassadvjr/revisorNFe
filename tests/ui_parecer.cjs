@@ -47,22 +47,37 @@ async function verificar() {
           const base = "Item 1 · Base do ICMS (divergente) · dados do motor.\nConclusão: Diferença na base.";
           exibirResultado({
             status: "revisada", modo_analise: "real", origem_parecer: "gemini",
-            erros: [], alertas: [], itens: [{numero: 1, descricao: "Produto 1"}, {numero: 2, descricao: "Produto 2"}],
+            erros: [], alertas: [], itens: [
+              {numero: 1, descricao: "Produto 1", codigo_produto: "A"}, {numero: 2, descricao: "Produto 2"},
+              {numero: 3, descricao: "Produto 1", codigo_produto: "A"},
+            ],
             parecer: [
               base, "Item 2 · ICMS-ST (fora do recorte) · dados do motor.\nConclusão: Regra fora do recorte.",
-              base, "Item 1 · CEST (sem correspondência no recorte) · dados do motor.\nConclusão: Pendente de comprovação.",
+              base, base.replace("Item 1", "Item 3"),
+              "Item 1 · CEST (sem correspondência no recorte) · dados do motor.\nConclusão: Pendente de comprovação.\nPara concluir: Conferir o CEST na ficha técnica.",
               "Item 2 · cBenef (verificado) · dados do motor.\nConclusão: Não há elementos para afirmar o enquadramento.",
             ].join("\n"),
           }, "fixture.xml");
         });
-        assert.equal(await page.locator("#itens [data-item-parecer]").count(), 2);
-        assert.equal(await page.locator('#itens [data-item-parecer="1"] .parecer-fundamento').count(), 2);
+        assert.equal(await page.locator("#parecer [data-item-parecer]").count(), 2);
+        const produto = page.locator('#parecer [data-item-parecer="1 3"]');
+        assert.equal(await produto.locator(".parecer-fundamento").count(), 2);
+        assert.match(await produto.locator('[data-situacao="inconclusivo"] .parecer-conclusao').textContent(), /Conferir o CEST na ficha técnica/);
         assert.equal(await page.locator('#parecer [data-situacao="divergente"] .parecer-situacao').textContent(), "Divergência");
         assert.deepEqual(await page.locator('#parecer [data-situacao="inconclusivo"] .parecer-situacao').allTextContents(),
-          ["Inconclusivo", "Inconclusivo"]);
+          ["Pendência", "Pendência"]);
         assert.match(await page.locator("#parecer .estado-validacao-parecer").textContent(), /indisponível/);
+        await page.locator('#filtro-parecer input[value="divergente"]').check();
+        assert.equal(await page.locator("#parecer [data-item-parecer]:visible").count(), 1);
+        assert.equal(await page.locator("#parecer .parecer-fundamento:visible").count(), 1);
+        assert.equal(await page.locator("#contagem-filtro-parecer").textContent(), "1 apontamento");
+        await page.locator('#filtro-parecer input[value="inconclusivo"]').check();
+        assert.equal(await page.locator("#parecer [data-item-parecer]:visible").count(), 2);
+        assert.equal(await page.locator("#parecer .parecer-fundamento:visible").count(), 2);
         await page.evaluate(() => prepararEspelho());
         assert.equal(await page.locator("#espelho .parecer-situacao").count(), 3);
+        assert.equal(await page.locator("#espelho .parecer-fundamento[hidden], #espelho section[hidden]").count(), 0);
+        await page.locator('#filtro-parecer input[value="todos"]').check();
         assert.equal(await page.locator('#parecer [data-situacao="fora"] .parecer-situacao').count(), 0);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
         const exemplo = path.join(__dirname, "..", "exemplo.xml");

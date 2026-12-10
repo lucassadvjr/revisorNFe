@@ -1,0 +1,31 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  --fundo: light-dark(#edf4f8, #0b1522);
+  --papel: light-dark(#fff, #152232);
+  --tinta: light-dark(#14283b, #e8eee9);
+  --suave: light-dark(#43596d, #b6c4d2);
+  --linha: light-dark(#aabac8, #546b82);
+  --foco: light-dark(#125970, #8cdce5);
+  --erro: light-dark(#9e241b, #ffaaa0);
+}
+* { box-sizing: border-box; }
+body {
+  display: grid; place-items: center; min-height: 100svh; margin: 0; padding: 1rem;
+  background: var(--fundo); color: var(--tinta);
+}
+.acesso {
+  width: min(100%, 26rem); padding: clamp(1.3rem, 6vw, 2.4rem); border: 1px solid var(--linha);
+  border-radius: 1rem; background: var(--papel); box-shadow: 0 12px 28px #07162520;
+}
+h1 { margin: .7rem 0 .2rem; font-size: clamp(1.6rem, 6vw, 2rem); }
+p { margin: 0; color: var(--suave); }
+form { display: grid; gap: .6rem; margin-top: 1.45rem; }
+label { font-size: .9rem; font-weight: 650; }
+input, button { width: 100%; min-height: 46px; padding: .65rem .8rem; border-radius: .5rem; font: inherit; }
+input { border: 1px solid var(--linha); background: var(--papel); color: inherit; }
+input[aria-invalid="true"] { border-color: var(--erro); }
+button { margin-top: .35rem; border: 1px solid transparent; background: #125970; color: #fff; cursor: pointer; font-weight: 680; }
+button:hover { background: #084457; }
+:is(input, button):focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.erro { color: var(--erro); font-size: .9rem; }

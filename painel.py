@@ -2,16 +2,18 @@
 import argparse
 from base64 import b64encode
 import hashlib
-from hmac import compare_digest
+from hmac import compare_digest, digest
 from functools import partial
 import json
 import os
 import re
+from secrets import token_hex
 import sqlite3
 import subprocess
 import traceback
 from dataclasses import asdict, dataclass, field
 from http import HTTPStatus
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
@@ -29,7 +31,7 @@ from revisor_fiscal.embeddings import EmbeddingsIndisponiveis, EmbeddingsOllama
 from revisor_fiscal.llm_analyzer import (
     MODELO_GEMINI_PADRAO, AnalisadorEazyData, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, AnalisadorOpenRouter, FalhaTemporaria, ParecerIndisponivel, ParecerInconsistente,
 )
-from time import perf_counter
+from time import perf_counter, time
 from revisor_fiscal import tabela_loja
 from revisor_fiscal.cenarios import sugerir_cenarios
 from revisor_fiscal.memoria_parecer import MemoriaParecer
@@ -48,6 +50,9 @@ from revisor_fiscal.tolerancias import PADRAO, Tolerancias, carregar_tolerancias
 RAIZ = Path(__file__).resolve().parent
 CATALOGO_OFICIAL = RAIZ / "cbenef-sp-20260901.json"
 LIMITE_XML = 5 * 1024 * 1024
+COOKIE_RENDER = "__Host-revisor-sessao"
+DURACAO_SESSAO_RENDER = 8 * 60 * 60
+PAGINAS_RENDER = frozenset({"/", "/revisao", "/historico", "/configuracoes", "/blueajuda"})
 # Finalidade da compra pela loja: muda o CFOP de entrada e o direito ao crédito no ERP.
 FINALIDADES = frozenset({"", *ROTULOS_FINALIDADE})
 ARQUIVOS = {
@@ -149,6 +154,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
         self.autorizacao_render = (
             "Basic " + b64encode(f"revisor:{senha_render}".encode()).decode("ascii") if senha_render else ""
         )
+        self.chave_sessao_render = digest(senha_render.encode(), f"revisor-sessao:{host_render}".encode(), "sha256")
         self.tolerancias = tolerancias  # fixadas por --tolerancias-json; None = preferência gravada no banco
         self.edicoes_cbenef = edicoes_cbenef
         self.historico = historico
@@ -189,16 +195,79 @@ class PainelHTTP(BaseHTTPRequestHandler):
             self.close_connection = True
             self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Configure REVISOR_RENDER_PASSWORD no Render."})
             return False
+        rota = self.path.partition("?")[0]
+        if self.command == "GET" and rota in {"/login.css", "/favicon.svg"}:
+            arquivo = (RAIZ / "web" / rota.lstrip("/")).read_bytes()
+            tipo = "text/css; charset=utf-8" if rota == "/login.css" else "image/svg+xml"
+            self._responder(HTTPStatus.OK, arquivo, tipo)
+            return False
+        if self.command == "POST" and rota == "/login":
+            self._protegido(self._login_render)
+            return False
+        if self.command == "GET" and rota == "/login":
+            self._tela_login_render("/")
+            return False
         cabecalhos = self.headers.get_all("Authorization") or []
-        if len(cabecalhos) == 1 and compare_digest(cabecalhos[0].encode(), self.autorizacao_render.encode()):
+        basic_valido = len(cabecalhos) == 1 and compare_digest(cabecalhos[0].encode(), self.autorizacao_render.encode())
+        if basic_valido or self._sessao_render_valida():
             return True
         self.close_connection = True
-        self.send_response(HTTPStatus.UNAUTHORIZED)
-        self.send_header("WWW-Authenticate", 'Basic realm="Revisor NF-e", charset="UTF-8"')
+        if self.command == "GET" and rota in PAGINAS_RENDER:
+            self._tela_login_render(rota)
+        else:
+            self._json(HTTPStatus.UNAUTHORIZED, {"mensagem": "Abra o painel e entre para continuar."})
+        return False
+
+    def _sessao_render_valida(self) -> bool:
+        try:
+            cookies = SimpleCookie(self.headers.get("Cookie", ""))
+        except CookieError:
+            return False
+        sessao = cookies.get(COOKIE_RENDER)
+        token = sessao.value if sessao else ""
+        partes = re.fullmatch(r"(\d{1,12}\.[a-f0-9]{32})\.([a-f0-9]{64})", token)
+        if not partes or int(partes[1].split(".", 1)[0]) <= int(time()):
+            return False
+        assinatura = digest(self.chave_sessao_render, partes[1].encode(), "sha256").hex()
+        return compare_digest(assinatura, partes[2])
+
+    def _tela_login_render(self, destino: str, erro: bool = False) -> None:
+        pagina = (RAIZ / "web" / "login.html").read_text(encoding="utf-8")
+        aviso = '<p class="erro" role="alert" id="erro-senha">Senha incorreta. Confira e tente novamente.</p>'
+        pagina = pagina.replace("__DESTINO__", destino if destino in PAGINAS_RENDER else "/")
+        pagina = pagina.replace("<!--ERRO-->", aviso if erro else "")
+        pagina = pagina.replace("__ATRIBUTOS_SENHA__", 'aria-invalid="true" aria-describedby="erro-senha"' if erro else "")
+        self._responder(HTTPStatus.UNAUTHORIZED if erro else HTTPStatus.OK, pagina.encode(), "text/html; charset=utf-8")
+
+    def _login_render(self) -> None:
+        self.close_connection = True
+        if self.headers.get_all("Origin") != [f"https://{self.host_render}"]:
+            self._json(HTTPStatus.FORBIDDEN, {"mensagem": "Envie o formulário pela página de entrada do painel."})
+            return
+        try:
+            tamanhos = self.headers.get_all("Content-Length") or []
+            if (len(tamanhos) != 1 or not 0 < int(tamanhos[0]) <= 8192
+                    or self.headers.get("Transfer-Encoding")
+                    or self.headers.get_content_type() != "application/x-www-form-urlencoded"):
+                raise ValueError
+            dados = parse_qs(self.rfile.read(int(tamanhos[0])).decode("utf-8"), max_num_fields=2)
+            senha, = dados.get("senha", [""])
+            destino, = dados.get("destino", ["/"])
+        except ValueError:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "Formulário de acesso inválido."})
+            return
+        credencial = b"Basic " + b64encode(f"revisor:{senha}".encode())
+        if not compare_digest(credencial, self.autorizacao_render.encode()):
+            self._tela_login_render(destino, erro=True)
+            return
+        token = f"{int(time()) + DURACAO_SESSAO_RENDER}.{token_hex(16)}"
+        assinatura = digest(self.chave_sessao_render, token.encode(), "sha256").hex()
+        self.send_response(HTTPStatus.SEE_OTHER)
+        self.send_header("Location", destino if destino in PAGINAS_RENDER else "/")
+        self.send_header("Set-Cookie", f"{COOKIE_RENDER}={token}.{assinatura}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age={DURACAO_SESSAO_RENDER}")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", "0")
         self.end_headers()
-        return False
 
     def end_headers(self) -> None:
         """Aplica as políticas de isolamento inclusive a respostas de erro."""

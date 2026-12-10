@@ -310,7 +310,8 @@ Em **Configuração de IA**, escolha **DeepSeek via EazyData** e informe a chave
 
 Em um Web Service vinculado à branch main, use o comando de início python painel.py.
 Quando a plataforma fornece RENDER_EXTERNAL_HOSTNAME, o painel escuta em 0.0.0.0 na porta PORT.
-Configure REVISOR_RENDER_PASSWORD como segredo do serviço e use o usuário revisor pelo endereço HTTPS.
+Configure REVISOR_RENDER_PASSWORD como segredo do serviço e use a senha na tela de entrada pelo endereço HTTPS.
+A sessão do navegador dura oito horas. Clientes HTTP podem enviar a autenticação Basic com o usuário revisor.
 Sem esse segredo, somente a verificação de saúde funciona. Configure o caminho de saúde como /healthz.
 A resposta registra o commit informado pela plataforma. Para manter o histórico entre deploys,
 use --banco com um caminho em disco persistente. A execução local continua em 127.0.0.1.
