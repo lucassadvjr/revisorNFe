@@ -15,10 +15,11 @@ from .parametros_analista import LEIS_PADRAO, LIMITE_LEI, LIMITE_LEIS
 
 LIMITE_INSTRUCOES = 4000
 # Domínios aceitos como fonte citável quando vêm da pesquisa web (a URL é conferida pelo host).
-DOMINIOS_OFICIAIS = (
+_DOMINIOS_PADRAO_ANTERIOR = (
     "fazenda.sp.gov.br", "sp.gov.br", "fazenda.mg.gov.br", "confaz.fazenda.gov.br", "fazenda.gov.br", "planalto.gov.br",
     "gov.br", "nfe.fazenda.gov.br", "in.gov.br", "senado.leg.br", "camara.leg.br",
 )
+DOMINIOS_OFICIAIS = (*_DOMINIOS_PADRAO_ANTERIOR, "dfe-portal.svrs.rs.gov.br", "sped.rfb.gov.br")
 PADRAO = {"instrucoes": "", "pesquisa_web": False, "dominios_oficiais": list(DOMINIOS_OFICIAIS),
           "ia_decide_pendencias": False, "leis": list(LEIS_PADRAO), "atualizado_em": None}
 _DOMINIO = re.compile(r"(?:[a-z0-9-]+\.)+[a-z]{2,}")
@@ -67,7 +68,10 @@ def carregar() -> dict:
         return dict(PADRAO)
     try:
         dados = json.loads(caminho.read_text(encoding="utf-8"))
-        return {**validar(dados), "atualizado_em": dados.get("atualizado_em")}
+        configuracao = validar(dados)
+        if set(configuracao["dominios_oficiais"]) == set(_DOMINIOS_PADRAO_ANTERIOR):
+            configuracao["dominios_oficiais"] = list(DOMINIOS_OFICIAIS)
+        return {**configuracao, "atualizado_em": dados.get("atualizado_em")}
     except (OSError, ValueError):
         return dict(PADRAO)
 

@@ -580,3 +580,40 @@ def test_xml_malformado_separa_instrucao_e_detalhe(conexao_real):
     assert resposta.status == 400
     assert "XML original completo" in dados["mensagem"]
     assert "Falha na leitura" in dados["detalhe"]
+
+
+def test_render_restringe_painel_e_informa_versao(monkeypatch):
+    from base64 import b64encode
+
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "commit-de-teste")
+    handler = partial(PainelHTTP, host_render="revisor.onrender.com", senha_render="senha-teste")
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as servidor:
+        thread = Thread(target=servidor.serve_forever, kwargs={"poll_interval": 0.01})
+        thread.start()
+        cliente = HTTPConnection("127.0.0.1", servidor.server_port, timeout=3)
+        try:
+            cliente.request("GET", "/healthz")
+            resposta = cliente.getresponse()
+            assert resposta.status == 200
+            assert json.loads(resposta.read()) == {"status": "ok", "commit": "commit-de-teste"}
+
+            headers = {"Host": "revisor.onrender.com"}
+            cliente.request("GET", "/", headers=headers)
+            resposta = cliente.getresponse()
+            assert resposta.status == 401 and resposta.getheader("WWW-Authenticate")
+            resposta.read()
+
+            headers["Authorization"] = "Basic " + b64encode(b"revisor:senha-teste").decode("ascii")
+            cliente.request("GET", "/", headers={**headers, "Origin": "https://outro.example"})
+            resposta = cliente.getresponse()
+            assert resposta.status == 403
+            resposta.read()
+
+            cliente.request("GET", "/", headers=headers)
+            resposta = cliente.getresponse()
+            assert resposta.status == 200
+            assert resposta.read()
+        finally:
+            cliente.close()
+            servidor.shutdown()
+            thread.join()

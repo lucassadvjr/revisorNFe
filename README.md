@@ -305,3 +305,12 @@ O modo real confere a aritmética de FCP próprio, FCP-ST e FCP-ST retido quando
 ### DeepSeek via EazyData
 
 Em **Configuração de IA**, escolha **DeepSeek via EazyData** e informe a chave emitida pela EazyData. O campo modelo aceita o identificador habilitado na sua conta e sugere `deepseek-v4-1-flash`. Clique em **Aplicar configuração** e em **Testar modelo aplicado com item fictício** antes de revisar notas reais. A chave digitada fica na memória do processo. Para iniciar com o provedor configurado, defina `EAZYDATA_API_KEY` e, opcionalmente, `EAZYDATA_MODEL` no ambiente ou no arquivo local `.env`. O parecer envia o contexto fiscal selecionado ao endpoint HTTPS da EazyData.
+
+## Hospedagem no Render
+
+Em um Web Service vinculado à branch main, use o comando de início python painel.py.
+Quando a plataforma fornece RENDER_EXTERNAL_HOSTNAME, o painel escuta em 0.0.0.0 na porta PORT.
+Configure REVISOR_RENDER_PASSWORD como segredo do serviço e use o usuário revisor pelo endereço HTTPS.
+Sem esse segredo, somente a verificação de saúde funciona. Configure o caminho de saúde como /healthz.
+A resposta registra o commit informado pela plataforma. Para manter o histórico entre deploys,
+use --banco com um caminho em disco persistente. A execução local continua em 127.0.0.1.

@@ -1,6 +1,8 @@
 """Servidor HTTP local do painel de revisão."""
 import argparse
+from base64 import b64encode
 import hashlib
+from hmac import compare_digest
 from functools import partial
 import json
 import os
@@ -140,7 +142,13 @@ class PainelHTTP(BaseHTTPRequestHandler):
         demonstracao: bool = False,
         catalogo_cest: CatalogoCEST | None = None,
         tolerancias: Tolerancias | None = None,
+        host_render: str | None = None,
+        senha_render: str = "",
     ) -> None:
+        self.host_render = host_render
+        self.autorizacao_render = (
+            "Basic " + b64encode(f"revisor:{senha_render}".encode()).decode("ascii") if senha_render else ""
+        )
         self.tolerancias = tolerancias  # fixadas por --tolerancias-json; None = preferência gravada no banco
         self.edicoes_cbenef = edicoes_cbenef
         self.historico = historico
@@ -155,6 +163,11 @@ class PainelHTTP(BaseHTTPRequestHandler):
         """Restringe a autoridade HTTP antes de despachar qualquer método."""
         if not super().parse_request():
             return False
+        if self.host_render:
+            if self.command == "GET" and self.path == "/healthz":
+                self._json(HTTPStatus.OK, {"status": "ok", "commit": os.environ.get("RENDER_GIT_COMMIT")})
+                return False
+            return self._autorizar_render()
         # Só nomes de loopback: um domínio externo apontado para 127.0.0.1 (DNS rebinding) é recusado.
         enderecos = {f"{nome}:{self.server.server_port}" for nome in ("127.0.0.1", "localhost")}
         host = self.headers.get_all("Host") or []
@@ -164,6 +177,28 @@ class PainelHTTP(BaseHTTPRequestHandler):
             self._json(HTTPStatus.FORBIDDEN, {"mensagem": "Abra o painel pelo endereço 127.0.0.1 ou localhost."})
             return False
         return True
+
+    def _autorizar_render(self) -> bool:
+        host = self.headers.get_all("Host")
+        origem = self.headers.get_all("Origin")
+        if host != [self.host_render] or origem not in (None, [f"https://{self.host_render}"]):
+            self.close_connection = True
+            self._json(HTTPStatus.FORBIDDEN, {"mensagem": "Use a URL HTTPS configurada para o painel."})
+            return False
+        if not self.autorizacao_render:
+            self.close_connection = True
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Configure REVISOR_RENDER_PASSWORD no Render."})
+            return False
+        cabecalhos = self.headers.get_all("Authorization") or []
+        if len(cabecalhos) == 1 and compare_digest(cabecalhos[0].encode(), self.autorizacao_render.encode()):
+            return True
+        self.close_connection = True
+        self.send_response(HTTPStatus.UNAUTHORIZED)
+        self.send_header("WWW-Authenticate", 'Basic realm="Revisor NF-e", charset="UTF-8"')
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+        return False
 
     def end_headers(self) -> None:
         """Aplica as políticas de isolamento inclusive a respostas de erro."""
@@ -1208,7 +1243,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
 def main() -> None:
     """Executa o painel pela interface de loopback."""
     cli = argparse.ArgumentParser(description="Abre o painel local do revisor fiscal.")
-    cli.add_argument("--porta", type=int, default=8771)
+    host_render = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip().lower() or None
+    porta_padrao = os.environ.get("PORT", "10000") if host_render else 8771
+    cli.add_argument("--porta", type=int, default=porta_padrao)
     cli.add_argument("--banco", type=Path, default=RAIZ / "historico.sqlite3")
     provedores = cli.add_mutually_exclusive_group()
     provedores.add_argument("--modelo-ollama", help="Modelo de texto instalado no Ollama local.")
@@ -1283,8 +1320,12 @@ def main() -> None:
         base_legal=base_legal, configuracao=configuracao, vetorizador=vetorizador,
         catalogo_cest=catalogo_cest, tolerancias=tolerancias,
     )
-    with ThreadingHTTPServer(("127.0.0.1", args.porta), handler) as servidor:
-        print(f"Painel disponível em http://127.0.0.1:{servidor.server_port}", flush=True)
+    if host_render:
+        handler = partial(handler, host_render=host_render, senha_render=os.environ.get("REVISOR_RENDER_PASSWORD", ""))
+    endereco = "0.0.0.0" if host_render else "127.0.0.1"
+    with ThreadingHTTPServer((endereco, args.porta), handler) as servidor:
+        url = f"https://{host_render}" if host_render else f"http://127.0.0.1:{servidor.server_port}"
+        print(f"Painel disponível em {url}", flush=True)
         if analisador:
             print(f"Parecer: {analisador.provedor} ({analisador.modelo})", flush=True)
         parar = Event()

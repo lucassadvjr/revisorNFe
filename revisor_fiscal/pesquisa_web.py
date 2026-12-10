@@ -118,6 +118,26 @@ def url_final(uri: str, abrir=HTTPSConnection) -> str:
     return uri
 
 
+def prioridade_fonte(url: str) -> int:
+    """Ordena candidatos por tipo de documento, sem decidir a aplicabilidade."""
+    partes = urlsplit(url)
+    host = (partes.hostname or "").removeprefix("www.")
+    caminho = partes.path.casefold()
+    if (host == "legislacao.fazenda.sp.gov.br" and ("respostasdeconsultas" in caminho or "/rc" in caminho)
+            or host == "normas.receita.fazenda.gov.br" and "sijut2consulta/consulta.action" in caminho):
+        return 3
+    if (host in {"nfe.fazenda.gov.br", "dfe-portal.svrs.rs.gov.br", "sped.rfb.gov.br"}
+            or host == "portal.fazenda.sp.gov.br" and "cbenef" in caminho
+            or host == "gov.br" and ("tipi.pdf" in caminho or "classificacao-fiscal-de-mercadorias" in caminho)):
+        return 2
+    if (host in {"legislacao.fazenda.sp.gov.br", "normas.receita.fazenda.gov.br", "in.gov.br", "planalto.gov.br"}
+            or host == "confaz.fazenda.gov.br" and caminho.startswith("/legislacao")
+            or host == "fazenda.mg.gov.br" and "legislacao" in caminho
+            or host == "gov.br" and caminho.startswith("/receitafederal/pt-br/acesso-a-informacao/legislacao")):
+        return 1
+    return 4
+
+
 def pesquisar(dados: dict, buscar: Callable[[str], tuple[str, list[dict]]], *,
               resolver: Callable[[str], str] = url_final, hoje: date | None = None) -> dict:
     """Executa as perguntas e acrescenta as fontes oficiais a dados['fontes_legais']."""
@@ -143,7 +163,8 @@ def pesquisar(dados: dict, buscar: Callable[[str], tuple[str, list[dict]]], *,
                 registro["fontes_descartadas"] += 1
                 continue
             oficiais.append(endereco)
-        for endereco in dict.fromkeys(oficiais):
+        oficiais = sorted(dict.fromkeys(oficiais), key=prioridade_fonte)
+        for endereco in oficiais:
             codigo = "web-" + hashlib.sha256(endereco.encode()).hexdigest()[:10]
             existente = next((f for f in dados.setdefault("fontes_legais", []) if f.get("codigo") == codigo), None)
             if existente:
@@ -160,11 +181,11 @@ def pesquisar(dados: dict, buscar: Callable[[str], tuple[str, list[dict]]], *,
                 "codigo": codigo, "dispositivo": f"Página oficial localizada por pesquisa web ({urlsplit(endereco).hostname})",
                 "url": endereco, "resumo": ("Resumo da pesquisa (gerado por IA; confira o texto vigente): " + resposta)[:900],
                 "consultado_em": registro["consultado_em"], "itens": list(pendencia["itens"]),
-                "origem": "pesquisa_web", "geral": False,
+                "origem": "pesquisa_web", "geral": False, "prioridade_pesquisa": prioridade_fonte(endereco),
                 "vinculos_pesquisa": [{"regra": pendencia["regra"], "itens": pendencia["itens"]}],
             })
         registro["perguntas"].append({"itens": pendencia["itens"], "regra": pendencia["regra"],
                                       "pergunta": pendencia["pergunta"],
-                                      "fontes_oficiais": list(dict.fromkeys(oficiais))})
+                                      "fontes_oficiais": oficiais})
     dados["pesquisa_web"] = registro
     return registro

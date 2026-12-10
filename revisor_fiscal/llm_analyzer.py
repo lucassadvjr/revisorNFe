@@ -219,7 +219,7 @@ def _formato(dados: dict[str, object]) -> dict:
 def _preparar_contexto(dados: dict[str, object]) -> str:
     contexto = {campo: dados[campo] for campo in (
         "emissao", "uf_emitente", "uf_destinatario", "modo_analise", "avisos_cobertura", "regime_emitente", "regime_destinatario",
-            "premissa_alimentacao_humana", "contexto_declarado", "finalidade_compra", "perfis_aplicados", "instrucoes_revisor", "ind_final", "erros", "alertas", "tabela_cbenef", "tabela_cest", "fontes_legais", "casos_semelhantes", "itens_art39_compativeis",
+            "premissa_alimentacao_humana", "crt_emitente", "finalidade_nfe", "contexto_declarado", "finalidade_compra", "perfis_aplicados", "instrucoes_revisor", "ind_final", "erros", "alertas", "tabela_cbenef", "tabela_cest", "fontes_legais", "casos_semelhantes", "itens_art39_compativeis",
             "tolerancias", "parametros_analista", "pesquisa_previa",
     ) if campo in dados}
     # A margem aceita nas contas muda o que é divergência; a IA precisa dela para explicar o resultado.
@@ -264,7 +264,8 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
     for original, enviado in zip(dados["itens"], contexto["itens"], strict=True):
         enviado.update({campo: original[campo] for campo in (
             "base_icms", "valor_icms", "base_icms_st", "mva_st", "reducao_st", "aliquota_st",
-            "modalidade_base_st", "ipi", "pis", "cofins", "ibscbs",
+            "modalidade_base_st", "ipi", "pis", "cofins", "ibscbs", "u_com", "u_trib",
+            "fcp", "diferimento", "conferencia_ibscbs",
         ) if original.get(campo) not in (None, "", {})})
     achados = _apontamentos(dados)
     alertas_confirmados = set(dados.get("alertas_confirmados", []))
