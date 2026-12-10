@@ -99,8 +99,20 @@ function exibirEntrada(resultado) {
         {erros: 0, pendentes: 0, divergentes: 0});
     const situacao = document.createElement("span");
     situacao.className = "selos";
-    if (soma.erros || soma.divergentes) situacao.append(selo((soma.erros + soma.divergentes) + " divergência(s)", "erro"));
-    if (soma.pendentes) situacao.append(selo(soma.pendentes + " pendente(s)", "aviso"));
+    if (soma.erros || soma.divergentes) {
+      const botao = atalhoRevisao((soma.erros + soma.divergentes) + " divergência(s)",
+        () => abrirDivergencias(numeros), "Ver divergências dos itens " + numeros.join(", "));
+      botao.classList.add("selo");
+      botao.dataset.tom = "erro";
+      situacao.append(botao);
+    }
+    if (soma.pendentes) {
+      const botao = atalhoRevisao(soma.pendentes + " pendente(s)",
+        () => abrirPendencias(numeros), "Conferir pendências dos itens " + numeros.join(", "));
+      botao.classList.add("selo");
+      botao.dataset.tom = "aviso";
+      situacao.append(botao);
+    }
     if (!soma.erros && !soma.divergentes && !soma.pendentes) situacao.append(selo("Sem pendências", "ok"));
     celulaItens.append(situacao);
     const declarado = document.createElement("td");
@@ -186,8 +198,20 @@ function exibirConclusao(resultado) {
       + resultado.itens_art39_compativeis.join(", ") + ".");
   }
   const estado = estadoRevisao(resultado);
-  const escopo = resultado.modo_analise === "demonstracao" ? "Demonstração. " : "";
-  el("conclusao-nota").textContent = escopo + estado.mensagem;
+  const escopo = {
+    demonstracao: "Demonstração. ",
+    conferencia_documental: "Conferência parcial do XML para Minas Gerais. ",
+  }[resultado.modo_analise] ?? "";
+  const conclusao = el("conclusao-nota");
+  conclusao.textContent = escopo + estado.mensagem;
+  if (pendenciasDosItens(resultado).length) {
+    conclusao.append(" ", atalhoRevisao("Conferir pendências", () => abrirPendencias()));
+  } else if (estado.tipo === "pendente" && resultado.alertas_confirmados?.length) {
+    conclusao.append(" ", atalhoRevisao("Ver conferências registradas", abrirConferidos));
+  }
+  if (estado.tipo === "divergente") {
+    conclusao.append(" ", atalhoRevisao("Ver divergências", () => abrirDivergencias()));
+  }
   el("conclusao-nota").classList.remove("conclusao-divergente", "conclusao-pendente", "conclusao-ok");
   el("conclusao-nota").classList.add({
     divergente: "conclusao-divergente",
@@ -316,7 +340,9 @@ function exibirParecer(resultado) {
     : valido
       ? "Parecer validado quanto à consistência dos dados e referências."
       : resultado.estado_validacao_parecer === "inconsistente"
-        ? "Parecer inconsistente. Confira os apontamentos antes de usar esta análise."
+        ? [resultado.aviso_parecer || "A resposta da IA não passou na validação.",
+          resultado.origem_parecer === "pendente" && resultado.parecer
+            ? "As conferências do motor estão disponíveis abaixo." : ""].filter(Boolean).join(" ")
         : resultado.aviso_parecer || (resultado.parecer
           ? "Estado de validação deste parecer indisponível."
           : "Parecer ainda não gerado e validado.");
@@ -346,6 +372,23 @@ function exibirParecer(resultado) {
     const classificados = blocos.map(bloco => ({bloco, estado: estadoFundamento(bloco)}));
     const prioridade = {divergente: 0, inconclusivo: 1, normal: 2, fora: 3};
     classificados.sort((a, b) => prioridade[a.estado] - prioridade[b.estado]);
+    const contagem = ["divergente", "inconclusivo"].flatMap(estado => {
+      const total = classificados.filter(conferencia => conferencia.estado === estado).length;
+      if (!total) return [];
+      return [total + (estado === "divergente"
+        ? (total === 1 ? " divergência" : " divergências")
+        : (total === 1 ? " pendência" : " pendências"))];
+    });
+    if (contagem.length) {
+      const situacao = document.createElement("p");
+      situacao.className = "hint";
+      situacao.textContent = contagem.join(" · ");
+      if (numero !== null && pendenciasDosItens(resultado, [numero]).length) {
+        situacao.append(" · ", atalhoRevisao("Conferir pendências", () => abrirPendencias([numero]),
+          "Conferir pendências do item " + numero));
+      }
+      secao.append(situacao);
+    }
     for (const {bloco, estado} of classificados) {
       const elemento = renderizarFundamento(bloco, estado);
       if (estado === "divergente" || estado === "inconclusivo") secao.append(elemento);

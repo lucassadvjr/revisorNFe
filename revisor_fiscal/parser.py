@@ -7,7 +7,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from .fcp import TAGS
-from .models import Item, Nota
+from .models import UFS_DESTINO_REVISADAS, Item, Nota
 
 NS = "{http://www.portalfiscal.inf.br/nfe}"
 
@@ -196,7 +196,7 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
     uf_origem = (_texto(inf, "emit/enderEmit/UF") or "").upper()
     itens = ()
     emissao = None
-    if modelo == "55" and uf_destino == "SP" and cnpj:
+    if modelo == "55" and uf_destino in UFS_DESTINO_REVISADAS and cnpj:
         emissao = _data(inf)
         uf_origem = _obrigatorio(inf, "emit/enderEmit/UF").upper()
         itens = tuple(_item(det) for det in inf.findall("det"))

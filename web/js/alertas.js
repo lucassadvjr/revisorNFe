@@ -126,6 +126,7 @@ function mostrarCenarios(grupo, area, sugestao) {
 
 function conferirGrupo(grupo, confirmar, cenario = null) {
   const resultado = estadoPainel.resultado;
+  el("retorno-conferencia").hidden = true;
   if (typeof prepararTrecho === "function") prepararTrecho(grupo);
   const opcoes = el("opcoes-alerta");
   opcoes.replaceChildren();
@@ -196,7 +197,10 @@ function conferirGrupo(grupo, confirmar, cenario = null) {
           method: "POST", headers: {"Content-Type": "application/json"},
           body: JSON.stringify({confirmar, alertas, resposta: confirmar ? fundamento.value : "", decisao: confirmar ? decisao : undefined})
         });
-        if (!resposta.ok) throw new Error();
+        if (!resposta.ok) {
+          const dados = await lerRespostaPainel(resposta);
+          throw new Error(dados.mensagem || "Não foi possível salvar a conferência.");
+        }
       }
       const feitos = new Set(resultado.alertas_confirmados);
       for (const a of alertas) { if (confirmar) feitos.add(a); else feitos.delete(a); }
@@ -213,7 +217,27 @@ function conferirGrupo(grupo, confirmar, cenario = null) {
         if (resultado.parecer) exibirParecer(resultado);
       }
       dialogo.close();
-    } catch { el("status-conferencia").textContent = "Falha ao salvar. Tente novamente."; }
+      if (estadoPainel.resultado === resultado) {
+        const numeros = estadoPainel.filtroAlertas ?? [];
+        const restantes = pendenciasDosItens(resultado, numeros).length;
+        const retorno = el("retorno-conferencia");
+        const texto = el("retorno-conferencia-texto");
+        const proxima = el("proxima-pendencia");
+        texto.textContent = (confirmar ? "Decisão registrada." : "Alerta reaberto.") +
+          (restantes ? "" : " Todos os alertas foram conferidos.");
+        proxima.hidden = !restantes;
+        proxima.onclick = () => {
+          const valores = pendenciasDosItens(resultado, numeros);
+          if (!valores.length) return;
+          const [grupo] = agruparMensagens(valores.slice(0, 1));
+          conferirGrupo(grupo, true);
+        };
+        retorno.hidden = false;
+        focarTrecho(restantes ? proxima : texto);
+      }
+    } catch (falha) {
+      el("status-conferencia").textContent = mensagemFalhaPainel(falha);
+    }
     finally { salvar.disabled = false; }
   };
   dialogo.showModal();
@@ -286,6 +310,7 @@ function preencherLista(id, valores, resultado = estadoPainel.resultado) {
   const lista = document.createDocumentFragment();
   for (const grupo of agruparMensagens(valores)) {
     const item = document.createElement("li");
+    item.dataset.numeros = grupo.ocorrencias.map(o => o.numero).filter(Boolean).join(" ");
     if (id === "alertas") {
       const caixa = document.createElement("input");
       caixa.type = "checkbox";
@@ -351,13 +376,98 @@ function preencherLista(id, valores, resultado = estadoPainel.resultado) {
   el(id).replaceChildren(lista);
 }
 
+function focarTrecho(destino) {
+  if (!destino) return;
+  if (!destino.matches("summary, button, a")) destino.tabIndex = -1;
+  destino.focus({preventScroll: true});
+  destino.scrollIntoView({block: "start"});
+}
+
+function atalhoRevisao(texto, acao, rotulo = texto) {
+  const botao = document.createElement("button");
+  botao.type = "button";
+  botao.className = "atalho-revisao";
+  botao.textContent = texto;
+  botao.setAttribute("aria-label", rotulo);
+  botao.onclick = acao;
+  return botao;
+}
+
+function pendenciasDosItens(resultado, numeros = []) {
+  const confirmados = new Set(resultado.alertas_confirmados ?? []);
+  const itens = new Set(numeros.map(Number));
+  return [...new Set(resultado.alertas ?? [])].filter(alerta => {
+    const item = /^Item (\d+): /.exec(alerta);
+    return !confirmados.has(alerta) && (!itens.size || (item && itens.has(Number(item[1]))));
+  });
+}
+
+function mostrarPendencias(resultado) {
+  let numeros = estadoPainel.filtroAlertas ?? [];
+  let pendencias = pendenciasDosItens(resultado, numeros);
+  if (numeros.length && !pendencias.length) {
+    estadoPainel.filtroAlertas = numeros = [];
+    pendencias = pendenciasDosItens(resultado);
+  }
+  el("filtro-alertas").hidden = !numeros.length;
+  el("filtro-alertas-texto").textContent = numeros.length
+    ? (numeros.length === 1 ? "Alertas do item " : "Alertas dos itens ") + numeros.join(", ")
+    : "";
+  preencherLista("alertas", pendencias, resultado);
+  atualizarSelecaoAlertas();
+}
+
+function abrirPendencias(numeros = []) {
+  const resultado = estadoPainel.resultado;
+  if (!resultado) return;
+  const valores = pendenciasDosItens(resultado, numeros);
+  if (!valores.length) return;
+  estadoPainel.filtroAlertas = numeros;
+  mostrarPendencias(resultado);
+  if (valores.length === 1) {
+    const [grupo] = agruparMensagens(valores);
+    conferirGrupo(grupo, true);
+  } else {
+    focarTrecho(el("secao-alertas").querySelector("h3"));
+  }
+}
+
+function abrirConferidos() {
+  const conferidos = el("conferidos");
+  conferidos.open = true;
+  focarTrecho(conferidos.querySelector("summary"));
+}
+
+function abrirDivergencias(numeros = []) {
+  const itens = numeros.map(String);
+  const seleciona = lista => [...el(lista).children].find(linha => {
+    const associados = linha.dataset.numeros.split(" ");
+    return !itens.length || itens.some(numero => associados.includes(numero));
+  });
+  const erro = seleciona("erros");
+  if (erro) {
+    focarTrecho(erro);
+    return;
+  }
+  const confirmada = seleciona("lista-divergentes");
+  if (confirmada) {
+    el("conferidos").open = true;
+    focarTrecho(confirmada);
+  }
+}
+
+el("limpar-filtro-alertas").onclick = () => {
+  estadoPainel.filtroAlertas = [];
+  mostrarPendencias(estadoPainel.resultado);
+  focarTrecho(el("secao-alertas").querySelector("h3"));
+};
+
 function mostrarAlertas(resultado) {
   const feitos = new Set(resultado.alertas_confirmados);
   el("abrir-gabarito").hidden = resultado.modo_analise !== "real" || !resultado.hash_xml ||
     !alertasParaGabarito(resultado).length;
-  const pendentes = [...new Set(resultado.alertas)].filter(a => !feitos.has(a));
-  preencherLista("alertas", pendentes, resultado);
-  atualizarSelecaoAlertas();
+  const pendentes = pendenciasDosItens(resultado);
+  mostrarPendencias(resultado);
   const decisoes = resultado.decisoes_alertas ?? {};
   for (const [id, tipo] of [["lista-confirmados", "correto"], ["lista-divergentes", "divergente"], ["lista-anteriores", "anterior"]]) {
     const valores = [...feitos].filter(a => (decisoes[a] ?? "anterior") === tipo);
@@ -366,11 +476,13 @@ function mostrarAlertas(resultado) {
   }
   exibirConclusao(resultado);
   exibirEntrada(resultado);
-  el("total-conferidos").textContent = feitos.size;
+  el("total-conferidos").replaceChildren(feitos.size
+    ? atalhoRevisao(feitos.size, abrirConferidos, "Abrir conferências registradas") : "0");
   el("parecer-conferencias").hidden = !feitos.size || !resultado.id_historico || resultado.modo_analise !== "real"
     || ["pendente", "executando", "aguardando"].includes(resultado.fila_ia?.estado);
   filtrarItens();
-  el("total-alertas").textContent = pendentes.length;
+  el("total-alertas").replaceChildren(pendentes.length
+    ? atalhoRevisao(pendentes.length, () => abrirPendencias(), "Conferir alertas pendentes") : "0");
   el("qtd-confirmados").textContent = feitos.size;
   el("conferidos").hidden = !feitos.size;
   el("secao-alertas").hidden = !resultado.alertas.length;
@@ -400,7 +512,12 @@ function exibirFontesLegais(resultado) {
   const fontes = resultado.fontes_legais ?? [];
   const lista = el("fontes-legais");
   lista.replaceChildren();
-  el("secao-fontes-legais").hidden = !resultado.fontes_legais && !resultado.aviso_base_legal;
+  const statusPesquisa = {
+    "provedor sem pesquisa web": "O provedor configurado não oferece busca web para o parecer.",
+    "sem perguntas elegíveis": "Nenhuma pendência desta revisão gerou consulta web automática."
+  }[resultado.estado_pesquisa_fiscal];
+  el("secao-fontes-legais").hidden = !resultado.fontes_legais && !resultado.aviso_base_legal &&
+    !resultado.pesquisa_web && !statusPesquisa;
   el("fontes-legais-estado").textContent = resultado.aviso_base_legal ??
     (fontes.length ? "Confira as condições de cada dispositivo antes de aplicá-lo." :
       "Nenhuma referência encontrada na base local para esta nota.");
@@ -419,7 +536,13 @@ function exibirFontesLegais(resultado) {
     lista.append(item);
   }
   const pesquisa = resultado.pesquisa_web;
-  if (pesquisa) {
+  if (statusPesquisa) {
+    const estado = document.createElement("li");
+    estado.className = "hint";
+    estado.textContent = statusPesquisa;
+    lista.append(estado);
+  }
+  if (pesquisa?.perguntas.length) {
     const oficiais = new Set(pesquisa.perguntas.flatMap(p => p.fontes_oficiais ?? [])).size;
     const falhas = pesquisa.perguntas.filter(p => p.erro).length;
     const resumo = document.createElement("li");
@@ -431,14 +554,19 @@ function exibirFontesLegais(resultado) {
   }
 }
 
-function acompanharFila(resultado, nome) {
+function acompanharFila(resultado, nome, atraso = 3000) {
   clearTimeout(estadoPainel.temporizadorFila);
   const fila = resultado.fila_ia;
   if (!fila || !["pendente", "executando", "aguardando"].includes(fila.estado)) return;
   tentarParecer.hidden = true;
   const feitos = resultado.progresso_parecer?.itens_concluidos?.length ?? 0;
-  el("tentativa-estado").textContent = "Fila de IA · " + fila.estado + " · " + feitos + " de " +
-    resultado.itens.length + " itens · " + fila.provedor + " / " + fila.modelo +
+  const situacao = {
+    pendente: "Aguardando processamento",
+    executando: "Gerando parecer",
+    aguardando: "Aguardando nova tentativa do provedor"
+  }[fila.estado];
+  const total = resultado.progresso_parecer?.total ?? resultado.itens.length;
+  el("tentativa-estado").textContent = situacao + " · " + feitos + " de " + total + " itens processados" +
     (fila.estado === "aguardando" ? " · Próxima tentativa a partir de " + new Date(fila.disponivel * 1000).toLocaleTimeString() : "");
   if (resultado.aviso_configuracao_fila) {
     el("tentativa-estado").textContent += " " + resultado.aviso_configuracao_fila;
@@ -449,7 +577,7 @@ function acompanharFila(resultado, nome) {
     try {
       const resposta = await fetch("/api/historico/" + resultado.id_historico);
       if (!resposta.ok) throw new Error();
-      const dados = await resposta.json();
+      const dados = await lerRespostaPainel(resposta);
       if (atual !== estadoPainel.operacao) return;
       if (["pendente", "executando", "aguardando"].includes(dados.fila_ia?.estado)) acompanharFila(dados, nome);
       else {
@@ -461,9 +589,12 @@ function acompanharFila(resultado, nome) {
         exibirResultado(Object.assign(aberto, dados), nome);
       }
     } catch {
-      if (atual === estadoPainel.operacao) acompanharFila(resultado, nome);
+      if (atual !== estadoPainel.operacao) return;
+      acompanharFila(resultado, nome, Math.min(30000, atraso * 2));
+      el("tentativa-estado").textContent =
+        "Não foi possível atualizar o andamento. A revisão continua disponível. O painel tentará consultar a fila novamente.";
     }
-  }, 3000);
+  }, atraso);
 }
 
 // O código estável do achado (regras.py) decide a pergunta; o texto só é usado em revisões antigas.

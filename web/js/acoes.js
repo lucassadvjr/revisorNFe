@@ -4,7 +4,9 @@ async function revisar(exemplo) {
   erro.hidden = true;
   const xml = xmlSelecionado();
   if (!exemplo && (!xml || xml.size > 5 * 1024 * 1024)) {
-    erro.textContent = xml ? "O XML excede 5 MiB." : "Selecione um arquivo XML ou cole o conteúdo para revisar.";
+    erro.textContent = xml
+      ? "O arquivo ultrapassa o limite de 5 MiB. Selecione o XML individual da NF-e."
+      : "Selecione o arquivo XML da NF-e ou cole seu conteúdo para iniciar a revisão.";
     erro.hidden = false;
     (estadoPainel.xmlColado ? campoXmlColado : arquivo).focus();
     return;
@@ -21,7 +23,7 @@ async function revisar(exemplo) {
   if (!exemplo) for (const campo of camposCadastro) parametros.set(campo, el(campo).value);
   if (!exemplo) parametros.set("finalidade", el("finalidade").value);
   const origem = exemplo ? "exemplo" : "revisar";
-  ++estadoPainel.operacao;
+  const atual = ++estadoPainel.operacao;
   historicoEstado.textContent = "";
   estado.textContent = "Revisando documento…";
   el("vazio").hidden = true;
@@ -38,7 +40,8 @@ async function revisar(exemplo) {
       ))},
       body: exemplo ? "" : xml,
     });
-    const dados = await resposta.json();
+    const dados = await lerRespostaPainel(resposta);
+    if (atual !== estadoPainel.operacao) return;
     if (resposta.status === 409 && dados.revisao_existente) {
       estado.textContent = "Revisão já registrada";
       const abrir = document.createElement("button");
@@ -50,17 +53,36 @@ async function revisar(exemplo) {
       abrir.focus();
       return;
     }
-    if (!resposta.ok) throw new Error(dados.mensagem ?? "Falha na revisão.");
+    if (!resposta.ok) {
+      erro.textContent = dados.mensagem || "Não foi possível revisar este XML.";
+      if (typeof dados.detalhe === "string" && dados.detalhe) {
+        const detalhes = document.createElement("details");
+        const resumo = document.createElement("summary");
+        resumo.textContent = "Ver detalhe do arquivo";
+        detalhes.append(resumo, dados.detalhe);
+        erro.append(detalhes);
+      }
+      erro.hidden = false;
+      estado.textContent = "Não foi possível concluir a revisão";
+      return;
+    }
     exibirResultado(dados, exemplo ? "exemplo.xml" : xml.name);
     if (dados.gerar_parecer_apos_revisao) tentarParecer.click();
-    if (dados.id_historico) carregarHistorico();
     if (dados.aviso_historico) {
       erro.textContent = dados.aviso_historico;
       erro.hidden = false;
     }
   } catch (falha) {
-    estado.textContent = "Revisão interrompida";
-    erro.textContent = falha instanceof TypeError ? "Sem conexão com o revisor. Abra Iniciar-Revisor.cmd na pasta do projeto, mantenha a janela aberta e tente novamente." : falha.message;
+    if (atual !== estadoPainel.operacao) return;
+    estado.textContent = "Não foi possível concluir a revisão";
+    erro.textContent = mensagemFalhaPainel(falha);
+    if (falha instanceof TypeError && (exemplo || xmlSelecionado() === xml)) {
+      const repetir = document.createElement("button");
+      repetir.type = "button";
+      repetir.textContent = "Tentar novamente";
+      repetir.onclick = () => revisar(exemplo);
+      erro.append(" ", repetir);
+    }
     erro.hidden = false;
   } finally {
     el("revisar").disabled = el("exemplo").disabled = false;
@@ -72,7 +94,6 @@ el("form").addEventListener("submit", (evento) => {
   revisar(false);
 });
 el("exemplo").addEventListener("click", () => revisar(true));
-carregarHistorico();
 el("somente-pendentes").addEventListener("change", filtrarItens);
 buscaItens.addEventListener("input", filtrarItens);
 baixar.addEventListener("click", () => {
@@ -156,7 +177,11 @@ function prepararEspelho() {
   escrever("p", [doc.numero && "NF-e " + doc.numero, doc.serie && "Série " + doc.serie,
     r.emissao, r.id_historico && "Revisão " + r.id_historico, estadoPainel.nome].filter(Boolean).join(" · "));
   if (doc.chave) escrever("p", "Chave de acesso · " + doc.chave);
-  escrever("p", r.modo_analise === "real" ? "Uso interno · Análise real" : "Uso interno · Demonstração ou revisão anterior");
+  const rotuloRevisao = {
+    real: "Análise real",
+    conferencia_documental: "Conferência parcial do XML",
+  }[r.modo_analise] ?? "Demonstração ou revisão anterior";
+  escrever("p", "Uso interno · " + rotuloRevisao);
   const observacoes = new Map();
   function observar(numero, texto) {
     if (!observacoes.has(numero)) observacoes.set(numero, []);

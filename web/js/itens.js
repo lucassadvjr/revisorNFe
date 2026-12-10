@@ -113,18 +113,22 @@ function pesquisaPrecoSt(item, emissao) {
 function exibirResultado(resultado, nome) {
   if (estadoPainel.resultado !== resultado && (!resultado.id_historico ||
       estadoPainel.resultado?.id_historico !== resultado.id_historico)) {
+    estadoPainel.filtroAlertas = [];
+    el("retorno-conferencia").hidden = true;
     el("alertas").replaceChildren();
   }
   estadoPainel.resultado = resultado;
   estadoPainel.nome = nome;
   tentarParecer.disabled = false;
-  tentarParecer.hidden = !resultado.id_historico || ["gemini", "ollama", "freellm", "eazydata", "motor"].includes(resultado.origem_parecer);
+  tentarParecer.hidden = !resultado.id_historico || ["gemini", "ollama", "freellm", "eazydata", "openrouter", "motor"].includes(resultado.origem_parecer);
   el("tentativa-estado").textContent = "";
   baixar.hidden = false;
   const revisada = resultado.status === "revisada";
-  estado.textContent = revisada
-    ? (resultado.modo_analise === "real" ? "Revisão real · " : "Revisão de demonstração ou anterior · ") + nome
-    : resultado.mensagem;
+  const rotuloRevisao = {
+    real: "Revisão real",
+    conferencia_documental: "Conferência parcial do XML",
+  }[resultado.modo_analise] ?? "Revisão de demonstração ou anterior";
+  estado.textContent = revisada ? rotuloRevisao + " · " + nome : resultado.mensagem;
   el("imprimir").hidden = !revisada;
   el("relatorio").hidden = !revisada;
   if (!revisada) return;
@@ -163,8 +167,10 @@ function exibirResultado(resultado, nome) {
   const tabela = el("tabela-cbenef");
   tabela.hidden = !resultado.tabela_cbenef;
   tabela.textContent = resultado.tabela_cbenef ? "Tabela cBenef SP · " + resultado.tabela_cbenef.versao : "";
-  el("total-itens").textContent = resultado.itens.length;
-  el("total-erros").textContent = resultado.erros.length;
+  el("total-itens").replaceChildren(resultado.itens.length
+    ? atalhoRevisao(resultado.itens.length, () => focarTrecho(el("titulo-itens")), "Ver itens da NF-e") : "0");
+  el("total-erros").replaceChildren(resultado.erros.length
+    ? atalhoRevisao(resultado.erros.length, () => abrirDivergencias(), "Ver divergências apontadas pelo motor") : "0");
   el("total-erros").toggleAttribute("data-zero", !resultado.erros.length);
   el("total-alertas").textContent = resultado.alertas.length;
   buscaItens.value = "";
@@ -307,8 +313,10 @@ function exibirResultado(resultado, nome) {
         const interestadual = item.conferencia_aliquota_interestadual;
         if (interestadual) {
           const p = document.createElement("p");
-          p.textContent = "Alíquota interestadual: origem " + interestadual.origem + " · XML " + interestadual.pICMS +
-            "% · esperada " + interestadual.esperada + "%.";
+          p.textContent = interestadual.motivo
+            ? "Alíquota interestadual inconclusiva. " + interestadual.motivo + "."
+            : "Alíquota interestadual: origem " + interestadual.origem + " · XML " + interestadual.pICMS +
+              "% · esperada " + interestadual.esperada + "%.";
           detalhes.append(p);
         }
         if (item.pedido) {

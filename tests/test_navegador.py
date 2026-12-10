@@ -67,6 +67,8 @@ def test_fluxo_completo_no_navegador(painel_real, navegador, tmp_path):
     pagina.on("pageerror", lambda e: erros.append(str(e)))
     pagina.on("request", lambda r: externas.append(r.url) if not r.url.startswith(painel_real) else None)
     pagina.goto(painel_real)
+    pagina.click('.atalhos a[href="/configuracoes"]')
+    playwright_api.expect(pagina.locator("#pagina-revisao")).to_be_hidden()
 
     pagina.click("#parametros-parecer > summary")
     pagina.fill("#instrucoes-revisor", "Comente o crédito do pedido.")
@@ -74,6 +76,7 @@ def test_fluxo_completo_no_navegador(painel_real, navegador, tmp_path):
     pagina.click("#form-parametros button[type=submit]")
     playwright_api.expect(pagina.locator("#status-parametros")).to_contain_text("Parâmetros salvos")
     assert pagina.inner_text("#contador-instrucoes") == "28"
+    pagina.click('.atalhos a[href="/revisao"]')
 
     _revisar(pagina, FIXTURE, destinatario="lucro_real", finalidade="revenda", atividade="atacadista")
     assert "aguardam decisão" in pagina.inner_text("#conclusao-nota")
@@ -109,7 +112,20 @@ def test_fluxo_completo_no_navegador(painel_real, navegador, tmp_path):
     pagina.wait_for_selector("#relatorio:not([hidden])")
     playwright_api.expect(pagina.locator("#estado")).to_contain_text("segunda.xml")
     assert any("Mesmo produto deste fornecedor" in t for t in pagina.locator("#alertas small").all_inner_texts())
-    assert pagina.locator("#historico-lista button").count() == 2
+    pagina.click('.atalhos a[href="/historico"]')
+    playwright_api.expect(pagina.locator("#historico-lista a")).to_have_count(2)
+    pagina.fill("#historico-busca", "8974")
+    playwright_api.expect(pagina.locator("#historico-lista li:visible")).to_have_count(1)
+    pagina.fill("#historico-busca", "nota-ausente")
+    playwright_api.expect(pagina.locator("#historico-lista li:visible")).to_have_count(0)
+    pagina.click("#historico-limpar")
+    playwright_api.expect(pagina.locator("#historico-lista li:visible")).to_have_count(2)
+    playwright_api.expect(pagina.locator("#configuracoes")).to_be_hidden()
+    pagina.locator("#historico-lista a").first.click()
+    playwright_api.expect(pagina.locator("#relatorio")).to_be_visible()
+    assert "/revisao?id=" in pagina.url
+    pagina.go_back()
+    playwright_api.expect(pagina.locator("#pagina-historico")).to_be_visible()
 
     pagina.set_viewport_size({"width": 390, "height": 800})
     assert pagina.evaluate("document.documentElement.scrollWidth") <= 390
@@ -164,7 +180,7 @@ def test_tabela_da_loja_pela_tela(painel_real, navegador, tmp_path, monkeypatch)
     pagina = navegador.new_page(viewport={"width": 1280, "height": 900})
     erros = []
     pagina.on("pageerror", lambda e: erros.append(str(e)))
-    pagina.goto(painel_real)
+    pagina.goto(painel_real + "configuracoes")
     pagina.click("#parametros-parecer > summary")
     playwright_api.expect(pagina.locator("#resumo-tabela-loja")).to_contain_text("Nenhuma tabela")
     pagina.fill("#fonte-tabela-loja", "planilha de teste")
@@ -174,11 +190,13 @@ def test_tabela_da_loja_pela_tela(painel_real, navegador, tmp_path, monkeypatch)
     playwright_api.expect(pagina.locator("#resumo-tabela-loja")).to_contain_text("Fonte: planilha de teste")
     assert pagina.is_visible("#remover-tabela-loja")
     pagina.click("#parametros-parecer > summary")
+    pagina.click('.atalhos a[href="/revisao"]')
 
     _revisar(pagina, FIXTURE, destinatario="lucro_real", finalidade="revenda", atividade="atacadista")
     detalhes = " ".join(pagina.locator(".detalhes-item li").all_inner_texts())
     assert "Tabela da loja (NCM 0703): alíquota interna 18,00%" in detalhes and "fora da ST em SP" in detalhes
 
+    pagina.click('.atalhos a[href="/configuracoes"]')
     pagina.click("#parametros-parecer > summary")
     pagina.click("#remover-tabela-loja")
     playwright_api.expect(pagina.locator("#resumo-tabela-loja")).to_contain_text("Nenhuma tabela")
@@ -217,7 +235,7 @@ def test_trecho_do_xml_e_tolerancias_pela_tela(painel_real, navegador):
     pagina = navegador.new_page(viewport={"width": 1280, "height": 900})
     erros = []
     pagina.on("pageerror", lambda e: erros.append(str(e)))
-    pagina.goto(painel_real)
+    pagina.goto(painel_real + "configuracoes")
     pagina.click("#tolerancias > summary")
     playwright_api.expect(pagina.locator("#campos-tolerancias input")).to_have_count(5)
     playwright_api.expect(pagina.locator("#selo-tolerancias")).to_contain_text("padrão")
@@ -228,6 +246,7 @@ def test_trecho_do_xml_e_tolerancias_pela_tela(painel_real, navegador):
     pagina.click("#restaurar-tolerancias")
     playwright_api.expect(pagina.locator("#selo-tolerancias")).to_contain_text("padrão")
     pagina.click("#tolerancias > summary")
+    pagina.click('.atalhos a[href="/revisao"]')
 
     _revisar(pagina, FIXTURE, destinatario="lucro_real", finalidade="revenda", atividade="atacadista")
     assert pagina.is_visible("#pesquisar-pendencias")
@@ -256,3 +275,34 @@ def test_danfe_de_conferencia(painel_real, navegador):
     assert "ALHO" in pagina.inner_text("#danfe-papel")
     pagina.keyboard.press("Escape")
     assert not pagina.eval_on_selector("#danfe-visualizador", "d => d.open") and erros == []
+
+
+def test_atalho_de_pendencia_abre_dialogo_ou_filtra_a_lista(painel_real, navegador):
+    pagina = navegador.new_page()
+    pagina.goto(painel_real)
+    _revisar(pagina, FIXTURE, destinatario="lucro_real")
+    painel = pagina.locator("#total-alertas button")
+    total = int(painel.inner_text())
+    assert total > 1
+    painel.click()
+    playwright_api.expect(pagina.locator("#secao-alertas h3")).to_be_focused()
+
+    pagina.evaluate("""() => {
+      const item = estadoPainel.resultado.itens[0].numero;
+      const outro = item + 100;
+      estadoPainel.resultado.alertas = [
+        'Item ' + item + ': Teste da pendência exata.',
+        'Item ' + outro + ': Teste de outro item.'
+      ];
+      estadoPainel.resultado.alertas_confirmados = [];
+      mostrarAlertas(estadoPainel.resultado);
+      abrirPendencias([item]);
+    }""")
+    playwright_api.expect(pagina.locator("#conferencia")).to_be_visible()
+    playwright_api.expect(pagina.locator("#alerta-texto")).to_have_text("Teste da pendência exata.")
+    playwright_api.expect(pagina.locator("#opcoes-alerta input")).to_have_count(1)
+    pagina.click("#cancelar-conferencia")
+    playwright_api.expect(pagina.locator("#alertas > li")).to_have_count(1)
+    pagina.click("#limpar-filtro-alertas")
+    playwright_api.expect(pagina.locator("#alertas > li")).to_have_count(2)
+    pagina.close()

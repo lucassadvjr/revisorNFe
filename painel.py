@@ -25,7 +25,7 @@ from revisor_fiscal.models import Regime
 from revisor_fiscal.historico import Historico, RevisaoDuplicada
 from revisor_fiscal.embeddings import EmbeddingsIndisponiveis, EmbeddingsOllama
 from revisor_fiscal.llm_analyzer import (
-    MODELO_GEMINI_PADRAO, AnalisadorEazyData, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, FalhaTemporaria, ParecerIndisponivel, ParecerInconsistente,
+    MODELO_GEMINI_PADRAO, AnalisadorEazyData, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, AnalisadorOpenRouter, FalhaTemporaria, ParecerIndisponivel, ParecerInconsistente,
 )
 from time import perf_counter
 from revisor_fiscal import tabela_loja
@@ -50,6 +50,11 @@ LIMITE_XML = 5 * 1024 * 1024
 FINALIDADES = frozenset({"", *ROTULOS_FINALIDADE})
 ARQUIVOS = {
     "/": ("index.html", "text/html; charset=utf-8"),
+    "/revisao": ("index.html", "text/html; charset=utf-8"),
+    "/historico": ("index.html", "text/html; charset=utf-8"),
+    "/configuracoes": ("index.html", "text/html; charset=utf-8"),
+    "/js/rotas.js": ("js/rotas.js", "text/javascript; charset=utf-8"),
+    "/js/movimento.js": ("js/movimento.js", "text/javascript; charset=utf-8"),
     "/estilo.css": ("estilo.css", "text/css; charset=utf-8"),
     "/js/base.js": ("js/base.js", "text/javascript; charset=utf-8"),
     "/js/formulario.js": ("js/formulario.js", "text/javascript; charset=utf-8"),
@@ -752,6 +757,13 @@ class PainelHTTP(BaseHTTPRequestHandler):
                     chave = atual._chave
                 analisador = AnalisadorEazyData(chave or _chave_configurada("EAZYDATA_API_KEY"),
                                                modelo or _chave_configurada("EAZYDATA_MODEL") or AnalisadorEazyData.modelo_padrao)
+            elif provedor == "openrouter":
+                chave = dados.get("chave", "").strip()
+                if not chave and isinstance(atual, AnalisadorOpenRouter):
+                    chave = atual._chave
+                modelo_openrouter = modelo or AnalisadorOpenRouter.modelo_padrao
+                analisador = AnalisadorOpenRouter(chave or _chave_configurada("OPENROUTER_API_KEY"),
+                                                  modelo_openrouter)
             elif provedor == "freellm":
                 chave = dados.get("chave", "").strip()
                 chave = re.sub(r"^(?:\$env:|export\s+)?FREELLM_API_KEY\s*=\s*", "", chave, flags=re.I).strip()
@@ -915,8 +927,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
                     return
                 self._json(HTTPStatus.OK, self.historico.obter(identificador))
                 return
-            if dados.get("origem_parecer") not in {"gemini", "ollama", "freellm", "eazydata"}:
-                if dados.get("modo_analise") != "real" and not self.demonstracao:
+            if dados.get("origem_parecer") not in {"gemini", "ollama", "freellm", "eazydata", "openrouter"}:
+                if dados.get("modo_analise") not in {"real", "conferencia_documental"} and not self.demonstracao:
                     self._json(HTTPStatus.CONFLICT, {
                         "mensagem": "Essa revisão usou regras de demonstração. Reenvie o XML para revisar com a base oficial.",
                     })
@@ -1076,7 +1088,13 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 catalogo_cest=self.catalogo_cest, contexto=contexto, fichas=fichas,
                 tolerancias=self._tolerancias_ativas(),
             )
-        except (XMLInvalido, ValueError) as exc:
+        except XMLInvalido as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {
+                "mensagem": "Não foi possível ler a NF-e. Envie o XML original completo.",
+                "detalhe": str(exc),
+            })
+            return
+        except ValueError as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc)})
             return
         dados = asdict(resultado)
@@ -1103,9 +1121,15 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 emissao=nota.emissao.isoformat(), uf_emitente=nota.uf_emitente, ind_final=nota.ind_final,
                 crt_emitente=nota.crt, finalidade_nfe=nota.finalidade_nfe,
                 origem_parecer="simulado" if demonstracao else "pendente",
-                modo_analise="demonstracao" if demonstracao else "real",
+                modo_analise="demonstracao" if demonstracao else ("real" if nota.uf_destinatario == "SP" else "conferencia_documental"),
             )
-            if not demonstracao:
+            if nota.uf_destinatario != "SP":
+                dados["aviso_parecer"] = (
+                    "A IA pode explicar as verificações documentais disponíveis para MG."
+                    if self.configuracao.analisador else
+                    "Configure um provedor de IA para explicar as verificações documentais desta NF-e."
+                )
+            elif not demonstracao:
                 dados["aviso_parecer"] = "Parecer pendente. Configure um provedor de IA para gerar."
         if resultado.status == "revisada" and not demonstracao:
             dados["orientacao_entrada"] = orientar_entrada(dados)

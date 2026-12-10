@@ -94,9 +94,14 @@ def passos_item(item: dict, nota: dict) -> list[dict[str, str]]:
                       f"{pct(carga['predbc_esperado'])}." if carga["estado"] == "predbc_invertido" else "")
         passos.append(_passo("Carga tributária do item", formula, carga["estado"], nota=nota_carga))
     inter = item.get("conferencia_aliquota_interestadual") or {}
-    if inter:
+    if inter.get("motivo"):
+        passos.append(_passo("Alíquota interestadual", inter["motivo"], inter["estado"], fonte=inter.get("fonte", MOC)))
+    elif inter:
         passos.append(_passo("Alíquota interestadual", f"Origem {inter['origem']} → esperada {pct(inter['esperada'])}; "
                              f"XML {pct(inter['pICMS'])}", inter["estado"], fonte=inter.get("fonte", MOC)))
+    if mg := item.get("conferencia_aliquota_interna_mg"):
+        leitura = mg.get("motivo") or f"{mg['produto']}: XML {pct(mg['pICMS'])}; referência {pct(mg['esperada'])}"
+        passos.append(_passo("Alíquota interna de MG", leitura, mg["estado"], fonte=mg["fonte"]))
     st = item.get("conferencia_icms_st") or {}
     if st.get("estado") in ("verificado", "divergente"):
         proprio = f" − {moeda(st['vICMS'])} (ICMS próprio)" if "vICMS" in st else ""
@@ -108,7 +113,7 @@ def passos_item(item: dict, nota: dict) -> list[dict[str, str]]:
         passos.append(_passo("Base da ST pela MVA", f"{moeda(mva['base_operacao'])} × (1 + {pct(mva['pMVAST'])}) × "
                              f"(1 − {pct(mva['pRedBCST'])}) = {moeda(mva['calculado'])}", mva["estado"],
                              xml=mva.get("vBCST"), calculado=mva.get("calculado"), diferenca=mva.get("diferenca"),
-                             tolerancia=mva.get("tolerancia")))
+                             tolerancia=mva.get("tolerancia"), fonte=mva.get("fonte", MOC)))
     if leitura := item.get("conferencia_mva_interestadual"):
         passos.append(_passo("MVA em operação interestadual", f"[(1 + MVA original) × (1 − ALQ inter) ÷ (1 − ALQ intra)] − 1",
                              "informativo", nota=leitura["texto"], fonte=leitura["fonte"]))

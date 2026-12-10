@@ -180,8 +180,15 @@ def gerar_por_grupos(dados: dict, analisador: AnalisadorContextual | None, salva
     else:
         dados.pop("instrucoes_revisor", None)
     buscar = getattr(analisador, "pesquisar", None)
-    if config["pesquisa_web"] and buscar is not None and "pesquisa_web" not in dados:
+    if config["pesquisa_web"] and callable(buscar) and "pesquisa_web" not in dados:
         pesquisa_web.pesquisar(dados, buscar)  # retomada não repete: o registro fica em dados
+    if "pesquisa_web" in dados:
+        dados["estado_pesquisa_fiscal"] = ("pesquisa registrada" if dados["pesquisa_web"].get("perguntas")
+                                         else "sem perguntas elegíveis")
+    elif config["pesquisa_web"]:
+        dados["estado_pesquisa_fiscal"] = "provedor sem pesquisa web"
+    else:
+        dados["estado_pesquisa_fiscal"] = "pesquisa web desativada"
     fundamento = gerar_fundamentos(dados)
     contexto = contexto_interpretativo(dados)
     dados["parecer_deterministico"] = fundamento

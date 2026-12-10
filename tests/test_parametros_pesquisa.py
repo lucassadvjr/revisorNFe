@@ -68,7 +68,8 @@ def test_fonte_geral_nao_sustenta_conclusao_de_cest():
     resposta = {"parecer": "x", "fontes_citadas": [geral["codigo"]], "fundamentos": [fundamento]}
     texto, _ = llm_analyzer._ler_parecer(json.dumps(resposta), dados)
     assert "inconclusivo" in texto
-    geral["geral"] = False  # a mesma fonte, se fosse específica, sustentaria a conclusão
+    geral.update(geral=False, regra="NCM_CEST", ncm="21069090")
+    dados["itens"][0]["ncm"] = "21069090"
     texto, _ = llm_analyzer._ler_parecer(json.dumps(resposta), dados)
     assert "aplicável" in texto and "inconclusivo" not in texto
 
@@ -136,3 +137,65 @@ def test_parecer_registra_parametros_e_envia_instrucoes(tmp_path):
     registro = dados["parametros_parecer"]
     assert registro["parametros_revisor"]["pesquisa_web"] is True and len(registro["sha256"]) == 64
     assert registro["sha256_parametros_revisor"] == parametros.assinatura(parametros.carregar())
+
+
+def test_pesquisa_st_mg_usa_rota_e_independe_de_fonte_de_beneficio():
+    dados = {
+        "uf_emitente": "SP", "uf_destinatario": "MG", "emissao": "2026-11-24",
+        "finalidade_compra": "revenda",
+        "itens": [{"numero": 1, "descricao": "Alimento A", "ncm": "21069090", "cest": "1709500",
+                   "cfop": "6102", "cst": "00"}],
+        "achados": [{"item": 1, "regra": "MG_ST_ENTRADA", "severidade": "alerta"}],
+        "fontes_legais": [{"codigo": "beneficio", "itens": [1], "geral": False}],
+    }
+    pergunta, = pesquisa_web.perguntas(dados)
+    assert "SP → MG" in pergunta["pergunta"] and "2026-11-24" in pergunta["pergunta"]
+    assert "Anexo VII" in pergunta["pergunta"] and "acordo aplicável" in pergunta["pergunta"]
+    assert "revenda" in pergunta["pergunta"] and "SEF/MG" in pergunta["pergunta"]
+
+
+def test_contexto_vincula_estado_da_busca_aos_itens_do_grupo():
+    dados = {"itens": [{"numero": 2}], "estado_pesquisa_fiscal": "pesquisa registrada",
+             "pesquisa_web": {"perguntas": [{"itens": [1], "fontes_oficiais": ["url"]},
+                                          {"itens": [1, 2], "erro": "erro de conexão"}]}}
+    contexto = json.loads(llm_analyzer._preparar_contexto(dados))
+    assert contexto["pesquisa_executada"] == [{"itens": [2], "resultado": "falhou"}]
+    assert "## Pesquisa fiscal para o parecer" in llm_analyzer.INSTRUCOES
+    assert pesquisa_web.INSTRUCOES_PESQUISA in llm_analyzer.PARAMETROS_PARECER
+
+
+def test_pagina_achada_na_web_sozinha_nao_confirma_cest():
+    dados = {"itens": [{"numero": 1, "cobertura": {"CEST": "referências candidatas"}}],
+             "fontes_legais": [{"codigo": "web", "itens": [1], "origem": "pesquisa_web", "geral": False}]}
+    resposta = {"parecer": "Resumo", "fontes_citadas": ["web"], "fundamentos": [
+        {"item": 1, "regra": "CEST", "conclusao": "CEST aplicável.", "fontes": ["web"]}
+    ]}
+    texto, _ = llm_analyzer._ler_parecer(json.dumps(resposta), dados)
+    assert "Enquadramento fiscal inconclusivo" in texto
+    assert "CEST aplicável" not in texto
+
+
+def test_fonte_de_beneficio_nao_dispensar_consulta_de_cest():
+    item = {"numero": 1, "ncm": "21069090", "cbenef": "SP020030"}
+    fonte = {"codigo": "beneficio", "cbenef": "SP020030", "itens": [1]}
+    dados = {"itens": [item], "fontes_legais": [fonte], "achados": [
+        {"item": 1, "regra": regra, "severidade": "alerta"} for regra in ("CBENEF", "NCM_CEST")
+    ]}
+    assert [p["regra"] for p in pesquisa_web.perguntas(dados)] == ["NCM_CEST"]
+    dados["fontes_legais"].append({"codigo": "cest", "regra": "NCM_CEST", "ncm": "21069090", "itens": [1]})
+    assert pesquisa_web.perguntas(dados) == []
+
+
+def test_fonte_importada_preserva_vinculo_da_regra(tmp_path):
+    dados = _dados(tmp_path)
+    fonte = next(f for f in dados["fontes_legais"] if f["codigo"] == "sp-ricms-an2-art3-cesta-2026")
+    assert fonte["regra"] == "CESTA_ART3"
+    assert fonte["cbenef"] == "SP020030"
+
+
+def test_contexto_nao_envia_vinculo_web_de_outro_item():
+    fonte = {"codigo": "web", "itens": [1, 2], "origem": "pesquisa_web",
+             "vinculos_pesquisa": [{"regra": "NCM_CEST", "itens": [1]},
+                                  {"regra": "MG_ST_ENTRADA", "itens": [1, 2]}]}
+    contexto = json.loads(llm_analyzer._preparar_contexto({"itens": [{"numero": 2}], "fontes_legais": [fonte]}))
+    assert contexto["fontes_legais"][0]["vinculos_pesquisa"] == [{"regra": "MG_ST_ENTRADA", "itens": [2]}]

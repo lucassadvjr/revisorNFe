@@ -315,7 +315,7 @@ def test_regime_destinatario_pendente_preserva_revisao(conexao):
     assert any("Regime do destinatário pendente" in alerta for alerta in resultado["alertas"])
 
 def test_fora_de_sp_dispensa_regimes(conexao):
-    xml = (RAIZ / "exemplo.xml").read_bytes().replace(b"<UF>SP</UF>", b"<UF>MG</UF>")
+    xml = (RAIZ / "exemplo.xml").read_bytes().replace(b"<UF>SP</UF>", b"<UF>RJ</UF>")
     conexao.request("POST", "/api/revisar", xml, XML)
     resposta = conexao.getresponse()
     assert resposta.status == 200
@@ -551,3 +551,32 @@ def test_freellm_aceita_chave_digitada_sem_expo_la(conexao, capsys):
     conexao.request("GET", "/api/configuracao-ia")
     assert "sk-digitada-123" not in conexao.getresponse().read().decode()
     assert "sk-digitada-123" not in capsys.readouterr().err
+
+
+def test_parecer_de_revisao_documental_mg_pode_ser_solicitado(conexao_real, monkeypatch):
+    def gerar(_self, dados):
+        assert dados["modo_analise"] == "conferencia_documental"
+        assert dados["uf_destinatario"] == "MG"
+        dados["parecer"] = "Conferência documental de teste."
+
+    monkeypatch.setattr(PainelHTTP, "_gerar_parecer", gerar)
+    xml = (RAIZ / "exemplo.xml").read_bytes()
+    inicio, destino = xml.split(b"<dest>", 1)
+    xml_mg = inicio + b"<dest>" + destino.replace(b"<UF>SP</UF>", b"<UF>MG</UF>", 1)
+    conexao_real.request("POST", "/api/revisar?destinatario=lucro_real", xml_mg, XML)
+    resposta = conexao_real.getresponse()
+    dados = json.loads(resposta.read())
+    assert resposta.status == 200 and dados["modo_analise"] == "conferencia_documental"
+
+    conexao_real.request("POST", f"/api/historico/{dados['id_historico']}/parecer")
+    resposta = conexao_real.getresponse()
+    assert resposta.status == 200 and "documental de teste" in json.loads(resposta.read())["parecer"]
+
+
+def test_xml_malformado_separa_instrucao_e_detalhe(conexao_real):
+    conexao_real.request("POST", "/api/revisar?destinatario=lucro_real", b"<NFe>", XML)
+    resposta = conexao_real.getresponse()
+    dados = json.loads(resposta.read())
+    assert resposta.status == 400
+    assert "XML original completo" in dados["mensagem"]
+    assert "Falha na leitura" in dados["detalhe"]

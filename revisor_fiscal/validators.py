@@ -91,13 +91,14 @@ def validar_regime(item: Item, regime: Regime, crt: str | None) -> list[str]:
 def validar_cbenef(
     item: Item, uf_emitente: str, emissao: date,
     tabela: Mapping[str, Beneficio] = BENEFICIOS_SP,
+    *, exigir_ausente: bool = True,
 ) -> list[str]:
-    """Aplica o catálogo paulista a documentos de emitentes de SP em sua vigência."""
+    """Aplica o catálogo paulista; pode validar somente códigos declarados."""
     if uf_emitente != "SP" or emissao < INICIO_CBENEF_SP:
         return []
     codigo = item.cbenef
     if codigo is None:
-        return [f"cBenef ausente para CST {item.cst}."] if item.cst in CST_COM_CBENEF else []
+        return [f"cBenef ausente para CST {item.cst}."] if exigir_ausente and item.cst in CST_COM_CBENEF else []
     if codigo == "SEM C BENEF":
         if emissao >= FIM_SEM_C_BENEF:
             return ["O preenchimento SEM C BENEF deixou de ser permitido em 01/07/2026."]

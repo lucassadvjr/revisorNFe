@@ -1,8 +1,10 @@
 """Matriz de cenários (tools/matriz_cenarios.py) e as correções que ela revelou."""
 import sys
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import date
 from pathlib import Path
+from io import BytesIO
+from xml.etree import ElementTree as ET
 
 import pytest
 
@@ -12,6 +14,7 @@ from matriz_cenarios import avaliar, cenarios, cenarios_cfop  # noqa: E402
 from revisor_fiscal.entrada import orientar_entrada  # noqa: E402
 from revisor_fiscal.interestadual import difal_contribuinte, mva_equivalentes  # noqa: E402
 from revisor_fiscal.models import Item, Nota, Regime  # noqa: E402
+from revisor_fiscal.parser import ler_nfe  # noqa: E402
 from revisor_fiscal.regras import codigo_de  # noqa: E402
 from revisor_fiscal.reviewer import revisar  # noqa: E402
 
@@ -99,3 +102,124 @@ def test_transferencia_e_nao_contribuinte():
     nota = Nota("55", "MG", "SP", True, date(2026, 11, 20), "3", (item,), ind_final="1", ind_ie_destinatario="9")
     resultado = revisar(nota, Regime.NORMAL, Regime.LUCRO_REAL, demonstracao=False, hoje=date(2026, 11, 30))
     assert "NAO_CONTRIBUINTE" in {codigo_de(a) for a in resultado.alertas}
+
+# A matriz anterior parte de objetos prontos. Esta passa os mesmos grupos
+# de ICMS pelo leitor de XML e confere o recorte de destino do motor.
+CAMPOS_XML_ICMS = {
+    "origem": "orig", "cst": "CST", "csosn": "CSOSN", "base_icms": "vBC",
+    "aliquota": "pICMS", "valor_icms": "vICMS", "reducao": "pRedBC",
+    "base_icms_st": "vBCST", "aliquota_st": "pICMSST", "icms_st": "vICMSST",
+    "mva_st": "pMVAST", "modalidade_base_st": "modBCST",
+    "base_st_retido": "vBCSTRet", "icms_st_retido": "vICMSSTRet",
+    "aliquota_st_retido": "pST", "percentual_credito": "pCredSN",
+    "credito_simples": "vCredICMSSN",
+}
+
+
+def _xml_da_matriz(nota):
+    inf = ET.Element("infNFe", versao="4.00")
+    ide = ET.SubElement(inf, "ide")
+    campos_ide = {
+        "mod": nota.modelo, "dhEmi": f"{nota.emissao.isoformat()}T12:00:00-03:00",
+        "finNFe": nota.finalidade_nfe, "indFinal": nota.ind_final, "tpNF": "1",
+        "idDest": "1" if nota.uf_emitente == nota.uf_destinatario else "2",
+    }
+    for tag, valor in campos_ide.items():
+        ET.SubElement(ide, tag).text = valor
+    emit = ET.SubElement(inf, "emit")
+    ET.SubElement(ET.SubElement(emit, "enderEmit"), "UF").text = nota.uf_emitente
+    ET.SubElement(emit, "CRT").text = nota.crt
+    dest = ET.SubElement(inf, "dest")
+    ET.SubElement(dest, "CNPJ").text = "11222333000181"
+    ET.SubElement(ET.SubElement(dest, "enderDest"), "UF").text = nota.uf_destinatario
+
+    for item in nota.itens:
+        det = ET.SubElement(inf, "det", nItem=str(item.numero))
+        prod = ET.SubElement(det, "prod")
+        for tag, valor in {
+            "xProd": item.descricao, "NCM": item.ncm, "CEST": item.cest,
+            "cBenef": item.cbenef, "CFOP": item.cfop, "vProd": item.v_prod,
+            "qCom": item.q_com, "vUnCom": item.v_un_com, "uCom": item.u_com,
+        }.items():
+            if valor is not None:
+                ET.SubElement(prod, tag).text = valor
+        icms = ET.SubElement(ET.SubElement(det, "imposto"), "ICMS")
+        grupo = ET.SubElement(icms, item.grupo_icms)
+        for campo, tag in CAMPOS_XML_ICMS.items():
+            if (valor := getattr(item, campo)) is not None:
+                ET.SubElement(grupo, tag).text = valor
+
+    nfe = ET.Element("NFe", xmlns="http://www.portalfiscal.inf.br/nfe")
+    nfe.append(inf)
+    return BytesIO(ET.tostring(nfe, encoding="utf-8"))
+
+
+@pytest.mark.parametrize("destino", ["SP", "MG"])
+@pytest.mark.parametrize("rotulo,original,finalidade", CENARIOS, ids=[c[0] for c in CENARIOS])
+def test_matriz_passando_pelo_xml(rotulo, original, finalidade, destino):
+    interna = original.uf_emitente == original.uf_destinatario
+    origem = destino if interna else ("MG" if destino == "SP" else "SP")
+    nota = ler_nfe(_xml_da_matriz(replace(original, uf_emitente=origem, uf_destinatario=destino)))
+    assert (nota.uf_emitente, nota.uf_destinatario, nota.finalidade_nfe) == (
+        origem, destino, original.finalidade_nfe,
+    )
+    item = nota.itens[0]
+    esperado = original.itens[0]
+    for campo in (*CAMPOS_XML_ICMS, "ncm", "cest", "cfop", "cbenef"):
+        assert getattr(item, campo) == getattr(esperado, campo), campo
+    resultado = revisar(nota, nota.regime_emitente_xml(), Regime.LUCRO_REAL)
+    assert resultado.status == "revisada"
+    assert resultado.itens[0]["cobertura"]["CFOP × operação"] == "verificado"
+    orientacao = orientar_entrada({
+        **asdict(resultado), "uf_emitente": origem, "finalidade_compra": finalidade,
+        "finalidade_nfe": nota.finalidade_nfe,
+    })
+    if destino == "MG":
+        assert any(aviso.startswith("MG:") for aviso in resultado.avisos_cobertura)
+        assert resultado.tabela_cbenef is None
+        assert orientacao is None
+    else:
+        assert orientacao is not None
+
+@pytest.mark.parametrize("origem,destino", [("SP", "SP"), ("MG", "SP"), ("SP", "MG"), ("MG", "MG")])
+@pytest.mark.parametrize("crt", ["1", "3"])
+@pytest.mark.parametrize("fin_nfe", ["1", "4"])
+def test_cfop_de_outra_geografia_gera_erro_no_item(origem, destino, crt, fin_nfe):
+    _, base, _ = next(cenario for cenario in CENARIOS if cenario[1].crt == crt)
+    prefixo_incorreto = "6" if origem == destino else "5"
+    cfop = prefixo_incorreto + ("202" if fin_nfe == "4" else "102")
+    item = replace(base.itens[0], cfop=cfop)
+    nota = ler_nfe(_xml_da_matriz(replace(
+        base, uf_emitente=origem, uf_destinatario=destino, finalidade_nfe=fin_nfe, itens=(item,),
+    )))
+    resultado = revisar(nota, nota.regime_emitente_xml(), Regime.LUCRO_REAL)
+    assert resultado.status == "revisada"
+    assert resultado.itens[0]["cobertura"]["CFOP × operação"] == "divergente"
+    assert any(erro.startswith(f"Item 1: CFOP {cfop}") for erro in resultado.erros)
+
+@pytest.mark.parametrize("cest", [None, "1700100"])
+@pytest.mark.parametrize("st_na_tabela", [None, False, True])
+@pytest.mark.parametrize("tributacao", ["proprio", "st_destacada", "st_anterior", "simples_st_anterior"])
+def test_cest_e_st_na_entrada_por_evidencia(monkeypatch, cest, st_na_tabela, tributacao):
+    campos = {
+        "proprio": {"cst": "00", "cfop": "6102"},
+        "st_destacada": {"cst": "10", "cfop": "6403", "icms_st": "100"},
+        "st_anterior": {"cst": "60", "cfop": "6102", "icms_st_retido": "100"},
+        "simples_st_anterior": {"csosn": "500", "cfop": "6102", "icms_st_retido": "100"},
+    }[tributacao]
+    linha = None if st_na_tabela is None else {
+        "tipo": "NCM", "chave": "21069090", "st": st_na_tabela,
+        "referencia": "Tabela de teste", "aliquota_interna": "18", "iva_st": "42",
+    }
+    monkeypatch.setattr("revisor_fiscal.entrada.consultar", lambda *_: linha)
+    item = {
+        "numero": 1, "ncm": "21069090", "cest": cest, "v_prod": "1000.00",
+        "aliquota": "12.00", "valor_icms": "120.00", **campos,
+    }
+    resultado = _entrada(item, "revenda", uf="MG")
+    recolhimento_orientado = tributacao == "proprio" and st_na_tabela is True
+    alerta_enquadramento = tributacao == "proprio" and st_na_tabela is None and cest is not None
+    assert (resultado["st_entrada"] is not None) == recolhimento_orientado
+    assert any("Enquadramento em ST a confirmar" in texto for texto in resultado["detalhes"]) == alerta_enquadramento
+    if not recolhimento_orientado:
+        assert all("GARE" not in texto for texto in resultado["detalhes"])

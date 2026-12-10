@@ -29,14 +29,34 @@ const chaveIA = el("chave-ia");
 const portaIA = el("porta-ia");
 const estadoIA = el("estado-ia");
 
+async function lerRespostaPainel(resposta) {
+  try {
+    const dados = await resposta.json();
+    if (dados && typeof dados === "object" && !Array.isArray(dados)) return dados;
+  } catch {
+    // Proxies e servidores indisponíveis podem devolver HTML ou uma resposta vazia.
+  }
+  const mensagem = resposta.status === 502 || resposta.status === 503 || resposta.status === 504
+    ? "O serviço está temporariamente indisponível. Aguarde alguns instantes e tente novamente."
+    : "O painel recebeu uma resposta inesperada. Atualize a página e tente novamente.";
+  throw new Error(mensagem);
+}
+
+function mensagemFalhaPainel(falha) {
+  if (falha instanceof TypeError) {
+    return "Não foi possível conectar ao revisor. Verifique sua conexão. Se estiver usando a versão local, mantenha o servidor aberto e tente novamente.";
+  }
+  return falha.message || "Ocorreu uma falha inesperada. Tente novamente em instantes.";
+}
+
 function camposIA() {
   el("campo-lembrar").hidden = provedorIA.value !== "gemini";
   el("campo-modelo-ia").hidden = provedorIA.value === "simulado";
-  el("campo-chave-ia").hidden = !["gemini", "eazydata"].includes(provedorIA.value);
-  el("rotulo-chave-ia").textContent = provedorIA.value === "eazydata" ? "Chave da EazyData" : "Chave da API Gemini";
+  el("campo-chave-ia").hidden = !["gemini", "eazydata", "openrouter"].includes(provedorIA.value);
+  el("rotulo-chave-ia").textContent = provedorIA.value === "eazydata" ? "Chave da EazyData" : provedorIA.value === "openrouter" ? "Chave da API OpenRouter" : "Chave da API Gemini";
   el("campo-porta-ia").hidden = provedorIA.value !== "ollama";
   portaIA.disabled = provedorIA.value !== "ollama";
-  modeloIA.placeholder = provedorIA.value === "gemini" ? estadoPainel.geminiPadrao : provedorIA.value === "eazydata" ? "deepseek-v4-1-flash" : provedorIA.value === "freellm" ? "auto" : "Ex.: qwen3.5:4b";
+  modeloIA.placeholder = provedorIA.value === "gemini" ? estadoPainel.geminiPadrao : provedorIA.value === "eazydata" ? "deepseek-v4-1-flash" : provedorIA.value === "openrouter" ? "deepseek/deepseek-chat-v3-0324" : provedorIA.value === "freellm" ? "auto" : "Ex.: qwen3.5:4b";
 }
 
 function mostrarConfiguracao(config) {
@@ -114,13 +134,16 @@ tentarParecer.addEventListener("click", async () => {
   el("tentativa-estado").textContent = "Gerando parecer…";
   try {
     const resposta = await fetch("/api/historico/" + id + "/parecer", {method: "POST"});
-    const dados = await resposta.json();
+    const dados = await lerRespostaPainel(resposta);
     if (atual !== estadoPainel.operacao) return;
-    if (!resposta.ok) throw new Error(dados.mensagem);
+    if (!resposta.ok) throw new Error(dados.mensagem || "Não foi possível gerar o parecer.");
     exibirResultado(dados, nome);
     if (!dados.fila_ia && !dados.aviso_parecer) el("tentativa-estado").textContent = "Parecer atualizado no histórico.";
   } catch (falha) {
-    if (atual === estadoPainel.operacao) el("tentativa-estado").textContent = falha.message;
+    if (atual === estadoPainel.operacao) {
+      el("tentativa-estado").textContent = mensagemFalhaPainel(falha) +
+        " A revisão do XML continua disponível.";
+    }
   } finally {
     if (atual === estadoPainel.operacao) tentarParecer.disabled = false;
   }

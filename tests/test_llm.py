@@ -169,12 +169,14 @@ def test_retomada_de_grupos():
 
 @pytest.mark.parametrize("regra", ["CEST", "Correspondência cBenef na edição"])
 def test_conclusao_catalogo_sem_fonte_fica_pendente(regra):
-    dados = {"itens": [{"numero": 3, "cobertura": {regra: "localizado"}}],
-             "fontes_legais": [{"codigo": "F1", "itens": [3]}]}
+    regra_fonte = "NCM_CEST" if regra == "CEST" else "CBENEF"
+    dados = {"itens": [{"numero": 3, "ncm": "21069090", "cobertura": {regra: "localizado"}}],
+             "fontes_legais": [{"codigo": "F1", "itens": [3], "ncm": "21069090", "regra": regra_fonte}]}
     fundamento = {"item": 3, "regra": regra, "conclusao": "Benefício confirmado.", "fontes": []}
     resposta = {"parecer": "Benefício confirmado.", "fontes_citadas": [], "fundamentos": [fundamento]}
     texto, refs = llm_analyzer._ler_parecer(json.dumps(resposta), dados)
     assert "inconclusivo" in texto and "Benefício confirmado" not in texto and refs == []
+    assert "Certeza: Falta dado para concluir" in texto
     fundamento["fontes"] = resposta["fontes_citadas"] = ["F1"]
     fundamento["conclusao"] = "Conferir composição conforme F1."
     texto, refs = llm_analyzer._ler_parecer(json.dumps(resposta), dados)
@@ -437,8 +439,9 @@ def test_contexto_inclui_decisao_de_nota_anterior_como_historico():
 def test_parecer_tecnico_tem_interpretacao_certeza_e_o_que_falta():
     import json
     from revisor_fiscal.llm_analyzer import _ler_parecer, _formato
-    dados = {"itens": [{"numero": 1, "cobertura": {"ICMS em reais": "verificado", "CEST": "referências candidatas"}}],
-             "fontes_legais": [{"codigo": "A", "itens": [1]}]}
+    dados = {"itens": [{"numero": 1, "ncm": "19059090",
+                        "cobertura": {"ICMS em reais": "verificado", "CEST": "referências candidatas"}}],
+             "fontes_legais": [{"codigo": "A", "itens": [1], "ncm": "19059090", "regra": "NCM_CEST"}]}
     obrigatorios = _formato(dados)["properties"]["fundamentos"]["items"]["required"]
     assert {"interpretacao", "certeza", "para_concluir"} <= set(obrigatorios)
     resposta = {"parecer": "Revisão", "fontes_citadas": ["A"], "fundamentos": [
@@ -457,10 +460,28 @@ def test_parecer_tecnico_tem_interpretacao_certeza_e_o_que_falta():
     resposta["fundamentos"][0].update(fontes=[], para_concluir="", certeza="fundamentado")
     resposta["fontes_citadas"] = []
     texto, _ = _ler_parecer(json.dumps(resposta), dados)
-    assert "Certeza: Interpretação sem fonte citada" in texto and "Para concluir: Documento ou fonte oficial" in texto
+    assert "Certeza: Falta dado para concluir" in texto and "Para concluir: Documento ou fonte oficial" in texto
 
 
 def test_fundamentos_do_motor_indicam_certeza():
     from revisor_fiscal.fundamentos_deterministicos import gerar_fundamentos
     texto = gerar_fundamentos({"itens": [{"numero": 1, "cobertura": {"ICMS em reais": "verificado"}}]})
     assert "Certeza: Comprovado pela nota" in texto
+
+
+def test_parecer_mg_preserva_pendencia_st_e_acao():
+    regra = "Incidência e responsabilidade pela ST em MG"
+    dados = {"uf_emitente": "SP", "uf_destinatario": "MG", "modo_analise": "conferencia_documental",
+             "itens": [{"numero": 1, "cobertura": {regra: "inconclusivo"}}]}
+    resposta = {"parecer": "Resumo", "fontes_citadas": [], "fundamentos": [{
+        "item": 1, "regra": regra, "evidencia": "CEST informado", "fontes": [],
+        "conclusao": "A guia é devida.", "criterio": "Regra genérica.",
+        "certeza": "comprovado", "cenarios": [{"premissa": "X", "conclusao": "Cobrar."}],
+    }]}
+    texto, _ = llm_analyzer._ler_parecer(json.dumps(resposta), dados)
+    assert "Pendente de comprovação" in texto and "acordo vigente" in texto
+    assert "A guia é devida" not in texto and "Cenário" not in texto
+    assert "Falta dado para concluir" in texto
+    contexto = json.loads(llm_analyzer._preparar_contexto(dados))
+    assert contexto["uf_destinatario"] == "MG"
+    assert "premissa_alimentacao_humana" not in contexto

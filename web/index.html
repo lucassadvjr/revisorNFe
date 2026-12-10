@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Revisor Fiscal — São Paulo</title>
+  <title>Revisor Fiscal</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/estilo.css">
   <link rel="stylesheet" href="/danfe.css">
@@ -16,17 +16,270 @@
   <script src="/js/bluesoft.js" defer></script>
   <script src="/js/ferramentas.js" defer></script>
   <script src="/js/danfe.js" defer></script>
+  <script src="/js/rotas.js" defer></script>
+  <script src="/js/movimento.js" defer></script>
 </head>
 <body>
   <a class="pular-resultado" href="#resultado">Pular para o resultado</a>
   <header class="masthead">
     <div class="wrap masthead-content">
       <div class="brand"><span class="monogram" aria-hidden="true">RF</span><span>Revisor Fiscal</span></div>
-      <span class="edition">SÃO PAULO <span aria-hidden="true">·</span> NF-e MODELO 55</span>
+      <nav class="atalhos" aria-label="Navegação principal"><a href="/revisao" data-rota>Revisão</a><a href="/historico" data-rota>Histórico</a><a href="/configuracoes" data-rota>Configurações</a></nav>
       <label class="tema-controle">Tema <select id="tema-painel"><option value="auto">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
     </div>
   </header>
   <main class="wrap">
+    <div id="pagina-revisao">
+    <section class="intro" aria-labelledby="titulo">
+      <div class="intro-arte" aria-hidden="true">
+        <div class="arte-apuracao">
+          <b>Apuração de ICMS</b>
+          <span>Base de cálculo</span><i></i>
+          <span>Alíquota</span><i></i>
+          <span>Imposto</span><i></i>
+        </div>
+        <div class="arte-nfe"><b>NF-e</b><span>&lt;XML&gt;</span></div>
+        <div class="arte-norma"><b>§</b><span>Base legal</span></div>
+        <span class="intro-feixe"></span>
+      </div>
+      <div class="intro-copy">
+        <p class="edition">NF-e modelo 55</p>
+        <h1 id="titulo" tabindex="-1">Revisão de NF-e</h1>
+        <p>Importe o XML e confira divergências fiscais, pendências por item e o parecer da revisão.</p>
+      </div>
+      <dl class="intro-escopo" aria-label="Cobertura por destino">
+        <div><dt>São Paulo</dt><dd>Revisão fiscal</dd></div>
+        <div><dt>Minas Gerais</dt><dd>Internas e SP → MG · conferência parcial</dd></div>
+      </dl>
+    </section>
+    <div class="workbench">
+      <section class="sheet setup" aria-labelledby="documento">
+        <h2 id="documento">Documento fiscal</h2>
+        <form id="form">
+          <label class="file-box" for="arquivo">
+            <span class="file-name" id="nome-arquivo">Selecionar XML</span>
+            <span class="hint" id="limite-arquivo">XML de até 5 MiB</span>
+          </label>
+          <input id="arquivo" aria-describedby="limite-arquivo" class="visually-hidden" type="file" accept=".xml,application/xml,text/xml">
+          <label class="field" for="xml-colado">Ou cole o conteúdo do XML
+            <textarea id="xml-colado" rows="4" spellcheck="false" autocomplete="off" aria-describedby="limite-arquivo"></textarea>
+          </label>
+
+          <label class="field">Regime do emitente
+            <select id="emitente" aria-describedby="regime-xml"><option value="">Selecione se o XML não informar</option><option value="regime_normal">Regime normal</option>
+              <option value="lucro_presumido">Lucro Presumido</option>
+              <option value="lucro_real">Lucro Real</option>
+              <option value="simples_nacional">Simples Nacional</option>
+              <option value="mei">MEI</option>
+            </select>
+          </label>
+          <p id="regime-xml" role="status"></p>
+          <h3 class="etapa">Loja destinatária</h3>
+          <p class="hint perfil" id="perfil-destinatario" role="status" hidden></p>
+          <label class="field">Regime do destinatário na emissão
+            <select id="destinatario"><option value="a_confirmar">A confirmar — prosseguir com análise parcial</option><option value="regime_normal">Regime normal (fora do Simples)</option>
+              <option value="simples_nacional">Simples Nacional</option>
+              <option value="lucro_presumido">Lucro Presumido</option>
+              <option value="lucro_real">Lucro Real</option>
+              <option value="mei">MEI</option>
+            </select>
+          </label>
+          <label class="field">Finalidade da compra
+            <select id="finalidade" aria-describedby="finalidade-dica"><option value="">A confirmar</option>
+              <option value="revenda">Revenda</option>
+              <option value="uso_consumo">Uso e consumo</option>
+              <option value="industrializacao">Industrialização</option>
+              <option value="ativo">Ativo imobilizado</option>
+            </select>
+            <span class="hint" id="finalidade-dica">Define o CFOP de entrada e o crédito sugeridos para o Bluesoft.</span>
+          </label>
+          <h3 class="etapa">Fornecedor</h3>
+          <p class="hint perfil" id="perfil-fornecedor" role="status" hidden></p>
+          <fieldset class="fornecedor"><legend class="visually-hidden">Enquadramento do emitente na emissão</legend>
+            <div id="cadastro-status" class="hint" role="status"></div>
+            <div class="acoes-cadastro">
+              <button class="example" type="button" id="consulta-cnpj" disabled>Consultar CNAE</button>
+              <button type="button" class="example" id="alternativa-cnpj" hidden>Consultar no CNPJ.ws</button>
+            </div>
+            <small class="hint">A consulta envia somente o CNPJ do emitente à BrasilAPI (ou ao CNPJ.ws, na alternativa).</small>
+            <label class="field">CNAE principal <input id="cnae" pattern="[0-9]{7}" maxlength="7" inputmode="numeric" placeholder="7 dígitos"></label>
+            <label class="field">Atividade efetiva do fornecedor <select id="atividade"><option value="">A confirmar</option><option value="atacadista">Atacadista</option><option value="fabricante">Fabricante</option><option value="varejista">Varejista</option><option value="outra">Outra</option></select></label>
+            <details id="aprofundada" hidden><summary>Análise aprofundada dos produtos</summary><div id="fichas"></div></details>
+          </fieldset>
+          <div class="form-actions">
+          <button class="primary" id="revisar" type="submit">Revisar NF-e <span aria-hidden="true">→</span></button>
+          <button class="subtle abre-danfe" id="abrir-danfe-form" type="button" disabled>Ver DANFE deste XML</button>
+          <button class="example" id="exemplo" type="button">Testar com XML de exemplo</button>
+          </div>
+          <div class="error" id="erro" role="alert" hidden></div>
+        </form>
+      </section>
+      <section class="sheet report" aria-labelledby="resultado">
+        <div class="report-heading">
+          <h2 id="resultado" tabindex="-1">Resultado da revisão</h2>
+          <div class="report-actions" role="group" aria-label="Ações do relatório">
+          <button class="subtle" id="ampliar-relatorio" type="button" aria-pressed="false">Ampliar relatório</button>
+          <button class="subtle" id="imprimir" type="button" hidden>Imprimir conferência</button>
+          <button class="subtle abre-danfe" id="abrir-danfe-relatorio" type="button" disabled>DANFE do XML</button>
+          <button class="subtle" id="baixar" type="button" hidden>Baixar JSON</button>
+          </div>
+        </div>
+        <p class="report-state" id="estado" role="status">Aguardando documento</p>
+        <div class="empty" id="vazio">
+          <span class="ledger-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <h3>Nenhuma revisão aberta</h3>
+          <p>Adicione um XML e selecione Revisar NF-e. Você também pode abrir uma revisão pelo histórico.</p>
+          <a href="/historico" data-rota>Ver histórico</a>
+        </div>
+        <div id="relatorio" hidden>
+          <section aria-labelledby="titulo-conclusao">
+            <h3 id="titulo-conclusao" class="visually-hidden">Conclusão da revisão</h3>
+            <p class="conclusao" id="conclusao-nota"></p>
+            <ul id="conclusao-itens"></ul>
+          </section>
+          <dl class="summary">
+            <div><dt>Itens</dt><dd id="total-itens"></dd></div>
+            <div data-tom="erro"><dt>Divergências</dt><dd id="total-erros"></dd></div>
+            <div data-tom="aviso"><dt>Alertas pendentes</dt><dd id="total-alertas"></dd></div>
+            <div data-tom="ok"><dt>Conferidos</dt><dd id="total-conferidos">0</dd></div>
+          </dl>
+          <details id="secao-cobertura" class="cobertura" hidden>
+            <summary>Limites desta revisão (<span id="qtd-cobertura">0</span>) <span class="hint">· catálogos, janelas e recortes; não exigem decisão</span></summary>
+            <ul id="lista-cobertura"></ul>
+          </details>
+          <section id="orientacao-entrada" hidden aria-labelledby="titulo-entrada">
+            <div class="secao-cabecalho">
+              <h3 id="titulo-entrada">Entrada no Bluesoft</h3>
+              <p class="hint" id="entrada-contexto"></p>
+            </div>
+            <p id="entrada-acao" class="entrada-acao"></p>
+            <div class="table-wrap entrada-wrap" tabindex="0" role="region" aria-labelledby="titulo-entrada">
+              <table class="entrada">
+                <thead><tr><th scope="col">Itens</th><th scope="col">Fornecedor declarou</th><th scope="col">Entrada na loja</th><th scope="col">Conferir no pedido</th></tr></thead>
+                <tbody id="entrada-grupos"></tbody>
+              </table>
+            </div>
+            <p class="hint">Na Consulta e Processamento da NF-e, vincule o pedido e abra o confronto NF-e × Pedido. O Revisor orienta a conferência; não lança a entrada. <span id="entrada-limites"></span></p>
+            <section id="bluesoft-espelho" hidden aria-labelledby="titulo-espelho">
+              <h4 id="titulo-espelho">No Bluesoft</h4>
+              <p class="hint">Produto, figura fiscal e regra esperados segundo as referências importadas. Conferência de triagem: a figura vinculada ao produto e a regra vigente valem as do ERP.</p>
+              <p class="hint" id="aviso-bluesoft" role="status"></p>
+              <ul id="bluesoft-itens" class="bluesoft-lista"></ul>
+              <ul id="bluesoft-pendencias" class="hint"></ul>
+            </section>
+            <button type="button" class="subtle" id="baixar-entrada">Baixar planilha da entrada (CSV)</button>
+            <p class="links-entrada"><a href="https://ajuda.bluesoft.com.br/sistema/melhoria/melhoria-estoques-e-nf-e-tela-de-confronto-nf-e-x-pedido/104238" target="_blank" rel="noopener noreferrer">Confronto no Bluesoft</a> · <a href="/blueajuda">Ajuda passo a passo do Bluesoft</a> ·
+              <a href="https://www.fazenda.sp.gov.br/vdtit/consultarvotos.aspx?cdvoto=4343175" target="_blank" rel="noopener noreferrer">CFOPs de compra em SP</a></p>
+          </section>
+          <button id="abrir-gabarito" class="subtle" type="button" hidden>Preparar gabarito de conferência</button>
+          <dialog id="gabarito-dialogo" aria-labelledby="titulo-gabarito">
+            <h3 id="titulo-gabarito">Gabarito por item</h3>
+            <p>Escolha quais alertas a próxima versão deve emitir para este XML.</p>
+            <div id="gabarito-criterios"></div>
+            <p id="gabarito-estado" role="status"></p>
+            <button id="gabarito-baixar" type="button">Baixar gabarito</button>
+            <button id="gabarito-cancelar" autofocus type="button">Fechar</button>
+          </dialog>
+          <p id="tabela-cbenef" class="hint" hidden></p>
+          <section id="secao-erros" hidden><div class="secao-cabecalho"><h3>Divergências</h3><p class="hint">Apontadas pelo motor. Resolva antes de concluir a entrada.</p></div><ul id="erros"></ul></section>
+          <section id="secao-alertas" hidden><div class="secao-cabecalho"><h3>Alertas pendentes</h3><p class="hint">Agrupados por apontamento. Registre a decisão para o grupo ou escolha os itens.</p></div>
+            <p class="acoes-pesquisa"><button type="button" class="subtle" id="pesquisar-pendencias" hidden>Pesquisar pendências com a IA</button>
+              <span class="hint" id="estado-pesquisa-pendencias" role="status"></span></p>
+            <ul id="lista-pesquisa-pendencias" class="hint"></ul>
+          <div id="acoes-lote" hidden><label><input type="checkbox" id="todos-alertas"> Selecionar todos</label>
+          <button type="button" id="conferir-lote" class="subtle" disabled>Conferir selecionados</button></div>
+          <p id="filtro-alertas" class="hint" hidden><span id="filtro-alertas-texto" role="status"></span>
+            <button type="button" class="subtle" id="limpar-filtro-alertas">Mostrar todos os alertas</button></p>
+          <p id="retorno-conferencia" class="hint" hidden>
+            <span id="retorno-conferencia-texto" role="status"></span>
+            <button type="button" class="subtle" id="proxima-pendencia">Conferir próxima pendência</button>
+          </p>
+          <ul id="alertas"></ul>
+          <details id="conferidos"><summary>Conferências registradas (<span id="qtd-confirmados">0</span>)</summary><h4>XML considerado correto</h4><ul id="lista-confirmados"></ul><h4>Divergências constatadas pelo revisor</h4><ul id="lista-divergentes"></ul><h4>Conferências anteriores sem decisão explícita</h4><ul id="lista-anteriores"></ul></details>
+          <button type="button" id="parecer-conferencias" class="subtle" hidden>Gerar parecer com as conferências</button><p id="estado-conferencias" role="status"></p>
+          <dialog id="conferencia" aria-labelledby="pergunta" aria-describedby="alerta-texto"><h3 id="pergunta"></h3><p id="alerta-texto"></p><div id="opcoes-alerta"></div>
+          <label id="escolha-decisao">Resultado da conferência<select id="decisao"><option value="">Selecione o resultado</option><option value="correto">Os dados do XML estão corretos neste ponto</option><option value="divergente">Há divergência no XML neste ponto</option></select></label>
+          <label id="escolha-resposta">Fundamento da decisão (opcional)<select id="resposta-conferencia"></select></label>
+          <button type="button" class="subtle" id="ver-trecho-xml" aria-expanded="false" aria-controls="trecho-xml">Ver trecho do XML</button>
+          <div id="trecho-xml" hidden><p class="hint" id="trecho-xml-estado" role="status"></p><pre class="trecho-xml"><code id="trecho-xml-codigo"></code></pre></div>
+          <p id="status-conferencia" role="status"></p><button type="button" id="salvar-conferencia" class="primary">Confirmar</button>
+          <button type="button" id="cancelar-conferencia" autofocus>Sair sem alterar</button></dialog></section>
+          <details id="secao-achados" hidden><summary>Rastreabilidade das regras aplicadas</summary>
+            <p class="hint">Códigos estáveis, regra associada e fonte registrada para cada divergência ou alerta.</p>
+            <ul id="lista-achados"></ul>
+          </details>
+          <section id="secao-itens" hidden>
+            <h3 id="titulo-itens">Itens da NF-e</h3>
+            <div class="item-tools">
+              <label for="busca-itens">Buscar por descrição ou código fiscal</label>
+              <input id="busca-itens" type="search" autocomplete="off" placeholder="Ex.: linguiça, 16010000 ou 5405">
+              <label><input type="checkbox" id="somente-pendentes"> Mostrar apenas itens com alertas pendentes</label>
+              <p id="contagem-itens" role="status"></p>
+            </div>
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="titulo-itens">
+              <table>
+                <thead><tr><th scope="col">Item</th><th scope="col">Descrição</th><th scope="col">NCM</th><th scope="col">CEST</th><th scope="col">CST</th><th scope="col">CSOSN</th><th scope="col">cBenef</th><th scope="col">CFOP</th></tr></thead>
+                <tbody id="itens"></tbody>
+              </table>
+            </div>
+          </section>
+          <section id="secao-memoria" hidden aria-labelledby="titulo-memoria">
+            <div class="secao-cabecalho">
+              <h3 id="titulo-memoria">Memória de cálculo</h3>
+              <p class="hint" id="memoria-resumo"></p>
+            </div>
+            <p class="hint">Cada conta usa os valores do XML. A tolerância cobre o arredondamento em centavos; o enquadramento fiscal é avaliado à parte.</p>
+            <label class="filtro-memoria"><input type="checkbox" id="memoria-so-divergencias"> Mostrar só o que não confere</label>
+            <div id="memoria-conteudo"></div>
+          </section>
+          <section id="secao-parecer" hidden>
+            <h3>Parecer</h3>
+            <p id="parecer-origem" role="status" class="hint"></p>
+            <div id="parecer"></div>
+            <details id="premissas-parecer" hidden>
+              <summary>Premissas usadas neste parecer</summary>
+              <p id="versao-premissas" class="hint"></p>
+              <pre id="conteudo-premissas"></pre>
+            </details>
+            <button id="tentar-parecer" class="subtle" type="button" hidden>Tentar parecer novamente</button>
+            <p id="tentativa-estado" class="hint" role="status"></p>
+          </section>
+          <section id="secao-fontes-legais" hidden>
+            <h3>Referências legais para conferência</h3>
+            <p class="hint" id="fontes-legais-estado"></p>
+            <ul id="fontes-legais"></ul>
+          </section>
+          <section id="secao-semelhantes" hidden>
+            <h3>Casos semelhantes no histórico</h3>
+            <p id="semelhantes-estado" class="hint"></p>
+            <ul id="semelhantes"></ul>
+          </section>
+        </div>
+      </section>
+    </div>
+    </div>
+    <section id="pagina-historico" class="sheet history" aria-labelledby="historico-titulo" hidden>
+      <h1 id="historico-titulo" tabindex="-1">Histórico de revisões</h1>
+      <p class="hint">Consulte as 50 revisões mais recentes.</p>
+      <div class="historico-filtros">
+        <label class="field" for="historico-busca">Nota, fornecedor ou número da revisão
+          <input id="historico-busca" type="search" autocomplete="off">
+        </label>
+        <label class="field" for="historico-situacao">Situação
+          <select id="historico-situacao">
+            <option value="">Todas</option>
+            <option value="pendentes">Com pendências</option>
+            <option value="erros">Com divergências</option>
+            <option value="conferidas">Sem pendências ou divergências</option>
+          </select>
+        </label>
+        <button type="button" id="historico-limpar" class="subtle">Limpar filtros</button>
+      </div>
+      <p class="hint" id="historico-estado" role="status"></p>
+      <ul id="historico-lista"></ul>
+    </section>
+    <section id="configuracoes" aria-labelledby="titulo-config" hidden>
+      <h1 id="titulo-config" tabindex="-1">Configurações</h1>
     <details class="sheet history" id="configuracao-ia">
       <summary>Configuração de IA</summary>
       <form id="form-ia">
@@ -34,6 +287,7 @@
           <select id="provedor-ia">
             <option value="simulado">Simulado</option>
             <option value="eazydata">DeepSeek via EazyData</option>
+            <option value="openrouter">OpenRouter</option>
             <option value="freellm">FreeLLMAPI (chave em FREELLM_API_KEY)</option>
             <option value="gemini">Google Gemini</option>
             <option value="ollama">Ollama local</option>
@@ -145,209 +399,8 @@
         <p id="estado-tolerancias" class="hint" role="status"></p>
       </form>
     </details>
-    <section class="intro" aria-labelledby="titulo">
-      <h1 id="titulo">Revisão de NF-e</h1>
-      <p>Confira a classificação e os registros de ICMS de notas destinadas a empresas de São Paulo.</p>
     </section>
-    <div class="workbench">
-      <section class="sheet setup" aria-labelledby="documento">
-        <h2 id="documento">Documento fiscal</h2>
-        <form id="form">
-          <label class="file-box" for="arquivo">
-            <span class="file-name" id="nome-arquivo">Selecionar XML</span>
-            <span class="hint" id="limite-arquivo">XML de até 5 MiB</span>
-          </label>
-          <input id="arquivo" aria-describedby="limite-arquivo" class="visually-hidden" type="file" accept=".xml,application/xml,text/xml">
-          <label class="field" for="xml-colado">Ou cole o conteúdo do XML
-            <textarea id="xml-colado" rows="4" spellcheck="false" autocomplete="off" aria-describedby="limite-arquivo"></textarea>
-          </label>
-          <p class="etapa"><span>1</span> Documento</p>
-          <label class="field">Regime do emitente
-            <select id="emitente" aria-describedby="regime-xml"><option value="">Selecione se o XML não informar</option><option value="regime_normal">Regime normal</option>
-              <option value="lucro_presumido">Lucro Presumido</option>
-              <option value="lucro_real">Lucro Real</option>
-              <option value="simples_nacional">Simples Nacional</option>
-              <option value="mei">MEI</option>
-            </select>
-          </label>
-          <p id="regime-xml" role="status"></p>
-          <p class="etapa"><span>2</span> Loja destinatária</p>
-          <p class="hint perfil" id="perfil-destinatario" role="status" hidden></p>
-          <label class="field">Regime do destinatário na emissão
-            <select id="destinatario"><option value="a_confirmar">A confirmar — prosseguir com análise parcial</option><option value="regime_normal">Regime normal (fora do Simples)</option>
-              <option value="simples_nacional">Simples Nacional</option>
-              <option value="lucro_presumido">Lucro Presumido</option>
-              <option value="lucro_real">Lucro Real</option>
-              <option value="mei">MEI</option>
-            </select>
-          </label>
-          <label class="field">Finalidade da compra
-            <select id="finalidade" aria-describedby="finalidade-dica"><option value="">A confirmar</option>
-              <option value="revenda">Revenda</option>
-              <option value="uso_consumo">Uso e consumo</option>
-              <option value="industrializacao">Industrialização</option>
-              <option value="ativo">Ativo imobilizado</option>
-            </select>
-            <span class="hint" id="finalidade-dica">Define o CFOP de entrada e o crédito sugeridos para o Bluesoft.</span>
-          </label>
-          <p class="etapa"><span>3</span> Fornecedor</p>
-          <p class="hint perfil" id="perfil-fornecedor" role="status" hidden></p>
-          <fieldset class="fornecedor"><legend class="visually-hidden">Enquadramento do emitente na emissão</legend>
-            <div id="cadastro-status" class="hint" role="status"></div>
-            <div class="acoes-cadastro">
-              <button class="example" type="button" id="consulta-cnpj" disabled>Consultar CNAE</button>
-              <button type="button" class="example" id="alternativa-cnpj" hidden>Consultar no CNPJ.ws</button>
-            </div>
-            <small class="hint">A consulta envia somente o CNPJ do emitente à BrasilAPI (ou ao CNPJ.ws, na alternativa).</small>
-            <label class="field">CNAE principal <input id="cnae" pattern="[0-9]{7}" maxlength="7" inputmode="numeric" placeholder="7 dígitos"></label>
-            <label class="field">Atividade efetiva do fornecedor <select id="atividade"><option value="">A confirmar</option><option value="atacadista">Atacadista</option><option value="fabricante">Fabricante</option><option value="varejista">Varejista</option><option value="outra">Outra</option></select></label>
-            <details id="aprofundada" hidden><summary>Análise aprofundada dos produtos</summary><div id="fichas"></div></details>
-          </fieldset>
-          <button class="primary" id="revisar" type="submit">Revisar NF-e <span aria-hidden="true">→</span></button>
-          <button class="subtle abre-danfe" id="abrir-danfe-form" type="button" disabled>Ver DANFE deste XML</button>
-          <button class="example" id="exemplo" type="button">Testar com XML de exemplo</button>
-          <p class="error" id="erro" role="alert" hidden></p>
-        </form>
-      </section>
-      <section class="sheet report" aria-labelledby="resultado">
-        <div class="report-heading">
-          <h2 id="resultado" tabindex="-1">Resultado da revisão</h2>
-          <button class="subtle" id="ampliar-relatorio" type="button" aria-pressed="false">Ampliar relatório</button>
-          <button class="subtle" id="imprimir" type="button" hidden>Imprimir conferência</button>
-          <button class="subtle abre-danfe" id="abrir-danfe-relatorio" type="button" disabled>DANFE do XML</button>
-          <button class="subtle" id="baixar" type="button" hidden>Baixar JSON</button>
-        </div>
-        <p class="report-state" id="estado" role="status">Aguardando documento</p>
-        <div class="empty" id="vazio">
-          <span class="ledger-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-          <p>Selecione um XML para ver os itens, as divergências e o parecer.</p>
-        </div>
-        <div id="relatorio" hidden>
-          <section aria-labelledby="titulo-conclusao">
-            <h3 id="titulo-conclusao" class="visually-hidden">Conclusão da revisão</h3>
-            <p class="conclusao" id="conclusao-nota"></p>
-            <ul id="conclusao-itens"></ul>
-          </section>
-          <dl class="summary">
-            <div><dt>Itens</dt><dd id="total-itens"></dd></div>
-            <div data-tom="erro"><dt>Divergências</dt><dd id="total-erros"></dd></div>
-            <div data-tom="aviso"><dt>Alertas pendentes</dt><dd id="total-alertas"></dd></div>
-            <div data-tom="ok"><dt>Conferidos</dt><dd id="total-conferidos">0</dd></div>
-          </dl>
-          <details id="secao-cobertura" class="cobertura" hidden>
-            <summary>Limites desta revisão (<span id="qtd-cobertura">0</span>) <span class="hint">· catálogos, janelas e recortes; não exigem decisão</span></summary>
-            <ul id="lista-cobertura"></ul>
-          </details>
-          <section id="orientacao-entrada" hidden aria-labelledby="titulo-entrada">
-            <div class="secao-cabecalho">
-              <h3 id="titulo-entrada">Entrada no Bluesoft</h3>
-              <p class="hint" id="entrada-contexto"></p>
-            </div>
-            <p id="entrada-acao" class="entrada-acao"></p>
-            <div class="table-wrap entrada-wrap" tabindex="0" role="region" aria-labelledby="titulo-entrada">
-              <table class="entrada">
-                <thead><tr><th scope="col">Itens</th><th scope="col">Fornecedor declarou</th><th scope="col">Entrada na loja</th><th scope="col">Conferir no pedido</th></tr></thead>
-                <tbody id="entrada-grupos"></tbody>
-              </table>
-            </div>
-            <p class="hint">Na Consulta e Processamento da NF-e, vincule o pedido e abra o confronto NF-e × Pedido. O Revisor orienta a conferência; não lança a entrada. <span id="entrada-limites"></span></p>
-            <section id="bluesoft-espelho" hidden aria-labelledby="titulo-espelho">
-              <h4 id="titulo-espelho">No Bluesoft</h4>
-              <p class="hint">Produto, figura fiscal e regra esperados segundo as referências importadas. Conferência de triagem: a figura vinculada ao produto e a regra vigente valem as do ERP.</p>
-              <p class="hint" id="aviso-bluesoft" role="status"></p>
-              <ul id="bluesoft-itens" class="bluesoft-lista"></ul>
-              <ul id="bluesoft-pendencias" class="hint"></ul>
-            </section>
-            <button type="button" class="subtle" id="baixar-entrada">Baixar planilha da entrada (CSV)</button>
-            <p class="links-entrada"><a href="https://ajuda.bluesoft.com.br/sistema/melhoria/melhoria-estoques-e-nf-e-tela-de-confronto-nf-e-x-pedido/104238" target="_blank" rel="noopener noreferrer">Confronto no Bluesoft</a> · <a href="/blueajuda">Ajuda passo a passo do Bluesoft</a> ·
-              <a href="https://www.fazenda.sp.gov.br/vdtit/consultarvotos.aspx?cdvoto=4343175" target="_blank" rel="noopener noreferrer">CFOPs de compra em SP</a></p>
-          </section>
-          <button id="abrir-gabarito" class="subtle" type="button" hidden>Preparar gabarito de conferência</button>
-          <dialog id="gabarito-dialogo" aria-labelledby="titulo-gabarito">
-            <h3 id="titulo-gabarito">Gabarito por item</h3>
-            <p>Escolha quais alertas a próxima versão deve emitir para este XML.</p>
-            <div id="gabarito-criterios"></div>
-            <p id="gabarito-estado" role="status"></p>
-            <button id="gabarito-baixar" type="button">Baixar gabarito</button>
-            <button id="gabarito-cancelar" autofocus type="button">Fechar</button>
-          </dialog>
-          <p id="tabela-cbenef" class="hint" hidden></p>
-          <section id="secao-erros" hidden><div class="secao-cabecalho"><h3>Divergências</h3><p class="hint">Apontadas pelo motor. Resolva antes de concluir a entrada.</p></div><ul id="erros"></ul></section>
-          <section id="secao-alertas" hidden><div class="secao-cabecalho"><h3>Alertas pendentes</h3><p class="hint">Agrupados por apontamento. Registre a decisão para o grupo ou escolha os itens.</p></div>
-            <p class="acoes-pesquisa"><button type="button" class="subtle" id="pesquisar-pendencias" hidden>Pesquisar pendências com a IA</button>
-              <span class="hint" id="estado-pesquisa-pendencias" role="status"></span></p>
-            <ul id="lista-pesquisa-pendencias" class="hint"></ul>
-          <div id="acoes-lote" hidden><label><input type="checkbox" id="todos-alertas"> Selecionar todos</label>
-          <button type="button" id="conferir-lote" class="subtle" disabled>Conferir selecionados</button></div>
-          <ul id="alertas"></ul>
-          <details id="conferidos"><summary>Conferências registradas (<span id="qtd-confirmados">0</span>)</summary><h4>XML considerado correto</h4><ul id="lista-confirmados"></ul><h4>Divergências constatadas pelo revisor</h4><ul id="lista-divergentes"></ul><h4>Conferências anteriores sem decisão explícita</h4><ul id="lista-anteriores"></ul></details>
-          <button type="button" id="parecer-conferencias" class="subtle" hidden>Gerar parecer com as conferências</button><p id="estado-conferencias" role="status"></p>
-          <dialog id="conferencia" aria-labelledby="pergunta" aria-describedby="alerta-texto"><h3 id="pergunta"></h3><p id="alerta-texto"></p><div id="opcoes-alerta"></div>
-          <label id="escolha-decisao">Resultado da conferência<select id="decisao"><option value="">Selecione o resultado</option><option value="correto">Os dados do XML estão corretos neste ponto</option><option value="divergente">Há divergência no XML neste ponto</option></select></label>
-          <label id="escolha-resposta">Fundamento da decisão (opcional)<select id="resposta-conferencia"></select></label>
-          <button type="button" class="subtle" id="ver-trecho-xml" aria-expanded="false" aria-controls="trecho-xml">Ver trecho do XML</button>
-          <div id="trecho-xml" hidden><p class="hint" id="trecho-xml-estado" role="status"></p><pre class="trecho-xml"><code id="trecho-xml-codigo"></code></pre></div>
-          <p id="status-conferencia" role="status"></p><button type="button" id="salvar-conferencia" class="primary">Confirmar</button>
-          <button type="button" id="cancelar-conferencia" autofocus>Sair sem alterar</button></dialog></section>
-          <details id="secao-achados" hidden><summary>Rastreabilidade das regras aplicadas</summary>
-            <p class="hint">Códigos estáveis, regra associada e fonte registrada para cada divergência ou alerta.</p>
-            <ul id="lista-achados"></ul>
-          </details>
-          <section id="secao-itens" hidden>
-            <h3 id="titulo-itens">Itens da NF-e</h3>
-            <div class="item-tools">
-              <label for="busca-itens">Buscar por descrição ou código fiscal</label>
-              <input id="busca-itens" type="search" autocomplete="off" placeholder="Ex.: linguiça, 16010000 ou 5405">
-              <label><input type="checkbox" id="somente-pendentes"> Mostrar apenas itens com alertas pendentes</label>
-              <p id="contagem-itens" role="status"></p>
-            </div>
-            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="titulo-itens">
-              <table>
-                <thead><tr><th scope="col">Item</th><th scope="col">Descrição</th><th scope="col">NCM</th><th scope="col">CEST</th><th scope="col">CST</th><th scope="col">CSOSN</th><th scope="col">cBenef</th><th scope="col">CFOP</th></tr></thead>
-                <tbody id="itens"></tbody>
-              </table>
-            </div>
-          </section>
-          <section id="secao-memoria" hidden aria-labelledby="titulo-memoria">
-            <div class="secao-cabecalho">
-              <h3 id="titulo-memoria">Memória de cálculo</h3>
-              <p class="hint" id="memoria-resumo"></p>
-            </div>
-            <p class="hint">Cada conta usa os valores do XML. A tolerância cobre o arredondamento em centavos; o enquadramento fiscal é avaliado à parte.</p>
-            <label class="filtro-memoria"><input type="checkbox" id="memoria-so-divergencias"> Mostrar só o que não confere</label>
-            <div id="memoria-conteudo"></div>
-          </section>
-          <section id="secao-parecer" hidden>
-            <h3>Parecer</h3>
-            <p id="parecer-origem" role="status" class="hint"></p>
-            <div id="parecer"></div>
-            <details id="premissas-parecer" hidden>
-              <summary>Premissas usadas neste parecer</summary>
-              <p id="versao-premissas" class="hint"></p>
-              <pre id="conteudo-premissas"></pre>
-            </details>
-            <button id="tentar-parecer" class="subtle" type="button" hidden>Tentar parecer novamente</button>
-            <p id="tentativa-estado" class="hint" role="status"></p>
-          </section>
-          <section id="secao-fontes-legais" hidden>
-            <h3>Referências legais para conferência</h3>
-            <p class="hint" id="fontes-legais-estado"></p>
-            <ul id="fontes-legais"></ul>
-          </section>
-          <section id="secao-semelhantes" hidden>
-            <h3>Casos semelhantes no histórico</h3>
-            <p id="semelhantes-estado" class="hint"></p>
-            <ul id="semelhantes"></ul>
-          </section>
-        </div>
-      </section>
-    </div>
-    <section class="sheet history" aria-labelledby="historico-titulo">
-      <h2 id="historico-titulo">Histórico de revisões</h2>
-      <p class="hint" id="historico-estado" role="status"></p>
-      <ul id="historico-lista"></ul>
-    </section>
-    <footer>Processamento local <span aria-hidden="true">·</span> Cobertura fiscal parcial</footer>
+    <footer class="rodape-painel"><small>© 2026 Lucas Andrade. Todos os direitos reservados.</small><span>Processamento local <span aria-hidden="true">·</span> Cobertura fiscal parcial</span></footer>
   </main>
   <article id="espelho"></article>
   <dialog id="danfe-visualizador" class="danfe-visualizador" aria-labelledby="danfe-titulo-viewer">

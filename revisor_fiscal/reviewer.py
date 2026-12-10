@@ -26,13 +26,13 @@ from .fichas import aplicar_ficha, validar_fichas
 from .regras import codigo_de, montar_achados
 from .icms import (
     conferir_aliquota_interestadual, conferir_base_icms, conferir_base_mva, conferir_carga, conferir_icms,
-    conferir_icms_st,
+    conferir_icms_st, conferir_aliquota_interna_mg, inconsistencias_rota_mg, FONTE_ST_MG,
 )
 from .integridade import (
     alertas_cfop_cst, conferir_produto, conferir_totais, conferir_vnf, validar_autorizacao,
     validar_cfop_uf, validar_chave, validar_cnpjs,
 )
-from .models import Item, Nota, Regime
+from .models import UFS_DESTINO_REVISADAS, Item, Nota, Regime
 from .tolerancias import PADRAO, Tolerancias
 from .pmpf import conferir_iva_refrigerante, conferir_pmpf
 from .validators import (
@@ -91,12 +91,25 @@ def revisar(
     if nota.modelo != "55":
         resultado.mensagem = f"Nota ignorada. Modelo {nota.modelo} fora do escopo (modelo 55)."
         return resultado
-    if nota.uf_destinatario != "SP":
-        resultado.mensagem = f"Nota ignorada. Destinatário em {nota.uf_destinatario}, fora de SP."
+    if nota.uf_destinatario not in UFS_DESTINO_REVISADAS:
+        resultado.mensagem = f"Nota ignorada. Destinatário em {nota.uf_destinatario}, fora do escopo (SP e MG)."
         return resultado
     if not nota.destinatario_empresa:
-        resultado.mensagem = "Nota ignorada. Destinatário em SP sem CNPJ no XML."
+        resultado.mensagem = "Nota ignorada. Destinatário sem CNPJ no XML."
         return resultado
+    destino_sp = nota.uf_destinatario == "SP"
+    if not destino_sp:
+        resultado.avisos_cobertura.append(
+            "MG: conferência documental parcial para operações internas e compras SP→MG. "
+            "Alíquota interestadual geral conferida apenas na rota SP→MG; alíquota interna comparada "
+            "para os alimentos de produção nacional no recorte do subitem 4.2. cBenef SP é conferido apenas quando "
+            "declarado pelo emitente paulista, sem validar sua aplicação à entrada em MG. "
+            "Demais alíquotas e benefícios de MG, incidência e margem legal de ST e DIFAL não têm cobertura. "
+            "Fontes: RICMS/MG, Anexo I, Parte 1, subitem 4.2 "
+            "(https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/ricms_2023_seco/anexoi2023_2.html); "
+            "RSF 22/1989 (https://legis.senado.leg.br/norma/586152/publicacao) e RSF 13/2012 "
+            "(https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/congresso/rsf-13-2012.htm)."
+        )
     if fichas is not None:
         validar_fichas(nota, fichas)
     if nota.emissao is None:
@@ -153,19 +166,48 @@ def revisar(
         erros = (
             validar_ncm_cest(item, catalogo_ncm_cest)
             + validar_regime(item, regime_emitente, nota.crt)
-            + validar_cbenef(item, nota.uf_emitente, nota.emissao, catalogo)
+            + (validar_cbenef(item, nota.uf_emitente, nota.emissao, catalogo,
+                              exigir_ausente=destino_sp) if nota.uf_emitente == "SP" else [])
             + (validar_st(item) if demonstracao else validar_cfop(item))
         )
-        alertas = alertas_item(item, nota.uf_emitente, nota.emissao, catalogo_ncm_cest, catalogo)
+        alertas = alertas_item(item, nota.uf_emitente, nota.emissao, catalogo_ncm_cest, catalogo) if destino_sp else []
+        if not destino_sp and nota.uf_emitente == "SP" and item.cbenef:
+            alertas.extend(
+                alerta for alerta in alertas_item(item, nota.uf_emitente, nota.emissao, {}, catalogo)
+                if alerta.startswith("cBenef ")
+            )
         if not demonstracao:
             t = _Trabalho(item, dados, erros, alertas, beneficio)
             estados = _conferir_aritmetica(nota, item, t, tolerancias)
-            _triagem_beneficios(nota, item, t, regime_destinatario, contexto, resultado)
+            if destino_sp:
+                _triagem_beneficios(nota, item, t, regime_destinatario, contexto, resultado)
             _consultar_cest(item, t, catalogo_cest)
             _cobertura(nota, item, t, estados, resultado)
-            _conferir_pmpf(nota, item, t)
+            if destino_sp:
+                _conferir_pmpf(nota, item, t)
+            if motivos_rota := inconsistencias_rota_mg(nota, item):
+                dados["cobertura"]["Coerência da rota fiscal"] = "inconclusivo"
+                t.alertas.append("Rota fiscal inconclusiva: " + ". ".join(motivos_rota) + ".")
+            if aliquota_mg := conferir_aliquota_interna_mg(nota, item):
+                dados["conferencia_aliquota_interna_mg"] = aliquota_mg
+                dados["cobertura"]["Alíquota interna de MG"] = aliquota_mg["estado"]
+                if aliquota_mg["estado"] == "divergente":
+                    t.alertas.append(
+                        f"Alíquota interna de MG para {aliquota_mg['produto']} nacional: XML {aliquota_mg['pICMS']}%, "
+                        "referência 12% (RICMS/MG, Anexo I, Parte 1, subitem 4.2). "
+                        "Confirme o enquadramento e eventual regime especial."
+                    )
             _conferir_tributos_do_item(nota, item, t)
             _conferir_st_e_valores(nota, item, t, contexto)
+            if nota.uf_destinatario == "MG" and (item.cest or indica_st(item)):
+                dados["cobertura"]["Incidência e responsabilidade pela ST em MG"] = "inconclusivo"
+                dados["referencia_st_mg"] = FONTE_ST_MG
+                if not indica_st(item):
+                    t.alertas.append(
+                        f"ICMS-ST em MG a confirmar: item com CEST {item.cest} sem indicação de retenção. "
+                        "Confira descrição, NCM, CEST, âmbito de aplicação e responsabilidade pelo "
+                        "recolhimento no Anexo VII do RICMS/MG, na data da operação."
+                    )
             erros, alertas = t.erros, t.alertas
         # Atividade e CNAE descrevem o fornecedor, não o item: viram um único apontamento da nota.
         mensagens_contexto = set(contexto.avaliar())
@@ -183,7 +225,7 @@ def revisar(
             f"PMPF/pauta: {len(sem_tabela)} item(ns) com base de ST por pauta ou preço tabelado sem linha na tabela "
             f"local (itens {', '.join(map(str, sem_tabela))}). A tabela local cobre só os itens 1.43 e 1.44 da "
             "Portaria SRE 27/2026; a vBCST declarada não foi comparada com a referência.")
-    resultado.premissa_alimentacao_humana = not demonstracao
+    resultado.premissa_alimentacao_humana = destino_sp and not demonstracao
     resultado.status = "revisada"
     if not demonstracao:
         resultado.tolerancias = tolerancias.registrar()
@@ -317,17 +359,32 @@ def _cobertura(nota: Nota, item: Item, t: _Trabalho, estados: dict[str, object],
             carga_conf["estado"], carga_conf["estado"])} if carga_conf else {}),
         "Formato do CFOP": "divergente" if validar_cfop(item) else "verificado",
         "CFOP × operação": "divergente" if erros_cfop_uf else "verificado",
-        "Correspondência cBenef na edição": (
-            "fora do escopo paulista" if nota.uf_emitente != "SP" else
-            # Portaria SRE 70/2025: cBenef só é exigido nos CST com benefício (20, 30, 40, 41, 50, 51, 53, 70; 90 conforme o caso).
-            (f"ausente, exigido para o CST {item.cst}" if item.cst in CST_COM_CBENEF else
-             f"não exigido para o CST {item.cst}" if item.cst else "sem código no item") if not item.cbenef else
-            "edição indisponível" if not resultado.tabela_cbenef else
-            "localizado" if t.beneficio else "ausente na edição"),
+        "Correspondência cBenef na edição": _cobertura_cbenef(nota, item, t, resultado),
         "CEST": ("CEST do XML localizado" if item.cest and t.dados.get("referencias_cest") else
                  "referências candidatas" if t.dados.get("referencias_cest") else
                  "sem correspondência no recorte" if "referencias_cest" in t.dados else "consulta não realizada"),
     }
+
+
+def _cobertura_cbenef(nota: Nota, item: Item, t: _Trabalho, resultado: "Resultado") -> str:
+    """Descreve separadamente a checagem de cBenef paulista e sua aplicabilidade."""
+    if nota.uf_emitente != "SP":
+        return "fora do escopo paulista"
+    if nota.uf_destinatario == "MG":
+        if not item.cbenef:
+            return "omissão não avaliada para entrada em MG"
+        if not resultado.tabela_cbenef:
+            return "edição indisponível"
+        return ("aplicação na entrada em MG não conferida" if t.beneficio
+                else "código não localizado na edição SP para uso interestadual")
+    if nota.uf_destinatario != "SP":
+        return "fora do escopo paulista"
+    if not item.cbenef:
+        return (f"ausente, exigido para o CST {item.cst}" if item.cst in CST_COM_CBENEF else
+                f"não exigido para o CST {item.cst}" if item.cst else "sem código no item")
+    if not resultado.tabela_cbenef:
+        return "edição indisponível"
+    return "localizado" if t.beneficio else "ausente na edição"
 
 
 def _conferir_interestadual(nota: Nota, item: Item, t: _Trabalho) -> dict | None:
@@ -338,8 +395,18 @@ def _conferir_interestadual(nota: Nota, item: Item, t: _Trabalho) -> dict | None
         t.dados["conferencia_aliquota_interestadual"] = interestadual
         if interestadual["estado"] == "divergente":
             t.alertas.append(
-                f"Alíquota interestadual {item.aliquota}% com origem {item.origem}: para destino SP espera-se "
+                f"Alíquota interestadual {item.aliquota}% com origem {item.origem}: para destino {nota.uf_destinatario} espera-se "
                 f"{interestadual['esperada']}% (RSF 22/1989 e 13/2012). Confira a origem e a FCI.")
+    rota_interestadual = (nota.uf_emitente, nota.uf_destinatario)
+    if ((nota.uf_destinatario == "SP" and nota.uf_emitente not in ("SP", "", "EX")
+         or rota_interestadual == ("SP", "MG"))
+            and item.cfop.startswith("6") and item.origem in ORIGENS_FCI and not item.n_fci
+            and not inconsistencias_rota_mg(nota, item)):
+        t.alertas.append(
+            f"FCI: item de origem {item.origem} em operação interestadual sem o número da FCI (nFCI). A origem 3, 5 "
+            "ou 8 depende do conteúdo de importação apurado na FCI (Convênio ICMS 38/2013); peça o número ao fornecedor.")
+    if nota.uf_destinatario != "SP":
+        return interestadual
     if (nota.uf_emitente not in ("SP", "", "EX") and item.cfop.startswith("6") and item.icms_st
             and (leitura := mva_equivalentes(asdict(item)))):
         t.dados["conferencia_mva_interestadual"] = leitura
@@ -351,11 +418,6 @@ def _conferir_interestadual(nota: Nota, item: Item, t: _Trabalho) -> dict | None
     if item.cst == "51" and item.cfop.startswith("6"):
         t.alertas.append("Diferimento (CST 51) em operação interestadual: o diferimento é instrumento da legislação "
                          "interna de cada UF. Confirme o CST com o fornecedor antes da entrada.")
-    if (nota.uf_emitente not in ("SP", "", "EX") and item.cfop.startswith("6") and item.origem in ORIGENS_FCI
-            and not item.n_fci):
-        t.alertas.append(
-            f"FCI: item de origem {item.origem} em operação interestadual sem o número da FCI (nFCI). A origem 3, 5 "
-            "ou 8 depende do conteúdo de importação apurado na FCI (Ajuste SINIEF 19/2012); peça o número ao fornecedor.")
     if (nota.uf_emitente != "SP" and nota.uf_destinatario == "SP" and item.cest
             and item.cfop.startswith("6") and not indica_st(item)):
         t.alertas.append(
@@ -407,14 +469,16 @@ def _conferir_tributos_do_item(nota: Nota, item: Item, t: _Trabalho) -> None:
 
 def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Contexto) -> None:
     """Base por MVA, IVA de referência, diferimento e FCP."""
-    if mva := conferir_base_mva(nota, item):
+    if (nota.uf_destinatario == "SP" or (nota.uf_destinatario == "MG" and nota.uf_emitente in {"SP", "MG"})) \
+            and (mva := conferir_base_mva(nota, item)):
         t.dados["conferencia_base_mva"] = mva
         t.dados["cobertura"]["Base ICMS-ST por MVA declarada"] = mva["estado"]
+        local = " em MG" if nota.uf_destinatario == "MG" else ""
         if mva["estado"] == "divergente":
-            t.alertas.append(f"Base ST por MVA diverge: XML R$ {mva['vBCST']}, cálculo R$ {mva['calculado']}.")
+            t.alertas.append(f"Base ST por MVA{local} diverge: XML R$ {mva['vBCST']}, cálculo R$ {mva['calculado']}.")
         elif mva["estado"] == "inconclusivo":
-            t.alertas.append("Base ST por MVA inconclusiva. " + mva["motivo"])
-        if item.ncm == "22021000":
+            t.alertas.append(f"Base ST por MVA{local} inconclusiva. " + mva["motivo"])
+        if nota.uf_destinatario == "SP" and item.ncm == "22021000":
             iva = t.dados["conferencia_iva"] = conferir_iva_refrigerante(nota, item, contexto.atividade)
             t.dados["cobertura"]["IVA-ST de referência"] = iva["estado"]
             if iva["estado"] == "divergente":
@@ -447,12 +511,13 @@ def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Conte
 
 def _registrar_catalogos(resultado: "Resultado", catalogo_cest: CatalogoCEST | None, hoje: date) -> None:
     """Identifica mapa, snapshot CEST e janelas do recorte; as lacunas viram avisos de cobertura."""
-    resultado.avisos_cobertura.extend(avisos_janelas(hoje))
-    resultado.mapa_art39 = {
-        "versao": MAPA_ART39["versao"], "consultado_em": MAPA_ART39["consultado_em"],
-        "fonte": MAPA_ART39["fonte"], "vigencia_legal_fim": MAPA_ART39["vigencia_legal_fim"],
-        "pendente": MAPA_ART39["pendente"],
-    }
+    if resultado.uf_destinatario == "SP":
+        resultado.avisos_cobertura.extend(avisos_janelas(hoje))
+        resultado.mapa_art39 = {
+            "versao": MAPA_ART39["versao"], "consultado_em": MAPA_ART39["consultado_em"],
+            "fonte": MAPA_ART39["fonte"], "vigencia_legal_fim": MAPA_ART39["vigencia_legal_fim"],
+            "pendente": MAPA_ART39["pendente"],
+        }
     if catalogo_cest:
         idade = catalogo_cest.idade_dias(hoje)
         resultado.tabela_cest = {

@@ -1,4 +1,5 @@
 import json
+import sqlite3
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -39,3 +40,47 @@ def test_fontes_vinculadas_por_cbenef_e_norma_nacional(tmp_path):
     assert fontes["sp-ricms-an2-art3-cesta-2026"] == [1, 2, 3]
     assert "sp-ricms-an2-art39-2026" not in fontes  # nenhum item declara SP020390
     assert fontes["conv-icms-142-2018-cest"] == [1, 2, 3]
+
+
+def test_busca_legal_filtra_uf_destinatario_mg(tmp_path: Path) -> None:
+    arquivo = tmp_path / "fontes.json"
+    fonte = {
+        "dispositivo": "Referência oficial", "url": "https://www.fazenda.mg.gov.br/",
+        "resumo": "Fonte candidata para conferência.", "inicio": "2023-07-01", "fim": None,
+        "uf_emitente": "*", "geral": True,
+    }
+    arquivo.write_text(json.dumps([
+        {**fonte, "codigo": "mg-destino", "uf_destinatario": "MG"},
+        {**fonte, "codigo": "sp-destino", "uf_destinatario": "SP"},
+        {**fonte, "codigo": "nacional", "uf_destinatario": "*"},
+        {**fonte, "codigo": "legado-sp"},
+    ]), encoding="utf-8")
+    base = BaseLegal(tmp_path / "legal.sqlite3")
+    base.importar(arquivo)
+    nota = ler_nfe(RAIZ / "tests" / "fixtures" / "predbc_invertido.xml")
+    nota_mg = replace(nota, uf_destinatario="MG")
+    codigos = {fonte["codigo"] for fonte in base.buscar(nota_mg)}
+    assert codigos == {"mg-destino", "nacional"}
+
+
+def test_migracao_da_base_legal_mantem_destino_sp_legado(tmp_path: Path) -> None:
+    banco = tmp_path / "legado.sqlite3"
+    with sqlite3.connect(banco) as conexao:
+        conexao.execute("""
+            CREATE TABLE fontes_legais (
+                codigo TEXT PRIMARY KEY, dispositivo TEXT NOT NULL, url TEXT NOT NULL,
+                resumo TEXT NOT NULL, inicio TEXT NOT NULL, fim TEXT, uf_emitente TEXT NOT NULL,
+                ncm TEXT, cfop TEXT
+            )
+        """)
+        conexao.execute("""
+            INSERT INTO fontes_legais
+            (codigo, dispositivo, url, resumo, inicio, uf_emitente)
+            VALUES ('legado', 'artigo', 'https://example.test', 'resumo', '2020-01-01', '*')
+        """)
+    BaseLegal(banco)
+    with sqlite3.connect(banco) as conexao:
+        uf_destinatario = conexao.execute(
+            "SELECT uf_destinatario FROM fontes_legais WHERE codigo = 'legado'"
+        ).fetchone()[0]
+    assert uf_destinatario == "SP"

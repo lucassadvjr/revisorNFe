@@ -427,3 +427,9 @@ rejeitadas e 16 itens sem CFOP de entrada. Depois: 238 revisadas, 0 exceções, 
 
 ## DeepSeek via EazyData
 Adaptador HTTPS com credencial própria, modelo selecionável e integração ao painel. Configuração HTTP verificada com chave fictícia. 1840 testes aprovados, sete pulados; CLI real revisou exemplo.xml. Pendente autenticação e geração pelo serviço com chave do operador.
+
+## Painel de revisão — 08/12/2026
+Importação e resultado abrem a página. A navegação leva ao histórico e às configurações, com cabeçalho responsivo e novos temas de cores.
+
+## OpenRouter e painel — 09/12/2026
+Adicionado o provedor OpenRouter ao seletor de IA, com chave mantida em memória durante a execução e modelo configurável. A variável OPENROUTER_API_KEY pode ser usada no .env local ou no ambiente. O endpoint usa a API Chat Completions compatível. Layout do painel atualizado com navegação e cartões. A main remota verificada permanece no d424d06 e não inclui o redesenho mencionado pelo usuário.

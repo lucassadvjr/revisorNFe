@@ -96,7 +96,10 @@ def main(argv: list[str] | None = None) -> int:
             ncm_cest=catalogo, edicoes_cbenef=edicoes, demonstracao=not args.real, catalogo_cest=cest,
             tolerancias=tolerancias,
         )
-        saida = {**asdict(resultado), "modo_analise": "real" if args.real else "demonstracao"}
+        modo = "demonstracao"
+        if args.real:
+            modo = "conferencia_documental" if nota.uf_destinatario == "MG" else "real"
+        saida = {**asdict(resultado), "modo_analise": modo}
         if args.real and resultado.status == "revisada":
             saida.update(uf_emitente=nota.uf_emitente, finalidade_compra=args.finalidade, finalidade_nfe=nota.finalidade_nfe,
                          documento={"numero": nota.numero_nota, "serie": nota.serie, "chave": nota.chave,

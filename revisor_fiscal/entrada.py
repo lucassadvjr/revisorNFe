@@ -332,12 +332,15 @@ def _impostos_na_entrada(item: dict, ctx: _Contexto, linha: dict | None, detalhe
                             + (" Loja do Simples: confirme a forma de cálculo do diferencial (LC 123/2006, art. 13,"
                                " § 1º, XIII, h)." if ctx.regime in ("simples_nacional", "mei") else ""))
         elif (revenda and not _com_st(item) and str(item.get("cfop", "")).startswith("6")
-              and (na_st or (na_st is None and item.get("cest")))
-              and (st_entrada := st_na_entrada(item, aliquota, iva, referencia if na_st else None))):
+              and na_st is True
+              and (st_entrada := st_na_entrada(item, aliquota, iva, referencia))):
             detalhes.append(st_entrada["texto"])
-            if na_st and cfop and cfop.endswith(".102"):
+            if cfop and cfop.endswith(".102"):
                 cfop = cfop[:2] + "403"
                 motivo = "Compra para comercialização de mercadoria na ST em SP (pela tabela da loja), operação interestadual."
+        elif revenda and na_st is None and item.get("cest") and not _com_st(item) and str(item.get("cfop", "")).startswith("6"):
+            detalhes.append("Enquadramento em ST a confirmar. Confira a descrição, o segmento e a vigência da regra em SP "
+                            "antes de orientar o recolhimento (Convênio ICMS 142/18 e RICMS/SP, art. 426-A).")
     elif ctx.interna and na_st and revenda and not _com_st(item):
         detalhes.append("Tabela da loja indica ST em SP, mas o fornecedor paulista não reteve o ICMS-ST: confirme "
                         "se ele é o substituto tributário ou se a retenção ocorreu em etapa anterior (CST 60).")

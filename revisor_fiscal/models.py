@@ -4,6 +4,9 @@ from datetime import date
 from enum import StrEnum
 
 
+UFS_DESTINO_REVISADAS = frozenset({"SP", "MG"})
+
+
 class Regime(StrEnum):
     A_CONFIRMAR = "a_confirmar"
     NORMAL = "regime_normal"
@@ -71,7 +74,7 @@ class Item:
     cofins: dict[str, str] = field(default_factory=dict)
     # Grupo O (IPI): grupo (IPITrib/IPINT), cEnq, CST, vBC, pIPI, qUnid, vUnid e vIPI.
     ipi: dict[str, str] = field(default_factory=dict)
-    n_fci: str | None = None  # I70: número da FCI (Ajuste SINIEF 19/2012), origens 3, 5 e 8
+    n_fci: str | None = None  # I70: número da FCI (Convênio ICMS 38/2013), origens 3, 5 e 8
 
 
 @dataclass(frozen=True)
@@ -118,4 +121,4 @@ class Nota:
     @property
     def em_escopo(self) -> bool:
         """Verifica se a nota pertence ao recorte do projeto."""
-        return self.modelo == "55" and self.uf_destinatario == "SP" and self.destinatario_empresa
+        return self.modelo == "55" and self.uf_destinatario in UFS_DESTINO_REVISADAS and self.destinatario_empresa

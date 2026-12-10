@@ -16,7 +16,7 @@ from .parametros_analista import LEIS_PADRAO, LIMITE_LEI, LIMITE_LEIS
 LIMITE_INSTRUCOES = 4000
 # Domínios aceitos como fonte citável quando vêm da pesquisa web (a URL é conferida pelo host).
 DOMINIOS_OFICIAIS = (
-    "fazenda.sp.gov.br", "sp.gov.br", "confaz.fazenda.gov.br", "fazenda.gov.br", "planalto.gov.br",
+    "fazenda.sp.gov.br", "sp.gov.br", "fazenda.mg.gov.br", "confaz.fazenda.gov.br", "fazenda.gov.br", "planalto.gov.br",
     "gov.br", "nfe.fazenda.gov.br", "in.gov.br", "senado.leg.br", "camara.leg.br",
 )
 PADRAO = {"instrucoes": "", "pesquisa_web": False, "dominios_oficiais": list(DOMINIOS_OFICIAIS),
