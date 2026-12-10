@@ -101,7 +101,7 @@ def test_st_na_entrada_traz_va_e_ic():
 @pytest.mark.parametrize("finalidade,uf,esperado,chave", [
     ("uso_consumo", "MG", "DIFAL estimado R$ 77,31", "difal"),
     ("ativo", "MG", "DIFAL estimado", "difal"),
-    ("revenda", "MG", "art. 426-A", "st_entrada"),
+    ("revenda", "MG", None, None),
     ("revenda", "SP", None, None),
 ])
 def test_entrada_interestadual(finalidade, uf, esperado, chave):
@@ -113,7 +113,15 @@ def test_entrada_interestadual(finalidade, uf, esperado, chave):
     if esperado:
         assert esperado in texto and item[chave] and "art. 426-C" in orientacao["limites"]
     else:
-        assert "DIFAL" not in texto and "426-A" not in texto and item["difal"] is None
+        assert "DIFAL" not in texto and item["difal"] is None
+        assert item["st_entrada"] is None and "GARE" not in texto
     com_st = orientar_entrada({**dados, "uf_emitente": "MG",
                                "itens": [_dict(icms_st="50.00", cst="10")]})["itens"][0]
     assert com_st["st_entrada"] is None
+
+def test_ipi_divergente_tambem_aparece_na_conferencia_de_mg():
+    nota = replace(_nota(_ipi(vIPI="30.00")), uf_destinatario="MG")
+    resultado = revisar(nota, Regime.NORMAL, Regime.LUCRO_REAL)
+    assert resultado.status == "revisada"
+    assert "IPI_DIVERGE" in {codigo_de(alerta) for alerta in resultado.alertas}
+    assert resultado.tabela_cbenef is None

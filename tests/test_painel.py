@@ -315,7 +315,7 @@ def test_regime_destinatario_pendente_preserva_revisao(conexao):
     assert any("Regime do destinatário pendente" in alerta for alerta in resultado["alertas"])
 
 def test_fora_de_sp_dispensa_regimes(conexao):
-    xml = (RAIZ / "exemplo.xml").read_bytes().replace(b"<UF>SP</UF>", b"<UF>MG</UF>")
+    xml = (RAIZ / "exemplo.xml").read_bytes().replace(b"<UF>SP</UF>", b"<UF>RJ</UF>")
     conexao.request("POST", "/api/revisar", xml, XML)
     resposta = conexao.getresponse()
     assert resposta.status == 200

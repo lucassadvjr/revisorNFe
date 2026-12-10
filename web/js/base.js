@@ -32,10 +32,11 @@ const estadoIA = el("estado-ia");
 function camposIA() {
   el("campo-lembrar").hidden = provedorIA.value !== "gemini";
   el("campo-modelo-ia").hidden = provedorIA.value === "simulado";
-  el("campo-chave-ia").hidden = provedorIA.value !== "gemini";
+  el("campo-chave-ia").hidden = !["gemini", "eazydata", "openrouter"].includes(provedorIA.value);
+  el("rotulo-chave-ia").textContent = provedorIA.value === "eazydata" ? "Chave da EazyData" : provedorIA.value === "openrouter" ? "Chave da API OpenRouter" : "Chave da API Gemini";
   el("campo-porta-ia").hidden = provedorIA.value !== "ollama";
   portaIA.disabled = provedorIA.value !== "ollama";
-  modeloIA.placeholder = provedorIA.value === "gemini" ? estadoPainel.geminiPadrao : provedorIA.value === "freellm" ? "auto" : "Ex.: qwen3.5:4b";
+  modeloIA.placeholder = provedorIA.value === "gemini" ? estadoPainel.geminiPadrao : provedorIA.value === "eazydata" ? "deepseek-v4-1-flash" : provedorIA.value === "openrouter" ? "deepseek/deepseek-chat-v3-0324" : provedorIA.value === "freellm" ? "auto" : "Ex.: qwen3.5:4b";
 }
 
 function mostrarConfiguracao(config) {

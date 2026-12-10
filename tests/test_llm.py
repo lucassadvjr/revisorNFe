@@ -242,7 +242,8 @@ def test_limite_da_api_preserva_grupo_em_voo_e_interrompe_fila():
 
 
 @pytest.mark.parametrize("status", [200, 429])
-def test_freellm_contrato_e_retentar(monkeypatch, status):
+@pytest.mark.parametrize("provedor", ["freellm", "eazydata"])
+def test_chat_contrato_e_retentar(monkeypatch, status, provedor):
     from unittest.mock import Mock
 
     conexao = Mock()
@@ -253,19 +254,23 @@ def test_freellm_contrato_e_retentar(monkeypatch, status):
         "finish_reason": "stop", "message": {"content": json.dumps(parecer)}
     }]}).encode()
     abrir = Mock(return_value=conexao)
-    monkeypatch.setattr(llm_analyzer, "HTTPConnection", abrir)
+    monkeypatch.setattr(llm_analyzer, "HTTPSConnection" if provedor == "eazydata" else "HTTPConnection", abrir)
     monkeypatch.delenv("FREELLM_PORT", raising=False)
-    cliente = llm_analyzer.AnalisadorFreeLLM("teste")
+    cliente = (llm_analyzer.AnalisadorEazyData("teste") if provedor == "eazydata"
+               else llm_analyzer.AnalisadorFreeLLM("teste"))
     if status == 429:
         with pytest.raises(llm_analyzer.FalhaTemporaria, match="429"):
             cliente.gerar_contextual({"itens": [], "fontes_legais": []})
     else:
         assert cliente.gerar_contextual({"itens": [], "fontes_legais": []}) == ("Conferir documento.", [])
-    abrir.assert_called_once_with("127.0.0.1", 31415, timeout=120)
+    if provedor == "eazydata":
+        abrir.assert_called_once_with("eazydata.org", timeout=120)
+    else:
+        abrir.assert_called_once_with("127.0.0.1", 31415, timeout=120)
     metodo, rota, corpo, headers = conexao.request.call_args.args
     assert (metodo, rota) == ("POST", "/v1/chat/completions")
     assert headers["Authorization"] == "Bearer teste"
-    assert json.loads(corpo)["model"] == "auto"
+    assert json.loads(corpo)["model"] == ("deepseek-v4-1-flash" if provedor == "eazydata" else "auto")
     assert json.loads(corpo)["temperature"] == 0
     conexao.close.assert_called_once()
 

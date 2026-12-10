@@ -4,6 +4,9 @@ from datetime import date
 from enum import StrEnum
 
 
+UFS_DESTINO_REVISADAS = frozenset({"SP", "MG"})
+
+
 class Regime(StrEnum):
     A_CONFIRMAR = "a_confirmar"
     NORMAL = "regime_normal"
@@ -118,4 +121,4 @@ class Nota:
     @property
     def em_escopo(self) -> bool:
         """Verifica se a nota pertence ao recorte do projeto."""
-        return self.modelo == "55" and self.uf_destinatario == "SP" and self.destinatario_empresa
+        return self.modelo == "55" and self.uf_destinatario in UFS_DESTINO_REVISADAS and self.destinatario_empresa

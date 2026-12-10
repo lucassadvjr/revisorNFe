@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Revisor Fiscal — São Paulo</title>
+  <title>Revisor Fiscal</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/estilo.css">
   <link rel="stylesheet" href="/danfe.css">
@@ -16,137 +16,41 @@
   <script src="/js/bluesoft.js" defer></script>
   <script src="/js/ferramentas.js" defer></script>
   <script src="/js/danfe.js" defer></script>
+  <script src="/js/rotas.js" defer></script>
+  <script src="/js/movimento.js" defer></script>
 </head>
 <body>
   <a class="pular-resultado" href="#resultado">Pular para o resultado</a>
   <header class="masthead">
     <div class="wrap masthead-content">
       <div class="brand"><span class="monogram" aria-hidden="true">RF</span><span>Revisor Fiscal</span></div>
-      <span class="edition">SÃO PAULO <span aria-hidden="true">·</span> NF-e MODELO 55</span>
+      <nav class="atalhos" aria-label="Navegação principal"><a href="/revisao" data-rota>Revisão</a><a href="/historico" data-rota>Histórico</a><a href="/configuracoes" data-rota>Configurações</a></nav>
       <label class="tema-controle">Tema <select id="tema-painel"><option value="auto">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
     </div>
   </header>
   <main class="wrap">
-    <details class="sheet history" id="configuracao-ia">
-      <summary>Configuração de IA</summary>
-      <form id="form-ia">
-        <label class="field">Provedor
-          <select id="provedor-ia">
-            <option value="simulado">Simulado</option>
-            <option value="freellm">FreeLLMAPI (chave em FREELLM_API_KEY)</option>
-            <option value="gemini">Google Gemini</option>
-            <option value="ollama">Ollama local</option>
-          </select>
-        </label>
-        <label class="field" id="campo-modelo-ia" hidden>Modelo <input id="modelo-ia" maxlength="128"></label>
-        <label class="field" id="campo-chave-ia" hidden>Chave da API Gemini
-          <input id="chave-ia" type="password" autocomplete="off" spellcheck="false">
-          <span class="hint">O Gemini recebe as descrições dos produtos e os dados fiscais usados no parecer.</span>
-        </label>
-        <label id="campo-lembrar" hidden><input type="checkbox" id="lembrar-chave"> Salvar chave e modelo no meu perfil Windows para os próximos acessos</label>
-        <label class="field" id="campo-porta-ia" hidden>Porta do Ollama
-          <input id="porta-ia" type="number" min="1" max="65535" value="11434">
-        </label>
-        <button type="submit" class="subtle" id="salvar-ia">Aplicar configuração</button>
-        <button id="testar-ia" class="subtle" type="button">Testar modelo aplicado com item fictício</button>
-        <p class="hint" id="estado-ia" role="status"></p>
-      </form>
-    </details>
-    <details class="sheet history" id="parametros-parecer">
-      <summary>Parâmetros do parecer</summary>
-      <p class="hint">Orientações da empresa enviadas à IA junto com cada parecer. Elas não substituem as regras do Revisor: a IA continua obrigada a citar só fontes vinculadas e a apontar o dado que falta. O conteúdo entra no SHA-256 das premissas do parecer.</p>
-      <form id="form-parametros">
-        <label class="field" for="instrucoes-revisor">Instruções do revisor
-          <textarea id="instrucoes-revisor" rows="7" maxlength="4000" placeholder="Ex.: Para produtos de padaria, verificar primeiro o art. 3º do Anexo II. Quando o fornecedor for do Simples Nacional, comentar o crédito permitido no pedido de compra."></textarea>
-          <span class="hint"><span id="contador-instrucoes">0</span> de 4.000 caracteres</span>
-        </label>
-        <label class="opcao-pesquisa"><input type="checkbox" id="pesquisa-web"> Pesquisar na web quando um item não tiver fonte legal específica</label>
-        <label class="opcao-pesquisa"><input type="checkbox" id="ia-decide-pendencias"> Deixar a IA decidir pendências de enquadramento ao gerar o parecer</label>
-        <p class="hint">Desligado, toda decisão é sua. Ligado, as decisões da IA aparecem marcadas como "decidido pela IA" e podem ser revistas.</p>
-        <p class="hint" id="pesquisa-disponibilidade"></p>
-        <label class="field" for="leis-fundamentacao">Leis de fundamentação geral (uma por linha)
-          <textarea id="leis-fundamentacao" rows="6" spellcheck="false"></textarea>
-          <span class="hint">Orientam a IA sobre onde procurar o fundamento; não viram fonte citável sem vínculo ao item. Até 12 leis, 140 caracteres cada. <button type="button" class="subtle" id="restaurar-leis">Restaurar lista padrão</button></span>
-        </label>
-        <label class="field" for="dominios-oficiais">Domínios aceitos como fonte (um por linha)
-          <textarea id="dominios-oficiais" rows="4" spellcheck="false"></textarea>
-          <span class="hint">Só páginas desses domínios viram fonte citável. As demais são descartadas e contadas no parecer.</span>
-        </label>
-        <button type="submit" class="subtle">Salvar parâmetros</button>
-        <p id="status-parametros" class="hint" role="status"></p>
-      </form>
-      <form id="form-tabela-loja" class="tabela-loja">
-        <h3>Tabela fiscal da loja</h3>
-        <p class="hint">CSV com alíquota interna, ST e IVA-ST por NCM ou CEST, vindo do cadastro do ERP ou do contador. Substitui os 18% presumidos no DIFAL e calcula o ICMS-ST na entrada (art. 426-A). O Revisor não valida o conteúdo contra a lei: cada cálculo cita a fonte informada.</p>
-        <p id="resumo-tabela-loja" class="hint" role="status"></p>
-        <label class="field" for="fonte-tabela-loja">Fonte da tabela
-          <input id="fonte-tabela-loja" maxlength="200" placeholder="Ex.: cadastro do Bluesoft exportado em 12/2026">
-        </label>
-        <label class="field" for="arquivo-tabela-loja">Arquivo CSV (separador ;)
-          <input id="arquivo-tabela-loja" type="file" accept=".csv,text/csv">
-        </label>
-        <div class="acoes-tabela-loja">
-          <button type="submit" class="subtle">Importar tabela</button>
-          <button type="button" class="subtle" id="modelo-tabela-loja">Baixar modelo</button>
-          <button type="button" class="subtle" id="remover-tabela-loja" hidden>Remover tabela</button>
-        </div>
-        <p id="status-tabela-loja" class="hint" role="status"></p>
-      </form>
-    </details>
-    <details class="sheet history" id="referencias-bluesoft">
-      <summary>Referências do Bluesoft <span id="selo-referencias" class="hint"></span></summary>
-      <form id="form-referencias" novalidate>
-        <p class="hint">Cole o que você exporta do ERP: a lista de figuras (um nome por linha), as regras de uma figura (JSON da grade, texto da grade ou texto copiado) ou o cadastro de produtos. Fica só neste banco local. Cada importação substitui a anterior do mesmo tipo.</p>
-        <label class="field" for="ramo-loja">Ramo de atividade da loja no Bluesoft <span class="hint">(escolhe entre regras de ramos diferentes)</span>
-          <select id="ramo-loja"><option value="">Não informado</option><option>Varejo</option><option>Atacado</option><option>Distribuidor</option></select>
-        </label>
-        <label class="field" for="tipo-referencia">O que você vai colar
-          <select id="tipo-referencia">
-            <option value="figuras">Lista de figuras fiscais</option>
-            <option value="regras">Regras de uma figura</option>
-            <option value="catalogo">Cadastro de produtos</option>
-          </select>
-        </label>
-        <label class="field" id="campo-figura" for="figura-referencia" hidden>Nome da figura
-          <input id="figura-referencia" type="text" autocomplete="off">
-        </label>
-        <label class="field" for="arquivo-referencia">Ou escolha um arquivo de texto
-          <input id="arquivo-referencia" type="file" accept=".txt,.tsv,.csv,.json,.html">
-        </label>
-        <label class="field" for="texto-referencia">Conteúdo
-          <textarea id="texto-referencia" rows="6" spellcheck="false"></textarea>
-        </label>
-        <button type="submit" class="subtle">Importar referências</button>
-        <p class="hint" id="estado-referencias" role="status"></p>
-      </form>
-      <section id="diagnostico-cadastro" class="tabela-loja" aria-labelledby="titulo-diagnostico">
-        <h3 id="titulo-diagnostico">Diagnóstico do cadastro de produtos</h3>
-        <p class="hint">Aponta NCM que parece errado no cadastro importado, GTIN inválido e GTIN repetido. É triagem pelo próprio cadastro: não prova erro nem define o NCM correto. Confirme com o contador antes de alterar o ERP.</p>
-        <div class="acoes-tabela-loja">
-          <button type="button" class="subtle" id="diagnosticar-cadastro">Diagnosticar o cadastro</button>
-          <button type="button" class="subtle" id="diagnosticar-cest">Conferir CEST do cadastro</button>
-          <a id="baixar-diagnostico-cest" class="subtle" href="/api/bluesoft/diagnostico-cest?formato=csv" download="diagnostico-cest.csv" hidden>Baixar CEST (CSV)</a>
-          <a id="baixar-diagnostico" class="subtle" href="/api/bluesoft/diagnostico-ncm?formato=csv" download="diagnostico-ncm.csv" hidden>Baixar planilha completa (CSV)</a>
-        </div>
-        <p class="hint" id="estado-diagnostico" role="status"></p>
-        <div id="resultado-diagnostico"></div>
-      </section>
-    </details>
-    <details class="sheet history" id="tolerancias">
-      <summary>Tolerâncias das contas <span id="selo-tolerancias" class="hint"></span></summary>
-      <p class="hint">Diferença aceita antes de uma conta virar divergência. O padrão é R$ 0,01 nas contas em reais; valores maiores são conveniência de triagem, sem alcance legal, e aparecem nas premissas do parecer. Valide com o contador.</p>
-      <form id="form-tolerancias">
-        <div id="campos-tolerancias" class="campos-tolerancias"></div>
-        <div class="acoes-tabela-loja">
-          <button type="submit" class="subtle" id="salvar-tolerancias">Salvar tolerâncias</button>
-          <button type="button" class="subtle" id="restaurar-tolerancias">Restaurar padrão</button>
-        </div>
-        <p id="estado-tolerancias" class="hint" role="status"></p>
-      </form>
-    </details>
+    <div id="pagina-revisao">
     <section class="intro" aria-labelledby="titulo">
-      <h1 id="titulo">Revisão de NF-e</h1>
-      <p>Confira a classificação e os registros de ICMS de notas destinadas a empresas de São Paulo.</p>
+      <div class="intro-arte" aria-hidden="true">
+        <div class="arte-apuracao">
+          <b>Apuração de ICMS</b>
+          <span>Base de cálculo</span><i></i>
+          <span>Alíquota</span><i></i>
+          <span>Imposto</span><i></i>
+        </div>
+        <div class="arte-nfe"><b>NF-e</b><span>&lt;XML&gt;</span></div>
+        <div class="arte-norma"><b>§</b><span>Base legal</span></div>
+        <span class="intro-feixe"></span>
+      </div>
+      <div class="intro-copy">
+        <p class="edition">NF-e modelo 55</p>
+        <h1 id="titulo" tabindex="-1">Revisão de NF-e</h1>
+        <p>Importe o XML e confira divergências fiscais, pendências por item e o parecer da revisão.</p>
+      </div>
+      <dl class="intro-escopo" aria-label="Cobertura por destino">
+        <div><dt>São Paulo</dt><dd>Revisão fiscal</dd></div>
+        <div><dt>Minas Gerais</dt><dd>Conferência parcial do XML</dd></div>
+      </dl>
     </section>
     <div class="workbench">
       <section class="sheet setup" aria-labelledby="documento">
@@ -160,7 +64,7 @@
           <label class="field" for="xml-colado">Ou cole o conteúdo do XML
             <textarea id="xml-colado" rows="4" spellcheck="false" autocomplete="off" aria-describedby="limite-arquivo"></textarea>
           </label>
-          <p class="etapa"><span>1</span> Documento</p>
+
           <label class="field">Regime do emitente
             <select id="emitente" aria-describedby="regime-xml"><option value="">Selecione se o XML não informar</option><option value="regime_normal">Regime normal</option>
               <option value="lucro_presumido">Lucro Presumido</option>
@@ -170,7 +74,7 @@
             </select>
           </label>
           <p id="regime-xml" role="status"></p>
-          <p class="etapa"><span>2</span> Loja destinatária</p>
+          <h3 class="etapa">Loja destinatária</h3>
           <p class="hint perfil" id="perfil-destinatario" role="status" hidden></p>
           <label class="field">Regime do destinatário na emissão
             <select id="destinatario"><option value="a_confirmar">A confirmar — prosseguir com análise parcial</option><option value="regime_normal">Regime normal (fora do Simples)</option>
@@ -189,7 +93,7 @@
             </select>
             <span class="hint" id="finalidade-dica">Define o CFOP de entrada e o crédito sugeridos para o Bluesoft.</span>
           </label>
-          <p class="etapa"><span>3</span> Fornecedor</p>
+          <h3 class="etapa">Fornecedor</h3>
           <p class="hint perfil" id="perfil-fornecedor" role="status" hidden></p>
           <fieldset class="fornecedor"><legend class="visually-hidden">Enquadramento do emitente na emissão</legend>
             <div id="cadastro-status" class="hint" role="status"></div>
@@ -202,24 +106,30 @@
             <label class="field">Atividade efetiva do fornecedor <select id="atividade"><option value="">A confirmar</option><option value="atacadista">Atacadista</option><option value="fabricante">Fabricante</option><option value="varejista">Varejista</option><option value="outra">Outra</option></select></label>
             <details id="aprofundada" hidden><summary>Análise aprofundada dos produtos</summary><div id="fichas"></div></details>
           </fieldset>
+          <div class="form-actions">
           <button class="primary" id="revisar" type="submit">Revisar NF-e <span aria-hidden="true">→</span></button>
           <button class="subtle abre-danfe" id="abrir-danfe-form" type="button" disabled>Ver DANFE deste XML</button>
           <button class="example" id="exemplo" type="button">Testar com XML de exemplo</button>
+          </div>
           <p class="error" id="erro" role="alert" hidden></p>
         </form>
       </section>
       <section class="sheet report" aria-labelledby="resultado">
         <div class="report-heading">
           <h2 id="resultado" tabindex="-1">Resultado da revisão</h2>
+          <div class="report-actions" role="group" aria-label="Ações do relatório">
           <button class="subtle" id="ampliar-relatorio" type="button" aria-pressed="false">Ampliar relatório</button>
           <button class="subtle" id="imprimir" type="button" hidden>Imprimir conferência</button>
           <button class="subtle abre-danfe" id="abrir-danfe-relatorio" type="button" disabled>DANFE do XML</button>
           <button class="subtle" id="baixar" type="button" hidden>Baixar JSON</button>
+          </div>
         </div>
         <p class="report-state" id="estado" role="status">Aguardando documento</p>
         <div class="empty" id="vazio">
           <span class="ledger-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-          <p>Selecione um XML para ver os itens, as divergências e o parecer.</p>
+          <h3>Nenhuma revisão aberta</h3>
+          <p>Adicione um XML e selecione Revisar NF-e. Você também pode abrir uma revisão pelo histórico.</p>
+          <a href="/historico" data-rota>Ver histórico</a>
         </div>
         <div id="relatorio" hidden>
           <section aria-labelledby="titulo-conclusao">
@@ -341,12 +251,150 @@
         </div>
       </section>
     </div>
-    <section class="sheet history" aria-labelledby="historico-titulo">
-      <h2 id="historico-titulo">Histórico de revisões</h2>
+    </div>
+    <section id="pagina-historico" class="sheet history" aria-labelledby="historico-titulo" hidden>
+      <h1 id="historico-titulo" tabindex="-1">Histórico de revisões</h1>
+      <p class="hint">Consulte as 50 revisões mais recentes.</p>
+      <div class="historico-filtros">
+        <label class="field" for="historico-busca">Nota, fornecedor ou número da revisão
+          <input id="historico-busca" type="search" autocomplete="off">
+        </label>
+        <label class="field" for="historico-situacao">Situação
+          <select id="historico-situacao">
+            <option value="">Todas</option>
+            <option value="pendentes">Com pendências</option>
+            <option value="erros">Com divergências</option>
+            <option value="conferidas">Sem pendências ou divergências</option>
+          </select>
+        </label>
+        <button type="button" id="historico-limpar" class="subtle">Limpar filtros</button>
+      </div>
       <p class="hint" id="historico-estado" role="status"></p>
       <ul id="historico-lista"></ul>
     </section>
-    <footer>Processamento local <span aria-hidden="true">·</span> Cobertura fiscal parcial</footer>
+    <section id="configuracoes" aria-labelledby="titulo-config" hidden>
+      <h1 id="titulo-config" tabindex="-1">Configurações</h1>
+    <details class="sheet history" id="configuracao-ia">
+      <summary>Configuração de IA</summary>
+      <form id="form-ia">
+        <label class="field">Provedor
+          <select id="provedor-ia">
+            <option value="simulado">Simulado</option>
+            <option value="eazydata">DeepSeek via EazyData</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="freellm">FreeLLMAPI (chave em FREELLM_API_KEY)</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="ollama">Ollama local</option>
+          </select>
+        </label>
+        <label class="field" id="campo-modelo-ia" hidden>Modelo <input id="modelo-ia" maxlength="128"></label>
+        <label class="field" id="campo-chave-ia" hidden><span id="rotulo-chave-ia">Chave da API Gemini</span>
+          <input id="chave-ia" type="password" autocomplete="off" spellcheck="false">
+          <span class="hint">O provedor selecionado recebe as descrições dos produtos e os dados fiscais usados no parecer.</span>
+        </label>
+        <label id="campo-lembrar" hidden><input type="checkbox" id="lembrar-chave"> Salvar chave e modelo no meu perfil Windows para os próximos acessos</label>
+        <label class="field" id="campo-porta-ia" hidden>Porta do Ollama
+          <input id="porta-ia" type="number" min="1" max="65535" value="11434">
+        </label>
+        <button type="submit" class="subtle" id="salvar-ia">Aplicar configuração</button>
+        <button id="testar-ia" class="subtle" type="button">Testar modelo aplicado com item fictício</button>
+        <p class="hint" id="estado-ia" role="status"></p>
+      </form>
+    </details>
+    <details class="sheet history" id="parametros-parecer">
+      <summary>Parâmetros do parecer</summary>
+      <p class="hint">Orientações da empresa enviadas à IA junto com cada parecer. Elas não substituem as regras do Revisor: a IA continua obrigada a citar só fontes vinculadas e a apontar o dado que falta. O conteúdo entra no SHA-256 das premissas do parecer.</p>
+      <form id="form-parametros">
+        <label class="field" for="instrucoes-revisor">Instruções do revisor
+          <textarea id="instrucoes-revisor" rows="7" maxlength="4000" placeholder="Ex.: Para produtos de padaria, verificar primeiro o art. 3º do Anexo II. Quando o fornecedor for do Simples Nacional, comentar o crédito permitido no pedido de compra."></textarea>
+          <span class="hint"><span id="contador-instrucoes">0</span> de 4.000 caracteres</span>
+        </label>
+        <label class="opcao-pesquisa"><input type="checkbox" id="pesquisa-web"> Pesquisar na web quando um item não tiver fonte legal específica</label>
+        <label class="opcao-pesquisa"><input type="checkbox" id="ia-decide-pendencias"> Deixar a IA decidir pendências de enquadramento ao gerar o parecer</label>
+        <p class="hint">Desligado, toda decisão é sua. Ligado, as decisões da IA aparecem marcadas como "decidido pela IA" e podem ser revistas.</p>
+        <p class="hint" id="pesquisa-disponibilidade"></p>
+        <label class="field" for="leis-fundamentacao">Leis de fundamentação geral (uma por linha)
+          <textarea id="leis-fundamentacao" rows="6" spellcheck="false"></textarea>
+          <span class="hint">Orientam a IA sobre onde procurar o fundamento; não viram fonte citável sem vínculo ao item. Até 12 leis, 140 caracteres cada. <button type="button" class="subtle" id="restaurar-leis">Restaurar lista padrão</button></span>
+        </label>
+        <label class="field" for="dominios-oficiais">Domínios aceitos como fonte (um por linha)
+          <textarea id="dominios-oficiais" rows="4" spellcheck="false"></textarea>
+          <span class="hint">Só páginas desses domínios viram fonte citável. As demais são descartadas e contadas no parecer.</span>
+        </label>
+        <button type="submit" class="subtle">Salvar parâmetros</button>
+        <p id="status-parametros" class="hint" role="status"></p>
+      </form>
+      <form id="form-tabela-loja" class="tabela-loja">
+        <h3>Tabela fiscal da loja</h3>
+        <p class="hint">CSV com alíquota interna, ST e IVA-ST por NCM ou CEST, vindo do cadastro do ERP ou do contador. Substitui os 18% presumidos no DIFAL e calcula o ICMS-ST na entrada (art. 426-A). O Revisor não valida o conteúdo contra a lei: cada cálculo cita a fonte informada.</p>
+        <p id="resumo-tabela-loja" class="hint" role="status"></p>
+        <label class="field" for="fonte-tabela-loja">Fonte da tabela
+          <input id="fonte-tabela-loja" maxlength="200" placeholder="Ex.: cadastro do Bluesoft exportado em 12/2026">
+        </label>
+        <label class="field" for="arquivo-tabela-loja">Arquivo CSV (separador ;)
+          <input id="arquivo-tabela-loja" type="file" accept=".csv,text/csv">
+        </label>
+        <div class="acoes-tabela-loja">
+          <button type="submit" class="subtle">Importar tabela</button>
+          <button type="button" class="subtle" id="modelo-tabela-loja">Baixar modelo</button>
+          <button type="button" class="subtle" id="remover-tabela-loja" hidden>Remover tabela</button>
+        </div>
+        <p id="status-tabela-loja" class="hint" role="status"></p>
+      </form>
+    </details>
+    <details class="sheet history" id="referencias-bluesoft">
+      <summary>Referências do Bluesoft <span id="selo-referencias" class="hint"></span></summary>
+      <form id="form-referencias" novalidate>
+        <p class="hint">Cole o que você exporta do ERP: a lista de figuras (um nome por linha), as regras de uma figura (JSON da grade, texto da grade ou texto copiado) ou o cadastro de produtos. Fica só neste banco local. Cada importação substitui a anterior do mesmo tipo.</p>
+        <label class="field" for="ramo-loja">Ramo de atividade da loja no Bluesoft <span class="hint">(escolhe entre regras de ramos diferentes)</span>
+          <select id="ramo-loja"><option value="">Não informado</option><option>Varejo</option><option>Atacado</option><option>Distribuidor</option></select>
+        </label>
+        <label class="field" for="tipo-referencia">O que você vai colar
+          <select id="tipo-referencia">
+            <option value="figuras">Lista de figuras fiscais</option>
+            <option value="regras">Regras de uma figura</option>
+            <option value="catalogo">Cadastro de produtos</option>
+          </select>
+        </label>
+        <label class="field" id="campo-figura" for="figura-referencia" hidden>Nome da figura
+          <input id="figura-referencia" type="text" autocomplete="off">
+        </label>
+        <label class="field" for="arquivo-referencia">Ou escolha um arquivo de texto
+          <input id="arquivo-referencia" type="file" accept=".txt,.tsv,.csv,.json,.html">
+        </label>
+        <label class="field" for="texto-referencia">Conteúdo
+          <textarea id="texto-referencia" rows="6" spellcheck="false"></textarea>
+        </label>
+        <button type="submit" class="subtle">Importar referências</button>
+        <p class="hint" id="estado-referencias" role="status"></p>
+      </form>
+      <section id="diagnostico-cadastro" class="tabela-loja" aria-labelledby="titulo-diagnostico">
+        <h3 id="titulo-diagnostico">Diagnóstico do cadastro de produtos</h3>
+        <p class="hint">Aponta NCM que parece errado no cadastro importado, GTIN inválido e GTIN repetido. É triagem pelo próprio cadastro: não prova erro nem define o NCM correto. Confirme com o contador antes de alterar o ERP.</p>
+        <div class="acoes-tabela-loja">
+          <button type="button" class="subtle" id="diagnosticar-cadastro">Diagnosticar o cadastro</button>
+          <button type="button" class="subtle" id="diagnosticar-cest">Conferir CEST do cadastro</button>
+          <a id="baixar-diagnostico-cest" class="subtle" href="/api/bluesoft/diagnostico-cest?formato=csv" download="diagnostico-cest.csv" hidden>Baixar CEST (CSV)</a>
+          <a id="baixar-diagnostico" class="subtle" href="/api/bluesoft/diagnostico-ncm?formato=csv" download="diagnostico-ncm.csv" hidden>Baixar planilha completa (CSV)</a>
+        </div>
+        <p class="hint" id="estado-diagnostico" role="status"></p>
+        <div id="resultado-diagnostico"></div>
+      </section>
+    </details>
+    <details class="sheet history" id="tolerancias">
+      <summary>Tolerâncias das contas <span id="selo-tolerancias" class="hint"></span></summary>
+      <p class="hint">Diferença aceita antes de uma conta virar divergência. O padrão é R$ 0,01 nas contas em reais; valores maiores são conveniência de triagem, sem alcance legal, e aparecem nas premissas do parecer. Valide com o contador.</p>
+      <form id="form-tolerancias">
+        <div id="campos-tolerancias" class="campos-tolerancias"></div>
+        <div class="acoes-tabela-loja">
+          <button type="submit" class="subtle" id="salvar-tolerancias">Salvar tolerâncias</button>
+          <button type="button" class="subtle" id="restaurar-tolerancias">Restaurar padrão</button>
+        </div>
+        <p id="estado-tolerancias" class="hint" role="status"></p>
+      </form>
+    </details>
+    </section>
+    <footer class="rodape-painel"><small>© 2026 Lucas Andrade. Todos os direitos reservados.</small><span>Processamento local <span aria-hidden="true">·</span> Cobertura fiscal parcial</span></footer>
   </main>
   <article id="espelho"></article>
   <dialog id="danfe-visualizador" class="danfe-visualizador" aria-labelledby="danfe-titulo-viewer">

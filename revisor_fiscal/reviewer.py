@@ -32,7 +32,7 @@ from .integridade import (
     alertas_cfop_cst, conferir_produto, conferir_totais, conferir_vnf, validar_autorizacao,
     validar_cfop_uf, validar_chave, validar_cnpjs,
 )
-from .models import Item, Nota, Regime
+from .models import UFS_DESTINO_REVISADAS, Item, Nota, Regime
 from .tolerancias import PADRAO, Tolerancias
 from .pmpf import conferir_iva_refrigerante, conferir_pmpf
 from .validators import (
@@ -91,12 +91,17 @@ def revisar(
     if nota.modelo != "55":
         resultado.mensagem = f"Nota ignorada. Modelo {nota.modelo} fora do escopo (modelo 55)."
         return resultado
-    if nota.uf_destinatario != "SP":
-        resultado.mensagem = f"Nota ignorada. Destinatário em {nota.uf_destinatario}, fora de SP."
+    if nota.uf_destinatario not in UFS_DESTINO_REVISADAS:
+        resultado.mensagem = f"Nota ignorada. Destinatário em {nota.uf_destinatario}, fora do escopo (SP e MG)."
         return resultado
     if not nota.destinatario_empresa:
-        resultado.mensagem = "Nota ignorada. Destinatário em SP sem CNPJ no XML."
+        resultado.mensagem = "Nota ignorada. Destinatário sem CNPJ no XML."
         return resultado
+    destino_sp = nota.uf_destinatario == "SP"
+    if not destino_sp:
+        resultado.avisos_cobertura.append(
+            "MG: conferência parcial do XML. Enquadramento estadual, benefícios, ST devida e DIFAL sem cobertura."
+        )
     if fichas is not None:
         validar_fichas(nota, fichas)
     if nota.emissao is None:
@@ -122,7 +127,7 @@ def revisar(
         resultado.erros.extend(erros_chave + validar_cnpjs(nota))
         resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota, tolerancias) + conferir_vnf(nota, tolerancias)
                                  + conferir_totais_ibscbs(nota) + conferir_totais_pis_cofins(nota))
-    if nota.uf_emitente == "SP" and nota.emissao >= INICIO_CBENEF_SP:
+    if destino_sp and nota.uf_emitente == "SP" and nota.emissao >= INICIO_CBENEF_SP:
         edicao = next((edicao for edicao in edicoes_cbenef if edicao.cobre(nota.emissao)), None)
         if edicao:
             catalogo = edicao.codigos
@@ -153,19 +158,22 @@ def revisar(
         erros = (
             validar_ncm_cest(item, catalogo_ncm_cest)
             + validar_regime(item, regime_emitente, nota.crt)
-            + validar_cbenef(item, nota.uf_emitente, nota.emissao, catalogo)
+            + (validar_cbenef(item, nota.uf_emitente, nota.emissao, catalogo) if destino_sp else [])
             + (validar_st(item) if demonstracao else validar_cfop(item))
         )
-        alertas = alertas_item(item, nota.uf_emitente, nota.emissao, catalogo_ncm_cest, catalogo)
+        alertas = alertas_item(item, nota.uf_emitente, nota.emissao, catalogo_ncm_cest, catalogo) if destino_sp else []
         if not demonstracao:
             t = _Trabalho(item, dados, erros, alertas, beneficio)
             estados = _conferir_aritmetica(nota, item, t, tolerancias)
-            _triagem_beneficios(nota, item, t, regime_destinatario, contexto, resultado)
+            if destino_sp:
+                _triagem_beneficios(nota, item, t, regime_destinatario, contexto, resultado)
             _consultar_cest(item, t, catalogo_cest)
             _cobertura(nota, item, t, estados, resultado)
-            _conferir_pmpf(nota, item, t)
+            if destino_sp:
+                _conferir_pmpf(nota, item, t)
             _conferir_tributos_do_item(nota, item, t)
-            _conferir_st_e_valores(nota, item, t, contexto)
+            if destino_sp:
+                _conferir_st_e_valores(nota, item, t, contexto)
             erros, alertas = t.erros, t.alertas
         # Atividade e CNAE descrevem o fornecedor, não o item: viram um único apontamento da nota.
         mensagens_contexto = set(contexto.avaliar())
@@ -183,7 +191,7 @@ def revisar(
             f"PMPF/pauta: {len(sem_tabela)} item(ns) com base de ST por pauta ou preço tabelado sem linha na tabela "
             f"local (itens {', '.join(map(str, sem_tabela))}). A tabela local cobre só os itens 1.43 e 1.44 da "
             "Portaria SRE 27/2026; a vBCST declarada não foi comparada com a referência.")
-    resultado.premissa_alimentacao_humana = not demonstracao
+    resultado.premissa_alimentacao_humana = destino_sp and not demonstracao
     resultado.status = "revisada"
     if not demonstracao:
         resultado.tolerancias = tolerancias.registrar()
@@ -247,7 +255,7 @@ def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho, tolerancias: Tole
                        f"{ipi} Desoneração fora do cálculo. Confira a composição da base.")
     elif base_icms["estado"] == "inconclusivo":
         t.alertas.append("Base do ICMS inconclusiva. " + base_icms["motivo"])
-    interestadual = _conferir_interestadual(nota, item, t)
+    interestadual = _conferir_interestadual(nota, item, t) if nota.uf_destinatario == "SP" else None
     icms_st = t.dados["conferencia_icms_st"] = conferir_icms_st(item, tolerancias)
     if icms_st["estado"] == "divergente":
         t.erros.append(f"ICMS-ST destacado R$ {item.icms_st}, calculado R$ {icms_st['calculado']}; "
@@ -318,7 +326,7 @@ def _cobertura(nota: Nota, item: Item, t: _Trabalho, estados: dict[str, object],
         "Formato do CFOP": "divergente" if validar_cfop(item) else "verificado",
         "CFOP × operação": "divergente" if erros_cfop_uf else "verificado",
         "Correspondência cBenef na edição": (
-            "fora do escopo paulista" if nota.uf_emitente != "SP" else
+            "fora do escopo paulista" if (nota.uf_emitente, nota.uf_destinatario) != ("SP", "SP") else
             # Portaria SRE 70/2025: cBenef só é exigido nos CST com benefício (20, 30, 40, 41, 50, 51, 53, 70; 90 conforme o caso).
             (f"ausente, exigido para o CST {item.cst}" if item.cst in CST_COM_CBENEF else
              f"não exigido para o CST {item.cst}" if item.cst else "sem código no item") if not item.cbenef else

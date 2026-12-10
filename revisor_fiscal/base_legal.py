@@ -95,7 +95,7 @@ class BaseLegal:
 
     def buscar(self, nota: Nota) -> list[dict[str, object]]:
         """Recupera referências candidatas por data, UF do emitente, NCM e CFOP."""
-        if not nota.em_escopo or nota.emissao is None:
+        if not nota.em_escopo or nota.uf_destinatario != "SP" or nota.emissao is None:
             return []
         emissao = nota.emissao.isoformat()
         with closing(conectar(self.caminho)) as banco:

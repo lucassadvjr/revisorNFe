@@ -141,12 +141,12 @@ def test_st(item):
 
 
 def test_ignora_outra_uf(tmp_path):
-    xml = EXEMPLO.read_text(encoding="utf-8").replace("<UF>SP</UF></enderDest>", "<UF>MG</UF></enderDest>")
+    xml = EXEMPLO.read_text(encoding="utf-8").replace("<UF>SP</UF></enderDest>", "<UF>RJ</UF></enderDest>")
     arquivo = tmp_path / "fora.xml"
     arquivo.write_text(xml.replace('<det nItem="1">', '<det nItem="invalido">'), encoding="utf-8")
     resultado = revisar(ler_nfe(arquivo), Regime.LUCRO_REAL, Regime.MEI)
     assert resultado.status == "ignorada"
-    assert "MG" in resultado.mensagem
+    assert "RJ" in resultado.mensagem
     assert resultado.parecer is None
 
 
@@ -247,3 +247,22 @@ def test_cli_real_aceita_contexto_do_fornecedor(capsys):
                   "--atividade", "varejista", "--cnae", "4721102"]) == 0
     saida = _json.loads(capsys.readouterr().out)
     assert "Atividade efetiva declarada: varejista." in saida["alertas"]
+
+
+def test_revisao_parcial_de_notas_com_destino_mg(tmp_path):
+    xml = EXEMPLO.read_text(encoding="utf-8").replace(
+        "<UF>SP</UF></enderDest>", "<UF>MG</UF></enderDest>"
+    )
+    arquivo = tmp_path / "destino-mg.xml"
+    for origem in ("MG", "SP"):
+        arquivo.write_text(
+            xml.replace("<UF>SP</UF></enderEmit>", f"<UF>{origem}</UF></enderEmit>"),
+            encoding="utf-8",
+        )
+        nota = ler_nfe(arquivo)
+        assert nota.em_escopo and nota.uf_emitente == origem
+        resultado = revisar(nota, nota.regime_emitente_xml(), Regime.LUCRO_REAL)
+        assert resultado.status == "revisada"
+        assert resultado.itens[0]["conferencia_icms"]
+        assert resultado.tabela_cbenef is None
+        assert any("MG:" in aviso for aviso in resultado.avisos_cobertura)

@@ -53,7 +53,6 @@ async function revisar(exemplo) {
     if (!resposta.ok) throw new Error(dados.mensagem ?? "Falha na revisão.");
     exibirResultado(dados, exemplo ? "exemplo.xml" : xml.name);
     if (dados.gerar_parecer_apos_revisao) tentarParecer.click();
-    if (dados.id_historico) carregarHistorico();
     if (dados.aviso_historico) {
       erro.textContent = dados.aviso_historico;
       erro.hidden = false;
@@ -72,7 +71,6 @@ el("form").addEventListener("submit", (evento) => {
   revisar(false);
 });
 el("exemplo").addEventListener("click", () => revisar(true));
-carregarHistorico();
 el("somente-pendentes").addEventListener("change", filtrarItens);
 buscaItens.addEventListener("input", filtrarItens);
 baixar.addEventListener("click", () => {
@@ -156,7 +154,11 @@ function prepararEspelho() {
   escrever("p", [doc.numero && "NF-e " + doc.numero, doc.serie && "Série " + doc.serie,
     r.emissao, r.id_historico && "Revisão " + r.id_historico, estadoPainel.nome].filter(Boolean).join(" · "));
   if (doc.chave) escrever("p", "Chave de acesso · " + doc.chave);
-  escrever("p", r.modo_analise === "real" ? "Uso interno · Análise real" : "Uso interno · Demonstração ou revisão anterior");
+  const rotuloRevisao = {
+    real: "Análise real",
+    conferencia_documental: "Conferência parcial do XML",
+  }[r.modo_analise] ?? "Demonstração ou revisão anterior";
+  escrever("p", "Uso interno · " + rotuloRevisao);
   const observacoes = new Map();
   function observar(numero, texto) {
     if (!observacoes.has(numero)) observacoes.set(numero, []);

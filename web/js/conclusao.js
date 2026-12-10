@@ -186,7 +186,10 @@ function exibirConclusao(resultado) {
       + resultado.itens_art39_compativeis.join(", ") + ".");
   }
   const estado = estadoRevisao(resultado);
-  const escopo = resultado.modo_analise === "demonstracao" ? "Demonstração. " : "";
+  const escopo = {
+    demonstracao: "Demonstração. ",
+    conferencia_documental: "Conferência parcial do XML para Minas Gerais. ",
+  }[resultado.modo_analise] ?? "";
   el("conclusao-nota").textContent = escopo + estado.mensagem;
   el("conclusao-nota").classList.remove("conclusao-divergente", "conclusao-pendente", "conclusao-ok");
   el("conclusao-nota").classList.add({

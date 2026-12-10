@@ -27,7 +27,7 @@ from revisor_fiscal.models import Regime
 from revisor_fiscal.historico import Historico, RevisaoDuplicada
 from revisor_fiscal.embeddings import EmbeddingsIndisponiveis, EmbeddingsOllama
 from revisor_fiscal.llm_analyzer import (
-    MODELO_GEMINI_PADRAO, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, FalhaTemporaria, ParecerIndisponivel, ParecerInconsistente,
+    MODELO_GEMINI_PADRAO, AnalisadorEazyData, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, AnalisadorOpenRouter, FalhaTemporaria, ParecerIndisponivel, ParecerInconsistente,
 )
 from time import perf_counter
 from revisor_fiscal import tabela_loja
@@ -52,6 +52,11 @@ LIMITE_XML = 5 * 1024 * 1024
 FINALIDADES = frozenset({"", *ROTULOS_FINALIDADE})
 ARQUIVOS = {
     "/": ("index.html", "text/html; charset=utf-8"),
+    "/revisao": ("index.html", "text/html; charset=utf-8"),
+    "/historico": ("index.html", "text/html; charset=utf-8"),
+    "/configuracoes": ("index.html", "text/html; charset=utf-8"),
+    "/js/rotas.js": ("js/rotas.js", "text/javascript; charset=utf-8"),
+    "/js/movimento.js": ("js/movimento.js", "text/javascript; charset=utf-8"),
     "/estilo.css": ("estilo.css", "text/css; charset=utf-8"),
     "/js/base.js": ("js/base.js", "text/javascript; charset=utf-8"),
     "/js/formulario.js": ("js/formulario.js", "text/javascript; charset=utf-8"),
@@ -780,6 +785,19 @@ class PainelHTTP(BaseHTTPRequestHandler):
                         credenciais.salvar(chave, analisador.modelo)
                     except (OSError, TimeoutError, subprocess.SubprocessError):
                         raise ValueError("Falha ao salvar a chave protegida no perfil Windows.") from None
+            elif provedor == "eazydata":
+                chave = dados.get("chave", "").strip()
+                if not chave and isinstance(atual, AnalisadorEazyData):
+                    chave = atual._chave
+                analisador = AnalisadorEazyData(chave or _chave_configurada("EAZYDATA_API_KEY"),
+                                               modelo or _chave_configurada("EAZYDATA_MODEL") or AnalisadorEazyData.modelo_padrao)
+            elif provedor == "openrouter":
+                chave = dados.get("chave", "").strip()
+                if not chave and isinstance(atual, AnalisadorOpenRouter):
+                    chave = atual._chave
+                modelo_openrouter = modelo or AnalisadorOpenRouter.modelo_padrao
+                analisador = AnalisadorOpenRouter(chave or _chave_configurada("OPENROUTER_API_KEY"),
+                                                  modelo_openrouter)
             elif provedor == "freellm":
                 chave = dados.get("chave", "").strip()
                 chave = re.sub(r"^(?:\$env:|export\s+)?FREELLM_API_KEY\s*=\s*", "", chave, flags=re.I).strip()
@@ -943,7 +961,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                     return
                 self._json(HTTPStatus.OK, self.historico.obter(identificador))
                 return
-            if dados.get("origem_parecer") not in {"gemini", "ollama", "freellm"}:
+            if dados.get("origem_parecer") not in {"gemini", "ollama", "freellm", "eazydata", "openrouter"}:
                 if dados.get("modo_analise") != "real" and not self.demonstracao:
                     self._json(HTTPStatus.CONFLICT, {
                         "mensagem": "Essa revisão usou regras de demonstração. Reenvie o XML para revisar com a base oficial.",
@@ -1131,9 +1149,11 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 emissao=nota.emissao.isoformat(), uf_emitente=nota.uf_emitente, ind_final=nota.ind_final,
                 crt_emitente=nota.crt, finalidade_nfe=nota.finalidade_nfe,
                 origem_parecer="simulado" if demonstracao else "pendente",
-                modo_analise="demonstracao" if demonstracao else "real",
+                modo_analise="demonstracao" if demonstracao else ("real" if nota.uf_destinatario == "SP" else "conferencia_documental"),
             )
-            if not demonstracao:
+            if nota.uf_destinatario != "SP":
+                dados["aviso_parecer"] = "Conferência parcial do XML. Parecer fiscal estadual de MG indisponível."
+            elif not demonstracao:
                 dados["aviso_parecer"] = "Parecer pendente. Configure um provedor de IA para gerar."
         if resultado.status == "revisada" and not demonstracao:
             dados["orientacao_entrada"] = orientar_entrada(dados)
@@ -1166,7 +1186,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 dados["aviso_similaridade"] = "Consulta de casos semelhantes indisponível."
             if not demonstracao:
                 dados["tempos_segundos"]["casos_e_embeddings"] = round(perf_counter() - inicio_busca, 3)
-        if (salvar_historico and not demonstracao and self.configuracao.analisador
+        if (salvar_historico and dados.get("modo_analise") == "real" and self.configuracao.analisador
                 and parametros.get("parecer") == ["posterior"]):
             dados["fila_ia"] = fila_ia.novo(self.configuracao.analisador)
             dados["aviso_parecer"] = "Parecer na fila local."
@@ -1188,7 +1208,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 except sqlite3.Error:
                     pass
                 self._guardar_perfis(nota, destinatario, contexto, finalidade, dados["id_historico"], perfis_aplicados)
-        if self.configuracao.analisador and resultado.status == "revisada":
+        if self.configuracao.analisador and resultado.status == "revisada" and nota.uf_destinatario == "SP":
             if dados.get("id_historico") and dados.get("fila_ia"):
                 self._json(HTTPStatus.OK, dados)
                 return
@@ -1250,6 +1270,7 @@ def main() -> None:
     chave = _chave_gemini()
     modelo_salvo = None
     try:
+        chave_eazy = _chave_configurada("EAZYDATA_API_KEY")
         chave_free = _chave_freellm()
     except ValueError as exc:
         cli.error(str(exc))
@@ -1265,6 +1286,11 @@ def main() -> None:
     analisador: AnalisadorContextual | None = None
     if args.modelo_ollama:
         analisador = AnalisadorOllama(args.modelo_ollama, args.porta_ollama)
+    elif chave_eazy and not args.modelo_gemini:
+        try:
+            analisador = AnalisadorEazyData(chave_eazy, _chave_configurada("EAZYDATA_MODEL") or AnalisadorEazyData.modelo_padrao)
+        except ValueError as exc:
+            cli.error(str(exc))
     elif chave_free and not args.modelo_gemini:
         try:
             analisador = AnalisadorFreeLLM(chave_free)
