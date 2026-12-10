@@ -1,5 +1,22 @@
 // Painel do Revisor Fiscal · itens.js — Pesquisa de pauta/PMPF, base por MVA e montagem do resultado.
 // Scripts clássicos carregados em ordem (defer) e compartilhando o escopo global; ver index.html.
+function resumoCbenef(item, incompatibilidadeCst) {
+  const cobertura = item.cobertura?.["Correspondência cBenef na edição"];
+  if (!item.cbenef) {
+    return cobertura?.startsWith("ausente, exigido") ? [cobertura] : [];
+  }
+  const entradaMg = cobertura === "aplicação na entrada em MG não conferida";
+  const localizado = item.dispositivo_cbenef || cobertura === "localizado" || entradaMg;
+  const tabela = localizado ? "Localizado na tabela cBenef"
+    : cobertura === "ausente na edição" ? "Código fora da edição consultada" : cobertura;
+  return [tabela,
+    incompatibilidadeCst ? "CST do XML incompatível com o código na tabela" : null,
+    item.comparacao_art39,
+    entradaMg ? "Aplicação na entrada em MG não conferida"
+      : localizado ? "Enquadramento depende do produto e da operação" : null,
+  ].filter(Boolean);
+}
+
 function conferenciaMvaSt(item) {
   const mva = item.conferencia_base_mva;
   if (!mva) return null;
@@ -185,14 +202,27 @@ function exibirResultado(resultado, nome) {
     produtos.get(chave).numeros.push(numero);
   }
   const titulosItem = Array.from(el("itens").closest("table").tHead.rows[0].cells, th => th.textContent);
+  const cbenefIncompativeis = new Set((resultado.achados ?? [])
+    .filter(achado => achado.codigo === "CBENEF_INCOMPATIVEL_CST").map(achado => Number(achado.item)));
   for (const {item, numeros} of produtos.values()) {
     const linha = el("itens").insertRow();
     linha.id = "item-nfe-" + item.numero;
     linha.tabIndex = -1;
+    const detalhesItem = document.createDocumentFragment();
     for (const [indice, campo] of camposItem.entries()) {
       const celula = linha.insertCell();
       celula.dataset.rotulo = titulosItem[indice];
       celula.textContent = item[campo] ?? "—";
+      if (campo === "cst") {
+        if (item.cst && item.csosn) {
+          celula.textContent = `${item.cst} / ${item.csosn}`;
+        } else if (item.csosn) {
+          celula.dataset.rotulo = "CSOSN";
+          celula.textContent = item.csosn;
+        } else if (item.cst) {
+          celula.dataset.rotulo = "CST";
+        }
+      }
       if (campo === "ncm" && /^[0-9]{8}$/.test(item.ncm)) {
         const consulta = new URL("https://www.google.com/search");
         const ncm = item.ncm.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1.$2.$3");
@@ -241,9 +271,9 @@ function exibirResultado(resultado, nome) {
       }
       if (campo === "descricao") {
         const pauta = pesquisaPrecoSt(item, resultado.emissao);
-        if (pauta) celula.append(pauta);
+        if (pauta) detalhesItem.append(pauta);
         const mva = conferenciaMvaSt(item);
-        if (mva) celula.append(mva);
+        if (mva) detalhesItem.append(mva);
         const detalhes = document.createElement("details");
         const titulo = document.createElement("summary");
         titulo.textContent = "Detalhes das referências do item";
@@ -251,7 +281,9 @@ function exibirResultado(resultado, nome) {
         const referencias = (resultado.fontes_legais ?? [])
           .filter(fonte => fonte.itens?.includes(item.numero))
           .map(fonte => [fonte.dispositivo, fonte.url, fonte.resumo]);
-        if (item.dispositivo_cbenef) referencias.push([item.dispositivo_cbenef, resultado.tabela_cbenef?.fonte]);
+        if (item.dispositivo_cbenef) referencias.push([
+          item.dispositivo_cbenef, resultado.tabela_cbenef?.fonte, item.descricao_cbenef,
+        ]);
         for (const ref of item.referencias_cest ?? []) referencias.push([ref, resultado.tabela_cest?.fonte]);
         if (item.conferencia_icms?.fonte) referencias.push(["Conferência do ICMS", item.conferencia_icms.fonte]);
         for (const [nome, url, resumo] of referencias) {
@@ -268,7 +300,7 @@ function exibirResultado(resultado, nome) {
           detalhes.append(linha);
         }
         if (!referencias.length) detalhes.append("Nenhuma referência vinculada a este item.");
-        celula.append(detalhes);
+        detalhesItem.append(detalhes);
       }
       if (campo === "descricao" && item.cobertura) {
         const detalhes = document.createElement("details");
@@ -341,17 +373,55 @@ function exibirResultado(resultado, nome) {
           link.rel = "noopener";
           detalhes.append(p, link);
         }
-        celula.append(detalhes);
+        detalhesItem.append(detalhes);
       }
       if (campo === "cbenef" && item.dispositivo_cbenef) {
-        const dispositivo = document.createElement("small");
+        const referencia = document.createElement("span");
+        referencia.className = "referencia-cbenef";
+        const codigo = document.createElement("strong");
+        codigo.textContent = item.cbenef;
+        const fonte = resultado.tabela_cbenef?.fonte;
+        const dispositivo = document.createElement(/^https?:\/\//i.test(fonte ?? "") ? "a" : "span");
         dispositivo.className = "dispositivo";
-        dispositivo.textContent = item.dispositivo_cbenef;
-        celula.append(dispositivo);
+        dispositivo.textContent = item.dispositivo_cbenef.replace(/\bArtigo 0*(\d+)\b/i, "Art. $1");
+        if (dispositivo.tagName === "A") {
+          dispositivo.href = fonte;
+          dispositivo.target = "_blank";
+          dispositivo.rel = "noopener noreferrer";
+        }
+        referencia.append(codigo, dispositivo);
+        if (item.descricao_cbenef) {
+          const objeto = document.createElement("span");
+          objeto.className = "dispositivo objeto-cbenef";
+          objeto.textContent = item.descricao_cbenef;
+          referencia.append(objeto);
+        }
+        celula.replaceChildren(referencia);
+      }
+      if (campo === "cbenef") {
+        const linhas = resumoCbenef(item, numeros.some(numero => cbenefIncompativeis.has(numero)));
+        if (linhas.length) {
+          const resumo = document.createElement("ul");
+          resumo.className = "conferencia-cbenef";
+          for (const texto of linhas) {
+            const linha = document.createElement("li");
+            linha.textContent = texto;
+            resumo.append(linha);
+          }
+          celula.append(resumo);
+        }
       }
     }
-    const texto = camposItem.filter(campo => campo !== "numero").map((campo) => normalizarBusca(item[campo])).join(" ");
-    const grupo = {linha, texto, numeros};
+    linha.insertCell().append(detalhesItem);
+    const camposBusca = [...camposItem.slice(1), "csosn", "dispositivo_cbenef", "descricao_cbenef"];
+    const texto = camposBusca.map(campo => normalizarBusca(item[campo])).join(" ");
+    const identificadores = document.createElement("span");
+    const pendencias = document.createElement("button");
+    pendencias.type = "button";
+    pendencias.className = "pendencias-item";
+    pendencias.hidden = true;
+    linha.cells[0].replaceChildren(identificadores, pendencias);
+    const grupo = {linha, texto, numeros, identificadores, pendencias};
     for (const numero of numeros) linhasItens.set(numero, grupo);
   }
   filtrarItens();

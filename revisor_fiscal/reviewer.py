@@ -160,6 +160,8 @@ def revisar(
         beneficio = catalogo.get(item.cbenef) if resultado.tabela_cbenef and item.cbenef else None
         if beneficio and beneficio.dispositivo:
             dados["dispositivo_cbenef"] = beneficio.dispositivo
+            if beneficio.descricao_abreviada:
+                dados["descricao_cbenef"] = beneficio.descricao_abreviada
         if fichas and (ficha := fichas.get(str(item.numero))):
             resultado.alertas.append(aplicar_ficha(dados, ficha))
         resultado.itens.append(dados)

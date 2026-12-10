@@ -15,6 +15,7 @@ from revisor_fiscal.embeddings import EmbeddingsIndisponiveis, EmbeddingsOllama
 from revisor_fiscal.llm_analyzer import AnalisadorOllama, ParecerIndisponivel
 from revisor_fiscal.historico import Historico
 from revisor_fiscal.base_legal import BaseLegal
+from revisor_fiscal.cbenef import carregar_edicoes
 
 PARAMETROS = "?emitente=lucro_presumido&destinatario=simples_nacional"
 XML = {"Content-Type": "application/xml"}
@@ -107,6 +108,32 @@ def test_historico_reabre_banco(tmp_path: Path) -> None:
     reaberta = Historico(caminho).obter(identificador)
     assert reaberta == {**dados, "id_historico": identificador}
     assert "achados" not in reaberta
+
+
+def test_historico_completa_descricao_da_mesma_referencia_cbenef(conexao, monkeypatch, tmp_path: Path) -> None:
+    edicoes = carregar_edicoes(RAIZ / "cbenef-sp-20260901.json")
+    edicao = edicoes[0]
+    referencia = edicao.codigos["SP020390"]
+    inicializador = PainelHTTP.__init__
+
+    def configurar(self, *args, **kwargs):
+        inicializador(self, *args, edicoes_cbenef=edicoes, **kwargs)
+
+    monkeypatch.setattr(PainelHTTP, "__init__", configurar)
+    tabela = {"versao": edicao.versao, "fonte": edicao.fonte, "inicio": edicao.inicio.isoformat()}
+    itens = [
+        {"numero": 1, "cbenef": "SP020390", "dispositivo_cbenef": referencia.dispositivo},
+        {"numero": 2, "cbenef": "SP020390", "dispositivo_cbenef": "Outro dispositivo"},
+    ]
+    identificador = Historico(tmp_path / "teste.sqlite3").salvar(
+        {"tabela_cbenef": tabela, "itens": itens}, "2026-11-27", "SP",
+    )
+    conexao.request("GET", f"/api/historico/{identificador}")
+    resposta = conexao.getresponse()
+    assert resposta.status == 200
+    primeiro, segundo = json.loads(resposta.read())["itens"]
+    assert primeiro["descricao_cbenef"] == referencia.descricao_abreviada
+    assert "descricao_cbenef" not in segundo
 
 
 def test_configuracao_gemini_e_recuperacao(conexao, monkeypatch) -> None:

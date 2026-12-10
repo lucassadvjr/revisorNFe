@@ -5,25 +5,36 @@ function normalizarBusca(valor) {
 }
 
 function filtrarItens() {
-  const termos = normalizarBusca(buscaItens.value).trim().split(/\s+/).filter(Boolean);
+  const termos = normalizarBusca(buscaItens.value).trim().split(/\s+/).filter(Boolean)
+    .map(termo => /^\d{4}\.\d{2}\.\d{2}$|^\d{2}\.\d{3}\.\d{2}$|^\d\.\d{3}$/.test(termo)
+      ? termo.replaceAll(".", "") : termo);
   let visiveis = 0;
-  const pendentes = new Set();
-  if (el("somente-pendentes").checked && estadoPainel.resultado) {
-    const confirmados = new Set(estadoPainel.resultado.alertas_confirmados);
-    for (const alerta of estadoPainel.resultado.alertas) {
-      const item = /^Item (\d+):/.exec(alerta);
-      if (item && !confirmados.has(alerta)) pendentes.add(Number(item[1]));
+  const somentePendentes = el("somente-pendentes").checked;
+  const pendentes = new Map();
+  const resultado = estadoPainel.resultado;
+  if (resultado) {
+    for (const alerta of pendenciasDosItens(resultado)) {
+      const item = /^Item (\d+): /.exec(alerta);
+      if (!item) continue;
+      const numero = Number(item[1]);
+      pendentes.set(numero, (pendentes.get(numero) ?? 0) + 1);
     }
   }
   for (const grupo of new Set(linhasItens.values())) {
-    const numeros = grupo.numeros.filter(n => !el("somente-pendentes").checked || pendentes.has(n));
-    grupo.linha.hidden = !numeros.length || !termos.every(t => (grupo.texto + " " + numeros.join(" ")).includes(t));
-    grupo.linha.cells[0].textContent = numeros.join(", ");
+    const numeros = somentePendentes ? grupo.numeros.filter(numero => pendentes.has(numero)) : grupo.numeros;
+    const texto = grupo.texto + " " + numeros.join(" ");
+    const totalPendentes = numeros.reduce((total, numero) => total + (pendentes.get(numero) ?? 0), 0);
+    grupo.linha.hidden = !numeros.length || !termos.every(termo => texto.includes(termo));
+    grupo.identificadores.textContent = numeros.join(", ");
+    grupo.pendencias.hidden = totalPendentes === 0;
+    grupo.pendencias.textContent = totalPendentes === 1 ? "1 alerta pendente" : `${totalPendentes} alertas pendentes`;
+    grupo.pendencias.setAttribute("aria-label", `Conferir ${grupo.pendencias.textContent} deste cartão`);
+    grupo.pendencias.onclick = totalPendentes ? () => abrirPendencias(numeros.filter(numero => pendentes.has(numero))) : null;
     if (!grupo.linha.hidden) visiveis += numeros.length;
   }
   el("contagem-itens").textContent = visiveis
     ? `${visiveis} de ${linhasItens.size} itens`
-    : "Nenhum item corresponde à busca.";
+    : somentePendentes && !termos.length ? "Nenhum item com alerta pendente." : "Nenhum item corresponde à busca.";
 }
 
 function agruparMensagens(valores) {

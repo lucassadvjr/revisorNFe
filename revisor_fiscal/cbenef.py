@@ -41,13 +41,15 @@ def carregar_edicoes(caminho: Path) -> tuple[Edicao, ...]:
                 csts = dados["csts"]
                 simples = dados["simples"]
                 dispositivo = dados["dispositivo"]
+                descricao = dados.get("descricao_abreviada", "")
                 if (not re.fullmatch(r"SP[0-9]{6}", codigo)
                         or not isinstance(csts, list)
                         or not all(isinstance(cst, str) and re.fullmatch(r"[0-9]{2}", cst) for cst in csts)
                         or not isinstance(simples, bool)
-                        or not isinstance(dispositivo, str) or not dispositivo.strip()):
+                        or not isinstance(dispositivo, str) or not dispositivo.strip()
+                        or not isinstance(descricao, str)):
                     raise ValueError(f"linha inválida para {codigo}")
-                codigos[codigo] = Beneficio(frozenset(csts), simples, dispositivo)
+                codigos[codigo] = Beneficio(frozenset(csts), simples, dispositivo, descricao.strip())
             if not codigos:
                 raise ValueError("edição sem códigos")
             edicoes.append(Edicao(versao, inicio, fim, fonte, codigos))

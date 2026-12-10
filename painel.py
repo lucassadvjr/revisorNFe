@@ -625,6 +625,14 @@ class PainelHTTP(BaseHTTPRequestHandler):
             return
         if resultado.get("modo_analise") == "real" and "orientacao_entrada" not in resultado:
             resultado["orientacao_entrada"] = orientar_entrada(resultado)
+        tabela = resultado.get("tabela_cbenef") or {}
+        edicao = next((edicao for edicao in self.edicoes_cbenef if edicao.versao == tabela.get("versao")
+                      and edicao.fonte == tabela.get("fonte") and edicao.inicio.isoformat() == tabela.get("inicio")), None)
+        if edicao:
+            for item in resultado.get("itens", []):
+                beneficio = edicao.codigos.get(item.get("cbenef"))
+                if beneficio and beneficio.descricao_abreviada and beneficio.dispositivo == item.get("dispositivo_cbenef"):
+                    item.setdefault("descricao_cbenef", beneficio.descricao_abreviada)
         self._anexar_bluesoft(resultado)
         if fila := resultado.get("fila_ia"):
             if aviso := fila_ia.aviso_configuracao(fila, self.configuracao.analisador):
