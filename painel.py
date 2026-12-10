@@ -237,7 +237,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         pagina = pagina.replace("__DESTINO__", destino if destino in PAGINAS_RENDER else "/")
         pagina = pagina.replace("<!--ERRO-->", aviso if erro else "")
         pagina = pagina.replace("__ATRIBUTOS_SENHA__", 'aria-invalid="true" aria-describedby="erro-senha"' if erro else "")
-        self._responder(HTTPStatus.UNAUTHORIZED if erro else HTTPStatus.OK, pagina.encode(), "text/html; charset=utf-8")
+        # Em POST de navegação, no-referrer transforma Origin em null.
+        self._responder(HTTPStatus.UNAUTHORIZED if erro else HTTPStatus.OK, pagina.encode(),
+                        "text/html; charset=utf-8", referrer_policy="same-origin")
 
     def _login_render(self) -> None:
         self.close_connection = True
@@ -269,9 +271,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    def end_headers(self) -> None:
+    def end_headers(self, *, referrer_policy: str = "no-referrer") -> None:
         """Aplica as políticas de isolamento inclusive a respostas de erro."""
-        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Referrer-Policy", referrer_policy)
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         self.send_header("Content-Security-Policy",
@@ -279,13 +281,13 @@ class PainelHTTP(BaseHTTPRequestHandler):
                          "base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
         super().end_headers()
 
-    def _responder(self, status: HTTPStatus, dados: bytes, tipo: str) -> None:
+    def _responder(self, status: HTTPStatus, dados: bytes, tipo: str, *, referrer_policy: str = "no-referrer") -> None:
         self.send_response(status)
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(dados)))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-store")
-        self.end_headers()
+        self.end_headers(referrer_policy=referrer_policy)
         self.wfile.write(dados)
 
     def _json(self, status: HTTPStatus, dados: dict[str, object]) -> None:

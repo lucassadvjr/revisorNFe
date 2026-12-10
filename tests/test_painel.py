@@ -629,6 +629,7 @@ def test_render_restringe_painel_e_informa_versao(monkeypatch):
             resposta = cliente.getresponse()
             assert resposta.status == 200 and resposta.getheader("WWW-Authenticate") is None
             assert resposta.getheader("Cache-Control") == "no-store"
+            assert resposta.headers.get_all("Referrer-Policy") == ["same-origin"]
             formulario = resposta.read().decode()
             assert 'action="/login"' in formulario and 'value="/historico"' in formulario
             assert "senha-teste" not in formulario
@@ -641,18 +642,21 @@ def test_render_restringe_painel_e_informa_versao(monkeypatch):
             cliente.request("GET", "/api/historico", headers=headers)
             resposta = cliente.getresponse()
             assert resposta.status == 401
+            assert resposta.headers.get_all("Referrer-Policy") == ["no-referrer"]
             resposta.read()
 
             post = {**headers, "Content-Type": "application/x-www-form-urlencoded", "Origin": "https://revisor.onrender.com"}
             cliente.request("POST", "/login", "senha=errada&destino=%2Fhistorico", headers=post)
             resposta = cliente.getresponse()
             assert resposta.status == 401 and resposta.getheader("Set-Cookie") is None
+            assert resposta.headers.get_all("Referrer-Policy") == ["same-origin"]
             assert "Senha incorreta" in resposta.read().decode()
 
-            cliente.request("POST", "/login", "senha=senha-teste", headers={**post, "Origin": "https://outro.example"})
-            resposta = cliente.getresponse()
-            assert resposta.status == 403
-            resposta.read()
+            for origem in ("https://outro.example", "null"):
+                cliente.request("POST", "/login", "senha=senha-teste", headers={**post, "Origin": origem})
+                resposta = cliente.getresponse()
+                assert resposta.status == 403
+                resposta.read()
 
             cliente.request("POST", "/login", "senha=senha-teste&destino=%2Fhistorico", headers=post)
             resposta = cliente.getresponse()
