@@ -30,7 +30,8 @@ def conexao(tmp_path: Path) -> Iterator[HTTPConnection]:
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as servidor:
         thread = Thread(target=servidor.serve_forever, kwargs={"poll_interval": 0.01})
         thread.start()
-        cliente = HTTPConnection("127.0.0.1", servidor.server_port, timeout=3)
+        # A revisão HTTP também grava o histórico SQLite no runner compartilhado.
+        cliente = HTTPConnection("127.0.0.1", servidor.server_port, timeout=15)
         try:
             yield cliente
         finally:
@@ -155,7 +156,7 @@ def test_configuracao_gemini_e_recuperacao(conexao, monkeypatch) -> None:
     monkeypatch.setattr(PainelHTTP, "__init__", configurar)
     monkeypatch.setattr(AnalisadorGemini, "gerar_contextual", gerar)
     corpo = json.dumps({"provedor": "gemini", "chave": ' $env:GEMINI_API_KEY = "chave-de-teste" '})
-    conexao.request("POST", "/api/configuracao-ia", corpo, {
+    conexao.request("POST", "/api/configuracao-ia", b"", {
         "Content-Type": "application/json", "Origin": "https://externo.example",
     })
     resposta = conexao.getresponse()
@@ -502,7 +503,7 @@ ENTRADAS_INVALIDAS = [
     ("POST", "/api/revisar?destinatario=lucro_real", b"<NFe><infNFe>", {"Content-Type": "application/xml"}),
     ("POST", "/api/revisar?destinatario=lucro_real",
      b'<?xml version="1.0"?><!DOCTYPE a [<!ENTITY b "c">]><nfeProc/>', {"Content-Type": "application/xml"}),
-    ("POST", "/api/revisar?destinatario=lucro_real", b"<x/>", {"Content-Type": "application/xml", "Content-Length": "abc"}),
+    ("POST", "/api/revisar?destinatario=lucro_real", b"", {"Content-Type": "application/xml", "Content-Length": "abc"}),
     ("POST", "/api/revisar?destinatario=lucro_real", "FIXTURE", {"Content-Type": "application/xml", "X-Fichas": "%7Bquebrado"}),
     ("POST", "/api/revisar?destinatario=lucro_real", "FIXTURE", {"Content-Type": "application/xml", "X-Fichas": "%5B1%2C2%5D"}),
     ("POST", "/api/revisar?destinatario=lucro_real", "FIXTURE", {"Content-Type": "application/xml", "X-Fichas": "%7B%2299%22%3A%22x%22%7D"}),

@@ -20,6 +20,14 @@ executado (`python painel.py`).
 
 ## Regras do código
 
+O CI instala as dependências transitivas de `ci/pytest.txt`, `ci/chromium.txt` e `ci/seguranca.txt`
+com verificação de hashes. Para atualizar um lock, edite o arquivo `.in` correspondente e execute
+com uv 0.13.14 o comando registrado no cabeçalho do `.txt`. Gere primeiro o lock do pytest, pois
+o do Chromium usa as mesmas versões de teste. As Actions são fixadas por SHA, com a versão legível no comentário.
+
+O job de segurança bloqueia vulnerabilidades conhecidas encontradas pelo pip-audit e achados de
+severidade alta ou erros de análise no Bandit. Os relatórios JSON são publicados mesmo se o job falhar.
+
 - Validadores puros, retornando listas de mensagens; cada regra simplificada indica a fonte oficial, a
   vigência e o limite (veja `AGENTS.md`).
 - Alerta novo precisa de código estável em `revisor_fiscal/regras.py`.
