@@ -17,16 +17,18 @@ jobs:
         os: [ubuntu-latest, windows-latest]
         python: ["3.11", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install --require-hashes -r ci/pytest.txt
       - name: Testes do motor, da API e da persistência
         run: python -m pytest -q --ignore=tests/test_navegador.py --durations=15 --junitxml=relatorios/pytest.xml
       - name: Publicar relatório pytest
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pytest-${{ matrix.os }}-py${{ matrix.python }}
           path: relatorios/pytest.xml
@@ -42,11 +44,13 @@ jobs:
     name: Fluxos no Chromium
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - run: python -m pip install -r requirements.txt playwright==1.65.2
+      - run: python -m pip install --require-hashes -r ci/chromium.txt
       - run: python -m playwright install --with-deps chromium
       - name: Executar fluxos do painel
         run: python -m pytest -q tests/test_navegador.py --durations=15 --junitxml=relatorios/chromium.xml
@@ -61,7 +65,48 @@ jobs:
           PY
       - name: Publicar relatório Chromium
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pytest-chromium
           path: relatorios/chromium.xml
+
+  seguranca:
+    name: Auditorias pip-audit e Bandit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Instalar ferramentas de auditoria
+        id: ferramentas
+        run: |
+          python -m pip install --require-hashes -r ci/seguranca.txt
+          mkdir -p relatorios
+      - name: Auditar dependências fixadas com pip-audit
+        run: >
+          python -m pip_audit --strict --disable-pip --require-hashes --progress-spinner off
+          -r ci/pytest.txt -r ci/chromium.txt -r ci/seguranca.txt -f json -o relatorios/pip-audit.json
+      - name: Analisar o código com Bandit
+        if: ${{ !cancelled() && steps.ferramentas.outcome == 'success' }}
+        run: |
+          python -m bandit -r main.py painel.py revisor_fiscal -f json -o relatorios/bandit.json --exit-zero
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          relatorio = json.loads(Path("relatorios/bandit.json").read_text(encoding="utf-8"))
+          altos = [r for r in relatorio["results"] if r["issue_severity"] == "HIGH"]
+          for achado in altos:
+              print(f"{achado['filename']}:{achado['line_number']} {achado['test_id']} {achado['issue_text']}")
+          if altos or relatorio["errors"]:
+              raise SystemExit("Bandit encontrou achados altos ou erros de análise. Consulte o relatório JSON.")
+          PY
+      - name: Publicar relatórios de segurança
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: auditorias-seguranca
+          path: relatorios/*.json

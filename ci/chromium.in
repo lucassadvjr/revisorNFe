@@ -1,0 +1,2 @@
+-r pytest.in
+playwright==1.65.2
