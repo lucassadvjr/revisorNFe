@@ -30,7 +30,8 @@ def conexao(tmp_path: Path) -> Iterator[HTTPConnection]:
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as servidor:
         thread = Thread(target=servidor.serve_forever, kwargs={"poll_interval": 0.01})
         thread.start()
-        cliente = HTTPConnection("127.0.0.1", servidor.server_port, timeout=3)
+        # A revisão HTTP também grava o histórico SQLite no runner compartilhado.
+        cliente = HTTPConnection("127.0.0.1", servidor.server_port, timeout=15)
         try:
             yield cliente
         finally:
