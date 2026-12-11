@@ -209,6 +209,7 @@ def test_bluesoft_pela_tela(painel_real, navegador, tmp_path):
     erros = []
     pagina.on("pageerror", lambda e: erros.append(str(e)))
     pagina.goto(painel_real)
+    pagina.get_by_role("link", name="Configurações", exact=True).click()
     pagina.click("#referencias-bluesoft > summary")
     pagina.select_option("#tipo-referencia", "catalogo")
     pagina.fill("#texto-referencia", "Código\tProduto\tGTIN\tNCM\n10\tCERVEJA ORIGINAL LATA 269ML\t7891991307048\t22030000\n"
@@ -220,6 +221,7 @@ def test_bluesoft_pela_tela(painel_real, navegador, tmp_path):
     playwright_api.expect(pagina.locator("#estado-diagnostico")).to_contain_text("2 produtos")
     assert pagina.is_visible("#baixar-diagnostico")
     pagina.click("#referencias-bluesoft > summary")
+    pagina.get_by_role("link", name="Revisão", exact=True).click()
 
     _revisar(pagina, Path(__file__).parent / "fixtures" / "st_pauta_ibscbs.xml", destinatario="lucro_real", finalidade="revenda")
     playwright_api.expect(pagina.locator("#bluesoft-espelho")).to_be_visible()
@@ -285,7 +287,7 @@ def test_atalho_de_pendencia_abre_dialogo_ou_filtra_a_lista(painel_real, navegad
     total = int(painel.inner_text())
     assert total > 1
     painel.click()
-    playwright_api.expect(pagina.locator("#secao-alertas h3")).to_be_focused()
+    playwright_api.expect(pagina.get_by_role("heading", name="Alertas pendentes", exact=True)).to_be_focused()
 
     pagina.evaluate("""() => {
       const item = estadoPainel.resultado.itens[0].numero;
