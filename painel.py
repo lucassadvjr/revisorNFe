@@ -188,7 +188,8 @@ class _TentativasRender:
 
 
 # Easter egg privado (KOF '98 pelo EmulatorJS): arquivos do usuário em jogo/, nunca distribuídos pelo projeto.
-PASTA_JOGO = RAIZ / "jogo"
+# REVISOR_PASTA_JOGO aponta para outra pasta (ex.: disco persistente do Render, fora do repositório).
+PASTA_JOGO = Path(os.environ.get("REVISOR_PASTA_JOGO") or RAIZ / "jogo")
 TIPOS_JOGO = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json",
               ".wasm": "application/wasm", ".zip": "application/zip", ".data": "application/octet-stream",
               ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2"}

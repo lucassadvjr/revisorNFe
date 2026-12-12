@@ -343,3 +343,7 @@ A sessão do navegador dura oito horas. Clientes HTTP podem enviar a autenticaç
 Sem esse segredo, somente a verificação de saúde funciona. Configure o caminho de saúde como /healthz.
 A resposta registra o commit informado pela plataforma. Para manter o histórico entre deploys,
 use --banco com um caminho em disco persistente. A execução local continua em 127.0.0.1.
+
+Easter egg (uso privado): o painel procura os arquivos do emulador e as ROMs na pasta `jogo/` ou no caminho de
+`REVISOR_PASTA_JOGO`. No Render, use uma pasta no disco persistente (ex.: `/var/data/jogo`) e envie os arquivos pelo
+shell do serviço. Nenhuma ROM, BIOS ou núcleo vai para o repositório. A página `/jogo` fica atrás da mesma senha do painel.
