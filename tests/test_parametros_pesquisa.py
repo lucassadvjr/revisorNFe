@@ -98,6 +98,49 @@ def test_pesquisa_aceita_so_dominio_oficial_e_registra_descartes(tmp_path):
     assert registro["fontes_descartadas"] >= 1 and registro["consultado_em"] == "2026-12-05"
 
 
+def test_complemento_reusa_apenas_contexto_e_versao_compativeis(monkeypatch):
+    monkeypatch.setattr(pesquisa_web, "_CACHE", pesquisa_web.OrderedDict())
+    chamadas = []
+    fonte = "https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18"
+
+    def buscar(pergunta):
+        chamadas.append(pergunta)
+        if "Pesquisa complementar" not in pergunta:
+            return pesquisa_web.MARCADOR_LACUNA, []
+        return "Fonte candidata. Conferir descrição e vigência.", [{"uri": fonte}]
+
+    def consultar(data="2026-05-01", cnae="1020101"):
+        dados = {"emissao": data, "uf_emitente": "SP", "uf_destinatario": "SP", "finalidade_compra": "revenda",
+                 "contexto_declarado": {"cnae": cnae, "atividade": "fabricante"},
+                 "itens": [{"numero": 1, "ncm": "03043100", "descricao": "Filé de pescado resfriado", "cfop": "5101"}],
+                 "achados": [{"item": 1, "regra": "NCM_CEST", "severidade": "alerta"}]}
+        return pesquisa_web.pesquisar(dados, buscar, resolver=str, identidade_cache=("gemini", "teste"))
+
+    primeiro = consultar()
+    assert primeiro["metricas"]["chamadas"] == 2
+    assert primeiro["perguntas"][0]["fontes_oficiais"] == [fonte]
+    assert "CNAE principal declarado: 1020101" in chamadas[0]
+    assert "Distinga o CEST exigível da incidência de ICMS-ST" in chamadas[0]
+    assert consultar()["metricas"]["reusos_cache"] == 1
+    assert consultar("2025-03-01")["metricas"]["chamadas"] == 2
+    assert consultar(cnae="1020102")["metricas"]["chamadas"] == 2
+    monkeypatch.setattr(pesquisa_web, "VERSAO_CACHE", "versao-teste")
+    assert consultar()["metricas"]["chamadas"] == 2
+
+
+def test_pesquisa_sem_fonte_positiva_mantem_lacuna_sem_cache(tmp_path):
+    def buscar(_):
+        return "Nenhuma página foi retornada.", []
+
+    for _ in range(2):
+        dados = _dados(tmp_path, com_base=False)
+        registro = pesquisa_web.pesquisar(dados, buscar, resolver=str, identidade_cache=("gemini", "teste-lacuna"))
+        assert registro["metricas"]["reusos_cache"] == 0
+        assert 0 < registro["metricas"]["complementos"] <= pesquisa_web.MAX_COMPLEMENTOS
+        assert all(p["estado_cobertura"] == "cobertura_insuficiente" for p in registro["perguntas"])
+        assert not dados.get("fontes_legais")
+
+
 def test_falha_na_pesquisa_nao_interrompe(tmp_path):
     dados = _dados(tmp_path, com_base=False)
 

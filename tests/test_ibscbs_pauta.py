@@ -4,7 +4,12 @@ from datetime import date
 from io import BytesIO
 from pathlib import Path
 
-from revisor_fiscal.ibscbs import conferir_ibscbs, conferir_totais_ibscbs
+from revisor_fiscal.ibscbs import (
+    alertas_enquadramento_ibscbs,
+    conferir_enquadramento_ibscbs,
+    conferir_ibscbs,
+    conferir_totais_ibscbs,
+)
 from revisor_fiscal.models import Regime
 from revisor_fiscal.parser import ler_nfe
 from revisor_fiscal.regras import codigo_de
@@ -20,7 +25,7 @@ def _revisar(nota=None):
 def test_nota_coerente_sem_alertas_de_calculo():
     resultado = _revisar()
     codigos = {codigo_de(a) for a in resultado.alertas}
-    assert not codigos - {"CHAVE_AUSENTE", "PROTOCOLO_AUSENTE"}
+    assert codigos == {"CHAVE_AUSENTE", "PROTOCOLO_AUSENTE", "PIS_COFINS_NCM_CONDICAO"}
     item = resultado.itens[0]
     for regra in ("ICMS em reais", "Base do ICMS", "ICMS-ST", "FCP-ST", "IBS/CBS (cálculo)"):
         assert item["cobertura"][regra] == "verificado", regra
@@ -63,3 +68,44 @@ def test_reducao_de_aliquota_usa_aliquota_efetiva():
     conferencia = _c(item)
     assert conferencia["estado"] == "verificado"
     assert conferencia["parcelas"]["IBS UF"]["aliquota_cheia"] == "0.10"
+    enquadramento = conferir_enquadramento_ibscbs(item, date(2026, 11, 30))
+    assert enquadramento["estado"] == "divergente"
+    assert "000001" in enquadramento["divergencias"][0]
+    assert codigo_de(alertas_enquadramento_ibscbs(enquadramento)[0]) == "IBSCBS_CLASSIFICACAO_INCONSISTENTE"
+
+
+def test_cesta_ibscbs_registra_hipotese_sem_depender_do_grupo_xml() -> None:
+    """A posição de filés gera investigação, sem afirmar alíquota zero ou vigência extrapolada."""
+    base = ler_nfe(XML).itens[0]
+    for ncm in ("03043100", "03043290"):
+        item = replace(base, ncm=ncm, ibscbs={})
+        enquadramento = conferir_enquadramento_ibscbs(item, date(2026, 11, 30))
+        assert enquadramento["estado"] == "inconclusivo"
+        assert enquadramento["hipotese_cesta"]["classe_candidata"] == "200003"
+        assert codigo_de(alertas_enquadramento_ibscbs(enquadramento)[0]) == "IBSCBS_ENQUADRAMENTO_PENDENTE"
+        assert conferir_enquadramento_ibscbs(item, date(2025, 12, 31)) is None
+
+
+def test_reducao_integral_compativel_com_classe_mantem_merito_pendente() -> None:
+    """O código e o percentual compatíveis são insuficientes para confirmar o benefício."""
+    base = ler_nfe(XML).itens[0]
+    reducoes = {f"pRedAliq{sufixo}": "100" for sufixo in ("IBSUF", "IBSMun", "CBS")}
+    item = replace(base, ncm="03044100", ibscbs={"CST": "200", "cClassTrib": "200003", **reducoes})
+    enquadramento = conferir_enquadramento_ibscbs(item, date(2026, 11, 30))
+    assert enquadramento["estado"] == "inconclusivo"
+    assert enquadramento["divergencias"] == []
+    assert enquadramento["reducao_tabela"] == "100"
+    assert "espécie" in enquadramento["hipotese_cesta"]["motivo"]
+    fora_recorte = conferir_enquadramento_ibscbs(item, date(2027, 1, 1))
+    assert fora_recorte["reducao_tabela"] is None
+    assert fora_recorte["hipotese_cesta"] is None
+
+
+def test_cst_e_classe_incompativeis_sem_base_calculavel() -> None:
+    """O conflito estrutural é identificado mesmo sem valores para calcular."""
+    base = ler_nfe(XML).itens[0]
+    item = replace(base, ibscbs={"CST": "000", "cClassTrib": "200003"})
+    assert conferir_ibscbs(item) is None
+    resultado = conferir_enquadramento_ibscbs(item, date(2026, 11, 30))
+    assert resultado["estado"] == "divergente"
+    assert resultado["divergencias"] == ["CST 000 incompatível com cClassTrib 200003."]

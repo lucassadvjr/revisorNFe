@@ -93,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
         resultado = revisar(
             nota, emitente, regimes["regime_destinatario"] or Regime.A_CONFIRMAR, contexto=contexto, fichas=fichas,
             ncm_cest=catalogo, edicoes_cbenef=edicoes, demonstracao=not args.real, catalogo_cest=cest,
-            tolerancias=tolerancias,
+            tolerancias=tolerancias, finalidade_compra=args.finalidade or "",
         )
         saida = resultado.para_saida(nota, demonstracao=not args.real)
         if args.real and resultado.status == "revisada":

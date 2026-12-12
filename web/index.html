@@ -19,13 +19,14 @@
   <script src="/js/rotas.js" defer></script>
   <script src="/js/movimento.js" defer></script>
   <script src="/js/circuito.js" defer></script>
+  <script src="/js/arena.js" defer></script>
 </head>
 <body>
   <a class="pular-resultado" href="#resultado">Pular para o resultado</a>
   <header class="masthead">
     <div class="wrap masthead-content">
-      <div class="brand"><button type="button" class="monogram chip-rf" id="abrir-circuito" aria-label="RF: abrir jogo Circuito 55" aria-haspopup="dialog" title="RF · abrir circuito oculto">RF</button><span>Revisor Fiscal</span></div>
-      <nav class="atalhos" aria-label="Navegação principal"><a href="/revisao" data-rota>Revisão</a><a href="/historico" data-rota>Histórico</a><a href="/configuracoes" data-rota>Configurações</a></nav>
+      <div class="brand"><button type="button" class="monogram chip-rf" id="abrir-arena" aria-label="RF: abrir Arena 55" aria-haspopup="dialog" title="Abrir Arena 55">RF</button><span>Revisor Fiscal</span></div>
+      <nav class="atalhos" aria-label="Navegação principal"><a href="/revisao" data-rota>Revisão</a><a href="/historico" data-rota>Histórico</a><a href="/guia-entrada" data-rota>Guia de entrada</a><a href="/configuracoes" data-rota>Configurações</a></nav>
       <label class="tema-controle">Tema <select id="tema-painel"><option value="auto">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
     </div>
   </header>
@@ -149,6 +150,13 @@
             <div data-tom="aviso"><dt>Alertas pendentes</dt><dd id="total-alertas"></dd></div>
             <div data-tom="ok"><dt>Conferidos</dt><dd id="total-conferidos">0</dd></div>
           </dl>
+          <section id="diagnostico-tributario" class="diagnostico-tributario" aria-labelledby="titulo-diagnostico" hidden>
+            <div class="secao-cabecalho">
+              <h3 id="titulo-diagnostico">Diagnóstico tributário por produto</h3>
+              <label>Item <select id="diagnostico-item"></select></label>
+            </div>
+            <div id="diagnostico-conteudo"></div>
+          </section>
           <section id="secao-erros" hidden><div class="secao-cabecalho"><h3>Divergências</h3><p class="hint">Apontadas pelo motor. Resolva antes de concluir a entrada.</p></div><ul id="erros"></ul></section>
           <section id="secao-alertas" hidden><div class="secao-cabecalho"><h3>Alertas pendentes</h3><p class="hint">Agrupados por apontamento. Registre a decisão para o grupo ou escolha os itens.</p></div>
             <p class="acoes-pesquisa"><button type="button" class="subtle" id="pesquisar-pendencias" hidden>Pesquisar pendências com a IA</button>
@@ -193,6 +201,7 @@
               <ul id="bluesoft-pendencias" class="hint"></ul>
             </section>
             <button type="button" class="subtle" id="baixar-entrada">Baixar planilha da entrada (CSV)</button>
+            <a href="/guia-entrada" data-rota>Comparar regimes no guia de entrada</a>
             <p class="links-entrada"><a href="https://ajuda.bluesoft.com.br/sistema/melhoria/melhoria-estoques-e-nf-e-tela-de-confronto-nf-e-x-pedido/104238" target="_blank" rel="noopener noreferrer">Confronto no Bluesoft</a> · <a href="/blueajuda">Ajuda passo a passo do Bluesoft</a> ·
               <a href="https://www.fazenda.sp.gov.br/vdtit/consultarvotos.aspx?cdvoto=4343175" target="_blank" rel="noopener noreferrer">CFOPs de compra em SP</a></p>
           </section>
@@ -295,6 +304,47 @@
       </div>
       <p class="hint" id="historico-estado" role="status"></p>
       <ul id="historico-lista"></ul>
+    </section>
+    <section id="pagina-guia-entrada" class="sheet guia-entrada" aria-labelledby="titulo-guia-entrada" hidden>
+      <header class="guia-cabecalho">
+        <h1 id="titulo-guia-entrada" tabindex="-1">Guia de entrada de NF-e</h1>
+        <p>Compare os regimes de ICMS do fornecedor e da loja em São Paulo na data da operação.</p>
+        <a href="/revisao" data-rota>Voltar à revisão</a>
+      </header>
+      <div class="guia-cenarios">
+        <article>
+          <h2>Loja no Simples com ICMS no DAS</h2>
+          <p><strong>Crédito na entrada: R$ 0,00.</strong> Preserve os valores do XML para confrontar a NF-e com o pedido, inclusive quando o fornecedor do regime normal destaca ICMS.</p>
+          <p>Os 4% de certas saídas interestaduais com mercadoria importada são uma alíquota da operação do fornecedor. A loja continua com crédito de entrada zero neste cenário.</p>
+        </article>
+        <article>
+          <h2>Loja no RPA e fornecedor do Simples</h2>
+          <p>Na compra para comercialização ou industrialização, verifique se o fornecedor informou a permissão e o valor do crédito no XML, em conformidade com o art. 23 da LC 123/2006.</p>
+          <p>Confira o CSOSN, o percentual <code>pCredSN</code> e o valor <code>vCredICMSSN</code>. Exemplo: 2,50% informados e R$ 25,00 de crédito em uma base ilustrativa de R$ 1.000,00, quando atendidas as condições legais.</p>
+        </article>
+        <article>
+          <h2>Loja no RPA e fornecedor no regime normal</h2>
+          <p>Na compra para revenda ou industrialização, confronte o ICMS próprio destacado, a escrituração e o direito ao crédito. Uso e consumo, ativo, diferimento e substituição tributária exigem verificações próprias.</p>
+        </article>
+        <article>
+          <h2>Regime da loja a confirmar</h2>
+          <p>Deixe o crédito pendente no Revisor. Confirme no cadastro e com o contador se o ICMS está no DAS ou no RPA, inclusive em caso de sublimite.</p>
+        </article>
+      </div>
+      <h2>Conferência no ERP</h2>
+      <ol>
+        <li>Vincule o pedido e compare produto, unidade, quantidade e valores com o XML.</li>
+        <li>Confirme a finalidade da compra e a rota. Na compra comum sem ST para revenda, use como referência 1.102 na operação interna ou 2.102 na interestadual. Para industrialização, 1.101 ou 2.101.</li>
+        <li>Compare o destaque do fornecedor com o crédito da loja. Confira separadamente ST, diferencial de alíquota, benefícios e regras especiais antes de concluir a entrada.</li>
+      </ol>
+      <details>
+        <summary>Fontes oficiais</summary>
+        <ul>
+          <li><a href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm#art23">LC 123/2006, art. 23 · créditos e Simples Nacional</a></li>
+          <li><a href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp87.htm#art20">LC 87/1996, arts. 20 e 33 · crédito de ICMS</a></li>
+          <li><a href="https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/congresso/rsf-13-2012.htm">Resolução do Senado 13/2012 · alíquota interestadual de 4%</a></li>
+        </ul>
+      </details>
     </section>
     <section id="configuracoes" aria-labelledby="titulo-config" hidden>
       <h1 id="titulo-config" tabindex="-1">Configurações</h1>
@@ -427,6 +477,26 @@
     <footer class="rodape-painel"><small>© 2026 Lucas Andrade. Todos os direitos reservados.</small><span>Processamento local <span aria-hidden="true">·</span> Cobertura fiscal parcial</span></footer>
   </main>
   <article id="espelho"></article>
+  <dialog id="arena" aria-labelledby="arena-titulo" aria-describedby="arena-regra">
+    <div class="circuito-topo"><h2 id="arena-titulo">Arena 55</h2><form method="dialog"><button aria-label="Fechar Arena 55">×</button></form></div>
+    <p id="arena-regra">Avance para golpear e defenda a investida. Use ← → para mover, Z para golpear e X para defender.</p>
+    <div class="arena-vida">
+      <label>Lume <progress id="arena-vida-jogador" value="100" max="100"></progress></label>
+      <label>Basalto <progress id="arena-vida-rival" value="100" max="100"></progress></label>
+    </div>
+    <canvas id="arena-tela" width="480" height="220" aria-hidden="true"></canvas>
+    <p id="arena-estado" role="status">Pronto para lutar.</p>
+    <div class="arena-comandos" id="arena-comandos" aria-label="Comandos da luta">
+      <button type="button" data-arena="esquerda">← Esquerda</button>
+      <button type="button" data-arena="direita">Direita →</button>
+      <button type="button" data-arena="golpe">Golpear</button>
+      <button type="button" data-arena="defesa">Defender</button>
+    </div>
+    <div class="arena-comandos">
+      <button type="button" id="arena-iniciar" autofocus>Iniciar luta</button>
+      <button type="button" id="abrir-circuito">Circuito 55</button>
+    </div>
+  </dialog>
   <dialog id="circuito" aria-labelledby="circuito-titulo" aria-describedby="circuito-regra">
     <div class="circuito-topo"><h2 id="circuito-titulo">Circuito 55</h2><form method="dialog"><button aria-label="Fechar jogo">×</button></form></div>
     <p id="circuito-regra">Apague todos os nós. Cada toque inverte o nó escolhido e seus vizinhos na horizontal e na vertical.</p>

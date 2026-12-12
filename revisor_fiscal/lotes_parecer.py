@@ -203,7 +203,11 @@ def gerar_por_grupos(dados: dict, analisador: AnalisadorContextual | None, salva
         dados.pop("instrucoes_revisor", None)
     buscar = getattr(analisador, "pesquisar", None)
     if config["pesquisa_web"] and callable(buscar) and "pesquisa_web" not in dados:
-        pesquisa_web.pesquisar(dados, buscar)  # retomada não repete: o registro fica em dados
+        provedor_busca = getattr(buscar, "__self__", None)
+        provedor = getattr(provedor_busca, "provedor", None)
+        modelo = getattr(provedor_busca, "modelo", None)
+        identidade = (provedor, modelo) if isinstance(provedor, str) and isinstance(modelo, str) else None
+        pesquisa_web.pesquisar(dados, buscar, identidade_cache=identidade)  # retomada usa o registro em dados
     if "pesquisa_web" in dados:
         dados["estado_pesquisa_fiscal"] = ("pesquisa registrada" if dados["pesquisa_web"].get("perguntas")
                                          else "sem perguntas elegíveis")

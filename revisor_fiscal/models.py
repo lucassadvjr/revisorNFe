@@ -84,6 +84,7 @@ class Item:
     # Grupo O (IPI): grupo (IPITrib/IPINT), cEnq, CST, vBC, pIPI, qUnid, vUnid e vIPI.
     ipi: dict[str, str] = field(default_factory=dict)
     n_fci: str | None = None  # I70: número da FCI (Convênio ICMS 38/2013), origens 3, 5 e 8
+    referencias_informacoes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -118,6 +119,7 @@ class Nota:
     referencias: tuple[str, ...] = ()  # BA02: chaves refNFe (devolução, complementar, ajuste)
     ie_st_emitente: str | None = None  # IEST: inscrição do emitente como substituto tributário na UF de destino
     avisos_leitura: tuple[str, ...] = ()  # correções feitas ao ler um XML fora do padrão
+    referencias_informacoes: tuple[str, ...] = ()
 
     def regime_emitente_xml(self) -> Regime:
         """Converte o CRT sem presumir o regime federal de apuração do lucro."""

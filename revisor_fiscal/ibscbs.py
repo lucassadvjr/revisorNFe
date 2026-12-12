@@ -1,17 +1,23 @@
-"""Aritmética do IBS e da CBS destacados na NF-e (Reforma Tributária do Consumo).
+"""Aritmética e recorte de classificação de IBS/CBS na NF-e.
 
 Confere somente o leiaute: valor = base × alíquota (a efetiva, pAliqEfet, quando há gRed), vIBS = vIBSUF + vIBSMun e a soma dos itens
 contra IBSCBSTot. Fonte: NT 2025.002 (grupos IBSCBS e IBSCBSTot), Portal Nacional da NF-e.
-Limites: a composição da base (exclusões do período de transição), cClassTrib, diferimento,
-redução de alíquota e crédito presumido não são avaliados; em 2026 os valores são informativos.
-Pendente: validar a base com a LC 214/2025 e com o contador antes de transformar em regra de mérito.
+O recorte CST/cClassTrib e a hipótese do art. 125 são avaliados separadamente.
+Pendente: importar a tabela oficial versionada completa, tratar os demais regimes, validar a composição
+da base e obter elementos da operação para concluir o enquadramento jurídico.
 """
 import re
+from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 
 from .models import Item, Nota
 
 FONTE = "https://www.nfe.fazenda.gov.br/portal/principal.aspx"
+FONTE_NT = "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=B7DBKw%2BUPbs%3D"
+FONTE_CLASSIFICACAO = "https://dfe-portal.svrs.rs.gov.br/Cff/ClassificacaoTributaria"
+FONTE_CESTA_IBSCBS = "https://www2.camara.leg.br/legin/fed/leicom/2025/leicomplementar-214-16-janeiro-2025-796905-normaatualizada-pl.pdf#page=261"
+# Recorte explícito de classificações consultadas na tabela técnica. Não é catálogo de vigência integral.
+_REDUCAO_POR_CLASSE = {"000001": Decimal(0), "200003": Decimal(100)}
 CENTAVO = Decimal("0.01")
 _NUMERO = re.compile(r"[0-9]{1,13}(?:\.[0-9]{1,4})?")
 PARES = (("IBS UF", "pIBSUF", "vIBSUF", "IBSUF"), ("IBS município", "pIBSMun", "vIBSMun", "IBSMun"),
@@ -51,6 +57,86 @@ def conferir_ibscbs(item: Item) -> dict[str, object] | None:
         return {"estado": "inconclusivo", "motivo": "Alíquotas ou valores do IBS/CBS ausentes."}
     return {"estado": "divergente" if divergentes else "verificado", "base": str(base),
             "parcelas": parcelas, "divergencias": divergentes, "fonte": FONTE}
+
+
+def _hipotese_cesta(ncm: str, emissao: date | None) -> dict[str, str] | None:
+    if emissao is None or emissao.year != 2026 or not re.fullmatch(r"0304[0-9]{4}", ncm):
+        return None
+    # As subposições abaixo contêm exceções por espécie e não podem ser decididas por posição.
+    exige_especie = ncm[:5] in {"03044", "03045", "03047", "03048", "03049"}
+    return {
+        "fonte": FONTE_CESTA_IBSCBS,
+        "dispositivo": "LC 214/2025, art. 125 e Anexo I, item 20(c)",
+        "classe_candidata": "200003",
+        "estado": "condicional",
+        "motivo": (
+            "O NCM declarado pertence à posição 03.04. Confirme NCM, descrição, venda e destinação à alimentação humana."
+            + (" Confirme também a espécie, pois a subposição contém exceções no item 20(c)." if exige_especie else "")
+        ),
+    }
+
+
+def conferir_enquadramento_ibscbs(item: Item, emissao: date | None) -> dict[str, object] | None:
+    """Triagem estrutural e jurídica independente do valor calculado.
+
+    Compara formatos, coerência CST/cClassTrib e percentuais nos dois códigos do recorte técnico de 2026.
+    O art. 125 gera uma hipótese condicional, inclusive quando o XML omite IBSCBS.
+    """
+    campos = item.ibscbs
+    hipotese = _hipotese_cesta(item.ncm, emissao)
+    if not campos and not hipotese:
+        return None
+    cst, classe = campos.get("CST", ""), campos.get("cClassTrib", "")
+    evidencias = []
+    pendencias = []
+    if campos:
+        if not re.fullmatch(r"[0-9]{3}", cst) or not re.fullmatch(r"[0-9]{6}", classe):
+            pendencias.append("CST ou cClassTrib ausente ou com formato inválido.")
+        elif classe[:3] != cst:
+            evidencias.append(f"CST {cst} incompatível com cClassTrib {classe}.")
+    esperado = _REDUCAO_POR_CLASSE.get(classe) if emissao and emissao.year == 2026 else None
+    for nome, _, _, sufixo in PARES:
+        campo = f"pRedAliq{sufixo}"
+        if campo not in campos:
+            if esperado == 100:
+                pendencias.append(f"{nome}: percentual de redução não localizado no XML.")
+            continue
+        declarado = _dec(campos[campo])
+        if declarado is None or declarado > 100:
+            evidencias.append(f"{nome}: percentual de redução inválido no XML.")
+        elif esperado is not None and declarado != esperado:
+            evidencias.append(f"{nome}: redução de {declarado}% incompatível com cClassTrib {classe}, referência {esperado}%.")
+        elif declarado == 100 and (efetiva := _dec(campos.get(f"pAliqEfet{sufixo}"))) is not None and efetiva != 0:
+            evidencias.append(f"{nome}: redução de 100% com alíquota efetiva declarada de {efetiva}%.")
+    if campos and esperado is None:
+        pendencias.append("O cClassTrib não está coberto pelo recorte da tabela oficial para a data de emissão.")
+    if hipotese:
+        pendencias.append("A hipótese de alíquota zero da cesta básica depende de comprovação do enquadramento.")
+    elif classe == "200003":
+        pendencias.append("Confira o enquadramento do produto e da venda no art. 125 e Anexo I da LC 214/2025.")
+    return {
+        "estado": "divergente" if evidencias else "inconclusivo" if pendencias else "verificado",
+        "cst": cst,
+        "cclasstrib": classe,
+        "reducao_tabela": str(esperado) if esperado is not None else None,
+        "divergencias": evidencias,
+        "pendencias": pendencias,
+        "hipotese_cesta": hipotese,
+        "fonte": FONTE_NT,
+        "fonte_tabela": FONTE_CLASSIFICACAO,
+        "alcance": "Compatibilidade documental de CST/cClassTrib e percentuais no recorte de 2026.",
+    }
+
+
+def alertas_enquadramento_ibscbs(conferencia: dict[str, object]) -> list[str]:
+    """Mantém incompatibilidades e pendências relevantes distintas da checagem de valores."""
+    divergencias = conferencia["divergencias"]
+    if isinstance(divergencias, list) and divergencias:
+        return ["IBS/CBS: inconsistência de classificação ou redução. " + " ".join(divergencias)]
+    pendencias = conferencia["pendencias"]
+    if not isinstance(pendencias, list) or not pendencias:
+        return []
+    return ["IBS/CBS: enquadramento não concluído. " + " ".join(pendencias)]
 
 
 def conferir_totais_ibscbs(nota: Nota) -> list[str]:

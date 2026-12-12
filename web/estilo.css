@@ -1406,3 +1406,76 @@ table.memoria tr[data-estado="inconclusivo"] { background: var(--aviso-fundo); }
 @media screen and (prefers-reduced-motion: no-preference) {
   .resumo-revisao .conclusao { transition: background-color 160ms ease, border-color 160ms ease; }
 }
+.diagnostico-tributario {
+  margin-block: 20px;
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--papel-2);
+}
+.diagnostico-tributario .secao-cabecalho { flex-wrap: wrap; gap: 10px; }
+.diagnostico-tributario label { display: grid; gap: 4px; min-width: 0; max-width: min(100%, 24rem); }
+#diagnostico-item { max-width: 100%; min-height: 44px; }
+.matriz-tributaria {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.matriz-tributaria > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-p);
+  background: var(--papel);
+  overflow-wrap: anywhere;
+}
+.matriz-tributaria > li > p, .matriz-tributaria > li > details { width: 100%; margin: 0; }
+.matriz-tributaria a { color: var(--marca-forte); }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .matriz-tributaria { animation: entrada-tela 160ms ease-out; }
+}
+.guia-entrada { margin-block: 24px; }
+.guia-cabecalho { margin-bottom: 20px; }
+.guia-cabecalho h1 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.6rem); }
+.guia-cenarios {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.guia-cenarios article {
+  padding: 14px 18px;
+  border: 1px solid var(--linha);
+  border-inline-start: 3px solid var(--marca);
+  border-radius: var(--raio-p);
+  background: var(--papel-2);
+}
+.guia-cenarios h2 { margin: 0; font-size: 1.05rem; }
+.guia-cenarios p:last-child { margin-bottom: 0; }
+.guia-entrada li + li { margin-top: .4em; }
+#arena {
+  width: min(36rem, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: clamp(12px, 3vw, 24px);
+  border: 1px solid #517879;
+  border-radius: 16px;
+  color: #e8f1ff;
+  background: #172034;
+}
+#arena::backdrop { background: #071323d9; }
+#arena h2 { margin: 0; color: #a7ffda; font: 800 clamp(1.4rem, 5vw, 2rem) var(--mono); }
+#arena button { background: #25415a; color: #f3f9ff; border: 1px solid #6c879c; min-height: 44px; }
+#arena button:disabled { opacity: .5; }
+#arena button:focus-visible { outline: 2px solid #ffcf83; outline-offset: 2px; }
+#arena-tela { display: block; width: 100%; height: auto; border-radius: 8px; image-rendering: pixelated; }
+.arena-vida, .arena-comandos { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-block: 8px; }
+.arena-vida label { flex: 1 1 8rem; }
+.arena-vida progress { display: block; width: 100%; accent-color: #6bf0c4; }
+#arena-vida-rival { accent-color: #ff834f; }
+.arena-comandos button { flex: 1 1 auto; }

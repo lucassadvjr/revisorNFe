@@ -57,17 +57,19 @@ LIMITE_XML = 5 * 1024 * 1024
 ROTA_REVISAO_HISTORICO = r"/api/historico/([1-9][0-9]{0,17})"
 COOKIE_RENDER = "__Host-revisor-sessao"
 DURACAO_SESSAO_RENDER = 8 * 60 * 60
-PAGINAS_RENDER = frozenset({"/", "/revisao", "/historico", "/configuracoes", "/blueajuda"})
+PAGINAS_RENDER = frozenset({"/", "/revisao", "/historico", "/guia-entrada", "/configuracoes", "/blueajuda"})
 # Finalidade da compra pela loja: muda o CFOP de entrada e o direito ao crédito no ERP.
 FINALIDADES = frozenset({"", *ROTULOS_FINALIDADE})
 ARQUIVOS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/revisao": ("index.html", "text/html; charset=utf-8"),
     "/historico": ("index.html", "text/html; charset=utf-8"),
+    "/guia-entrada": ("index.html", "text/html; charset=utf-8"),
     "/configuracoes": ("index.html", "text/html; charset=utf-8"),
     "/js/rotas.js": ("js/rotas.js", "text/javascript; charset=utf-8"),
     "/js/movimento.js": ("js/movimento.js", "text/javascript; charset=utf-8"),
     "/js/circuito.js": ("js/circuito.js", "text/javascript; charset=utf-8"),
+    "/js/arena.js": ("js/arena.js", "text/javascript; charset=utf-8"),
     "/estilo.css": ("estilo.css", "text/css; charset=utf-8"),
     "/js/base.js": ("js/base.js", "text/javascript; charset=utf-8"),
     "/js/formulario.js": ("js/formulario.js", "text/javascript; charset=utf-8"),
@@ -1310,7 +1312,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 edicoes_cbenef=self.edicoes_cbenef if destino.path != "/api/exemplo" else (),
                 demonstracao=demonstracao,
                 catalogo_cest=self.catalogo_cest, contexto=contexto, fichas=fichas,
-                tolerancias=self._tolerancias_ativas(),
+                tolerancias=self._tolerancias_ativas(), finalidade_compra=finalidade,
             )
         except XMLInvalido as exc:
             self._json(HTTPStatus.BAD_REQUEST, {

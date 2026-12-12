@@ -14,4 +14,5 @@ def test_todo_arquivo_servido_existe():
 
 def test_html_nao_carrega_recurso_externo():
     html = (WEB / "index.html").read_text(encoding="utf-8")
-    assert not re.search(r"(?:src|href)=[\"']https?://(?!ajuda\.bluesoft|www\.fazenda\.sp)", html)
+    assert not re.search(r'''\bsrc\s*=\s*["']https?://''', html, re.IGNORECASE)
+    assert not re.search(r'''<link\b[^>]*\bhref\s*=\s*["']https?://''', html, re.IGNORECASE)

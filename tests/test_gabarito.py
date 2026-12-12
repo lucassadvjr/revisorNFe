@@ -24,7 +24,7 @@ def pasta(tmp_path):
 
 @pytest.mark.parametrize("texto,esperado", [
     ("Crédito do ICMS destacado: R$ 1.120,50 (carga efetiva 12,00%).", ("sim", "1120.50")),
-    ("Confirme o regime da loja. Crédito do ICMS destacado: R$ 18,11.", ("sim", "18.11")),
+    ("Confirme o regime da loja. Crédito do ICMS destacado: R$ 18,11.", ("confirmar", "")),
     ("Crédito do Simples permitido: R$ 12,50 (1,25%).", ("sim", "12.50")),
     ("Sem crédito: mercadoria com ICMS-ST; a saída subsequente não tem débito próprio.", ("nao", "")),
     ("Ativo imobilizado com ICMS-ST: ...; confirme com o contador.", ("confirmar", "")),

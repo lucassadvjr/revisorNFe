@@ -261,6 +261,7 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
             {"itens": sorted(numeros.intersection(registro["itens"])),
              **({"regra": registro["regra"]} if registro.get("regra") else {}),
              "resultado": ("falhou" if registro.get("erro") else
+                           "cobertura insuficiente" if registro.get("estado_cobertura") == "cobertura_insuficiente" else
                            "fontes candidatas" if registro.get("fontes_oficiais") else "sem fonte oficial retornada")}
             for registro in dados["pesquisa_web"].get("perguntas", [])
             if numeros.intersection(registro["itens"])

@@ -77,6 +77,7 @@ def test_circuito_oculto(painel_real, navegador):
     """Resolve as três fases, reinicia e volta ao painel pelo teclado."""
     pagina = navegador.new_page()
     pagina.goto(painel_real)
+    pagina.locator("#abrir-arena").press("Enter")
     gatilho = pagina.locator("#abrir-circuito")
     gatilho.focus()
     gatilho.press("Enter")
@@ -91,6 +92,27 @@ def test_circuito_oculto(painel_real, navegador):
     playwright_api.expect(estado).to_contain_text("Fase 1/3 · Jogadas: 0")
     pagina.keyboard.press("Escape")
     playwright_api.expect(gatilho).to_be_focused()
+    pagina.close()
+
+
+def test_arena_original_na_logo(painel_real, navegador) -> None:
+    """Abre a luta original, aplica dano e devolve o foco à logo ao fechar."""
+    pagina = navegador.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    pagina.clock.install()
+    pagina.goto(painel_real)
+    logo = pagina.locator("#abrir-arena")
+    logo.click()
+    arena = pagina.get_by_role("dialog", name="Arena 55")
+    playwright_api.expect(arena).to_be_visible()
+    pagina.get_by_role("button", name="Iniciar luta").click()
+    for _ in range(5):
+        pagina.keyboard.press("ArrowRight")
+        pagina.clock.run_for(230)
+    pagina.keyboard.press("z")
+    assert int(pagina.locator("#arena-vida-rival").get_attribute("value")) < 100
+    pagina.keyboard.press("Escape")
+    playwright_api.expect(arena).to_be_hidden()
+    playwright_api.expect(logo).to_be_focused()
     pagina.close()
 
 
@@ -142,6 +164,41 @@ def test_resultado_foca_e_pagina_mil_itens_distintos(painel_real, navegador) -> 
     pagina.locator("#memoria-so-divergencias").uncheck()
     playwright_api.expect(memoria.locator("tbody tr:visible")).to_have_count(2)
     assert pagina.evaluate("document.documentElement.scrollWidth === innerWidth")
+    pagina.close()
+
+
+def test_matriz_exibe_alerta_juridico_e_referencia_revogada(painel_real, navegador, tmp_path) -> None:
+    """A matriz móvel separa cálculo e fundamentos e mantém a incerteza do CEST."""
+    from test_auditoria_pescado import XML
+
+    arquivo = tmp_path / "pescado-sintetico.xml"
+    arquivo.write_bytes(XML)
+    pagina = navegador.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    pagina.goto(painel_real)
+    _revisar(pagina, arquivo, destinatario="lucro_real", finalidade="revenda")
+    matriz = pagina.locator("#diagnostico-tributario")
+    for texto in ("ICMS · enquadramento jurídico", "CNAE principal", "CEST · obrigação documental",
+                  "ICMS-ST · incidência", "Referência revogada"):
+        playwright_api.expect(matriz).to_contain_text(texto)
+    assert pagina.evaluate("document.documentElement.scrollWidth === innerWidth")
+    pagina.close()
+
+
+def test_guia_entrada_preserva_rascunho_e_abre_por_url(painel_real, navegador) -> None:
+    """O guia funciona como rota direta e preserva o XML ao voltar à revisão."""
+    pagina = navegador.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    pagina.goto(painel_real)
+    campo = pagina.locator("#xml-colado")
+    campo.fill("<NFe/>")
+    pagina.get_by_role("link", name="Guia de entrada", exact=True).click()
+    titulo = pagina.get_by_role("heading", name="Guia de entrada de NF-e")
+    playwright_api.expect(titulo).to_be_focused()
+    playwright_api.expect(pagina.locator("#pagina-guia-entrada")).to_contain_text("R$ 0,00")
+    assert pagina.evaluate("document.documentElement.scrollWidth === innerWidth")
+    pagina.get_by_role("link", name="Voltar à revisão").click()
+    playwright_api.expect(campo).to_have_value("<NFe/>")
+    pagina.goto(painel_real + "guia-entrada")
+    playwright_api.expect(titulo).to_be_visible()
     pagina.close()
 
 

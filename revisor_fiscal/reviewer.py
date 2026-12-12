@@ -3,7 +3,10 @@ from datetime import date
 from .diferimento import conferir_diferimento
 from .fcp import conferir_fcp
 from .memoria_calculo import montar_memoria
-from .ibscbs import conferir_ibscbs, conferir_totais_ibscbs
+from .ibscbs import (alertas_enquadramento_ibscbs, conferir_enquadramento_ibscbs, conferir_ibscbs,
+                     conferir_totais_ibscbs)
+from .icms_pescado import alertas_icms_pescado, conferir_icms_pescado
+from .referencias_declaradas import referencias_declaradas
 from .embalagem import conferir_gtin
 from .ipi import alertas_ipi, conferir_ipi
 from .interestadual import mva_equivalentes
@@ -36,7 +39,7 @@ from .models import UFS_DESTINO_REVISADAS, Item, Nota, Regime
 from .tolerancias import PADRAO, Tolerancias
 from .pmpf import conferir_iva_refrigerante, conferir_pmpf
 from .validators import (
-    INICIO_CBENEF_SP, alertas_cest, indica_st, alertas_item, validar_cbenef, validar_crt,
+    INICIO_CBENEF_SP, alertas_cest, conferir_enquadramento_cest, indica_st, alertas_item, validar_cbenef, validar_crt,
     validar_ncm_cest, validar_regime, validar_st, validar_cfop,
 )
 
@@ -79,6 +82,7 @@ def revisar(
     analisador: Analisador | None = None,
     demonstracao: bool = False,
     contexto: Contexto = Contexto(),
+    finalidade_compra: str = "",
     fichas: dict[str, str] | None = None,
     catalogo_cest: CatalogoCEST | None = None,
     hoje: date | None = None,
@@ -168,6 +172,7 @@ def revisar(
     contexto_na_nota = False
     for item in nota.itens:
         dados = asdict(item)
+        dados.pop("referencias_informacoes", None)
         beneficio = catalogo.get(item.cbenef) if resultado.tabela_cbenef and item.cbenef else None
         if beneficio and beneficio.dispositivo:
             dados["dispositivo_cbenef"] = beneficio.dispositivo
@@ -191,11 +196,25 @@ def revisar(
             )
         if not demonstracao:
             t = _Trabalho(item, dados, erros, alertas, beneficio)
+            if referencias := referencias_declaradas(nota, item):
+                dados["referencias_declaradas"] = referencias
+                t.alertas.extend(
+                    f"Referência declarada revogada: {r['referencia']} em {r['origem']}. "
+                    f"{r['motivo']} {r['fonte']}"
+                    for r in referencias if r["estado"] == "revogada"
+                )
             estados = _conferir_aritmetica(nota, item, t, tolerancias)
+            pescado = conferir_icms_pescado(nota, item, contexto, finalidade_compra, regime_emitente)
             if destino_sp:
-                _triagem_beneficios(nota, item, t, regime_destinatario, contexto, resultado)
-            _consultar_cest(item, t, catalogo_cest)
+                _triagem_beneficios(nota, item, t, regime_destinatario, contexto, resultado,
+                                    avaliar_art39=not (pescado and pescado["alternativas"]))
+            if pescado:
+                t.alertas.extend(alertas_icms_pescado(pescado))
+            _consultar_cest(item, t, catalogo_cest, nota.emissao)
             _cobertura(nota, item, t, estados, resultado)
+            if pescado:
+                dados["diagnostico_icms_pescado"] = pescado
+                dados["cobertura"]["ICMS do pescado (enquadramento jurídico)"] = pescado["estado"]
             if destino_sp:
                 _conferir_pmpf(nota, item, t)
             if motivos_rota := inconsistencias_rota_mg(nota, item):
@@ -315,13 +334,13 @@ def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho, tolerancias: Tole
 
 
 def _triagem_beneficios(nota: Nota, item: Item, t: _Trabalho, regime_destinatario: Regime,
-                        contexto: Contexto, resultado: "Resultado") -> None:
+                        contexto: Contexto, resultado: "Resultado", *, avaliar_art39: bool = True) -> None:
     """Cesta básica (art. 3º) e art. 39: hipóteses, premissas declaradas e compatibilidade."""
     t.alertas = [alerta for alerta in t.alertas if codigo_de(alerta) not in {"NCM_FORMATO", "NCM_SEM_COBERTURA"}]
     if t.beneficio and item.cbenef == "SP020030":
         t.alertas.extend(conferir_cesta(nota, item, regime_destinatario, contexto))
-    elif (contexto.atividade in ("atacadista", "fabricante") or contexto.cnae.startswith("46")
-          or item.cbenef == "SP020390"):
+    elif avaliar_art39 and (contexto.atividade in ("atacadista", "fabricante") or contexto.cnae.startswith("46")
+                            or item.cbenef == "SP020390"):
         t.alertas.extend(conferir_art39(nota, item, regime_destinatario, contexto))
     # A premissa comercial vale para a nota. A evidência do art. 39 é por item.
     # Fonte: RICMS/SP, Anexo II, art. 39. A descrição legal exige conferência própria.
@@ -345,8 +364,10 @@ def _triagem_beneficios(nota: Nota, item: Item, t: _Trabalho, regime_destinatari
                        and a not in contexto.avaliar()]
 
 
-def _consultar_cest(item: Item, t: _Trabalho, catalogo_cest: CatalogoCEST | None) -> None:
+def _consultar_cest(item: Item, t: _Trabalho, catalogo_cest: CatalogoCEST | None, emissao: date | None) -> None:
     """Referências do snapshot CEST e o apontamento único de CEST do item."""
+    diagnostico = conferir_enquadramento_cest(item, catalogo_cest, emissao)
+    t.dados["diagnostico_cest"] = diagnostico
     if catalogo_cest and len(item.ncm) == 8 and item.ncm.isascii() and item.ncm.isdecimal():
         registros = catalogo_cest.buscar(item.ncm, item.cest)
         correspondencias = list(dict.fromkeys(
@@ -354,7 +375,7 @@ def _consultar_cest(item: Item, t: _Trabalho, catalogo_cest: CatalogoCEST | None
             for registro in registros if item.ncm.startswith(registro.prefixos)
         ))
         t.dados["referencias_cest"] = correspondencias
-        t.alertas.extend(alertas_cest(item, registros, correspondencias, t.dados))
+        t.alertas.extend(alertas_cest(item, registros, correspondencias, t.dados, diagnostico=diagnostico))
 
 
 def _cobertura(nota: Nota, item: Item, t: _Trabalho, estados: dict[str, object], resultado: "Resultado") -> None:
@@ -478,6 +499,10 @@ def _conferir_tributos_do_item(nota: Nota, item: Item, t: _Trabalho) -> None:
         if ibscbs["estado"] == "divergente":
             t.alertas.append("IBS/CBS: valor destacado difere de base × alíquota: " + "; ".join(ibscbs["divergencias"])
                              + ". Valores informativos em 2026; confira com o fornecedor.")
+    if enquadramento := conferir_enquadramento_ibscbs(item, nota.emissao):
+        t.dados["enquadramento_ibscbs"] = enquadramento
+        t.dados["cobertura"]["IBS/CBS (classificação e redução)"] = enquadramento["estado"]
+        t.alertas.extend(alertas_enquadramento_ibscbs(enquadramento))
 
 
 def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Contexto) -> None:

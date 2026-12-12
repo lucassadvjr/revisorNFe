@@ -58,6 +58,24 @@ def test_conferencia_do_ipi(campos, estado, codigos):
     assert conferir_ipi(replace(ITEM, ipi={})) is None
 
 
+@pytest.mark.parametrize(("cst", "tratamento"), [
+    ("51", "saída tributada à alíquota zero"),
+    ("52", "saída isenta"),
+    ("53", "saída não tributada"),
+])
+def test_ipint_distingue_tratamentos_sem_validar_fundamento(cst: str, tratamento: str) -> None:
+    """Conformidade do grupo IPINT não prova o regime jurídico aplicado."""
+    item = replace(ITEM, cfop="5102", ipi={"CST": cst, "grupo": "IPINT"})
+    evidencia = conferir_ipi(item)
+    assert evidencia["estado"] == "verificado"
+    assert evidencia["tipo_verificacao"] == "estrutural"
+    assert evidencia["tratamento_declarado"] == tratamento
+    assert evidencia["enquadramento_juridico"] == "cobertura insuficiente"
+    com_destaque = conferir_ipi(replace(item, ipi={**item.ipi, "vIPI": "0.00"}))
+    assert com_destaque["estado"] == "divergente"
+    assert [codigo_de(a) for a in alertas_ipi(com_destaque)] == ["IPI_CST"]
+
+
 def _nota(item, uf="MG"):
     return Nota("55", uf, "SP", True, date(2026, 11, 20), "3", (item,), ind_final="0")
 

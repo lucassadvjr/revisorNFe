@@ -22,6 +22,15 @@ function estadoRevisao(resultado) {
       + (pendentes.length === 1 ? " alerta aguarda" : " alertas aguardam") + " decisão"
       + (anteriores.length ? " e " + anteriores.length + " conferência(s) antiga(s) estão sem decisão explícita." : ".")};
   }
+  const lacunaRelevante = resultado.modo_analise === "conferencia_documental"
+    || (resultado.itens ?? []).some(item =>
+      ["inconclusivo", "cobertura_insuficiente"].includes(item.diagnostico_icms_pescado?.estado)
+      || item.diagnostico_cest?.estado === "cobertura_insuficiente"
+      || item.enquadramento_ibscbs?.estado === "inconclusivo"
+      || item.referencias_declaradas?.some(ref => ref.estado === "revogada"));
+  if (lacunaRelevante) {
+    return {tipo: "pendente", mensagem: "Verificações executadas sem divergências abertas. Enquadramento fiscal ainda sujeito à conferência indicada no diagnóstico."};
+  }
   return {tipo: "sem-divergencias", mensagem: "Sem divergências nas verificações executadas."};
 }
 
@@ -173,6 +182,132 @@ function exibirCobertura(resultado) {
     li.textContent = texto;
     return li;
   }));
+}
+
+const ESTADOS_DIAGNOSTICO = {
+  confere: ["Conferido", "ok"], validado: ["Validado", "ok"], dispensado: ["Dispensado", "neutro"],
+  verificado: ["Verificado", "ok"], "sem cobertura": ["Cobertura insuficiente", "aviso"],
+  diverge: ["Divergência", "erro"], divergente: ["Divergência", "erro"],
+  obrigatorio_ausente: ["Obrigatório e ausente", "erro"], revogada: ["Referência revogada", "aviso"],
+  inconclusivo: ["Pendente de comprovação", "aviso"], a_verificar: ["A verificar", "aviso"],
+  cobertura_insuficiente: ["Cobertura insuficiente", "aviso"],
+  aplicavel: ["Aplicável no recorte", "ok"], nao_aplicavel: ["Fora da hipótese", "neutro"],
+};
+
+function exibirDiagnosticoTributario(resultado) {
+  const itens = resultado.itens.filter(item => item.cobertura || item.referencias_declaradas?.length);
+  el("diagnostico-tributario").hidden = !itens.length;
+  if (!itens.length) return;
+  const seletor = el("diagnostico-item");
+  const destino = el("diagnostico-conteudo");
+  const anterior = seletor.value;
+  const id = String(resultado.id_historico ?? "");
+  const mesmoDocumento = id && seletor.dataset.revisao === id;
+  seletor.dataset.revisao = id;
+  seletor.replaceChildren(...itens.map((item, indice) => new Option(
+    `Item ${item.numero} · ${item.descricao ?? ""}`, String(indice)
+  )));
+  if (mesmoDocumento && Number(anterior) < itens.length) seletor.value = anterior;
+
+  function exibirItem() {
+    const item = itens[Number(seletor.value)];
+    destino.replaceChildren();
+    const tabela = document.createElement("ul");
+    tabela.className = "matriz-tributaria";
+    function linha(titulo, estado, detalhe, fonte) {
+      const registro = document.createElement("li");
+      const nome = document.createElement("strong");
+      nome.textContent = titulo;
+      const [rotulo, tom] = ESTADOS_DIAGNOSTICO[estado] ?? [String(estado ?? "A verificar").replaceAll("_", " "), "neutro"];
+      registro.append(nome, selo(rotulo, tom));
+      if (detalhe) {
+        const texto = document.createElement("p");
+        texto.textContent = detalhe;
+        registro.append(texto);
+      }
+      if (typeof fonte === "string" && fonte.startsWith("https://")) {
+        const link = document.createElement("a");
+        link.href = fonte;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Consultar fundamento";
+        registro.append(link);
+      }
+      tabela.append(registro);
+    }
+
+    const icms = item.diagnostico_icms_pescado;
+    if (icms) {
+      const declarado = icms.declarado ?? {};
+      const identidade = [
+        declarado.cst && `CST ${declarado.cst}`,
+        declarado.csosn && `CSOSN ${declarado.csosn}`,
+        declarado.cbenef && `cBenef ${declarado.cbenef}`,
+        declarado.valor_icms != null && `ICMS no XML R$ ${String(declarado.valor_icms).replace(".", ",")}`,
+      ].filter(Boolean);
+      linha("ICMS · enquadramento jurídico", icms.estado,
+        [identidade.length ? "Declarado: " + identidade.join(" · ") + "." : "", icms.resumo]
+          .filter(Boolean).join(" "), icms.fonte);
+      if (icms.alternativas?.length) {
+        const arvore = document.createElement("details");
+        const titulo = document.createElement("summary");
+        titulo.textContent = "Condições e tratamentos alternativos de ICMS";
+        const condicoes = document.createElement("ul");
+        for (const opcao of icms.alternativas) {
+          const condicao = document.createElement("li");
+          condicao.textContent = [opcao.rotulo, opcao.motivo].filter(Boolean).join(" · ");
+          condicoes.append(condicao);
+        }
+        arvore.append(titulo, condicoes);
+        tabela.lastElementChild.append(arvore);
+      }
+    }
+    const cest = item.diagnostico_cest;
+    if (cest) {
+      linha("CEST · obrigação documental", cest.estado, cest.resumo, cest.fonte);
+      linha("ICMS-ST · incidência", cest.estado_icms_st, cest.indicio_st_xml
+        ? "O XML contém indício de ST. Confirme a legislação da operação."
+        : "Confirme a incidência pela legislação da operação.", cest.fonte);
+    }
+    const reforma = item.enquadramento_ibscbs;
+    if (reforma) linha("IBS/CBS · CST, classificação e redução", reforma.estado,
+      [...(reforma.divergencias ?? []), ...(reforma.pendencias ?? [])].join(" "), reforma.fonte);
+    const ipi = item.conferencia_ipi;
+    if (ipi?.enquadramento_juridico) linha("IPI · enquadramento jurídico", "cobertura_insuficiente",
+      [ipi.tratamento_declarado, ipi.limite_juridico].filter(Boolean).join(" · "));
+    const contribuicoes = item.conferencia_pis_cofins?.cst_ncm;
+    if (contribuicoes?.estado) {
+      linha("PIS/COFINS · CST e NCM", contribuicoes.estado,
+        [contribuicoes.motivo, contribuicoes.condicao, contribuicoes.norma].filter(Boolean).join(" · "),
+        contribuicoes.fonte);
+    }
+    for (const [titulo, estado] of Object.entries(item.cobertura ?? {})) {
+      if ((cest && titulo === "CEST") || (icms && titulo === "ICMS do pescado (enquadramento jurídico)")
+          || (contribuicoes && titulo === "PIS/COFINS (CST × NCM)")) continue;
+      linha(titulo, estado);
+    }
+    for (const ref of item.referencias_declaradas ?? []) {
+      linha(`${ref.referencia} · ${ref.origem}`, ref.estado, ref.motivo, ref.fonte);
+    }
+    const memoria = (resultado.memoria_calculo?.itens ?? []).find(m => m.numero === item.numero);
+    const divergencias = memoria?.passos.filter(passo => passo.estado === "diverge") ?? [];
+    if (divergencias.length) {
+      const detalhes = document.createElement("details");
+      const resumo = document.createElement("summary");
+      resumo.textContent = "Diferenças calculadas · XML × referência de cálculo";
+      detalhes.append(resumo);
+      const montar = () => {
+        if (!detalhes.open) return;
+        detalhes.append(tabelaPassos(divergencias));
+        detalhes.removeEventListener("toggle", montar);
+      };
+      detalhes.addEventListener("toggle", montar);
+      destino.append(detalhes);
+    }
+    destino.prepend(tabela);
+  }
+  seletor.onchange = exibirItem;
+  exibirItem();
 }
 
 function exibirConclusao(resultado) {

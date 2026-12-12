@@ -50,13 +50,15 @@ CRITERIOS = {"cfop_entrada": ("motor_cfop_entrada", "contador_cfop_entrada"),
 
 def classificar_credito(texto: str) -> tuple[str, str]:
     """(sim | nao | confirmar, valor) a partir do texto de crédito da orientação de entrada."""
-    corpo = texto.removeprefix("Confirme o regime da loja. ")
+    if texto.startswith("Confirme o regime"):
+        return "confirmar", ""
+    corpo = texto
     valor = ""
     if achado := re.search(r"R\$ ([\d.]+,\d{2})", corpo):
         valor = achado[1].replace(".", "").replace(",", ".")
     if corpo.startswith(("Crédito do ICMS destacado", "Crédito do Simples permitido")):
         return "sim", valor
-    if "confirme" in corpo.lower() or texto.startswith("Confirme o regime"):
+    if "confirme" in corpo.lower():
         return "confirmar", ""
     return "nao", ""
 

@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from datetime import date
 
 from .catalogs import BENEFICIOS_SP, NCM_CEST, Beneficio
+from .cest import CatalogoCEST, avaliar_enquadramento_cest
 from .models import Item, Regime
 
 INICIO_CBENEF_SP = date(2026, 4, 6)
@@ -164,14 +165,27 @@ def indica_st(item: Item) -> bool:
             or item.icms_st is not None or item.icms_st_retido is not None)
 
 
+def conferir_enquadramento_cest(
+    item: Item, catalogo: CatalogoCEST | None, emissao: date | None,
+) -> dict[str, object]:
+    """Dá um diagnóstico de CEST separado dos indícios documentais de ST."""
+    return avaliar_enquadramento_cest(item, catalogo, emissao, indicio_st_xml=indica_st(item))
+
+
 def alertas_cest(item: Item, registros: list, correspondencias: list[str],
-                 dados: dict[str, object]) -> list[str]:
+                 dados: dict[str, object], *, diagnostico: dict[str, object] | None = None) -> list[str]:
     """Um único apontamento de CEST por item, proporcional ao que o snapshot permite afirmar.
 
     O documento fiscal com mercadoria dos Anexos II a XXVI do Convênio ICMS 142/18 deve conter
-    o CEST ainda que a operação não esteja sujeita à ST. Sem ST e sem candidato local, não há o
-    que conferir. Limite: candidatos vêm de prefixos NCM e dependem da descrição do anexo.
+    o CEST ainda que a operação não esteja sujeita à ST. No recorte, a falta
+    de candidato permanece registrada como cobertura insuficiente.
     """
+    estado = diagnostico.get("estado") if diagnostico else None
+    if estado == "obrigatorio_ausente":
+        return [f"CEST não informado. {diagnostico['resumo']} A exigência independe da incidência de ST ({CV142})."]
+    if estado == "divergente":
+        return [f"CEST {item.cest} sem correspondência vigente comprovada com o NCM e a descrição. "
+                f"{diagnostico['resumo']} ({CV142})."]
     if item.cest:
         if correspondencias:
             return []

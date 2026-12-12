@@ -119,9 +119,9 @@ def test_mapa_tem_fonte_oficial_e_vigencia():
     ("33049910", "04", "verificado", None),
     ("33049910", "02", "verificado", None),
     ("33049910", "01", "divergente", "PIS_COFINS_NCM_MONOFASICO"),
-    ("22030000", "06", "verificado", None),
+    ("22030000", "06", "inconclusivo", "PIS_COFINS_NCM_CONDICAO"),
     ("04069010", "01", "inconclusivo", "PIS_COFINS_NCM_CONDICAO"),
-    ("04069010", "06", "verificado", None),
+    ("04069010", "06", "inconclusivo", "PIS_COFINS_NCM_CONDICAO"),
     ("19053100", "01", "sem correspondência no recorte", None),
     ("19053100", "06", "sem correspondência no recorte", None),
 ])
@@ -138,6 +138,42 @@ def test_cst_ncm_fora_do_recorte():
     assert conferir_cst_ncm(item, EMISSAO, "1")["estado"] == "fora do recorte"
     assert conferir_cst_ncm(item, date(2027, 1, 4), "3")["estado"] == "fora do recorte"
     assert conferir_cst_ncm(replace(item, pis={}, cofins={}), EMISSAO, "3") is None
+
+
+@pytest.mark.parametrize("ncm", ["03043100", "03046100", "03038990"])
+def test_pescado_zero_cst_ncm_e_vigencia(ncm: str) -> None:
+    """A alíquota zero federal cobre posições de pescado, com fonte por emissão."""
+    item = replace(ITEM, ncm=ncm, pis={"grupo": "PISNT", "CST": "06"}, cofins={"grupo": "COFINSNT", "CST": "06"})
+    estrutura = conferir_pis_cofins(item)
+    assert estrutura["estado"] == "verificado"
+    assert estrutura["PIS"]["tipo_verificacao"] == "estrutural"
+    assert estrutura["COFINS"]["tratamento_declarado"] == "alíquota zero"
+    assert conferir_cst_ncm(item, date(2013, 3, 7), "3")["estado"] == "fora do recorte"
+    assert "mpv609" in conferir_cst_ncm(item, date(2013, 3, 8), "3")["fonte"]
+    assert "mpv609" in conferir_cst_ncm(item, date(2013, 7, 9), "3")["fonte"]
+    assert "l10.925" in conferir_cst_ncm(item, date(2013, 7, 10), "3")["fonte"]
+    assert conferir_cst_ncm(item, EMISSAO, "3")["estado"] == "verificado"
+    assert conferir_cst_ncm(item, None, "3")["estado"] == "fora do recorte"
+
+
+def test_cofins_incompativel_nao_fica_mascarada_pelo_pis_zero() -> None:
+    """A comparação legal utiliza os dois CSTs declarados."""
+    item = replace(ITEM, ncm="03043100", pis={"grupo": "PISNT", "CST": "06"})
+    evidencia = conferir_cst_ncm(item, EMISSAO, "3")
+    assert evidencia["estado"] == "divergente"
+    assert evidencia["contribuicoes_tributadas"] == ["COFINS"]
+    assert [codigo_de(a) for a in alertas_cst_ncm(item, evidencia)] == ["PIS_COFINS_NCM_ZERO"]
+
+
+def test_calculo_zero_nao_valida_cst_incompativel_com_grupo() -> None:
+    """Valor de zero coerente aritmeticamente não prova validade estrutural."""
+    from revisor_fiscal.pis_cofins import alertas_pis_cofins
+    item = replace(ITEM, pis={**ALIQ, "CST": "06", "aliquota": "0.00", "valor": "0.00"},
+                   cofins={"grupo": "COFINSNT", "CST": "06"})
+    conferencia = conferir_pis_cofins(item)
+    assert conferencia["PIS"]["tipo_verificacao"] == "estrutural"
+    assert conferencia["PIS"]["estado"] == "divergente"
+    assert [codigo_de(a) for a in alertas_pis_cofins(conferencia)] == ["PIS_COFINS_GRUPO_CST"]
 
 
 def test_revisao_aponta_cst_ncm_e_credito_fica_duvidoso():

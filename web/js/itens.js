@@ -475,6 +475,7 @@ function exibirResultado(resultado, nome) {
   mostrarAlertas(resultado);
   el("secao-itens").hidden = !resultado.itens.length;
   exibirMemoria(resultado);
+  exibirDiagnosticoTributario(resultado);
   exibirParecer(resultado);
   const rotulo = rotulosOrigemParecer[resultado.origem_parecer];
   if (rotulo) {

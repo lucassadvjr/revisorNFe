@@ -8,6 +8,7 @@ from xml.etree import ElementTree as ET
 
 from .fcp import TAGS
 from .models import UFS_DESTINO_REVISADAS, Item, Nota, modo_rota_fiscal
+from .referencias_declaradas import extrair_referencias
 
 NS = "{http://www.portalfiscal.inf.br/nfe}"
 
@@ -155,6 +156,7 @@ def _item(det: ET.Element) -> Item:
         pedido=_texto(prod, "xPed"),
         item_pedido=_texto(prod, "nItemPed"),
         ibscbs=_ibscbs(det),
+        referencias_informacoes=extrair_referencias(_texto(det, "infAdProd")),
     )
 
 
@@ -302,6 +304,7 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
                 tipo_operacao=_texto(inf, "ide/tpNF"), natureza_operacao=_texto(inf, "ide/natOp"),
                 destino_operacao=_texto(inf, "ide/idDest"), ind_ie_destinatario=_texto(inf, "dest/indIEDest"),
                 informacoes_complementares=(_texto(inf, "infAdic/infCpl") or "")[:2000] or None,
+                referencias_informacoes=extrair_referencias(_texto(inf, "infAdic/infCpl")),
                 nome_destinatario=_texto(inf, "dest/xNome"), ie_st_emitente=_texto(inf, "emit/IEST"),
                 avisos_leitura=avisos,
                 referencias=tuple(dict.fromkeys(

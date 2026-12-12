@@ -74,6 +74,27 @@ def test_credito_conforme_loja(contexto, trecho):
     assert trecho in orientar_entrada(_dados(**contexto))["itens"][0]["credito"]
 
 
+@pytest.mark.parametrize(("uf", "cfop_saida", "cfop_entrada", "aliquota"), [
+    ("SP", "5101", "1.102", "18.00"),
+    ("PR", "6102", "2.102", "4.00"),
+])
+def test_simples_separa_destaque_de_credito(uf: str, cfop_saida: str, cfop_entrada: str, aliquota: str) -> None:
+    """O destaque continua na conferência, com crédito zero para a loja no Simples."""
+    dados = _dados({"cfop": cfop_saida, "valor_icms": aliquota, "carga_nominal_xml": aliquota},
+                   uf_emitente=uf, regime_destinatario="simples_nacional")
+    item = orientar_entrada(dados)["itens"][0]
+    assert item["cfop_entrada"] == cfop_entrada
+    assert f"ICMS próprio no XML R$ {aliquota.replace('.', ',')}" in item["fornecedor"]
+    assert "crédito de ICMS na entrada de R$ 0,00" in item["credito"]
+
+
+def test_credito_pendente_sem_regime_do_destinatario() -> None:
+    """O relatório não autoriza crédito antes de confirmar o regime da loja."""
+    item = orientar_entrada(_dados(regime_destinatario="a_confirmar"))["itens"][0]
+    assert "Confirme o regime da loja" in item["credito"]
+    assert "R$ 18,00" not in item["credito"]
+
+
 def test_credito_sem_destaque_st_e_simples():
     assert "ICMS-ST" in orientar_entrada(_dados({"cfop": "5405", "cst": "60"}))["itens"][0]["credito"]
     assert "Sem ICMS destacado" in orientar_entrada(_dados({"cst": "40", "valor_icms": None}))["itens"][0]["credito"]

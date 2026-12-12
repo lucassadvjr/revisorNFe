@@ -2,6 +2,7 @@
 const telasPainel = {
   "/revisao": {painel: "pagina-revisao", titulo: "titulo", nome: "Revisão de NF-e"},
   "/historico": {painel: "pagina-historico", titulo: "historico-titulo", nome: "Histórico"},
+  "/guia-entrada": {painel: "pagina-guia-entrada", titulo: "titulo-guia-entrada", nome: "Guia de entrada"},
   "/configuracoes": {painel: "configuracoes", titulo: "titulo-config", nome: "Configurações"},
 };
 
