@@ -24,6 +24,7 @@ from urllib.parse import urlsplit
 from .pmpf import _embalagem, _volume_ml
 
 SITE_OFICIAL = "legislacao.fazenda.sp.gov.br"
+URL_OFICIAL = "https://legislacao.fazenda.sp.gov.br/"
 NCM_BEBIDAS = frozenset({"22021000", "22030000"})
 CENTAVO = Decimal("0.01")
 INSTRUCAO = (
@@ -78,9 +79,10 @@ def _validar(linha: dict | None, fontes: list[str], item: dict, emissao: date) -
     if linha is None:
         return "A pesquisa não devolveu a linha em formato legível."
     if not any(_oficial(f) for f in fontes):
-        return "A busca não retornou página do portal de legislação da SEFAZ-SP."
+        achadas = "; ".join(f for f in fontes if f) or "nenhuma página"
+        return f"A busca não retornou página de {URL_OFICIAL} (páginas retornadas: {achadas})."
     if not _oficial(linha.get("url")):
-        return "A URL citada não é do portal de legislação da SEFAZ-SP."
+        return f"A URL citada pela IA ({linha.get('url') or 'ausente'}) não é de {URL_OFICIAL}."
     if re.sub(r"\D", "", str(linha.get("cest"))) != item.get("cest"):
         return f"A linha encontrada tem CEST {linha.get('cest')}, diferente do item."
     if str(linha.get("embalagem", "")).upper() != _embalagem(item.get("descricao") or ""):

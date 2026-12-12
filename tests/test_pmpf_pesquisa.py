@@ -116,3 +116,13 @@ def test_nota_real_com_marca_fora_do_recorte_fecha_pela_pesquisa(tmp_path):
     assert not concluir(dados)["lacunas"]
     pmpf_pesquisa.aplicar(dados, buscar, resolver=str)
     assert len(perguntas) == 1  # retomada não pesquisa de novo
+
+
+def test_recusa_mostra_as_urls_completas():
+    item = copy.deepcopy(ITEM)
+    pmpf_pesquisa.pesquisar_item(item, "SP", "SP", _buscar(_resposta(), ({"uri": "https://blog.exemplo.com/pauta"},))[0], resolver=str)
+    motivo = item["conferencia_pmpf"]["pesquisa"]["motivo"]
+    assert "https://legislacao.fazenda.sp.gov.br/" in motivo and "https://blog.exemplo.com/pauta" in motivo
+    item = copy.deepcopy(ITEM)
+    pmpf_pesquisa.pesquisar_item(item, "SP", "SP", _buscar(_resposta(url="https://blog.exemplo.com/x"))[0], resolver=str)
+    assert "https://blog.exemplo.com/x" in item["conferencia_pmpf"]["pesquisa"]["motivo"]
