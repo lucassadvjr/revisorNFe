@@ -19,6 +19,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import time
 import shutil
 import tempfile
@@ -140,6 +141,13 @@ def extrair_seguro(pacote: Path, destino: Path) -> list[str]:
     return recusados
 
 
+def id_arquivo(valor: str) -> str:
+    """Aceita o ID puro ou o link de compartilhamento do Drive (/file/d/ID/... ou ?id=ID)."""
+    valor = valor.strip().strip("'\"")
+    achado = re.search(r"/d/([\w-]{10,})", valor) or re.search(r"[?&]id=([\w-]{10,})", valor)
+    return achado[1] if achado else valor
+
+
 def _subir_pasta_unica(destino: Path) -> None:
     """Se o zip trouxe tudo dentro de uma única pasta (ex.: jogo/), move o conteúdo para a raiz."""
     itens = [i for i in destino.iterdir() if not i.name.startswith(".")]
@@ -159,7 +167,7 @@ def baixar(destino: Path, ambiente: dict | None = None, abrir=urlopen) -> None:
     try:
         token = _token(ambiente, abrir)
         etapa = "download do arquivo"
-        pedido = Request(URL_ARQUIVO.format(id=ambiente["REVISOR_DRIVE_JOGO_ID"].strip()),
+        pedido = Request(URL_ARQUIVO.format(id=id_arquivo(ambiente["REVISOR_DRIVE_JOGO_ID"])),
                          headers={"Authorization": f"Bearer {token}"})
         destino.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as temporario:
@@ -200,7 +208,7 @@ def _identidade(ambiente: dict) -> str:
     except ValueError:
         email = ""
     partes = [f"conta: {email}"] if email else []
-    partes.append(f"ID pedido: {ambiente.get('REVISOR_DRIVE_JOGO_ID', '').strip()!r}")
+    partes.append(f"ID pedido: {id_arquivo(ambiente.get('REVISOR_DRIVE_JOGO_ID', ''))!r}")
     return " (" + "; ".join(partes) + ")"
 
 

@@ -218,3 +218,13 @@ def test_rar_recebe_mensagem_clara(tmp_path):
     jogo_drive.baixar(tmp_path / "jogo", AMBIENTE, _abrir_com(b"Rar!\x1a\x07\x01\x00resto"))
     assert jogo_drive.estado["situacao"] == "erro" and ".rar" in jogo_drive.estado["mensagem"]
     jogo_drive.estado.update(situacao="inativo", mensagem="")
+
+
+@pytest.mark.parametrize("valor", [
+    "18zyc0_QEYVENK160Drf96c0LB8zj4Cme",
+    " https://drive.google.com/file/d/18zyc0_QEYVENK160Drf96c0LB8zj4Cme/view?usp=sharing ",
+    "https://drive.google.com/open?id=18zyc0_QEYVENK160Drf96c0LB8zj4Cme",
+    "'18zyc0_QEYVENK160Drf96c0LB8zj4Cme'",
+])
+def test_id_aceita_link_de_compartilhamento(valor):
+    assert jogo_drive.id_arquivo(valor) == "18zyc0_QEYVENK160Drf96c0LB8zj4Cme"
