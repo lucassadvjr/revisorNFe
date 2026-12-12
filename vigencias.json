@@ -6,14 +6,14 @@
       "inicio": "2026-09-01",
       "fim": "2026-12-31",
       "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/an2art003.aspx",
-      "pendente": "Confirmar a vigência do rol e carregar a edição seguinte antes de 01/01/2027."
+      "pendente": "Confirmar a vigência do rol e carregar a edição seguinte antes de 01/01/2027. Verificado em 12/12/2026: a RC 31040/2024 indica vigência dos incisos XXVI do art. 3º e VIII do art. 39 até 31/12/2026 (Decretos 69.207/2024 e 69.292/2025); nenhum decreto de prorrogação para 2027 foi localizado nesta data. A partir de 01/01/2027 o motor emite 'Sem vigência carregada' até a publicação ser conferida."
     },
     "art39": {
       "descricao": "Carga de 12% do art. 39 do Anexo II do RICMS/SP (cBenef SP020390)",
       "inicio": "2026-09-01",
       "fim": "2026-12-31",
       "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/an2art039.aspx",
-      "pendente": "Confirmar a vigência do artigo e carregar a edição seguinte antes de 01/01/2027."
+      "pendente": "Confirmar a vigência do artigo e carregar a edição seguinte antes de 01/01/2027. Verificado em 12/12/2026: a RC 31040/2024 indica vigência dos incisos XXVI do art. 3º e VIII do art. 39 até 31/12/2026 (Decretos 69.207/2024 e 69.292/2025); nenhum decreto de prorrogação para 2027 foi localizado nesta data. A partir de 01/01/2027 o motor emite 'Sem vigência carregada' até a publicação ser conferida."
     }
   }
 }

@@ -451,3 +451,12 @@ Adicionado o provedor OpenRouter ao seletor de IA, com chave mantida em memória
 - ID do histórico com AUTOINCREMENT (esquema 7), migração de bancos legados com `foreign_key_check`.
 - Conclusão única (`revisor_fiscal/conclusao.py`): painel, lista do histórico, exportação CSV e JSON do CLI leem o mesmo cálculo. Lacuna relevante passa a ser qualquer diagnóstico de item com estado que impede concluir (resolve a lacuna de IPI que aparecia como "sem divergências"); limites informativos (fora do recorte, não aplicável) não bloqueiam. A conclusão é derivada e não é gravada.
 - Não verificado: migração em banco real do usuário; conferência sem `id_historico` (modo sem histórico) não recalcula a conclusão no navegador.
+
+## P2 da auditoria de 12/12/2026 (main)
+
+- Fila da IA: reserva expirada com `MAX_TENTATIVAS` é encerrada na mesma transação antes de escolher outro trabalho; não chega mais à quinta tentativa.
+- Pesquisa web: normas identificáveis pela URL (LC 123, LC 214, Leis 10.637/10.833, Conv. 142/18, Conv. 190/17) só sustentam a regra a que pertencem; a LC 123 não passa mais por fonte do pescado. Cache `pesquisa-fiscal-2`.
+- Catálogos de 31/12/2026: sem prorrogação localizada para os incisos XXVI do art. 3º e VIII do art. 39 (RC 31040/2024; Decretos 69.207/2024 e 69.292/2025). Janelas mantidas; a partir de 01/01/2027 o motor emite "Sem vigência carregada".
+- ST em SP 2027: `st-exclusoes-sp.json` + regra `ST_EXCLUIDA_SP`. Portaria SRE 52/2026 (01/02/2027: CEST 17.026.00, 17.027.00, 17.027.02, 17.040.00 e segmento 10) e SRE 54/2026 (01/04/2027: segmentos 17 e 21). Alerta quando item interno SP com esse CEST vem com CST/CSOSN/CFOP de ST.
+- Não verificado: correspondência dos itens 25, 26, 27 e 39 do Anexo XVI com os CEST (conferida em fontes secundárias, não no anexo oficial); exclusões de 2026 e itens do Anexo III fora do catálogo.
+- Pendente (precisa do usuário): casos homologados pelo contador (item 11).

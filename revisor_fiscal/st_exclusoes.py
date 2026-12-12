@@ -1,0 +1,52 @@
+"""Item declarado com ST depois que o CEST saiu do regime em SP (Portarias SRE 52/2026 e 54/2026).
+
+Fonte: st-exclusoes-sp.json (conferido em 12/12/2026 no portal de legislação da SEFAZ-SP). Vigência: a partir da
+data de cada ato. Limites: só operação interna SP→SP; só itens com CEST; não cobre as exclusões de 2026 nem os itens do
+Anexo III (bebidas). A regra aponta a incoerência; a tributação correta e o estoque (Portaria CAT 28/2020) ficam
+para conferência.
+"""
+from __future__ import annotations
+
+import json
+from datetime import date
+from functools import lru_cache
+from pathlib import Path
+
+from .models import Item, Nota
+
+ARQUIVO = Path(__file__).resolve().parents[1] / "st-exclusoes-sp.json"
+CST_COM_ST = frozenset({"10", "30", "60", "70"})
+CSOSN_COM_ST = frozenset({"201", "202", "203", "500"})
+CFOP_ST = frozenset({"5401", "5402", "5403", "5405"})
+
+
+@lru_cache(maxsize=1)
+def carregar() -> tuple[dict, ...]:
+    """Lê e valida o catálogo: datas ISO e alvo (lista de CEST ou segmento de dois dígitos)."""
+    exclusoes = json.loads(ARQUIVO.read_text(encoding="utf-8"))["exclusoes"]
+    for e in exclusoes:
+        date.fromisoformat(e["inicio"])
+        if not (e.get("cest") or len(e.get("segmento", "")) == 2) or not e["fonte"].startswith("https://"):
+            raise ValueError(f"Exclusão de ST malformada: {e}")
+    return tuple(exclusoes)
+
+
+def _formatar(cest: str) -> str:
+    return f"{cest[:2]}.{cest[2:5]}.{cest[5:]}"
+
+
+def conferir_exclusao_st(nota: Nota, item: Item) -> list[str]:
+    """Aponta CEST excluído da ST em SP que ainda veio com tributação de ST (CST/CSOSN ou CFOP)."""
+    cest = "".join(c for c in (item.cest or "") if c.isdigit())
+    if (len(cest) != 7 or not nota.emissao or nota.uf_emitente != "SP" or nota.uf_destinatario != "SP"
+            or not (item.cst in CST_COM_ST or item.csosn in CSOSN_COM_ST or item.cfop in CFOP_ST)):
+        return []
+    # Exclusão individual tem prioridade: é a mais antiga e a mais específica.
+    candidatas = sorted(carregar(), key=lambda e: (not e.get("cest"), e["inicio"]))
+    for e in candidatas:
+        if (cest in e.get("cest", ()) or cest[:2] == e.get("segmento")) and nota.emissao >= date.fromisoformat(e["inicio"]):
+            inicio = date.fromisoformat(e["inicio"]).strftime("%d/%m/%Y")
+            return [f"CEST {_formatar(cest)} excluído da substituição tributária em SP desde {inicio} ({e['ato']}, "
+                    f"{e['trecho']}), mas o item veio com ST (CST/CSOSN {item.cst or item.csosn}, CFOP {item.cfop}). "
+                    f"Confira a tributação pelo regime normal e o estoque (Portaria CAT 28/2020). {e['fonte']}"]
+    return []

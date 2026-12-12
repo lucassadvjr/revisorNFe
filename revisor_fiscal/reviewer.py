@@ -23,6 +23,7 @@ from .cbenef import Edicao
 from .cest import CatalogoCEST
 from .llm_analyzer import Analisador, AnalisadorSimulado
 from .cadastro import Contexto
+from .st_exclusoes import conferir_exclusao_st
 from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml
 from .validators import CST_COM_CBENEF, GRUPOS_CST, GRUPOS_CSOSN, validar_grupo_icms
 from .fichas import aplicar_ficha, validar_fichas
@@ -298,7 +299,7 @@ def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho, tolerancias: Tole
         t.alertas.append("ICMS em reais inconclusivo. " + evidencia["motivo"])
     erros_cfop_uf = validar_cfop_uf(item, nota.uf_emitente, nota.uf_destinatario, nota.tipo_operacao)
     t.erros.extend(erros_cfop_uf)
-    t.alertas.extend(alertas_cfop_cst(item) + conferir_produto(item, tolerancias))
+    t.alertas.extend(alertas_cfop_cst(item) + conferir_exclusao_st(nota, item) + conferir_produto(item, tolerancias))
     base_icms = t.dados["conferencia_base_icms"] = conferir_base_icms(item, nota.finalidade_nfe, nota.ind_final, tolerancias)
     carga_conf = conferir_carga(item, nota.ind_final, tolerancias)
     if carga_conf:
