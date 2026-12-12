@@ -65,7 +65,8 @@ def test_gemini_envia_contexto_e_valida_resposta(monkeypatch, status, codigo, er
             contexto = json.loads(requisicao["contents"][0]["parts"][0]["text"])
             assert contexto["fontes_legais"] == [{"codigo": "fonte-local"}]
             assert "hash_xml" not in contexto
-            assert contexto["itens"][0]["descricao"] == item["descricao"]
+            assert contexto["itens"][0]["descricao"] == "descrição privada [dado suprimido]"
+            assert contexto["itens"][0]["valor_icms"] == "12.34"
 
         def getresponse(self):
             return self
@@ -80,7 +81,7 @@ def test_gemini_envia_contexto_e_valida_resposta(monkeypatch, status, codigo, er
 
     monkeypatch.setattr(llm_analyzer, "HTTPSConnection", Conexao)
     item = dict(numero=1, ncm="16010000", cest=None, cfop="5102", cst="00", csosn=None,
-                cbenef=None, descricao="descrição privada")
+                cbenef=None, descricao="descrição privada contato@example.invalid", valor_icms="12.34")
     dados = {"fontes_legais": [{"codigo": "fonte-local"}], "itens": [item], "hash_xml": "privado"}
     analisador = AnalisadorGemini("chave-de-teste")
     if erro is None:
@@ -144,6 +145,69 @@ def test_deduplica_mesmo_achado_e_preserva_divergencia_confirmada():
     assert texto.count("Decisão registrada pelo revisor: divergente.") == 2
     assert "Ficha sem composição." in texto
     assert "O caso segue em aberto." not in texto
+
+
+@pytest.mark.parametrize("regra,decisao,origem,concluida", [
+    ("CEST", "correto", "revisor", True),
+    ("CEST", "correto", "ia", True),
+    ("CEST", "anterior", "revisor", False),
+    ("Incidência e responsabilidade pela ST em MG", "correto", "revisor", False),
+])
+def test_gemini_respeita_conferencia_documental_registrada(monkeypatch, regra, decisao, origem, concluida):
+    alerta = "Item 1: Confira a ficha do produto."
+    dados = {
+        "itens": [{"numero": 1, "cobertura": {regra: "inconclusivo"}}],
+        "alertas": [alerta],
+        "alertas_confirmados": [alerta],
+        "decisoes_alertas": {alerta: decisao},
+        "respostas_conferencia": {alerta: "Ficha técnica conferida."},
+        "alertas_decididos_pela_ia": [alerta] if origem == "ia" else [],
+    }
+
+    class Conexao:
+        status = 200
+
+        def __init__(self, host, timeout):
+            assert host == "generativelanguage.googleapis.com"
+
+        def request(self, metodo, rota, corpo, headers):
+            assert metodo == "POST" and rota.endswith(":generateContent")
+            pedido = json.loads(corpo)
+            contexto = json.loads(pedido["contents"][0]["parts"][0]["text"])
+            assert contexto["conferencias_registradas_pelo_revisor"][alerta] == {
+                "decisao": decisao, "origem": origem, "fundamento_informado": "Ficha técnica conferida.",
+            }
+
+        def getresponse(self):
+            return self
+
+        def read(self, limite):
+            parecer = {"parecer": "Inconclusivo.", "fontes_citadas": [], "fundamentos": [{
+                "item": 1, "regra": regra, "apontamentos": ["alertas-1"], "fontes": [],
+                "interpretacao": "A ficha continua pendente.", "conclusao": "Enquadramento inconclusivo.",
+                "certeza": "falta_dado", "para_concluir": "Apresente a ficha técnica.",
+            }]}
+            return json.dumps({"candidates": [{"finishReason": "STOP",
+                               "content": {"parts": [{"text": json.dumps(parecer)}]}}]}).encode()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(llm_analyzer, "HTTPSConnection", Conexao)
+    texto, fontes = AnalisadorGemini("chave-de-teste").gerar_contextual(dados)
+    assert fontes == []
+    if concluida:
+        autor = "pela pesquisa da IA" if origem == "ia" else "pelo revisor"
+        assert f"Decisão registrada {autor}: correto." in texto
+        assert "Ficha técnica conferida." in texto
+        assert "inconclusivo" not in texto and "Para concluir:" not in texto
+        assert "continua pendente" not in texto
+    elif regra == "CEST":
+        assert "Enquadramento fiscal inconclusivo" in texto
+        assert "Para concluir:" in texto
+    else:
+        assert "Pendente de comprovação" in texto
+        assert "Anexo VII do RICMS/MG" in texto
 
 
 def test_retomada_de_grupos():
@@ -370,7 +434,8 @@ def test_gemini_distingue_truncamento(monkeypatch, motivo, classe):
 def test_conclusao_catalogo_sem_fonte_usa_decisao_do_revisor():
     alerta = "CEST não informado. Há registros candidatos para este NCM: 1707900."
     dados = {"itens": [{"numero": 3, "cobertura": {"CEST": "referências candidatas"}}], "fontes_legais": [],
-             "alertas": [f"Item 3: {alerta}"], "decisoes_alertas": {f"Item 3: {alerta}": "correto"}}
+             "alertas": [f"Item 3: {alerta}"], "decisoes_alertas": {f"Item 3: {alerta}": "correto"},
+             "respostas_conferencia": {f"Item 3: {alerta}": "Ficha confirma o CEST informado."}}
     fundamento = {"item": 3, "regra": "CEST", "conclusao": "Ficha confirma o CEST 1707900.", "fontes": [],
                   "evidencia": "", "criterio": "", "apontamentos": ["alertas-1"]}
     resposta = {"parecer": "x", "fontes_citadas": [], "fundamentos": [fundamento]}

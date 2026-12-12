@@ -7,6 +7,15 @@ from enum import StrEnum
 UFS_DESTINO_REVISADAS = frozenset({"SP", "MG"})
 
 
+def modo_rota_fiscal(origem: str, destino: str) -> str:
+    """Classifica a rota pela fronteira fiscal do produto."""
+    if destino == "SP":
+        return "real"
+    if destino == "MG" and origem in {"SP", "MG"}:
+        return "conferencia_documental"
+    return "fora_escopo"
+
+
 class Regime(StrEnum):
     A_CONFIRMAR = "a_confirmar"
     NORMAL = "regime_normal"
@@ -121,4 +130,15 @@ class Nota:
     @property
     def em_escopo(self) -> bool:
         """Verifica se a nota pertence ao recorte do projeto."""
-        return self.modelo == "55" and self.uf_destinatario in UFS_DESTINO_REVISADAS and self.destinatario_empresa
+        return (
+            self.modelo == "55" and self.destinatario_empresa
+            and modo_rota_fiscal(self.uf_emitente, self.uf_destinatario) != "fora_escopo"
+        )
+
+    def modo_analise(self, *, demonstracao: bool = False) -> str:
+        """Informa o modo público da análise, inclusive para notas ignoradas."""
+        if not self.em_escopo:
+            return "fora_escopo"
+        if demonstracao:
+            return "demonstracao"
+        return modo_rota_fiscal(self.uf_emitente, self.uf_destinatario)

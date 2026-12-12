@@ -4,7 +4,6 @@ import csv
 import hashlib
 from io import BytesIO
 import json
-from dataclasses import asdict
 from pathlib import Path
 
 from revisor_fiscal import tabela_loja
@@ -96,10 +95,7 @@ def main(argv: list[str] | None = None) -> int:
             ncm_cest=catalogo, edicoes_cbenef=edicoes, demonstracao=not args.real, catalogo_cest=cest,
             tolerancias=tolerancias,
         )
-        modo = "demonstracao"
-        if args.real:
-            modo = "conferencia_documental" if nota.uf_destinatario == "MG" else "real"
-        saida = {**asdict(resultado), "modo_analise": modo}
+        saida = resultado.para_saida(nota, demonstracao=not args.real)
         if args.real and resultado.status == "revisada":
             saida.update(uf_emitente=nota.uf_emitente, finalidade_compra=args.finalidade, finalidade_nfe=nota.finalidade_nfe,
                          documento={"numero": nota.numero_nota, "serie": nota.serie, "chave": nota.chave,

@@ -202,6 +202,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("BASE_ICMS_INCONCLUSIVA", "BASE_ICMS", r"^Base do ICMS inconclusiva"),
     _p("ALIQUOTA_INTERESTADUAL_DIVERGE", "ALIQUOTA_INTERESTADUAL", r"^Alíquota interestadual \S+% com origem"),
     _p("ROTA_FISCAL_INCONCLUSIVA", "CFOP", r"^Rota fiscal inconclusiva:"),
+    _p("MG_COBERTURA_DOCUMENTAL", "ESCOPO", r"^MG: conferência documental parcial para operações internas e compras SP→MG\."),
     _p("MG_ST_ENTRADA_INCONCLUSIVA", "MG_ST_ENTRADA", r"^ICMS-ST em MG a confirmar:"),
     _p("MG_ALIMENTOS_ALIQUOTA_DIVERGE", "MG_ALIMENTOS_ALIQUOTA",
        r"^Alíquota interna de MG para (?:feijão|fubá de milho|farinha de milho|farinha de mandioca) nacional:"),

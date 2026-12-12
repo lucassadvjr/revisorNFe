@@ -10,7 +10,7 @@ from threading import Thread
 import pytest
 
 from painel import RAIZ, ConfiguracaoIA, PainelHTTP
-from revisor_fiscal import pesquisa_ia
+from revisor_fiscal import llm_analyzer, pesquisa_ia
 from revisor_fiscal.historico import Historico
 from revisor_fiscal.llm_analyzer import ParecerIndisponivel
 
@@ -90,9 +90,113 @@ def test_com_busca_so_dominio_gov_br_vale_e_erro_do_motor_vira_conflito(resultad
     assert all(i.get("conflito") and "Conflito" in i["dado_faltante"] for i in erros)
 
 
+def test_gemini_valida_url_final_e_nao_confia_no_titulo(resultado, monkeypatch) -> None:
+    alerta = next(a for a in resultado["alertas"] if pesquisa_ia.pesquisavel(a))
+    intermediario = "https://vertexaisearch.cloud.google.com/grounding-api-redirect/teste"
+    oficial = "https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18"
+
+    class ConexaoGemini:
+        status = 200
+
+        def __init__(self, host, timeout):
+            assert host == "generativelanguage.googleapis.com"
+
+        def request(self, metodo, rota, corpo, headers):
+            assert json.loads(corpo)["tools"] == [{"google_search": {}}]
+
+        def getresponse(self):
+            return self
+
+        def read(self, limite):
+            bruto = json.dumps({"decisoes": [{"indice": 0, "decisao": "correto",
+                                "justificativa": "Fonte encontrada.", "evidencias": ["web"]}]})
+            return json.dumps({"candidates": [{
+                "finishReason": "STOP", "content": {"parts": [{"text": bruto}]},
+                "groundingMetadata": {"groundingChunks": [
+                    {"web": {"uri": intermediario, "title": "Página do Convênio"}},
+                    {"web": {"uri": "https://exemplo.com/documento", "title": "gov.br"}},
+                    {"web": {"title": "legislacao.fazenda.sp.gov.br"}},
+                ]},
+            }]}).encode()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(llm_analyzer, "HTTPSConnection", ConexaoGemini)
+    gemini = llm_analyzer.AnalisadorGemini("chave-ficticia")
+    def resolver(url):
+        assert url == intermediario
+        return oficial
+    monkeypatch.setattr(llm_analyzer, "url_final", resolver)
+    saida = pesquisa_ia.pesquisar(gemini, resultado, [alerta])
+    assert saida["usou_busca_web"]
+    assert [d["fontes"] for d in saida["decididas"]] == [[oficial]]
+
+    monkeypatch.setattr(llm_analyzer, "url_final", lambda url: "https://exemplo.com/documento")
+    saida = pesquisa_ia.pesquisar(gemini, resultado, [alerta])
+    assert saida["decididas"] == []
+    assert [d["alerta"] for d in saida["inconclusivas"]] == [alerta]
+
+
+def test_rota_429_do_google_search_tenta_mesmo_gemini_sem_busca(servidor, monkeypatch):
+    from revisor_fiscal.cest import CatalogoCEST
+
+    cliente, configuracao, historico = servidor
+    catalogo = CatalogoCEST.carregar(RAIZ / "cest-confaz.json")
+    inicializador = PainelHTTP.__init__
+
+    def configurar(self, *args, **kwargs):
+        inicializador(self, *args, **(kwargs | {"catalogo_cest": catalogo}))
+
+    monkeypatch.setattr(PainelHTTP, "__init__", configurar)
+    xml = (RAIZ / "tests/fixtures/xml_sinteticos/cst_00.xml").read_bytes()
+    cliente.request("POST", "/api/revisar?destinatario=lucro_real", xml, {"Content-Type": "application/xml"})
+    resposta = cliente.getresponse()
+    assert resposta.status == 200
+    revisao = json.loads(resposta.read())
+    numero = revisao["id_historico"]
+    alerta, = [a for a in revisao["alertas"] if a.startswith("Item 1: CEST não informado.")]
+    chamadas = []
+
+    class ConexaoGemini:
+        def __init__(self, host, timeout):
+            assert host == "generativelanguage.googleapis.com"
+
+        def request(self, metodo, rota, corpo, headers):
+            pedido = json.loads(corpo)
+            com_busca = "tools" in pedido
+            chamadas.append((rota, com_busca))
+            self.status = 429 if com_busca else 200
+
+        def getresponse(self):
+            return self
+
+        def read(self, limite):
+            bruto = json.dumps({"decisoes": [{"indice": 0, "decisao": "divergente",
+                                "justificativa": "CEST em falta.", "evidencias": ["motor"]}]})
+            return json.dumps({"candidates": [{
+                "finishReason": "STOP", "content": {"parts": [{"text": bruto}]},
+            }]}).encode()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(llm_analyzer, "HTTPSConnection", ConexaoGemini)
+    configuracao.analisador = llm_analyzer.AnalisadorGemini("chave-ficticia")
+    status, dados = _pesquisar(cliente, numero)
+    assert status == 200
+    assert len(chamadas) == 2 and chamadas[0][0] == chamadas[1][0]
+    assert [busca for _, busca in chamadas] == [True, False]
+    assert "HTTP 429" in dados["aviso_busca_web"]
+    assert not dados["usou_busca_web"] and dados["resolvidas"] == []
+    assert any(i["alerta"] == alerta and "página oficial" in i["dado_faltante"] for i in dados["inconclusivas"])
+    assert alerta not in historico.obter(numero).get("decisoes_alertas", {})
+
+
 def test_dominio_oficial() -> None:
     assert pesquisa_ia.dominio_oficial("https://www.confaz.fazenda.gov.br/x")
-    for url in ("http://fazenda.gov.br", "https://gov.br.evil.com", "https://exemplo.com", "javascript:1"):
+    for url in ("http://fazenda.gov.br", "https://gov.br.evil.com", "https://exemplo.com", "javascript:1",
+                "https://usuario@gov.br/x", "https://gov.br:8443/x", "https://gov.br:abc/x"):
         assert not pesquisa_ia.dominio_oficial(url)
 
 

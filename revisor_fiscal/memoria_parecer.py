@@ -11,11 +11,12 @@ não é guardado. A tabela vive no mesmo banco SQLite do histórico e some com a
 """
 import hashlib
 import json
-import sqlite3
 from contextlib import closing
 
+from .banco import conectar
+
 from .gtin import gtin_valido
-from .llm_analyzer import INSTRUCOES, PARAMETROS_PARECER, _preparar_contexto
+from .llm_analyzer import INSTRUCOES, PARAMETROS_PARECER, OrigemResposta, _preparar_contexto, gerar_com_origem
 from .regras import REGRAS
 
 CAMPOS_IDENTIDADE = frozenset({"numero", "codigo_produto", "gtin", "gtin_trib"})
@@ -30,10 +31,6 @@ class MemoriaParecer:
         self.modelo = analisador.modelo
         self.caminho = caminho
         self.revisao = revisao
-        with closing(sqlite3.connect(caminho)) as db, db:
-            db.execute("""CREATE TABLE IF NOT EXISTS memoria_parecer (
-                assinatura TEXT PRIMARY KEY, revisao INTEGER NOT NULL REFERENCES revisoes(id)
-                ON DELETE CASCADE, texto TEXT NOT NULL, fontes TEXT NOT NULL)""")
         regras = sorted((codigo, repr(regra)) for codigo, regra in REGRAS.items())
         self.versao = hashlib.sha256((INSTRUCOES + PARAMETROS_PARECER + repr(regras)).encode("utf-8")).hexdigest()
 
@@ -61,18 +58,26 @@ class MemoriaParecer:
                                          separators=(",", ":")).encode("utf-8")).hexdigest()
 
     def gerar_contextual(self, dados: dict) -> tuple[str, list[str]]:
+        """Gera o texto e as fontes com o reaproveitamento existente."""
+        texto, fontes, _ = self.gerar_com_origem(dados)
+        return texto, fontes
+
+    def gerar_com_origem(self, dados: dict) -> tuple[str, list[str], OrigemResposta]:
+        """Preserva a origem da geração inicial ao reutilizar um parecer."""
         assinatura = self.assinatura(dados)
         if assinatura is None:
-            return self.analisador.gerar_contextual(dados)
-        with closing(sqlite3.connect(self.caminho)) as db:
-            registro = db.execute("""SELECT m.revisao, m.texto, m.fontes FROM memoria_parecer m
+            return gerar_com_origem(self.analisador, dados)
+        with closing(conectar(self.caminho, somente_leitura=True)) as db:
+            registro = db.execute("""SELECT m.revisao, m.texto, m.fontes, m.origem FROM memoria_parecer m
                 JOIN revisoes r ON r.id = m.revisao WHERE assinatura = ?""", (assinatura,)).fetchone()
         if registro:
-            origem, texto, fontes = registro
-            return f"Reutilizado da revisão nº {origem} (mesmo produto e mesmo contexto).\n{texto}", json.loads(fontes)
-        texto, fontes = self.analisador.gerar_contextual({**dados, "casos_semelhantes": []})
+            revisao, texto, fontes, origem = registro
+            resposta = json.loads(origem) if origem else {"provedor": None, "modelo": None, "via_reserva": None}
+            resposta["revisao_reutilizada"] = revisao
+            return f"Reutilizado da revisão nº {revisao} (mesmo produto e mesmo contexto).\n{texto}", json.loads(fontes), resposta
+        texto, fontes, origem = gerar_com_origem(self.analisador, {**dados, "casos_semelhantes": []})
         if "A IA não apresentou fundamento" not in texto:
-            with closing(sqlite3.connect(self.caminho)) as db, db:
-                db.execute("INSERT OR IGNORE INTO memoria_parecer VALUES (?, ?, ?, ?)",
-                           (assinatura, self.revisao, texto, json.dumps(fontes)))
-        return texto, fontes
+            with closing(conectar(self.caminho)) as db, db:
+                db.execute("INSERT OR IGNORE INTO memoria_parecer VALUES (?, ?, ?, ?, ?)",
+                           (assinatura, self.revisao, texto, json.dumps(fontes), json.dumps(origem)))
+        return texto, fontes, origem

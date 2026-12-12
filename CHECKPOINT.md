@@ -1,6 +1,16 @@
 # Checkpoint do Revisor Fiscal
 
 ## Etapas concluídas
+- Persistência: teste de recuperação do backup da retenção pelo comando documentado, incluindo decisão, resposta, perfil por CNPJ e recusa de sobrescrita.
+- Acesso ao painel: permissões do operador e da manutenção do SQLite documentadas, com regressão para consultas e alterações no Render.
+- Testes de navegador: um processo Chromium por módulo, com contextos descartados por cenário. Medição local dos 11 fluxos: 32,95 s antes e 18,97 s depois.
+- Fixture fiscal canônica SP → MG compartilhada pelos testes da CLI, API, histórico e Chromium e incluída no retrato do motor.
+- Frontend: documentados os limites do JavaScript nativo e os gatilhos de reavaliação. O Chromium verifica foco, rota ativa e preservação da revisão ao voltar pelo navegador.
+- Auditoria do parecer: recuperação de processo interrompido ou sem progresso registra evento correlacionado após gravar o novo estado da fila.
+- API do histórico: consulta e ações compartilham a validação do identificador. Os testes HTTP cobrem entradas inválidas e preservam as respostas de erro públicas.
+- Retenção: teste com relógio fixo verifica o corte UTC estrito pela data de gravação e a equivalência entre prévia e exclusão.
+- Pesquisa oficial do Gemini: usa a URL dos metadados de busca e valida o destino final, com regressão para redirecionamentos e títulos sem URL.
+- Busca do Gemini: fallback sem Google Search no HTTP 429, com motivo visível e conferência humana antes de solicitar novo parecer.
 - Etapa A: achados no JSON/histórico e painel com fonte/vigência; revisões legadas preservadas.
 - Etapa B: snapshot CEST offline e atualização explícita; cobertura/vigência por registro; mapa art. 39 versionado; amostra isolada da revisão real.
 - Etapa C1: fundamentos mecânicos no motor, IA somente interpretativa/documental, grupos de até dois e parcial mecânico em falha. Commit `24c1b32`.

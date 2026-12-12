@@ -9,11 +9,10 @@ function resumoCbenef(item, incompatibilidadeCst) {
   const localizado = item.dispositivo_cbenef || cobertura === "localizado" || entradaMg;
   const tabela = localizado ? "Localizado na tabela cBenef"
     : cobertura === "ausente na edição" ? "Código fora da edição consultada" : cobertura;
-  return [tabela,
-    incompatibilidadeCst ? "CST do XML incompatível com o código na tabela" : null,
-    item.comparacao_art39,
+  return [incompatibilidadeCst ? "CST do XML incompatível com o código na tabela" : null,
     entradaMg ? "Aplicação na entrada em MG não conferida"
-      : localizado ? "Enquadramento depende do produto e da operação" : null,
+      : localizado ? "Enquadramento pendente: conferir produto e operação" : null,
+    tabela, item.comparacao_art39,
   ].filter(Boolean);
 }
 
@@ -127,6 +126,12 @@ function pesquisaPrecoSt(item, emissao) {
   return bloco;
 }
 
+const rotulosOrigemParecer = {
+  ollama: "Ollama local", gemini: "Google Gemini", freellm: "FreeLLMAPI",
+  eazydata: "DeepSeek via EazyData", openrouter: "OpenRouter", motor: "Motor determinístico",
+  misto: "Múltiplas origens", nao_registrada: "Origem da resposta não registrada",
+};
+
 function exibirResultado(resultado, nome) {
   if (estadoPainel.resultado !== resultado && (!resultado.id_historico ||
       estadoPainel.resultado?.id_historico !== resultado.id_historico)) {
@@ -138,7 +143,7 @@ function exibirResultado(resultado, nome) {
   estadoPainel.resultado = resultado;
   estadoPainel.nome = nome;
   tentarParecer.disabled = false;
-  tentarParecer.hidden = !resultado.id_historico || ["gemini", "ollama", "freellm", "eazydata", "openrouter", "motor"].includes(resultado.origem_parecer);
+  tentarParecer.hidden = !resultado.id_historico || Object.hasOwn(rotulosOrigemParecer, resultado.origem_parecer);
   el("tentativa-estado").textContent = "";
   baixar.hidden = false;
   const revisada = resultado.status === "revisada";
@@ -205,8 +210,16 @@ function exibirResultado(resultado, nome) {
   const titulosItem = Array.from(el("itens").closest("table").tHead.rows[0].cells, th => th.textContent);
   const cbenefIncompativeis = new Set((resultado.achados ?? [])
     .filter(achado => achado.codigo === "CBENEF_INCOMPATIVEL_CST").map(achado => Number(achado.item)));
-  for (const {item, numeros} of produtos.values()) {
-    const linha = el("itens").insertRow();
+  const fontesPorItem = new Map();
+  for (const fonte of resultado.fontes_legais ?? []) {
+    for (const numero of new Set(fonte.itens ?? [])) {
+      if (!fontesPorItem.has(numero)) fontesPorItem.set(numero, []);
+      fontesPorItem.get(numero).push(fonte);
+    }
+  }
+  const memoriaPorItem = new Map((resultado.memoria_calculo?.itens ?? []).map(m => [m.numero, m]));
+  function criarLinhaItem(item, numeros) {
+    const linha = document.createElement("tr");
     linha.id = "item-nfe-" + item.numero;
     linha.tabIndex = -1;
     const detalhesItem = document.createDocumentFragment();
@@ -279,8 +292,7 @@ function exibirResultado(resultado, nome) {
         const titulo = document.createElement("summary");
         titulo.textContent = "Detalhes das referências do item";
         detalhes.append(titulo);
-        const referencias = (resultado.fontes_legais ?? [])
-          .filter(fonte => fonte.itens?.includes(item.numero))
+        const referencias = (fontesPorItem.get(item.numero) ?? [])
           .map(fonte => [fonte.dispositivo, fonte.url, fonte.resumo]);
         if (item.dispositivo_cbenef) referencias.push([
           item.dispositivo_cbenef, resultado.tabela_cbenef?.fonte, item.descricao_cbenef,
@@ -308,11 +320,22 @@ function exibirResultado(resultado, nome) {
         const titulo = document.createElement("summary");
         titulo.textContent = "Conferências e evidências";
         detalhes.append(titulo);
-        if (resultado.memoria_calculo?.itens?.some(m => m.numero === item.numero)) {
+        if (memoriaPorItem.has(item.numero)) {
           const contas = document.createElement("a");
           contas.href = "#memoria-item-" + item.numero;
           contas.textContent = "Ver as contas deste item";
-          contas.onclick = () => { const alvo = el("memoria-item-" + item.numero); if (alvo) alvo.open = true; };
+          contas.onclick = evento => {
+            if (evento.ctrlKey || evento.metaKey || evento.altKey || evento.shiftKey) return;
+            const alvo = el("memoria-item-" + item.numero);
+            if (!alvo) return;
+            evento.preventDefault();
+            if (alvo.hidden) {
+              el("memoria-so-divergencias").checked = false;
+              aplicarFiltroMemoria();
+            }
+            alvo.open = true;
+            focarTrecho(alvo.querySelector("summary"));
+          };
           detalhes.append(contas);
         }
         for (const [regra, estado] of Object.entries(item.cobertura)) {
@@ -413,18 +436,38 @@ function exibirResultado(resultado, nome) {
         }
       }
     }
+    const evidencias = (memoriaPorItem.get(item.numero)?.passos ?? []).filter(passo => passo.estado === "diverge");
+    if (evidencias.length) {
+      const bloco = document.createElement("details");
+      bloco.className = "evidencia-item";
+      const resumo = document.createElement("summary");
+      resumo.textContent = "Evidência das divergências de cálculo · item " + item.numero;
+      bloco.append(resumo);
+      function mostrarEvidencias() {
+        if (!bloco.open) return;
+        bloco.append(tabelaPassos(evidencias));
+        bloco.removeEventListener("toggle", mostrarEvidencias);
+      }
+      bloco.addEventListener("toggle", mostrarEvidencias);
+      detalhesItem.prepend(bloco);
+    }
     linha.insertCell().append(detalhesItem);
-    const camposBusca = [...camposItem.slice(1), "csosn", "dispositivo_cbenef", "descricao_cbenef"];
-    const texto = camposBusca.map(campo => normalizarBusca(item[campo])).join(" ");
     const identificadores = document.createElement("span");
     const pendencias = document.createElement("button");
     pendencias.type = "button";
     pendencias.className = "pendencias-item";
     pendencias.hidden = true;
     linha.cells[0].replaceChildren(identificadores, pendencias);
-    const grupo = {linha, texto, numeros, identificadores, pendencias};
+    return {linha, identificadores, pendencias};
+  }
+
+  const camposBusca = [...camposItem.slice(1), "csosn", "dispositivo_cbenef", "descricao_cbenef"];
+  for (const {item, numeros} of produtos.values()) {
+    const texto = camposBusca.map(campo => normalizarBusca(item[campo])).join(" ");
+    const grupo = {texto, numeros, id: "item-nfe-" + item.numero, criarLinha: () => criarLinhaItem(item, numeros)};
     for (const numero of numeros) linhasItens.set(numero, grupo);
   }
+  paginaItens = 0;
   filtrarItens();
   preencherLista("erros", resultado.erros);
   el("secao-erros").hidden = !resultado.erros.length;
@@ -433,21 +476,33 @@ function exibirResultado(resultado, nome) {
   el("secao-itens").hidden = !resultado.itens.length;
   exibirMemoria(resultado);
   exibirParecer(resultado);
-  const rotulo = {ollama: "Ollama local", gemini: "Google Gemini", freellm: "FreeLLMAPI", eazydata: "DeepSeek via EazyData", motor: "Motor determinístico"}[resultado.origem_parecer];
+  const rotulo = rotulosOrigemParecer[resultado.origem_parecer];
   if (rotulo) {
-    el("parecer-origem").textContent = rotulo + " · " + resultado.modelo_parecer;
+    const respostas = resultado.respostas_ia_parecer;
+    if (respostas?.length) {
+      const rotulos = respostas.map(({provedor, modelo, via_reserva, revisao_reutilizada}) => [
+        provedor ? (rotulosOrigemParecer[provedor] ?? provedor) : "Origem não registrada",
+        modelo, via_reserva ? "reserva" : null, revisao_reutilizada ? "reutilizado" : null,
+      ].filter(Boolean).join(" · "));
+      el("parecer-origem").textContent = [...new Set(rotulos)].join(" / ");
+    } else if (resultado.origem_parecer === "motor") {
+      el("parecer-origem").textContent = rotulo + " · " + resultado.modelo_parecer;
+    } else {
+      el("parecer-origem").textContent = "Origem da resposta não registrada. Configuração anterior: " +
+        [rotulo, resultado.modelo_parecer].filter(Boolean).join(" · ");
+    }
   } else if (resultado.origem_parecer === "pendente") {
     el("parecer-origem").textContent = resultado.aviso_parecer ?? "Parecer pendente.";
   } else {
     el("parecer-origem").textContent = ["Parecer simulado.", resultado.aviso_parecer].filter(Boolean).join(" ");
   }
   const progresso = resultado.progresso_parecer;
-  if (progresso && !["gemini", "ollama", "freellm", "eazydata", "motor"].includes(resultado.origem_parecer)) {
+  if (progresso && !rotulo) {
     const feitos = new Set(progresso.itens_concluidos);
     const avaliados = new Set(progresso.itens_interpretativos ?? resultado.itens.map(i => i.numero));
     const faltantes = [...avaliados].filter(numero => !feitos.has(numero));
     el("parecer-origem").textContent += " " + feitos.size + " de " + progresso.total +
-      " itens concluídos com " + progresso.modelo + ". Pendentes: " + faltantes.join(", ") + ".";
+      " itens concluídos. Pendentes: " + faltantes.join(", ") + ".";
     for (const grupo of progresso.grupos_com_falha ?? []) {
       el("parecer-origem").textContent += " Falha nos itens " + grupo.itens.join(", ") + ": " + grupo.motivo;
     }

@@ -28,6 +28,7 @@ const modeloIA = el("modelo-ia");
 const chaveIA = el("chave-ia");
 const portaIA = el("porta-ia");
 const estadoIA = el("estado-ia");
+const autorizarEnvioExterno = el("autorizar-envio-externo");
 
 async function lerRespostaPainel(resposta) {
   try {
@@ -50,6 +51,10 @@ function mensagemFalhaPainel(falha) {
 }
 
 function camposIA() {
+  const externo = !["simulado", "ollama"].includes(provedorIA.value);
+  el("campo-envio-externo").hidden = !externo;
+  autorizarEnvioExterno.disabled = !externo;
+  autorizarEnvioExterno.required = externo;
   el("campo-lembrar").hidden = provedorIA.value !== "gemini";
   el("campo-modelo-ia").hidden = provedorIA.value === "simulado";
   el("campo-chave-ia").hidden = !["gemini", "eazydata", "openrouter"].includes(provedorIA.value);
@@ -64,12 +69,17 @@ function mostrarConfiguracao(config) {
   modeloIA.value = config.modelo;
   portaIA.value = config.porta;
   estadoPainel.geminiPadrao = config.gemini_padrao;
+  autorizarEnvioExterno.checked = false;
+  const reserva = el("estado-ia-reserva");
+  reserva.hidden = !config.provedor_reserva;
+  reserva.textContent = config.provedor_reserva ? "Provedor de reserva ativo: " + config.provedor_reserva : "";
   camposIA();
 }
 
 provedorIA.addEventListener("change", () => {
   modeloIA.value = "";
   chaveIA.value = "";
+  autorizarEnvioExterno.checked = false;
   camposIA();
 });
 
@@ -83,6 +93,7 @@ el("form-ia").addEventListener("submit", async (evento) => {
       body: JSON.stringify({
         provedor: provedorIA.value, modelo: modeloIA.value,
         chave: chaveIA.value, lembrar: el("lembrar-chave").checked, porta: Number(portaIA.value),
+        autorizar_envio_externo: autorizarEnvioExterno.checked,
       }),
     });
     const dados = await resposta.json();

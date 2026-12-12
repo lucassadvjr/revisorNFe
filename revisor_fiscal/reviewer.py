@@ -66,6 +66,10 @@ class Resultado:
     # Limites aritméticos usados nesta revisão (padrão ou personalizados). Entram na memória de cálculo.
     tolerancias: dict[str, object] | None = None
 
+    def para_saida(self, nota: Nota, *, demonstracao: bool = False) -> dict[str, object]:
+        """Serializa o resultado fiscal comum ao CLI e à API."""
+        return {**asdict(self), "modo_analise": nota.modo_analise(demonstracao=demonstracao)}
+
 
 def revisar(
     nota: Nota, regime_emitente: Regime, regime_destinatario: Regime,
@@ -97,7 +101,14 @@ def revisar(
     if not nota.destinatario_empresa:
         resultado.mensagem = "Nota ignorada. Destinatário sem CNPJ no XML."
         return resultado
-    destino_sp = nota.uf_destinatario == "SP"
+    modo = nota.modo_analise()
+    if modo == "fora_escopo":
+        resultado.mensagem = (
+            f"Nota ignorada. Rota {nota.uf_emitente}→MG fora do escopo. "
+            "A conferência documental de MG cobre operações internas e compras de SP."
+        )
+        return resultado
+    destino_sp = modo == "real"
     if not destino_sp:
         resultado.avisos_cobertura.append(
             "MG: conferência documental parcial para operações internas e compras SP→MG. "

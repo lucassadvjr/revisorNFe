@@ -4,6 +4,11 @@ function normalizarBusca(valor) {
   return String(valor ?? "").normalize("NFD").replace(/\p{Mark}/gu, "").toLowerCase();
 }
 
+const GRUPOS_POR_PAGINA = 40;
+let paginaItens = 0;
+let gruposVisiveis = [];
+let pendenciasTabela = new Map();
+
 function filtrarItens() {
   const termos = normalizarBusca(buscaItens.value).trim().split(/\s+/).filter(Boolean)
     .map(termo => /^\d{4}\.\d{2}\.\d{2}$|^\d{2}\.\d{3}\.\d{2}$|^\d\.\d{3}$/.test(termo)
@@ -13,45 +18,84 @@ function filtrarItens() {
   const pendentes = new Map();
   const resultado = estadoPainel.resultado;
   if (resultado) {
+    const achados = indexarAchados(resultado, "alerta");
     for (const alerta of pendenciasDosItens(resultado)) {
-      const item = /^Item (\d+): /.exec(alerta);
-      if (!item) continue;
-      const numero = Number(item[1]);
+      const numero = numeroDoApontamento(alerta, achados);
+      if (numero == null) continue;
       pendentes.set(numero, (pendentes.get(numero) ?? 0) + 1);
     }
   }
+  gruposVisiveis = [];
+  pendenciasTabela = pendentes;
   for (const grupo of new Set(linhasItens.values())) {
     const numeros = somentePendentes ? grupo.numeros.filter(numero => pendentes.has(numero)) : grupo.numeros;
     const texto = grupo.texto + " " + numeros.join(" ");
-    const totalPendentes = numeros.reduce((total, numero) => total + (pendentes.get(numero) ?? 0), 0);
-    grupo.linha.hidden = !numeros.length || !termos.every(termo => texto.includes(termo));
-    grupo.identificadores.textContent = numeros.join(", ");
-    grupo.pendencias.hidden = totalPendentes === 0;
-    grupo.pendencias.textContent = totalPendentes === 1 ? "1 alerta pendente" : `${totalPendentes} alertas pendentes`;
-    grupo.pendencias.setAttribute("aria-label", `Conferir ${grupo.pendencias.textContent} deste cartão`);
-    grupo.pendencias.onclick = totalPendentes ? () => abrirPendencias(numeros.filter(numero => pendentes.has(numero))) : null;
-    if (!grupo.linha.hidden) visiveis += numeros.length;
+    if (!numeros.length || !termos.every(termo => texto.includes(termo))) continue;
+    gruposVisiveis.push({grupo, numeros});
+    visiveis += numeros.length;
   }
   el("contagem-itens").textContent = visiveis
     ? `${visiveis} de ${linhasItens.size} itens`
     : somentePendentes && !termos.length ? "Nenhum item com alerta pendente." : "Nenhum item corresponde à busca.";
+  paginaItens = Math.min(paginaItens, Math.max(0, Math.ceil(gruposVisiveis.length / GRUPOS_POR_PAGINA) - 1));
+  mostrarPaginaItens();
 }
 
-function agruparMensagens(valores) {
+function mostrarPaginaItens() {
+  const inicio = paginaItens * GRUPOS_POR_PAGINA;
+  const linhas = [];
+  for (const {grupo, numeros} of gruposVisiveis.slice(inicio, inicio + GRUPOS_POR_PAGINA)) {
+    grupo.elementos ??= grupo.criarLinha();
+    const {linha, identificadores, pendencias} = grupo.elementos;
+    const totalPendentes = numeros.reduce((total, numero) => total + (pendenciasTabela.get(numero) ?? 0), 0);
+    identificadores.textContent = numeros.join(", ");
+    pendencias.hidden = totalPendentes === 0;
+    pendencias.textContent = totalPendentes === 1 ? "1 alerta pendente" : `${totalPendentes} alertas pendentes`;
+    pendencias.setAttribute("aria-label", `Conferir ${pendencias.textContent} deste grupo de itens`);
+    pendencias.onclick = () => abrirPendencias(numeros.filter(numero => pendenciasTabela.has(numero)));
+    linhas.push(linha);
+  }
+  el("itens").replaceChildren(...linhas);
+  const total = Math.ceil(gruposVisiveis.length / GRUPOS_POR_PAGINA);
+  el("paginacao-itens").hidden = total <= 1;
+  el("itens-pagina").textContent = total > 1 ? `Página ${paginaItens + 1} de ${total}` : "";
+  el("itens-anterior").disabled = paginaItens === 0;
+  el("itens-proxima").disabled = paginaItens + 1 >= total;
+}
+
+el("itens-anterior").onclick = () => { paginaItens--; mostrarPaginaItens(); };
+el("itens-proxima").onclick = () => { paginaItens++; mostrarPaginaItens(); };
+
+function indexarAchados(resultado, severidade) {
+  return new Map((resultado?.achados ?? []).filter(achado => achado.severidade === severidade)
+    .map(achado => [achado.mensagem, achado]));
+}
+
+function numeroDoApontamento(mensagem, achados) {
+  const item = achados.get(mensagem)?.item;
+  if (item === null || Number.isInteger(item)) return item;
+  const legado = /^Item (\d+): /.exec(mensagem);
+  return legado ? Number(legado[1]) : null;
+}
+
+function agruparMensagens(valores, resultado = estadoPainel.resultado, severidade = "alerta") {
   const grupos = new Map();
+  const achados = indexarAchados(resultado, severidade);
   for (const valor of new Set(valores)) {
-    const partes = /^Item (\d+): (.+)$/s.exec(valor);
-    let texto = partes?.[2] ?? valor;
+    const achado = achados.get(valor);
+    const item = numeroDoApontamento(valor, achados);
+    const numero = item == null ? undefined : String(item);
+    let texto = numero ? valor.replace(/^Item \d+: /, "") : valor;
     let detalhe;
     // A mesma hipótese do art. 39 muda só o inciso entre itens: uma decisão, um grupo.
     const inciso = /^(Hipótese SP020390, art\. 39, )inciso ([IVXL]+)/.exec(texto);
-    if (partes && inciso) {
+    if (numero && inciso) {
       detalhe = "inciso " + inciso[2];
       texto = texto.replace(inciso[0], inciso[1] + "inciso indicado por item");
     }
-    const chave = JSON.stringify([Boolean(partes), texto]);
+    const chave = JSON.stringify([Boolean(numero), achado?.codigo, texto]);
     if (!grupos.has(chave)) grupos.set(chave, {texto, ocorrencias: []});
-    grupos.get(chave).ocorrencias.push({valor, numero: partes?.[1], detalhe});
+    grupos.get(chave).ocorrencias.push({valor, numero, detalhe, achado});
   }
   return grupos.values();
 }
@@ -67,7 +111,7 @@ async function sugerirCenarios(grupo, area, botao) {
   const resultado = estadoPainel.resultado;
   const numeros = [...new Set(grupo.ocorrencias.map(o => Number(o.numero)).filter(Boolean))];
   const opcoes = grupo.ocorrencias.map(o => opcoesConferencia(o.texto ?? grupo.texto,
-    resultado.itens.find(i => String(i.numero) === o.numero) ?? {}));
+    resultado.itens.find(i => String(i.numero) === o.numero) ?? {}, o.achado));
   const comuns = (opcoes[0] ?? []).filter(v => opcoes.every(lista => lista.includes(v)));
   const pedido = {
     alertas: [{texto: grupo.ocorrencias.length === 1 ? grupo.ocorrencias[0].valor : grupo.texto, opcoes: comuns, itens: numeros}],
@@ -173,7 +217,7 @@ function conferirGrupo(grupo, confirmar, cenario = null) {
   function atualizarFundamentos() {
     const selecionados = Array.from(opcoes.querySelectorAll("input:checked"), c => c.value);
     const listas = grupo.ocorrencias.filter(o => selecionados.includes(o.valor)).map(o =>
-      opcoesConferencia(o.texto ?? grupo.texto, resultado.itens.find(i => String(i.numero) === o.numero) ?? {}));
+      opcoesConferencia(o.texto ?? grupo.texto, resultado.itens.find(i => String(i.numero) === o.numero) ?? {}, o.achado));
     const anterior = fundamento.value;
     fundamento.replaceChildren(new Option("Somente registrar a decisão", ""));
     for (const valor of listas[0] ?? []) {
@@ -193,7 +237,9 @@ function conferirGrupo(grupo, confirmar, cenario = null) {
       + ". Confira os itens e a justificativa antes de registrar.";
   }
   opcoes.onchange = atualizarFundamentos;
-  if (confirmar) el("pergunta").textContent = grupo.lote ? "Qual decisão se aplica aos alertas selecionados?" : orientarConferencia(grupo.texto).pergunta;
+  if (confirmar) el("pergunta").textContent = grupo.lote
+    ? "Qual decisão se aplica aos alertas selecionados?"
+    : perguntaDoGrupo(grupo);
   const salvar = el("salvar-conferencia");
   salvar.textContent = confirmar ? "Registrar decisão" : "Reabrir";
   salvar.onclick = async () => {
@@ -319,7 +365,7 @@ function preencherLista(id, valores, resultado = estadoPainel.resultado) {
         .flatMap(caixa => caixa.grupo.ocorrencias.map(o => o.valor)))
     : new Set();
   const lista = document.createDocumentFragment();
-  for (const grupo of agruparMensagens(valores)) {
+  for (const grupo of agruparMensagens(valores, resultado, id === "erros" ? "erro" : "alerta")) {
     const item = document.createElement("li");
     item.dataset.numeros = grupo.ocorrencias.map(o => o.numero).filter(Boolean).join(" ");
     if (id === "alertas") {
@@ -334,12 +380,21 @@ function preencherLista(id, valores, resultado = estadoPainel.resultado) {
     item.append(textoComFontes(grupo.texto));
     for (const {numero, detalhe} of grupo.ocorrencias) {
       if (!numero) continue;
-      const linha = linhasItens.get(Number(numero))?.linha;
-      if (!linha) continue;
+      const grupoItem = linhasItens.get(Number(numero));
+      if (!grupoItem) continue;
       const link = document.createElement("a");
-      link.href = "#" + linha.id;
+      link.href = "#" + grupoItem.id;
       link.textContent = "Item " + numero + (detalhe ? " · " + detalhe : "");
-      link.onclick = () => { if (linha.hidden || el("somente-pendentes").checked) { buscaItens.value = ""; el("somente-pendentes").checked = false; filtrarItens(); } };
+      link.onclick = evento => {
+        if (evento.ctrlKey || evento.metaKey || evento.altKey || evento.shiftKey) return;
+        evento.preventDefault();
+        buscaItens.value = "";
+        el("somente-pendentes").checked = false;
+        filtrarItens();
+        paginaItens = Math.floor(gruposVisiveis.findIndex(({grupo}) => grupo === grupoItem) / GRUPOS_POR_PAGINA);
+        mostrarPaginaItens();
+        focarTrecho(grupoItem.elementos.linha);
+      };
       item.append(link, " ");
     }
     if (id === "alertas") {
@@ -407,10 +462,9 @@ function atalhoRevisao(texto, acao, rotulo = texto) {
 function pendenciasDosItens(resultado, numeros = []) {
   const confirmados = new Set(resultado.alertas_confirmados ?? []);
   const itens = new Set(numeros.map(Number));
-  return [...new Set(resultado.alertas ?? [])].filter(alerta => {
-    const item = /^Item (\d+): /.exec(alerta);
-    return !confirmados.has(alerta) && (!itens.size || (item && itens.has(Number(item[1]))));
-  });
+  const achados = itens.size ? indexarAchados(resultado, "alerta") : null;
+  return [...new Set(resultado.alertas ?? [])].filter(alerta =>
+    !confirmados.has(alerta) && (!achados || itens.has(numeroDoApontamento(alerta, achados))));
 }
 
 function mostrarPendencias(resultado) {
@@ -608,14 +662,10 @@ function acompanharFila(resultado, nome, atraso = 3000) {
   }, atraso);
 }
 
-// O código estável do achado (regras.py) decide a pergunta; o texto só é usado em revisões antigas.
-function codigoAlerta(texto) {
-  const achados = estadoPainel.resultado?.achados ?? [];
-  return achados.find(a => a.mensagem === texto || a.mensagem?.endsWith(": " + texto))?.codigo ?? null;
-}
-
-function categoriaAlerta(texto) {
-  const codigo = codigoAlerta(texto);
+// Revisões anteriores podem ter código, categoria ou apenas a mensagem.
+function categoriaAlerta(texto, achado) {
+  if (achado?.categoria) return achado.categoria;
+  const codigo = achado?.codigo;
   if (codigo) {
     if (codigo === "ART39_HIPOTESE") return "art39";
     if (codigo === "PREDBC_INVERTIDO") return "predbc";
@@ -635,34 +685,36 @@ function categoriaAlerta(texto) {
   return "geral";
 }
 
-function orientarConferencia(texto) {
+function perguntaDoGrupo(grupo) {
+  const perguntas = grupo.ocorrencias.map(o => o.achado?.orientacao?.pergunta).filter(Boolean);
+  if (perguntas.length === grupo.ocorrencias.length && perguntas.every(p => p === perguntas[0])) return perguntas[0];
+  return perguntaLegada(grupo.texto, grupo.ocorrencias[0]?.achado);
+}
+
+function perguntaLegada(texto, achado) {
   const inciso = texto.match(/inciso ([IVXL]+)\b/)?.[1];
-  switch (categoriaAlerta(texto)) {
-    case "art39": return {
-      pergunta: "A descrição da ficha técnica corresponde à mercadoria prevista " +
-        (inciso ? "no inciso " + inciso : "no inciso indicado em cada item") + "?",
-      motivo: "O art. 39 trata de saídas internas de produtos alimentícios especificados. O NCM e a carga de 12% são indícios para essa verificação.",
-      fonte: "https://legislacao.fazenda.sp.gov.br/Paginas/an2art039.aspx"
-    };
-    case "predbc": return {pergunta: "A carga efetiva corresponde ao benefício que o fornecedor declarou?",
-      motivo: "O ICMS destacado confere com vBC × pICMS, mas o pRedBC traz a base aplicada. A decisão é sobre a carga, não sobre o campo."};
-    case "origem": return {pergunta: "A origem declarada confere com a mercadoria e a FCI?",
-      motivo: "A alíquota interestadual de 4% depende da origem (importado ou conteúdo de importação acima de 40%)."};
-    case "st_entrada": return {pergunta: "A mercadoria está sujeita à ST em SP na data da entrada?",
-      motivo: "O item tem CEST e veio de outra UF sem retenção. Se houver ST em SP, o recolhimento pode caber à loja."};
-    case "cest": return {pergunta: "Qual descrição do catálogo de CEST corresponde à mercadoria?",
-      motivo: "O Revisor compara o NCM e o CEST do XML. A descrição e o segmento distinguem os candidatos."};
-    case "cbenef": return {pergunta: "Qual dispositivo sustenta o código de benefício para este produto e esta operação?",
-      motivo: "Localizar o código na tabela é uma etapa. A descrição do produto e as condições da operação decidem a aplicação."};
-    case "regime": return {pergunta: "Qual era o regime do estabelecimento na data de emissão?",
-      motivo: "O regime usado na revisão pode alterar o resultado desta conferência."};
-    default: return {pergunta: "Qual dado permite esclarecer este apontamento?", motivo: texto.split(/https?:/)[0].trim()};
+  switch (categoriaAlerta(texto, achado)) {
+    case "art39": return "A descrição da ficha técnica corresponde à mercadoria prevista " +
+      (inciso ? "no inciso " + inciso : "no inciso indicado em cada item") + "?";
+    case "predbc": return "A carga efetiva corresponde ao benefício que o fornecedor declarou?";
+    case "origem": return "A origem declarada confere com a mercadoria e a FCI?";
+    case "st_entrada": return "A mercadoria está sujeita à ST em SP na data da entrada?";
+    case "cest": return "Qual descrição do catálogo de CEST corresponde à mercadoria?";
+    case "cbenef": return "Qual dispositivo sustenta o código de benefício para este produto e esta operação?";
+    case "regime": return "Qual era o regime do estabelecimento na data de emissão?";
+    default: return "Qual dado permite esclarecer este apontamento?";
   }
 }
 
-function opcoesConferencia(texto, item) {
+function opcoesConferencia(texto, item, achado) {
+  const orientacao = achado?.orientacao;
+  const candidatos = () => [...new Set([...(item.referencias_cest ?? []), ...(item.candidatos_cest ?? [])])]
+    .map(c => "Correspondência indicada no catálogo: " + c);
+  if (Array.isArray(orientacao?.opcoes)) {
+    return orientacao.incluir_candidatos_cest ? [...candidatos(), ...orientacao.opcoes] : orientacao.opcoes;
+  }
   const pendente = "Ainda não tenho documentação suficiente.";
-  switch (categoriaAlerta(texto)) {
+  switch (categoriaAlerta(texto, achado)) {
     case "art39": return ["A ficha confirma a descrição prevista no inciso.",
       "A descrição da ficha difere da prevista no inciso.", "Há outro benefício fiscal a verificar para esta operação.", pendente];
     case "predbc": return ["A carga efetiva corresponde ao benefício declarado; só o pRedBC está preenchido errado.",
@@ -670,11 +722,7 @@ function opcoesConferencia(texto, item) {
     case "origem": return ["A FCI ou o cadastro confirma a origem declarada.", "A origem declarada não confere com a mercadoria.", pendente];
     case "st_entrada": return ["A mercadoria não está sujeita à ST em SP nesta data.",
       "A mercadoria está sujeita à ST; o recolhimento na entrada foi providenciado.", pendente];
-    case "cest": {
-      const candidatos = [...new Set([...(item.referencias_cest ?? []), ...(item.candidatos_cest ?? [])])];
-      return [...candidatos.map(c => "Correspondência indicada no catálogo: " + c),
-        "Nenhuma das referências consultadas corresponde à mercadoria.", pendente];
-    }
+    case "cest": return [...candidatos(), "Nenhuma das referências consultadas corresponde à mercadoria.", pendente];
     case "cbenef": return ["O documento consultado sustenta o benefício declarado.",
       "O documento consultado indica tratamento diferente do declarado.", pendente];
     case "regime": return ["Optante pelo Simples Nacional na emissão.", "MEI na emissão.", "Regime normal na emissão.", pendente];

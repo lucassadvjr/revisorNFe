@@ -30,7 +30,6 @@ def conexao(tmp_path: Path) -> Iterator[HTTPConnection]:
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as servidor:
         thread = Thread(target=servidor.serve_forever, kwargs={"poll_interval": 0.01})
         thread.start()
-        # A revisão HTTP também grava o histórico SQLite no runner compartilhado.
         cliente = HTTPConnection("127.0.0.1", servidor.server_port, timeout=15)
         try:
             yield cliente
@@ -49,6 +48,36 @@ def test_painel_entrega_pagina_e_assets(conexao: HTTPConnection) -> None:
         assert resposta.status == 200
         assert resposta.headers["Content-Type"].startswith(tipo)
         assert resposta.read()
+
+
+def test_revalidacao_apenas_para_assets(conexao: HTTPConnection) -> None:
+    """Um asset inalterado não retransmite o corpo; HTML e API não ficam no cache."""
+    conexao.request("GET", "/estilo.css")
+    resposta = conexao.getresponse()
+    etag = resposta.headers["ETag"]
+    assert etag and resposta.read()
+    conexao.request("GET", "/estilo.css", headers={"If-None-Match": "W/" + etag})
+    resposta = conexao.getresponse()
+    assert resposta.status == 304 and resposta.headers["ETag"] == etag
+    assert not resposta.read()
+    for rota in ("/", "/api/historico"):
+        conexao.request("GET", rota, headers={"If-None-Match": "*"})
+        resposta = conexao.getresponse()
+        assert resposta.status == 200 and resposta.headers["Cache-Control"] == "no-store"
+        assert resposta.read()
+
+
+@pytest.mark.parametrize("identificador", ["0", "-1", "01", "1234567890123456789", "abc"])
+def test_rotas_do_historico_rejeitam_identificadores_invalidos(conexao, identificador):
+    caminho = f"/api/historico/{identificador}"
+    for metodo, sufixo in (("GET", ""), ("POST", "/parecer"),
+                           ("POST", "/conferencia"), ("POST", "/pesquisar-pendencias")):
+        conexao.request(metodo, caminho + sufixo)
+        resposta = conexao.getresponse()
+        assert resposta.status == 404, (metodo, caminho + sufixo)
+        assert json.loads(resposta.read()) == {
+            "mensagem": "Revisão não encontrada." if metodo == "GET" else "Rota inexistente.",
+        }
 
 
 def test_exemplo_e_upload_usam_mesma_revisao(conexao: HTTPConnection) -> None:
@@ -155,7 +184,8 @@ def test_configuracao_gemini_e_recuperacao(conexao, monkeypatch) -> None:
 
     monkeypatch.setattr(PainelHTTP, "__init__", configurar)
     monkeypatch.setattr(AnalisadorGemini, "gerar_contextual", gerar)
-    corpo = json.dumps({"provedor": "gemini", "chave": ' $env:GEMINI_API_KEY = "chave-de-teste" '})
+    corpo = json.dumps({"provedor": "gemini", "chave": ' $env:GEMINI_API_KEY = "chave-de-teste" ',
+                        "autorizar_envio_externo": True})
     conexao.request("POST", "/api/configuracao-ia", b"", {
         "Content-Type": "application/json", "Origin": "https://externo.example",
     })
@@ -220,26 +250,38 @@ def test_busca_semantica_e_contingencia_pelo_painel(conexao, monkeypatch) -> Non
     assert {caso["metodo"] for caso in dados["casos_semelhantes"]} == {"lexical"}
 
 
-@pytest.mark.parametrize("falha", [False, True])
-def test_parecer_e_sua_origem_sao_persistidos(conexao, monkeypatch, falha) -> None:
+@pytest.mark.parametrize("origem", ["ollama", "simulado", "gemini"])
+def test_parecer_e_sua_origem_sao_persistidos(conexao, monkeypatch, origem) -> None:
+    from revisor_fiscal.llm_analyzer import AnalisadorComReserva, FalhaTemporaria
+
     def gerar(self, dados):
-        if falha:
+        if origem == "simulado":
             raise ParecerIndisponivel("Modelo de teste indisponível.")
+        if origem == "gemini" and isinstance(self, AnalisadorOllama):
+            raise FalhaTemporaria("Principal ocupado", 1)
         return "Parecer de teste.", [dados["fontes_legais"][0]["codigo"]]
 
     monkeypatch.setattr(AnalisadorOllama, "gerar_contextual", gerar)
+    monkeypatch.setattr(AnalisadorGemini, "gerar_contextual", gerar)
     inicializador = PainelHTTP.__init__
 
     def configurar(self, *args, **kwargs):
-        inicializador(self, *args, **kwargs, analisador=AnalisadorOllama("teste"))
+        principal = AnalisadorOllama("teste")
+        analisador = AnalisadorComReserva(principal, AnalisadorGemini("chave-ficticia", "reserva")) if origem == "gemini" else principal
+        inicializador(self, *args, **kwargs, analisador=analisador)
 
     monkeypatch.setattr(PainelHTTP, "__init__", configurar)
     conexao.request("POST", "/api/revisar" + PARAMETROS, (RAIZ / "exemplo.xml").read_bytes(), XML)
     resposta = conexao.getresponse()
     assert resposta.status == 200
     dados = json.loads(resposta.read())
-    assert dados["origem_parecer"] == ("simulado" if falha else "ollama")
-    assert ("aviso_parecer" in dados) is falha
+    assert dados["origem_parecer"] == origem
+    assert ("aviso_parecer" in dados) == (origem == "simulado")
+    if origem != "simulado":
+        modelo = "reserva" if origem == "gemini" else "teste"
+        assert dados["modelo_parecer"] == modelo
+        assert all(r["provedor"] == origem and r["modelo"] == modelo and r["via_reserva"] == (origem == "gemini")
+                   for r in dados["respostas_ia_parecer"])
     conexao.request("GET", "/api/historico/1")
     assert json.loads(conexao.getresponse().read()) == dados
 
@@ -400,7 +442,7 @@ def test_cadastro_cache_e_log_privado(conexao, monkeypatch, capsys):
 def test_configuracao_nao_expoe_chave(conexao, capsys):
     segredo = "segredo-sintetico-para-teste"
     conexao.request("POST", "/api/configuracao-ia",
-                    json.dumps({"provedor": "gemini", "chave": segredo}),
+                    json.dumps({"provedor": "gemini", "chave": segredo, "autorizar_envio_externo": True}),
                     {"Content-Type": "application/json"})
     resposta = conexao.getresponse()
     assert resposta.status == 200
@@ -571,7 +613,8 @@ def test_parametros_do_parecer_pelo_painel(conexao_real, tmp_path, monkeypatch):
     resposta = conexao_real.getresponse()
     assert resposta.status == 400 and "instruções" in json.loads(resposta.read())["mensagem"]
 def test_freellm_aceita_chave_digitada_sem_expo_la(conexao, capsys):
-    corpo = json.dumps({"provedor": "freellm", "modelo": "", "chave": "export FREELLM_API_KEY='sk-digitada-123'"}).encode()
+    corpo = json.dumps({"provedor": "freellm", "modelo": "", "chave": "export FREELLM_API_KEY='sk-digitada-123'",
+                        "autorizar_envio_externo": True}).encode()
     conexao.request("POST", "/api/configuracao-ia", corpo, {"Content-Type": "application/json"})
     resposta = conexao.getresponse()
     texto = resposta.read().decode()
@@ -579,6 +622,172 @@ def test_freellm_aceita_chave_digitada_sem_expo_la(conexao, capsys):
     conexao.request("GET", "/api/configuracao-ia")
     assert "sk-digitada-123" not in conexao.getresponse().read().decode()
     assert "sk-digitada-123" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("provedor", ["gemini", "freellm", "openrouter", "eazydata"])
+def test_provedor_externo_exige_autorizacao_explicita(conexao_real, provedor, monkeypatch):
+    import painel
+
+    def chave_indisponivel(*args):
+        pytest.fail("A configuração sem consentimento não deve procurar credenciais.")
+
+    monkeypatch.setattr(painel, "_chave_configurada", chave_indisponivel)
+    for consentimento in ({}, {"autorizar_envio_externo": "true"}, {"autorizar_envio_externo": 1}):
+        conexao_real.request("POST", "/api/configuracao-ia",
+                             json.dumps({"provedor": provedor, **consentimento}),
+                             {"Content-Type": "application/json"})
+        resposta = conexao_real.getresponse()
+        assert resposta.status == 400 and "Autorize" in json.loads(resposta.read())["mensagem"]
+    conexao_real.request("POST", "/api/revisar" + PARAMETROS + "&parecer=posterior",
+                         (RAIZ / "exemplo.xml").read_bytes(), XML)
+    resultado = json.loads(conexao_real.getresponse().read())
+    assert resultado["status"] == "revisada"
+    assert "fila_ia" not in resultado
+
+
+@pytest.mark.parametrize(("opcoes", "esperado", "reserva"), [
+    ([], [], None),
+    (["--autorizar-ia-externa", "gemini"], ["gemini"], None),
+    (["--autorizar-ia-externa", "gemini", "--reserva-ia-externa", "freellm"],
+     ["gemini", "freellm"], "freellm"),
+])
+def test_inicializacao_ativa_apenas_os_provedores_autorizados(tmp_path, monkeypatch, opcoes, esperado, reserva):
+    import sys
+    import painel
+
+    carregados = []
+    configuracoes = []
+
+    def carregar(provedor, modelo=None):
+        carregados.append(provedor)
+        analisador = AnalisadorGemini("credencial-ficticia")
+        analisador.provedor = provedor
+        return analisador
+
+    class InicializacaoVerificada(Exception):
+        pass
+
+    def servidor(endereco, handler):
+        configuracoes.append(handler.keywords["configuracao"].publica())
+        raise InicializacaoVerificada
+
+    monkeypatch.delenv("RENDER_EXTERNAL_HOSTNAME", raising=False)
+    monkeypatch.setattr(sys, "argv", ["painel.py", "--banco", str(tmp_path / "banco.db"), *opcoes])
+    monkeypatch.setattr(painel, "_analisador_externo", carregar)
+    monkeypatch.setattr(painel, "ThreadingHTTPServer", servidor)
+    monkeypatch.setattr(painel.parametros, "caminho", tmp_path / "parametros-parecer.json")
+    monkeypatch.setattr(painel.tabela_loja, "caminho", tmp_path / "tabela-fiscal-loja.json")
+    with pytest.raises(InicializacaoVerificada):
+        painel.main()
+    assert carregados == esperado
+    assert configuracoes[0]["provedor"] == (esperado[0] if esperado else "simulado")
+    assert configuracoes[0]["provedor_reserva"] == reserva
+
+
+def test_autorizacao_gemini_reutiliza_credencial_salva_sem_ativar_reserva(conexao_real, monkeypatch):
+    import painel
+
+    monkeypatch.setattr(painel, "_chave_gemini", lambda: "")
+    monkeypatch.setattr(painel, "_chave_freellm", lambda: "chave-de-reserva-ficticia")
+    monkeypatch.setattr(painel.credenciais, "carregar", lambda: ("credencial-ficticia", "gemini-salvo"))
+    conexao_real.request("POST", "/api/configuracao-ia",
+                         json.dumps({"provedor": "gemini", "autorizar_envio_externo": True}),
+                         {"Content-Type": "application/json"})
+    resposta = conexao_real.getresponse()
+    assert resposta.status == 200
+    dados = json.loads(resposta.read())
+    assert dados["modelo"] == "gemini-salvo" and dados["provedor_reserva"] is None
+
+
+@pytest.mark.parametrize("finalidade", ["revenda", "uso_consumo", "ativo", "industrializacao"])
+@pytest.mark.parametrize("rota", [
+    ("SP", "SP"), ("RJ", "SP"), ("MG", "MG"), ("SP", "MG"), ("RJ", "MG"), ("SP", "RJ"),
+])
+def test_cli_painel_e_historico_respeitam_a_fronteira_fiscal(conexao_real, rota, finalidade, tmp_path, capsys):
+    from main import main
+
+    origem, destino = rota
+    if rota == ("SP", "MG"):
+        arquivo = RAIZ / "tests" / "fixtures" / "xml_sinteticos" / "rota_sp_mg.xml"
+        xml = arquivo.read_bytes()
+    else:
+        xml = (RAIZ / "exemplo.xml").read_bytes()
+        xml = xml.replace(b"<UF>SP</UF>", f"<UF>{origem}</UF>".encode(), 1)
+        # O segundo elemento UF pertence ao destinatário.
+        inicio_destino = xml.index(b"<dest>")
+        xml = xml[:inicio_destino] + xml[inicio_destino:].replace(b"<UF>SP</UF>", f"<UF>{destino}</UF>".encode(), 1)
+        arquivo = tmp_path / "rota.xml"
+        arquivo.write_bytes(xml)
+    assert main(["--real", "--xml", str(arquivo), "--regime-destinatario", "lucro_real",
+                 "--finalidade", finalidade]) == 0
+    cli = json.loads(capsys.readouterr().out)
+
+    conexao_real.request("POST", f"/api/revisar?destinatario=lucro_real&finalidade={finalidade}", xml, XML)
+    resposta = conexao_real.getresponse()
+    assert resposta.status == 200
+    api = json.loads(resposta.read())
+    esperado = {
+        ("SP", "SP"): "real", ("RJ", "SP"): "real",
+        ("MG", "MG"): "conferencia_documental", ("SP", "MG"): "conferencia_documental",
+        ("RJ", "MG"): "fora_escopo", ("SP", "RJ"): "fora_escopo",
+    }[rota]
+    assert cli["modo_analise"] == api["modo_analise"] == esperado
+    if esperado == "fora_escopo":
+        assert cli["status"] == api["status"] == "ignorada"
+        assert cli["mensagem"] == api["mensagem"]
+        assert ("RJ→MG fora do escopo" if destino == "MG" else "Destinatário em RJ") in api["mensagem"]
+        assert "id_historico" not in api and "orientacao_entrada" not in api
+        conexao_real.request("GET", "/api/historico")
+        assert json.loads(conexao_real.getresponse().read())["revisoes"] == []
+    else:
+        assert cli["status"] == api["status"] == "revisada"
+        assert cli["finalidade_compra"] == api["finalidade_compra"] == finalidade
+        assert (cli["orientacao_entrada"] is None) == (esperado == "conferencia_documental")
+        assert (api["orientacao_entrada"] is None) == (esperado == "conferencia_documental")
+        avisos_mg = [aviso for aviso in cli["avisos_cobertura"] if aviso.startswith("MG:")]
+        assert bool(avisos_mg) == (esperado == "conferencia_documental")
+        assert avisos_mg == [aviso for aviso in api["avisos_cobertura"] if aviso.startswith("MG:")]
+        conexao_real.request("GET", f"/api/historico/{api['id_historico']}")
+        resposta = conexao_real.getresponse()
+        assert resposta.status == 200
+        persistido = json.loads(resposta.read())
+        for campo in ("status", "modo_analise", "uf_destinatario", "avisos_cobertura", "achados", "orientacao_entrada"):
+            assert persistido[campo] == api[campo], campo
+
+
+def test_log_correlaciona_revisao_e_parecer_sem_dados_do_xml(conexao_real, capsys, monkeypatch):
+    import hashlib
+
+    inicializador = PainelHTTP.__init__
+
+    def configurar(self, *args, **kwargs):
+        inicializador(self, *args, **kwargs, analisador=AnalisadorOllama("teste"))
+
+    monkeypatch.setattr(PainelHTTP, "__init__", configurar)
+    monkeypatch.setattr(AnalisadorOllama, "gerar_contextual", lambda *_: ("Texto privado do parecer", []))
+
+    xml = (RAIZ / "exemplo.xml").read_bytes()
+    inicio = xml.index(b"<xProd>") + len(b"<xProd>")
+    fim = xml.index(b"</xProd>", inicio)
+    xml = xml[:inicio] + b"Descricao privada para teste" + xml[fim:]
+    conexao_real.request("POST", "/api/revisar?destinatario=lucro_real&finalidade=revenda", xml, XML)
+    resposta = conexao_real.getresponse()
+    dados = json.loads(resposta.read())
+    assert resposta.status == 200
+
+    saida = capsys.readouterr().err
+    evento, parecer = [json.loads(linha) for linha in saida.splitlines() if linha.startswith("{")]
+    assert evento["evento"] == "revisao_processada" and evento["historico"] == "salva"
+    assert evento["revisao_id"] == dados["id_historico"]
+    assert evento["xml_hash"] == hashlib.sha256(xml).hexdigest()
+    assert evento["modo_analise"] == "real" and evento["status"] == "revisada"
+    assert evento["regras"] and set(evento["regras"]) <= {a["regra"] for a in dados["achados"]}
+    assert evento["erros"] == len(dados["erros"]) and evento["motor_segundos"] >= 0
+    assert parecer["evento"] == "parecer_processado" and parecer["estado"] == "concluido"
+    assert parecer["revisao_id"] == evento["revisao_id"] and parecer["xml_hash"] == evento["xml_hash"]
+    assert parecer["origens"] == [{"provedor": "ollama", "modelo": "teste", "via_reserva": False, "reutilizada": False}]
+    assert "Descricao privada para teste" not in saida and "12345678000195" not in saida
+    assert "Texto privado do parecer" not in saida
 
 
 def test_parecer_de_revisao_documental_mg_pode_ser_solicitado(conexao_real, monkeypatch):
@@ -612,7 +821,10 @@ def test_xml_malformado_separa_instrucao_e_detalhe(conexao_real):
 
 def test_render_restringe_painel_e_informa_versao(monkeypatch):
     from base64 import b64encode
+    from painel import _TentativasRender
 
+    monkeypatch.setattr(PainelHTTP, "tentativas_render", _TentativasRender())
+    monkeypatch.setattr("painel.monotonic", lambda: 100.0)
     monkeypatch.setenv("RENDER_GIT_COMMIT", "commit-de-teste")
     handler = partial(PainelHTTP, host_render="revisor.onrender.com", senha_render="senha-teste")
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as servidor:
@@ -646,6 +858,19 @@ def test_render_restringe_painel_e_informa_versao(monkeypatch):
             assert resposta.headers.get_all("Referrer-Policy") == ["no-referrer"]
             resposta.read()
 
+            operacoes = (
+                ("GET", "/api/historico/1"),
+                ("POST", "/api/historico/1/conferencia"),
+                ("POST", "/api/historico/1/parecer"),
+                ("POST", "/api/tabela-loja"),
+                ("POST", "/api/configuracao-ia"),
+            )
+            for metodo, rota in operacoes:
+                cliente.request(metodo, rota, headers=headers)
+                resposta = cliente.getresponse()
+                assert resposta.status == 401, (metodo, rota)
+                resposta.read()
+
             post = {**headers, "Content-Type": "application/x-www-form-urlencoded", "Origin": "https://revisor.onrender.com"}
             cliente.request("POST", "/login", "senha=errada&destino=%2Fhistorico", headers=post)
             resposta = cliente.getresponse()
@@ -671,6 +896,15 @@ def test_render_restringe_painel_e_informa_versao(monkeypatch):
             resposta = cliente.getresponse()
             assert resposta.status == 200
             assert json.loads(resposta.read()) == {"revisoes": []}
+
+            for metodo, rota in operacoes:
+                if metodo == "POST":
+                    cliente.request(metodo, rota, headers={
+                        **headers, "Cookie": sessao, "Origin": "https://outro.example",
+                    })
+                    resposta = cliente.getresponse()
+                    assert resposta.status == 403, rota
+                    resposta.read()
 
             sessao_alterada = sessao[:-1] + ("1" if sessao[-1] == "0" else "0")
             cliente.request("GET", "/api/historico", headers={**headers, "Cookie": sessao_alterada})
@@ -700,6 +934,27 @@ def test_render_restringe_painel_e_informa_versao(monkeypatch):
             resposta = cliente.getresponse()
             assert resposta.status == 200
             assert resposta.read()
+
+            # Uma falha no formulário acima e nove no Basic compartilham a janela.
+            for _ in range(9):
+                cliente.request("GET", "/api/historico", headers={**headers, "Authorization": "Basic incorreta"})
+                resposta = cliente.getresponse()
+                assert resposta.status == 401
+                resposta.read()
+            cliente.request("POST", "/login", "senha=senha-teste", headers=post)
+            resposta = cliente.getresponse()
+            assert resposta.status == 429 and resposta.getheader("Retry-After") == "60"
+            resposta.read()
+            monkeypatch.setattr("painel.time", lambda: expiracao - 1)
+            cliente.request("GET", "/api/historico", headers={**headers, "Cookie": sessao})
+            resposta = cliente.getresponse()
+            assert resposta.status == 200
+            resposta.read()
+            monkeypatch.setattr("painel.monotonic", lambda: 160.0)
+            cliente.request("GET", "/", headers=headers)
+            resposta = cliente.getresponse()
+            assert resposta.status == 200
+            resposta.read()
         finally:
             cliente.close()
             servidor.shutdown()

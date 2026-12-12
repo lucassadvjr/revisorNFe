@@ -29,19 +29,21 @@ function pendenciasPorItem(resultado) {
   const feitos = new Set(resultado.alertas_confirmados ?? []);
   const decisoes = resultado.decisoes_alertas ?? {};
   const porItem = new Map();
+  const achadosErros = indexarAchados(resultado, "erro");
+  const achadosAlertas = indexarAchados(resultado, "alerta");
   const marcar = (numero, tipo) => {
     if (!porItem.has(numero)) porItem.set(numero, {erros: 0, pendentes: 0, divergentes: 0});
     porItem.get(numero)[tipo]++;
   };
   for (const erro of resultado.erros ?? []) {
-    const n = /^Item (\d+):/.exec(erro)?.[1];
-    if (n) marcar(Number(n), "erros");
+    const n = numeroDoApontamento(erro, achadosErros);
+    if (n != null) marcar(n, "erros");
   }
   for (const alerta of new Set(resultado.alertas ?? [])) {
-    const n = /^Item (\d+):/.exec(alerta)?.[1];
-    if (!n) continue;
-    if (!feitos.has(alerta)) marcar(Number(n), "pendentes");
-    else if (decisoes[alerta] === "divergente") marcar(Number(n), "divergentes");
+    const n = numeroDoApontamento(alerta, achadosAlertas);
+    if (n == null) continue;
+    if (!feitos.has(alerta)) marcar(n, "pendentes");
+    else if (decisoes[alerta] === "divergente") marcar(n, "divergentes");
   }
   return porItem;
 }
@@ -202,6 +204,11 @@ function exibirConclusao(resultado) {
     demonstracao: "Demonstração. ",
     conferencia_documental: "Conferência parcial do XML para Minas Gerais. ",
   }[resultado.modo_analise] ?? "";
+  el("escopo-conclusao").textContent = {
+    real: "Revisão fiscal para SP",
+    conferencia_documental: "Minas Gerais · conferência documental parcial",
+    demonstracao: "Demonstração · dados de exemplo",
+  }[resultado.modo_analise] ?? "Revisão anterior · escopo original";
   const conclusao = el("conclusao-nota");
   conclusao.textContent = escopo + estado.mensagem;
   if (pendenciasDosItens(resultado).length) {
@@ -539,8 +546,19 @@ function blocoMemoria(id, titulo, passos) {
     if (total) selos.append(selo(total + " " + (total > 1 ? plural : estado), TOM_ESTADO[estado]));
   }
   resumo.append(nome, selos);
-  bloco.open = passos.some(p => p.estado !== "confere");
-  bloco.append(resumo, tabelaPassos(passos));
+  bloco.dataset.temPendencias = String(passos.some(p => p.estado !== "confere"));
+  bloco.dataset.temPassos = String(passos.length > 0);
+  bloco.append(resumo);
+  bloco.open = id === "memoria-nota" && bloco.dataset.temPendencias === "true";
+  function montarTabela() {
+    if (!bloco.open) return;
+    const tabela = tabelaPassos(passos);
+    filtrarLinhasMemoria(tabela, el("memoria-so-divergencias").checked);
+    bloco.append(tabela);
+    bloco.removeEventListener("toggle", montarTabela);
+  }
+  bloco.addEventListener("toggle", montarTabela);
+  montarTabela();
   return bloco;
 }
 
@@ -560,17 +578,25 @@ function exibirMemoria(resultado) {
   aplicarFiltroMemoria();
 }
 
+function filtrarLinhasMemoria(tabela, somente) {
+  for (const linha of tabela.querySelectorAll("tbody tr")) {
+    linha.hidden = somente && linha.dataset.estado === "confere";
+  }
+}
+
 function aplicarFiltroMemoria() {
   const somente = el("memoria-so-divergencias").checked;
+  let visiveis = 0;
   for (const bloco of el("memoria-conteudo").querySelectorAll(".memoria-bloco")) {
-    let visiveis = 0;
-    for (const linha of bloco.querySelectorAll("tbody tr")) {
-      linha.hidden = somente && linha.dataset.estado === "confere";
-      if (!linha.hidden) visiveis++;
-    }
-    bloco.hidden = !visiveis;
-    if (somente && visiveis) bloco.open = true;
+    bloco.hidden = (somente ? bloco.dataset.temPendencias : bloco.dataset.temPassos) !== "true";
+    if (!bloco.hidden) visiveis++;
+    const tabela = bloco.querySelector("table");
+    if (tabela) filtrarLinhasMemoria(tabela, somente);
   }
+  const estado = el("memoria-filtro-estado");
+  estado.hidden = !somente && visiveis > 0;
+  estado.textContent = visiveis ? `${visiveis} seções com divergências ou cálculos inconclusivos.`
+    : somente ? "Nenhum cálculo divergente ou inconclusivo." : "Nenhum cálculo disponível.";
 }
 el("memoria-so-divergencias").addEventListener("change", aplicarFiltroMemoria);
 

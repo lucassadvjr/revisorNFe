@@ -57,6 +57,10 @@ O painel usa `cest-confaz.json`, um snapshot local com 1.475 registros numérico
 
 ### Parecer com Gemini
 
+Provedores externos vêm desativados. No painel, marque **Autorizo o envio de contexto fiscal ao provedor selecionado nesta execução** ao aplicar a configuração. Credenciais no ambiente, no `.env` ou no perfil Windows ficam disponíveis para autenticação. A ativação no terminal exige `--autorizar-ia-externa` com o nome do provedor. Uma reserva entre Gemini e FreeLLMAPI exige também `--reserva-ia-externa` com o segundo provedor. Aplicar uma configuração pelo painel substitui a configuração anterior, incluindo a reserva.
+
+Com a IA externa ativa, o contexto de parecer, sugestões e pesquisa pode incluir descrições, valores e instruções livres. O transporte suprime padrões reconhecíveis de CPF, CNPJ, chave de NF-e e e-mail. Evite nomes, endereços e outros dados pessoais em campos livres, pois essa supressão tem alcance limitado. O fluxo determinístico continua disponível sem IA externa.
+
 Ao enviar um XML pelo formulário, o painel roda a revisão real. Por padrão, usa o catálogo cBenef da SEFAZ-SP, edição 20260901, com 315 códigos convertidos da planilha oficial, e a referência inicial à Portaria SRE 70/2025. A versão do catálogo cobre notas a partir de setembro de 2026 neste projeto. Para datas anteriores, importe a edição correspondente com `--cbenef-json`. A compatibilidade de códigos é uma parte da revisão. O enquadramento do produto e da operação requer conferência. [Tabela oficial cBenef SP](https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cBenef.aspx)
 
 No painel, abra **Configuração de IA**, selecione **Google Gemini**, digite a chave no campo **Chave da API Gemini** e clique em **Aplicar configuração**. Deixe o modelo em branco para usar o padrão. A escolha vale para as próximas revisões e fica em memória até encerrar o servidor. Se quiser usar o Ollama, selecione **Ollama local** e informe o nome do modelo e a porta.
@@ -67,10 +71,10 @@ Crie uma chave no [Google AI Studio](https://aistudio.google.com/apikey). No Pow
 
 ```powershell
 $env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "Chave Gemini" -AsSecureString)).Password
-python painel.py --banco piloto.sqlite3 --base-legal-json exemplo-base-legal.json
+python painel.py --banco piloto.sqlite3 --base-legal-json exemplo-base-legal.json --autorizar-ia-externa gemini
 ```
 
-Com a variável definida, o painel seleciona `gemini-3.5-flash-lite`. Use `--modelo-gemini` para informar outro modelo compatível ou `--modelo-ollama` para priorizar o modelo local. O Gemini recebe o contexto fiscal estruturado, os achados e as referências. O contexto inclui as descrições dos produtos. O XML bruto permanece local. A chave vai no cabeçalho HTTPS e fica fora do histórico. Se a API recusar a chamada, atingir seu limite ou devolver uma resposta inválida, o painel preserva o parecer simulado e mostra o motivo.
+Nesse comando, o painel seleciona `gemini-3.5-flash-lite`. Use `--modelo-gemini` para informar outro modelo compatível. Para usar apenas um modelo local, inicie com `--modelo-ollama` e o identificador do modelo. O Gemini recebe o contexto fiscal estruturado, os achados e as referências. O XML bruto fica no servidor que executa o Revisor. A chave vai no cabeçalho HTTPS e fica fora do histórico. Se a API recusar a chamada, atingir seu limite ou devolver uma resposta inválida, o painel preserva a revisão e mostra o motivo.
 
 ### Parecer com IA local
 
@@ -114,7 +118,7 @@ O motor gera evidências, critérios e conclusões para verificações mecânica
 
 ## Regras e fontes
 
-- **Escopo de MG.** Para operações internas em MG e compras de SP para MG, o motor executa as verificações mecânicas comuns e compara a alíquota interestadual geral da rota; na operação interna, há um recorte de 12% para arroz, feijão, fubá, farinha de milho e farinha de mandioca. A comparação exige código de origem 0, CST 00, NCM e descrição compatíveis e CFOP 5101/5102. Nas três rotas de MG/SP, conflitos entre UF, CFOP e idDest informado deixam a comparação de alíquota inconclusiva. Fonte do recorte: [RICMS/MG, Anexo I, Parte 1, subitem 4.2](https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/ricms_2023_seco/anexoi2023_2.html). Para a rota interestadual, fontes: [RSF 22/1989](https://legis.senado.leg.br/norma/586152/publicacao) e [RSF 13/2012](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/congresso/rsf-13-2012.htm). Pendências: ampliar e versionar alíquotas e benefícios por mercadoria/operação; validar origem, exceções da alíquota interestadual e autenticidade da FCI; modelar incidência, responsabilidade e MVA legal de ST, DIFAL, crédito e orientação de entrada conforme a legislação mineira. A ausência da FCI é sinalizada também em SP→MG. Com um provedor configurado, o painel gera parecer documental de MG na mesma fila e preserva as verificações do motor se o provedor falhar. Para MG→MG e SP→MG, a base por MVA declarada é recomposta no recorte de revenda com retenção, sem concluir se o percentual ou a própria incidência de ST são devidos. O [Anexo VII do RICMS/MG](https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/ricms_2023_seco/anexovii2023_1.html) e o CEST, isoladamente, não bastam para concluir incidência de ST. A consulta de base legal aceita fontes por UF de destino, e o exemplo inclui referências mineiras para alíquotas e ST.
+- **Escopo de MG.** O Revisor ignora compras destinadas a MG oriundas de outras UFs, exceto SP. Para operações internas em MG e compras de SP para MG, o motor executa as verificações mecânicas comuns e compara a alíquota interestadual geral da rota; na operação interna, há um recorte de 12% para arroz, feijão, fubá, farinha de milho e farinha de mandioca. A comparação exige código de origem 0, CST 00, NCM e descrição compatíveis e CFOP 5101/5102. Nas três rotas de MG/SP, conflitos entre UF, CFOP e idDest informado deixam a comparação de alíquota inconclusiva. Fonte do recorte: [RICMS/MG, Anexo I, Parte 1, subitem 4.2](https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/ricms_2023_seco/anexoi2023_2.html). Para a rota interestadual, fontes: [RSF 22/1989](https://legis.senado.leg.br/norma/586152/publicacao) e [RSF 13/2012](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/congresso/rsf-13-2012.htm). Pendências: ampliar e versionar alíquotas e benefícios por mercadoria/operação; validar origem, exceções da alíquota interestadual e autenticidade da FCI; modelar incidência, responsabilidade e MVA legal de ST, DIFAL, crédito e orientação de entrada conforme a legislação mineira. A ausência da FCI é sinalizada também em SP→MG. Com um provedor configurado, o painel gera parecer documental de MG na mesma fila e preserva as verificações do motor se o provedor falhar. Para MG→MG e SP→MG, a base por MVA declarada é recomposta no recorte de revenda com retenção, sem concluir se o percentual ou a própria incidência de ST são devidos. O [Anexo VII do RICMS/MG](https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/ricms_2023_seco/anexovii2023_1.html) e o CEST, isoladamente, não bastam para concluir incidência de ST. A consulta de base legal aceita fontes por UF de destino, e o exemplo inclui referências mineiras para alíquotas e ST.
 - **NCM/CEST.** A amostra de pares cobre apenas o NCM 16010000 e é usada somente na demonstração. A revisão real não usa essa amostra; para validar pares, informe um catálogo do usuário com `--ncm-cest-csv` junto de `--real`. Sem o CSV, o motor real não afirma compatibilidade/incompatibilidade por esse recorte; ainda apresenta as referências do snapshot CEST local e suas limitações. A classificação também depende da descrição oficial da mercadoria. [Convênio ICMS 142/18](https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18)
 - **cBenef.** A checagem paulista roda para emitente de SP a partir de 06/04/2026. Usa uma amostra da tabela de 01/09/2026 e indica casos fora de cobertura. No destino SP, ausência e compatibilidade são pontos de conferência; no fluxo SP→MG, somente um código declarado é confrontado com o catálogo, sem confirmar sua aplicação interestadual ou na entrada mineira. Para CSOSN 103 e 400, a ausência vira alerta para confirmar a natureza da operação. A tabela indica aplicabilidade ao Simples de forma geral. A confirmação do direito ao benefício depende do dispositivo e das condições aplicáveis. A amostra também carece de histórico de vigência por código. [Portaria SRE 70/2025](https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-70-de-2025.aspx) · [Tabela de cBenef SP](https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cBenef.aspx)
 - **Regime.** Confere a coerência do CRT com o regime informado e o uso de CST ou CSOSN. Para Simples com CRT 2, espera CST. [NT 2024.001](https://www.nfe.fazenda.gov.br/Portal/exibirArquivo.aspx?conteudo=6luq3tpmg08%3D)
@@ -242,7 +246,7 @@ Os novos gabaritos exportados pelo painel incluem os regimes usados, o contexto 
 
 ### Fila local e recuperação
 
-Ao revisar pelo painel com histórico e IA configurados, o pedido de parecer é salvo com a revisão. O painel inicia um processo Python para consumir o pedido, mesmo com o navegador fechado. Após reiniciar o painel, use o mesmo banco, provedor e modelo. Uma reserva abandonada pode levar cinco minutos para expirar. Cada grupo salvo é reutilizado. Se o computador cair entre a resposta da API e a gravação, aquele grupo pode consumir cota novamente.
+Ao revisar pelo painel com histórico e IA configurados, o pedido de parecer é salvo com a revisão. O painel inicia um processo Python para consumir o pedido, mesmo com o navegador fechado. Após reiniciar o painel, use o mesmo banco, provedor e modelo. Uma reserva abandonada pode levar cinco minutos para expirar. Cada grupo salvo é reutilizado. O JSON final registra em `respostas_ia_parecer` os itens de cada grupo, o provedor que devolveu a resposta aceita, o modelo usado na solicitação e se houve reserva ou reaproveitamento. Respostas legadas sem esse registro ficam com origem indeterminada. Em roteadores externos, a origem corresponde ao serviço que respondeu ao Revisor. Se o computador cair entre a resposta da API e a gravação, aquele grupo pode consumir cota novamente.
 
 A fila processa até dois grupos de itens simultaneamente por revisão. Use `--concorrencia-ia 1` para limitar o uso a uma chamada por vez. A fila faz até quatro tentativas por ciclo para timeout, HTTP 429, 408, 500, 502, 503 e 504. A espera inicial é de dois minutos para HTTP 429 e de trinta segundos para as demais falhas temporárias, dobrando a cada tentativa. Credencial recusada ou resposta inválida interrompe o pedido para conferência. Após corrigir a configuração, retome a revisão pelo histórico.
 
@@ -259,7 +263,7 @@ Na raiz do projeto, crie um arquivo `.env` em UTF-8 com a linha abaixo e substit
 FREELLM_API_KEY=sua-chave-unificada
 ```
 
-O painel procura o arquivo ao lado de `painel.py`, inclusive quando iniciado de outra pasta. A entrada no arquivo tem prioridade sobre a variável de ambiente. Reinicie o painel e use **Testar IA** com dados sintéticos. O modelo padrão é `auto`. Para instalações em outra porta, defina a variável de ambiente `FREELLM_PORT` antes de iniciar o painel. O adaptador usa a biblioteca padrão Python.
+O painel procura o arquivo ao lado de `painel.py`, inclusive quando iniciado de outra pasta. A entrada no arquivo tem prioridade sobre a variável de ambiente. Inicie com `--autorizar-ia-externa freellm` ou autorize o envio em **Configuração de IA**. Use **Testar modelo aplicado com item fictício** para verificar a configuração. O modelo padrão é `auto`. Para instalações em outra porta, defina a variável de ambiente `FREELLM_PORT` antes de iniciar o painel. O adaptador usa a biblioteca padrão Python.
 
 ### Consistência do parecer
 
@@ -296,15 +300,35 @@ Na revisão real, o painel e o CLI avisam quando faltam menos de 60 dias para o 
 
 O painel aceita apenas `127.0.0.1:<porta>`. A busca de CNAE usa o CNPJ do emitente do XML e o envia à BrasilAPI ou ao CNPJ.ws, conforme o serviço consultado. Consultas bem-sucedidas ficam no SQLite por fornecedor e serviço e podem ser reutilizadas por 30 dias.
 
+### Eventos operacionais
+
+O painel emite na saída de erro linhas JSON com `versao_evento` e data em UTC. Use `revisao_id` e `xml_hash` para cruzar os eventos com o histórico. `revisao_processada` registra modo fiscal, regras com achados, contagens e situação da gravação. `parecer_processado` registra duração, resultado da tentativa e os provedores e modelos das respostas aceitas, inclusive reserva e reaproveitamento. O campo `categoria_falha` contém a classe da falha ou o identificador de recuperação (`TempoSemProgresso` ou `ProcessoEncerrado`). Em eventos de recuperação, a duração é `null` porque a fila não dispõe de uma medição completa da tentativa. Os eventos omitem XML, CNPJ, texto do parecer, dados dos itens, instruções e credenciais. O hash identifica o documento, então aplique aos registros o mesmo controle de acesso usado no histórico.
+
 ### Retenção do histórico local
 
+Se o banco indicar um esquema mais novo que o suportado, use uma versão compatível do Revisor. A inicialização recusa o arquivo antes de aplicar mudanças no esquema.
+
 O banco contém CNPJs, dados da NF-e, decisões e resultados de análises. Liste revisões antigas com `python -m revisor_fiscal.retencao --dias 90` e use `--banco` para apontar para o arquivo escolhido no painel. Acrescente `--aplicar` para remover as revisões listadas e seus registros vinculados. A operação exclui trabalhos ativos da fila e gera um backup verificado antes da remoção. Proteja o backup, pois ele ainda contém os dados removidos do banco ativo.
+
+A retenção remove perfis por CNPJ vinculados a uma revisão excluída e limpa perfis órfãos de execuções anteriores. A prévia informa quantos perfis serão afetados, inclusive quando nenhuma revisão estiver elegível. Perfis sem revisão vinculada ou com origem preservada permanecem disponíveis.
 
 O modo real confere a aritmética de FCP próprio, FCP-ST e FCP-ST retido quando declarados. Usa tolerância local de R$ 0,01. No CST 00 usa vBC e no FCP-ST desconta o FCP próprio, conforme MOC Anexo I. A incidência e a alíquota legal seguem para conferência. FCP diferido fica inconclusivo.
 
 ### DeepSeek via EazyData
 
-Em **Configuração de IA**, escolha **DeepSeek via EazyData** e informe a chave emitida pela EazyData. O campo modelo aceita o identificador habilitado na sua conta e sugere `deepseek-v4-1-flash`. Clique em **Aplicar configuração** e em **Testar modelo aplicado com item fictício** antes de revisar notas reais. A chave digitada fica na memória do processo. Para iniciar com o provedor configurado, defina `EAZYDATA_API_KEY` e, opcionalmente, `EAZYDATA_MODEL` no ambiente ou no arquivo local `.env`. O parecer envia o contexto fiscal selecionado ao endpoint HTTPS da EazyData.
+Em **Configuração de IA**, escolha **DeepSeek via EazyData** e informe a chave emitida pela EazyData. O campo modelo aceita o identificador habilitado na sua conta e sugere `deepseek-v4-1-flash`. Clique em **Aplicar configuração** e em **Testar modelo aplicado com item fictício** antes de revisar notas reais. A chave digitada fica na memória do processo. Para iniciar com o provedor autorizado, use `--autorizar-ia-externa eazydata` e defina `EAZYDATA_API_KEY` e, opcionalmente, `EAZYDATA_MODEL` no ambiente ou no arquivo local `.env`. O parecer envia o contexto fiscal selecionado ao endpoint HTTPS da EazyData.
+
+## Controle de acesso
+
+O painel oferece um único nível de acesso. Na execução local, o painel escuta em loopback e pode ser usado pelos processos da máquina. O acesso direto ao banco segue as permissões do sistema de arquivos. No Render, a senha compartilhada do operador dá acesso ao painel por sessão do navegador ou autenticação Basic.
+
+| Operação | Quem pode executar |
+| --- | --- |
+| Consultar o histórico e abrir uma revisão salva | Quem tem acesso ao painel local ou se autenticou no Render |
+| Registrar decisões, solicitar parecer e alterar configurações ou a tabela fiscal | O operador do painel |
+| Excluir revisões pela retenção e restaurar backups | Quem pode executar os comandos e tem permissão para acessar os arquivos do banco |
+
+A senha do Render identifica o acesso ao serviço. As decisões do painel ficam vinculadas à revisão. Reavalie esse modelo antes de compartilhar o serviço se a operação exigir identidade individual, permissões distintas ou atribuição de cada alteração a uma pessoa.
 
 ## Hospedagem no Render
 

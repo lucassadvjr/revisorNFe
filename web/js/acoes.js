@@ -23,6 +23,10 @@ async function revisar(exemplo) {
   if (!exemplo) for (const campo of camposCadastro) parametros.set(campo, el(campo).value);
   if (!exemplo) parametros.set("finalidade", el("finalidade").value);
   const origem = exemplo ? "exemplo" : "revisar";
+  const acionador = el(exemplo ? "exemplo" : "revisar");
+  const focoNoAcionador = document.activeElement === acionador;
+  const podeMoverFoco = () => focoNoAcionador && !el("pagina-revisao").hidden
+    && (document.activeElement === document.body || document.activeElement === acionador);
   const atual = ++estadoPainel.operacao;
   historicoEstado.textContent = "";
   estado.textContent = "Revisando documento…";
@@ -67,6 +71,7 @@ async function revisar(exemplo) {
       return;
     }
     exibirResultado(dados, exemplo ? "exemplo.xml" : xml.name);
+    if (podeMoverFoco()) el("resultado").focus();
     if (dados.gerar_parecer_apos_revisao) tentarParecer.click();
     if (dados.aviso_historico) {
       erro.textContent = dados.aviso_historico;
@@ -86,6 +91,7 @@ async function revisar(exemplo) {
     erro.hidden = false;
   } finally {
     el("revisar").disabled = el("exemplo").disabled = false;
+    if (atual === estadoPainel.operacao && erro.hidden === false && podeMoverFoco()) acionador.focus();
   }
 }
 
@@ -94,8 +100,12 @@ el("form").addEventListener("submit", (evento) => {
   revisar(false);
 });
 el("exemplo").addEventListener("click", () => revisar(true));
-el("somente-pendentes").addEventListener("change", filtrarItens);
-buscaItens.addEventListener("input", filtrarItens);
+for (const [controle, evento] of [[el("somente-pendentes"), "change"], [buscaItens, "input"]]) {
+  controle.addEventListener(evento, () => {
+    paginaItens = 0;
+    filtrarItens();
+  });
+}
 baixar.addEventListener("click", () => {
   if (!estadoPainel.resultado) return;
   baixarJSON(estadoPainel.resultado, "revisao-nfe.json");
@@ -188,7 +198,7 @@ function prepararEspelho() {
     observacoes.get(numero).push(texto);
   }
   for (const [tipo, mensagens] of [["Erro", r.erros], ["Alerta", r.alertas]]) {
-    for (const grupo of agruparMensagens(mensagens ?? [])) {
+    for (const grupo of agruparMensagens(mensagens ?? [], r, tipo === "Erro" ? "erro" : "alerta")) {
       const estados = new Map();
       for (const {numero, valor} of grupo.ocorrencias) {
         const decisao = r.decisoes_alertas?.[valor];
@@ -238,7 +248,8 @@ function prepararEspelho() {
     for (const aviso of r.avisos_cobertura) escrever("p", aviso);
   }
   if (r.parecer) {
-    escrever("h2", "Parecer · " + (r.origem_parecer ?? "origem não registrada"));
+    escrever("h2", "Parecer");
+    escrever("p", el("parecer-origem").textContent);
     const parecer = el("parecer").cloneNode(true);
     parecer.removeAttribute("id");
     for (const filtrado of parecer.querySelectorAll("section[hidden], .parecer-fundamento[hidden], .parecer-outras-conferencias[hidden]")) {

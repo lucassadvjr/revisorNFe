@@ -4,6 +4,8 @@ import sqlite3
 import pytest
 
 from revisor_fiscal.memoria_parecer import MemoriaParecer
+from revisor_fiscal.historico import Historico
+from revisor_fiscal.llm_analyzer import AnalisadorComReserva, FalhaTemporaria
 
 
 class Modelo:
@@ -23,9 +25,9 @@ class Modelo:
 @pytest.fixture
 def banco(tmp_path):
     caminho = tmp_path / "historico.sqlite"
-    with sqlite3.connect(caminho) as db:
-        db.execute("CREATE TABLE revisoes(id INTEGER PRIMARY KEY)")
-        db.executemany("INSERT INTO revisoes VALUES (?)", [(1,), (2,), (3,)])
+    historico = Historico(caminho)
+    for _ in range(3):
+        historico.salvar({}, "2026-11-01", "SP")
     return caminho
 
 
@@ -79,3 +81,30 @@ def test_parecer_sem_fundamento_nao_e_guardado_e_origem_apagada_some(banco):
 def test_demais_capacidades_seguem_para_o_analisador(banco):
     memoria = MemoriaParecer(Modelo(), banco, 1)
     assert memoria.completar("a", "b", {}) == "{}" and memoria.provedor == "teste"
+
+
+def test_origem_da_reserva_sobrevive_ao_reaproveitamento(banco):
+    class Principal(Modelo):
+        def gerar_contextual(self, dados):
+            raise FalhaTemporaria("HTTP 429", 30)
+
+    reserva = Modelo()
+    reserva.provedor, reserva.modelo = "freellm", "reserva"
+    analisador = AnalisadorComReserva(Principal(), reserva)
+    _, _, origem = MemoriaParecer(analisador, banco, 1).gerar_com_origem(_dados())
+    assert origem == {"provedor": "freellm", "modelo": "reserva", "via_reserva": True}
+    _, _, reutilizada = MemoriaParecer(analisador, banco, 2).gerar_com_origem(_dados())
+    assert reutilizada == {**origem, "revisao_reutilizada": 1}
+    assert len(reserva.chamadas) == 1
+
+
+def test_migracao_preserva_cache_legado_com_origem_desconhecida(banco):
+    modelo = Modelo()
+    chave = MemoriaParecer(modelo, banco, 1).assinatura(_dados())
+    with sqlite3.connect(banco) as db:
+        db.execute("ALTER TABLE memoria_parecer DROP COLUMN origem")
+        db.execute("INSERT INTO memoria_parecer VALUES (?, 1, 'Texto legado', '[]')", (chave,))
+    Historico(banco)
+    texto, _, origem = MemoriaParecer(modelo, banco, 2).gerar_com_origem(_dados())
+    assert texto.endswith("Texto legado") and not modelo.chamadas
+    assert origem == {"provedor": None, "modelo": None, "via_reserva": None, "revisao_reutilizada": 1}

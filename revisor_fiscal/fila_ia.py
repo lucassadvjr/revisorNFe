@@ -8,10 +8,12 @@ import sqlite3
 from threading import Event
 from time import time, perf_counter
 from uuid import uuid4
+from .auditoria import registrar_parecer
 from .banco import conectar
+from .historico import _sem_derivados, carregar_conferencias
 
 from .llm_analyzer import AnalisadorContextual, ParecerIndisponivel
-from .lotes_parecer import gerar_por_grupos
+from .lotes_parecer import campos_origem_parecer, gerar_por_grupos
 
 
 LIMITE_SEM_PROGRESSO = 300
@@ -56,7 +58,8 @@ def reservar(caminho: Path, analisador: AnalisadorContextual) -> tuple[int, dict
         fila = dados["fila_ia"]
         fila.update(estado="executando", reserva=uuid4().hex, disponivel=agora + LIMITE_SEM_PROGRESSO,
                     tentativas=fila["tentativas"] + 1)
-        banco.execute("UPDATE revisoes SET resultado=? WHERE id=?", (json.dumps(dados), numero))
+        banco.execute("UPDATE revisoes SET resultado=? WHERE id=?", (_sem_derivados(dados), numero))
+        carregar_conferencias(banco, numero, dados)
         return numero, dados
 
 
@@ -69,7 +72,7 @@ def processar(caminho: Path, numero: int, dados: dict, analisador: AnalisadorCon
         if fila["estado"] == "executando":
             fila["disponivel"] = time() + LIMITE_SEM_PROGRESSO
         with closing(conectar(caminho)) as banco, banco:
-            payload = json.dumps(dados, ensure_ascii=False)
+            payload = _sem_derivados(dados)
             mudou = banco.execute("""UPDATE revisoes
                 SET resultado=CASE
                     WHEN COALESCE(json_extract(resultado,'$.versao_conferencias'),0) <> ?
@@ -82,9 +85,11 @@ def processar(caminho: Path, numero: int, dados: dict, analisador: AnalisadorCon
             if not mudou:
                 raise RuntimeError("Reserva do parecer expirada.")
     inicio = perf_counter()
+    categoria_falha = None
     try:
         texto, fontes = gerar_por_grupos(dados, analisador, salvar, concorrencia=concorrencia)
     except ParecerIndisponivel as exc:
+        categoria_falha = type(exc).__name__
         dados["aviso_parecer"] = str(exc)
         if dados.get("parecer_deterministico"):
             dados.update(parecer=dados["parecer_deterministico"], fontes_citadas=[],
@@ -97,14 +102,14 @@ def processar(caminho: Path, numero: int, dados: dict, analisador: AnalisadorCon
             fila.update(estado="interrompido", disponivel=0)
     else:
         dados.update(parecer=texto, fontes_citadas=fontes,
-                     origem_parecer=analisador.provedor if dados.get("parecer_usa_ia") else "motor",
-                     modelo_parecer=analisador.modelo if dados.get("parecer_usa_ia") else "regras determinísticas",
-                     estado_validacao_parecer="consistente")
+                     estado_validacao_parecer="consistente", **campos_origem_parecer(dados))
         dados.setdefault("tempos_segundos", {})["parecer"] = round(perf_counter() - inicio, 3)
         dados.pop("aviso_parecer", None)
         fila.update(estado="concluido", disponivel=0)
     fila.pop("reserva")
     salvar()
+    registrar_parecer(dados, fila["estado"], perf_counter() - inicio, canal="fila", revisao_id=numero,
+                      tentativa=fila["tentativas"], categoria_falha=categoria_falha)
 
 
 def _recuperar_processo(caminho: Path, numero: int, token: str, *, expirou: bool) -> None:
@@ -125,6 +130,10 @@ def _recuperar_processo(caminho: Path, numero: int, token: str, *, expirou: bool
         motivo = "O parecer excedeu o tempo sem progresso." if expirou else "O processo do parecer foi encerrado."
         dados["aviso_parecer"] = motivo + (" A fila retomará os grupos pendentes." if tentar else " Limite de tentativas atingido.")
         banco.execute("UPDATE revisoes SET resultado=? WHERE id=?", (json.dumps(dados), numero))
+
+    registrar_parecer(dados, fila["estado"], None, canal="fila", revisao_id=numero,
+                      tentativa=fila["tentativas"],
+                      categoria_falha="TempoSemProgresso" if expirou else "ProcessoEncerrado")
 
 
 def _reserva_expirada(caminho: Path, numero: int, token: str) -> bool:

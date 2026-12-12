@@ -5,8 +5,17 @@ import sqlite3
 # Versão do esquema gravada em PRAGMA user_version. Suba ao mudar tabelas ou o formato gravado:
 # o painel copia o banco antes de abrir com uma versão maior. 2 = perfis por CNPJ, cBenef na base legal;
 # 3 = tabela de preferências (tolerâncias aritméticas); 4 = referências importadas do Bluesoft ERP;
-# 5 = tutoriais da ajuda do Bluesoft gerados pela IA (tabela blueajuda_tutoriais).
-VERSAO_ESQUEMA = 5
+# 5 = tutoriais da ajuda do Bluesoft gerados pela IA; 6 = origem da resposta na memória de parecer.
+VERSAO_ESQUEMA = 6
+
+
+def validar_versao(versao_atual: int, versao_suportada: int) -> None:
+    """Recusa esquema que só pode ser gravado por uma versão mais nova."""
+    if versao_atual > versao_suportada:
+        raise ValueError(
+            f"O banco usa o esquema {versao_atual}, mais novo que o suportado ({versao_suportada}). "
+            "Abra o banco com uma versão compatível do Revisor."
+        )
 
 
 def _restringir_permissao(caminho: Path | str) -> None:
@@ -24,9 +33,10 @@ def conectar(caminho: Path | str, *, somente_leitura: bool = False) -> sqlite3.C
     """Abre conexão com espera por locks e integridade referencial."""
     destino = Path(caminho).resolve().as_uri() + "?mode=ro" if somente_leitura else caminho
     banco = sqlite3.connect(destino, uri=somente_leitura, timeout=10)
-    if not somente_leitura:
-        _restringir_permissao(caminho)
     try:
+        if not somente_leitura:
+            validar_versao(banco.execute("PRAGMA user_version").fetchone()[0], VERSAO_ESQUEMA)
+            _restringir_permissao(caminho)
         banco.execute("PRAGMA busy_timeout=10000")
         banco.execute("PRAGMA foreign_keys=ON")
         if not somente_leitura and banco.execute("PRAGMA journal_mode").fetchone()[0] != "wal":

@@ -1,6 +1,7 @@
 """Servidor HTTP local do painel de revisão."""
 import argparse
 from base64 import b64encode
+from collections import deque
 import hashlib
 from hmac import compare_digest, digest
 from functools import partial
@@ -9,6 +10,7 @@ import os
 import re
 from secrets import token_hex
 import sqlite3
+import socket
 import subprocess
 import traceback
 from dataclasses import asdict, dataclass, field
@@ -31,11 +33,13 @@ from revisor_fiscal.embeddings import EmbeddingsIndisponiveis, EmbeddingsOllama
 from revisor_fiscal.llm_analyzer import (
     MODELO_GEMINI_PADRAO, AnalisadorEazyData, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, AnalisadorOpenRouter, FalhaTemporaria, ParecerIndisponivel, ParecerInconsistente,
 )
-from time import perf_counter, time
+from time import monotonic, perf_counter, time
+from math import ceil
 from revisor_fiscal import tabela_loja
 from revisor_fiscal.cenarios import sugerir_cenarios
 from revisor_fiscal.memoria_parecer import MemoriaParecer
-from revisor_fiscal.lotes_parecer import config_atual, gerar_por_grupos
+from revisor_fiscal.lotes_parecer import campos_origem_parecer, config_atual, gerar_por_grupos
+from revisor_fiscal.auditoria import registrar_parecer, registrar_revisao
 from revisor_fiscal.base_legal import BaseLegal
 from revisor_fiscal.cbenef import Edicao, carregar_edicoes
 from revisor_fiscal.cest import CatalogoCEST
@@ -50,6 +54,7 @@ from revisor_fiscal.tolerancias import PADRAO, Tolerancias, carregar_tolerancias
 RAIZ = Path(__file__).resolve().parent
 CATALOGO_OFICIAL = RAIZ / "cbenef-sp-20260901.json"
 LIMITE_XML = 5 * 1024 * 1024
+ROTA_REVISAO_HISTORICO = r"/api/historico/([1-9][0-9]{0,17})"
 COOKIE_RENDER = "__Host-revisor-sessao"
 DURACAO_SESSAO_RENDER = 8 * 60 * 60
 PAGINAS_RENDER = frozenset({"/", "/revisao", "/historico", "/configuracoes", "/blueajuda"})
@@ -62,6 +67,7 @@ ARQUIVOS = {
     "/configuracoes": ("index.html", "text/html; charset=utf-8"),
     "/js/rotas.js": ("js/rotas.js", "text/javascript; charset=utf-8"),
     "/js/movimento.js": ("js/movimento.js", "text/javascript; charset=utf-8"),
+    "/js/circuito.js": ("js/circuito.js", "text/javascript; charset=utf-8"),
     "/estilo.css": ("estilo.css", "text/css; charset=utf-8"),
     "/js/base.js": ("js/base.js", "text/javascript; charset=utf-8"),
     "/js/formulario.js": ("js/formulario.js", "text/javascript; charset=utf-8"),
@@ -107,12 +113,30 @@ def _chave_gemini() -> str:
     return _chave_configurada("GEMINI_API_KEY") or _chave_configurada("GOOGLE_API_KEY")
 
 
-def _com_reserva(atual: AnalisadorContextual | None) -> AnalisadorContextual | None:
-    if isinstance(atual, AnalisadorFreeLLM) and (chave := _chave_gemini()):
-        return AnalisadorComReserva(atual, AnalisadorGemini(chave))
-    if isinstance(atual, AnalisadorGemini) and (chave := _chave_freellm()):
-        return AnalisadorComReserva(atual, AnalisadorFreeLLM(chave))
-    return atual
+PROVEDORES_EXTERNOS = ("gemini", "freellm", "eazydata", "openrouter")
+
+
+def _analisador_externo(provedor: str, modelo: str | None = None) -> AnalisadorContextual:
+    """Carrega as credenciais do único provedor autorizado na inicialização."""
+    if provedor == "gemini":
+        chave = _chave_gemini()
+        if not chave:
+            try:
+                salvo = credenciais.carregar()
+            except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+                raise ValueError("Chave salva indisponível. Informe a chave da API Gemini no painel.") from None
+            if salvo:
+                chave, modelo_salvo = salvo
+                modelo = modelo or modelo_salvo
+        if not chave:
+            raise ValueError("Defina GEMINI_API_KEY ou configure uma chave Gemini no painel.")
+        return AnalisadorGemini(chave, modelo or MODELO_GEMINI_PADRAO)
+    if provedor == "freellm":
+        return AnalisadorFreeLLM(_chave_freellm())
+    if provedor == "eazydata":
+        return AnalisadorEazyData(_chave_configurada("EAZYDATA_API_KEY"),
+                                  _chave_configurada("EAZYDATA_MODEL") or AnalisadorEazyData.modelo_padrao)
+    return AnalisadorOpenRouter(_chave_configurada("OPENROUTER_API_KEY"))
 
 
 @dataclass
@@ -127,6 +151,7 @@ class ConfiguracaoIA:
             "modelo": analisador.modelo if analisador else "",
             "porta": analisador.porta if isinstance(analisador, AnalisadorOllama) else 11434,
             "gemini_padrao": MODELO_GEMINI_PADRAO,
+            "provedor_reserva": analisador.reserva.provedor if isinstance(analisador, AnalisadorComReserva) else None,
         }
 
 
@@ -135,8 +160,49 @@ def _provedor_com_busca(analisador) -> bool:
     return analisador is not None and pesquisa_ia._busca(analisador) is not None
 
 
+class _TentativasRender:
+    """Janela por processo para a senha compartilhada; não confia em IPs encaminhados."""
+
+    def __init__(self) -> None:
+        self.falhas: deque[float] = deque()
+        self.trava = Lock()
+
+    def conferir(self, recebida: bytes, esperada: bytes) -> tuple[bool, int]:
+        """Retorna se a senha confere e quantos segundos aguardar se bloqueada."""
+        with self.trava:
+            agora = monotonic()
+            while self.falhas and self.falhas[0] <= agora - 60:
+                self.falhas.popleft()
+            if len(self.falhas) >= 10:
+                return False, ceil(self.falhas[0] + 60 - agora)
+            if compare_digest(recebida, esperada):
+                return True, 0
+            self.falhas.append(agora)
+            return False, 0
+
+
 class PainelHTTP(BaseHTTPRequestHandler):
+    tentativas_render = _TentativasRender()
     timeout = 60  # segundos sem tráfego: uma conexão parada não prende a thread do servidor
+
+    def finish(self) -> None:
+        """Entrega a resposta antes de fechar um POST recusado com corpo ainda em trânsito."""
+        try:
+            if self.close_connection and getattr(self, "command", None) == "POST":
+                self.wfile.flush()
+                self.connection.shutdown(socket.SHUT_WR)
+                self.connection.settimeout(0.05)
+                prazo = monotonic() + 0.05
+                restante = 65536
+                while restante and monotonic() < prazo:
+                    bloco = self.connection.recv(min(restante, 8192))
+                    if not bloco:
+                        break
+                    restante -= len(bloco)
+        except OSError:
+            pass
+        finally:
+            super().finish()
 
     def __init__(
         self, *args, edicoes_cbenef: tuple[Edicao, ...] = (),
@@ -199,7 +265,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if self.command == "GET" and rota in {"/login.css", "/favicon.svg"}:
             arquivo = (RAIZ / "web" / rota.lstrip("/")).read_bytes()
             tipo = "text/css; charset=utf-8" if rota == "/login.css" else "image/svg+xml"
-            self._responder(HTTPStatus.OK, arquivo, tipo)
+            self._asset(arquivo, tipo)
             return False
         if self.command == "POST" and rota == "/login":
             self._protegido(self._login_render)
@@ -208,15 +274,34 @@ class PainelHTTP(BaseHTTPRequestHandler):
             self._tela_login_render("/")
             return False
         cabecalhos = self.headers.get_all("Authorization") or []
-        basic_valido = len(cabecalhos) == 1 and compare_digest(cabecalhos[0].encode(), self.autorizacao_render.encode())
-        if basic_valido or self._sessao_render_valida():
+        if self._sessao_render_valida():
             return True
+        if len(cabecalhos) == 1:
+            valido = self._conferir_acesso_render(cabecalhos[0].encode())
+            if valido is not False:
+                return valido is True
         self.close_connection = True
         if self.command == "GET" and rota in PAGINAS_RENDER:
             self._tela_login_render(rota)
         else:
             self._json(HTTPStatus.UNAUTHORIZED, {"mensagem": "Abra o painel e entre para continuar."})
         return False
+
+    def _conferir_acesso_render(self, credencial: bytes) -> bool | None:
+        """Retorna None se a resposta de limite já foi enviada."""
+        valido, espera = self.tentativas_render.conferir(credencial, self.autorizacao_render.encode())
+        if not espera:
+            return valido
+        self.close_connection = True
+        self.send_response(HTTPStatus.TOO_MANY_REQUESTS)
+        self.send_header("Retry-After", str(espera))
+        self.send_header("Cache-Control", "no-store")
+        corpo = f"Muitas tentativas de acesso. Tente novamente em {espera} s.".encode()
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+        return None
 
     def _sessao_render_valida(self) -> bool:
         try:
@@ -259,7 +344,10 @@ class PainelHTTP(BaseHTTPRequestHandler):
             self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "Formulário de acesso inválido."})
             return
         credencial = b"Basic " + b64encode(f"revisor:{senha}".encode())
-        if not compare_digest(credencial, self.autorizacao_render.encode()):
+        valido = self._conferir_acesso_render(credencial)
+        if valido is None:
+            return
+        if not valido:
             self._tela_login_render(destino, erro=True)
             return
         token = f"{int(time()) + DURACAO_SESSAO_RENDER}.{token_hex(16)}"
@@ -281,12 +369,26 @@ class PainelHTTP(BaseHTTPRequestHandler):
                          "base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
         super().end_headers()
 
-    def _responder(self, status: HTTPStatus, dados: bytes, tipo: str, *, referrer_policy: str = "no-referrer") -> None:
+    def _asset(self, dados: bytes, tipo: str) -> None:
+        etag = '"' + hashlib.sha256(dados).hexdigest() + '"'
+        candidatos = ",".join(self.headers.get_all("If-None-Match") or []).split(",")
+        if any(tag.strip().removeprefix("W/") in ("*", etag) for tag in candidatos):
+            self.send_response(HTTPStatus.NOT_MODIFIED)
+            self.send_header("Cache-Control", "private, no-cache")
+            self.send_header("ETag", etag)
+            self.end_headers()
+            return
+        self._responder(HTTPStatus.OK, dados, tipo, etag=etag)
+
+    def _responder(self, status: HTTPStatus, dados: bytes, tipo: str, *, referrer_policy: str = "no-referrer",
+                   etag: str | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(dados)))
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", "private, no-cache" if etag else "no-store")
+        if etag:
+            self.send_header("ETag", etag)
         self.end_headers(referrer_policy=referrer_policy)
         self.wfile.write(dados)
 
@@ -484,7 +586,11 @@ class PainelHTTP(BaseHTTPRequestHandler):
             self._json(HTTPStatus.NOT_FOUND, {"mensagem": "Página inexistente."})
             return
         nome, tipo = arquivo
-        self._responder(HTTPStatus.OK, (RAIZ / "web" / nome).read_bytes(), tipo)
+        dados = (RAIZ / "web" / nome).read_bytes()
+        if nome.endswith((".css", ".js", ".svg")):
+            self._asset(dados, tipo)
+        else:
+            self._responder(HTTPStatus.OK, dados, tipo)
 
     def _ajuda_tema(self, identificador: str) -> None:
         """Tema curado completo, com o tutorial já gerado pela IA para o conteúdo-fonte atual (se houver)."""
@@ -686,7 +792,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 registros = self.historico.recentes() if self.historico else []
                 self._json(HTTPStatus.OK, {"revisoes": registros})
                 return
-            referencia = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})", self.path)
+            referencia = re.fullmatch(ROTA_REVISAO_HISTORICO, self.path)
             resultado = self.historico.obter(int(referencia[1])) if self.historico and referencia else None
         except sqlite3.Error:
             self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Histórico indisponível."})
@@ -837,6 +943,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 raise ValueError("Tamanho da configuração inválido.")
             dados = json.loads(self.rfile.read(tamanho))
             provedor = dados.get("provedor")
+            if provedor in PROVEDORES_EXTERNOS and dados.get("autorizar_envio_externo") is not True:
+                raise ValueError("Autorize o envio de dados fiscais ao provedor externo selecionado.")
             modelo = dados.get("modelo", "").strip()
             atual = self.configuracao.analisador
             if isinstance(atual, AnalisadorComReserva):
@@ -850,10 +958,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
                     chave = chave[1:-1].strip()
                 if not chave and isinstance(atual, AnalisadorGemini):
                     analisador = atual.com_modelo(modelo or MODELO_GEMINI_PADRAO)
-                elif not chave and (configurada := _chave_gemini()):
-                    analisador = AnalisadorGemini(configurada, modelo or MODELO_GEMINI_PADRAO)
                 elif not chave:
-                    raise ValueError("O campo Chave da API Gemini está vazio. Cole a chave e aplique a configuração.")
+                    analisador = _analisador_externo("gemini", modelo or None)
                 elif not re.fullmatch(r"[!-~]+", chave):
                     raise ValueError("A chave contém espaços internos ou caracteres invisíveis. Copie novamente o valor da chave.")
                 else:
@@ -896,7 +1002,6 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 analisador = None
             else:
                 raise ValueError("Selecione um provedor de IA.")
-            analisador = _com_reserva(analisador)
         except (json.JSONDecodeError, UnicodeError, TypeError, AttributeError):
             self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "Configuração inválida."})
             return
@@ -981,10 +1086,13 @@ class PainelHTTP(BaseHTTPRequestHandler):
         dados["analise_ia"] = {"resolvidas": gravados, "inconclusivas": saida["inconclusivas"],
                                "conflitos": [i["alerta"] for i in saida["inconclusivas"] if i.get("conflito")],
                                "com_o_revisor": saida["com_o_revisor"], "usou_busca_web": saida["usou_busca_web"],
+                               "aviso_busca_web": saida["aviso_busca_web"],
                                "provedor": analisador.provedor, "modelo": analisador.modelo}
 
     def _gerar_parecer(self, dados: dict[str, object]) -> None:
         analisador = self.configuracao.analisador
+        inicio = perf_counter()
+        categoria_falha = None
         try:
             if config_atual().get("ia_decide_pendencias"):
                 # Opt-in: a IA grava decisões de enquadramento; sem a opção, toda decisão é do revisor.
@@ -997,7 +1105,6 @@ class PainelHTTP(BaseHTTPRequestHandler):
             def salvar_grupo() -> None:
                 if self.historico and dados.get("id_historico"):
                     self.historico.atualizar(dados["id_historico"], dados)
-            inicio = perf_counter()
             usado = analisador
             if (analisador is not None and self.historico and dados.get("id_historico")
                     and dados.get("modo_analise") == "real"):
@@ -1006,10 +1113,10 @@ class PainelHTTP(BaseHTTPRequestHandler):
             parecer, citacoes = gerar_por_grupos(dados, usado, salvar_grupo)
             dados.setdefault("tempos_segundos", {})["parecer"] = round(perf_counter() - inicio, 3)
             dados.update(parecer=parecer, fontes_citadas=citacoes, estado_validacao_parecer="consistente",
-                         origem_parecer=analisador.provedor if dados.get("parecer_usa_ia") else "motor",
-                         modelo_parecer=analisador.modelo if dados.get("parecer_usa_ia") else "regras determinísticas")
+                         **campos_origem_parecer(dados))
             dados.pop("aviso_parecer", None)
         except ParecerIndisponivel as exc:
+            categoria_falha = type(exc).__name__
             dados["aviso_parecer"] = str(exc)
             if dados.get("parecer_deterministico"):
                 dados.update(parecer=dados["parecer_deterministico"], fontes_citadas=[],
@@ -1017,6 +1124,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
                              estado_validacao_parecer="inconsistente")
             elif isinstance(exc, ParecerInconsistente):
                 dados["estado_validacao_parecer"] = "inconsistente"
+        if dados.get("modo_analise") != "demonstracao":
+            registrar_parecer(dados, "interrompido" if categoria_falha else "concluido",
+                              perf_counter() - inicio, canal="http", categoria_falha=categoria_falha)
 
     def _recuperar_parecer(self, identificador: int) -> None:
         if not self.configuracao.geracao.acquire(blocking=False):
@@ -1041,7 +1151,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                     return
                 self._json(HTTPStatus.OK, self.historico.obter(identificador))
                 return
-            if dados.get("origem_parecer") not in {"gemini", "ollama", "freellm", "eazydata", "openrouter"}:
+            if dados.get("origem_parecer") not in {*PROVEDORES_EXTERNOS, "ollama", "misto", "nao_registrada"}:
                 if dados.get("modo_analise") not in {"real", "conferencia_documental"} and not self.demonstracao:
                     self._json(HTTPStatus.CONFLICT, {
                         "mensagem": "Essa revisão usou regras de demonstração. Reenvie o XML para revisar com a base oficial.",
@@ -1097,6 +1207,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
         self._json(HTTPStatus.OK, {"resolvidas": gravados, "inconclusivas": saida["inconclusivas"],
                                    "conflitos": [i["alerta"] for i in saida["inconclusivas"] if i.get("conflito")],
                                    "com_o_revisor": saida["com_o_revisor"], "usou_busca_web": saida["usou_busca_web"],
+                                   "aviso_busca_web": saida["aviso_busca_web"],
                                    "provedor": analisador.provedor, "modelo": analisador.modelo})
 
     def _conferir_alertas(self, revisao: int) -> None:
@@ -1137,17 +1248,13 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if destino.path in simples:
             simples[destino.path]()
             return
-        if pesquisa := re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/pesquisar-pendencias", destino.path):
-            self._pesquisar_pendencias(int(pesquisa[1]))
+        if revisao := re.fullmatch(ROTA_REVISAO_HISTORICO + r"/(pesquisar-pendencias|parecer|conferencia)", destino.path):
+            acoes = {"pesquisar-pendencias": self._pesquisar_pendencias,
+                     "parecer": self._recuperar_parecer, "conferencia": self._conferir_alertas}
+            acoes[revisao[2]](int(revisao[1]))
             return
         if ajuda := re.fullmatch(r"/api/blueajuda/temas/([a-z0-9-]{1,60})/(tutorial|pergunta)", destino.path):
             (self._ajuda_tutorial if ajuda[2] == "tutorial" else self._ajuda_pergunta)(ajuda[1])
-            return
-        if tentativa := re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/parecer", destino.path):
-            self._recuperar_parecer(int(tentativa[1]))
-            return
-        if conferencia := re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/conferencia", destino.path):
-            self._conferir_alertas(int(conferencia[1]))
             return
         self._revisar_xml(destino)
 
@@ -1171,12 +1278,16 @@ class PainelHTTP(BaseHTTPRequestHandler):
             return
 
         parametros = parse_qs(destino.query)
+        demonstracao = self.demonstracao or destino.path == "/api/exemplo"
         try:
             xml = (RAIZ / "exemplo.xml").read_bytes() if destino.path == "/api/exemplo" else self.rfile.read(tamanho)
             nota = ler_nfe(BytesIO(xml))
             if not nota.em_escopo:
                 ignorada = revisar(nota, Regime.A_CONFIRMAR, Regime.A_CONFIRMAR)
-                self._json(HTTPStatus.OK, asdict(ignorada))
+                dados = ignorada.para_saida(nota, demonstracao=demonstracao)
+                if not demonstracao:
+                    registrar_revisao(dados, "sem_registro", hash_xml=hashlib.sha256(xml).hexdigest())
+                self._json(HTTPStatus.OK, dados)
                 return
             try:
                 destinatario = Regime(parametros.get("destinatario", [""])[0])
@@ -1187,7 +1298,6 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 raise ValueError("Finalidade da compra inválida.")
             informado = parametros.get("emitente", ["auto"])[0]
             emitente = nota.regime_emitente_xml() if informado == "auto" else Regime(informado)
-            demonstracao = self.demonstracao or destino.path == "/api/exemplo"
             contexto = Contexto(**{campo: parametros.get(campo, [""])[0] for campo in Contexto.__dataclass_fields__})
             perfis_aplicados = {}
             if not demonstracao:
@@ -1211,7 +1321,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
         except ValueError as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc)})
             return
-        dados = asdict(resultado)
+        dados = resultado.para_saida(nota, demonstracao=demonstracao)
         if not demonstracao:
             dados["cnpj_emitente"] = nota.cnpj_emitente
         if not demonstracao:
@@ -1235,7 +1345,6 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 emissao=nota.emissao.isoformat(), uf_emitente=nota.uf_emitente, ind_final=nota.ind_final,
                 crt_emitente=nota.crt, finalidade_nfe=nota.finalidade_nfe,
                 origem_parecer="simulado" if demonstracao else "pendente",
-                modo_analise="demonstracao" if demonstracao else ("real" if nota.uf_destinatario == "SP" else "conferencia_documental"),
             )
             if nota.uf_destinatario != "SP":
                 dados["aviso_parecer"] = (
@@ -1255,10 +1364,12 @@ class PainelHTTP(BaseHTTPRequestHandler):
             except sqlite3.Error:
                 dados["aviso_base_legal"] = "Consulta à base legal indisponível."
         salvar_historico = self.historico and destino.path == "/api/revisar" and nota.emissao and resultado.status == "revisada"
+        hash_xml = hashlib.sha256(xml).hexdigest() if salvar_historico or not demonstracao else None
+        persistencia = "sem_registro"
         embeddings = None
         modelo_embeddings = self.vetorizador.modelo if self.vetorizador else None
         if salvar_historico:
-            dados["hash_xml"] = hashlib.sha256(xml).hexdigest()
+            dados["hash_xml"] = hash_xml
             inicio_busca = perf_counter()
             if self.vetorizador:
                 try:
@@ -1287,17 +1398,23 @@ class PainelHTTP(BaseHTTPRequestHandler):
                     modelo_embeddings=modelo_embeddings, embeddings=embeddings,
                 )
             except RevisaoDuplicada as exc:
+                if not demonstracao:
+                    registrar_revisao(dados, "duplicada", revisao_id=exc.identificador)
                 self._json(HTTPStatus.CONFLICT, {"mensagem": str(exc), "revisao_existente": exc.identificador})
                 return
             except sqlite3.Error:
+                persistencia = "indisponivel"
                 dados["aviso_historico"] = "Revisão concluída. O histórico está indisponível para gravação."
             else:
+                persistencia = "salva"
                 try:
                     if sugestoes := self.historico.sugestoes_memoria(dados, dados["id_historico"]):
                         dados["sugestoes_memoria"] = sugestoes
                 except sqlite3.Error:
                     pass
                 self._guardar_perfis(nota, destinatario, contexto, finalidade, dados["id_historico"], perfis_aplicados)
+        if not demonstracao:
+            registrar_revisao(dados, persistencia, hash_xml=hash_xml)
         if self.configuracao.analisador and resultado.status == "revisada":
             if dados.get("id_historico") and dados.get("fila_ia"):
                 self._json(HTTPStatus.OK, dados)
@@ -1329,6 +1446,10 @@ def main() -> None:
     provedores = cli.add_mutually_exclusive_group()
     provedores.add_argument("--modelo-ollama", help="Modelo de texto instalado no Ollama local.")
     provedores.add_argument("--modelo-gemini", help="Sobrescreve o modelo padrão da API Gemini.")
+    cli.add_argument("--autorizar-ia-externa", choices=PROVEDORES_EXTERNOS,
+                     help="Autoriza o provedor externo a receber contexto fiscal nesta execução.")
+    cli.add_argument("--reserva-ia-externa", choices=("gemini", "freellm"),
+                     help="Autoriza explicitamente um segundo provedor, como reserva do Gemini ou FreeLLMAPI.")
     cli.add_argument("--modelo-embeddings", help="Modelo de embeddings instalado no Ollama local.")
     cli.add_argument("--porta-ollama", type=int, default=11434)
     cli.add_argument("--base-legal-json", type=Path, default=RAIZ / "exemplo-base-legal.json",
@@ -1341,7 +1462,23 @@ def main() -> None:
                      help="Fixa as tolerâncias aritméticas nesta execução (a aba de configuração fica somente leitura).")
     cli.add_argument("--concorrencia-ia", type=int, choices=(1, 2), default=2, help="Chamadas simultâneas por parecer na fila.")
     args = cli.parse_args()
+    principal, reserva = args.autorizar_ia_externa, args.reserva_ia_externa
+    if args.modelo_ollama and principal:
+        cli.error("Escolha Ollama local ou autorize um provedor externo.")
+    if args.modelo_gemini and principal != "gemini":
+        cli.error("Use --autorizar-ia-externa gemini para configurar um modelo Gemini.")
+    if reserva and {principal, reserva} != {"gemini", "freellm"}:
+        cli.error("A reserva externa exige autorização para Gemini e FreeLLMAPI, em papéis diferentes.")
+    if not 1024 <= args.porta_ollama <= 65535:
+        cli.error("A porta do Ollama deve estar entre 1024 e 65535.")
     try:
+        analisador: AnalisadorContextual | None = None
+        if args.modelo_ollama:
+            analisador = AnalisadorOllama(args.modelo_ollama, args.porta_ollama)
+        elif principal:
+            analisador = _analisador_externo(principal, args.modelo_gemini)
+            if reserva:
+                analisador = AnalisadorComReserva(analisador, _analisador_externo(reserva))
         tolerancias = carregar_tolerancias(args.tolerancias_json) if args.tolerancias_json else None
         edicoes = carregar_edicoes(args.cbenef_json) if args.cbenef_json else ()
         catalogo_cest = CatalogoCEST.carregar(RAIZ / "cest-confaz.json", args.validade_cest_dias)
@@ -1357,43 +1494,7 @@ def main() -> None:
             base_legal.importar(args.base_legal_json)
     except (OSError, ValueError, sqlite3.Error) as exc:
         cli.error(str(exc))
-    if not 1024 <= args.porta_ollama <= 65535:
-        cli.error("A porta do Ollama deve estar entre 1024 e 65535.")
-    chave = _chave_gemini()
-    modelo_salvo = None
-    try:
-        chave_eazy = _chave_configurada("EAZYDATA_API_KEY")
-        chave_free = _chave_freellm()
-    except ValueError as exc:
-        cli.error(str(exc))
-    if not chave and not args.modelo_ollama and (not chave_free or args.modelo_gemini):
-        try:
-            salvo = credenciais.carregar()
-            if salvo:
-                chave, modelo_salvo = salvo
-        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
-            print("Chave salva indisponível. Atualize a configuração de IA no painel.")
-    if args.modelo_gemini and not chave:
-        cli.error("Defina GEMINI_API_KEY para usar o Gemini.")
-    analisador: AnalisadorContextual | None = None
-    if args.modelo_ollama:
-        analisador = AnalisadorOllama(args.modelo_ollama, args.porta_ollama)
-    elif chave_eazy and not args.modelo_gemini:
-        try:
-            analisador = AnalisadorEazyData(chave_eazy, _chave_configurada("EAZYDATA_MODEL") or AnalisadorEazyData.modelo_padrao)
-        except ValueError as exc:
-            cli.error(str(exc))
-    elif chave_free and not args.modelo_gemini:
-        try:
-            analisador = AnalisadorFreeLLM(chave_free)
-        except ValueError as exc:
-            cli.error(str(exc))
-    elif chave:
-        try:
-            analisador = AnalisadorGemini(chave, args.modelo_gemini or modelo_salvo or MODELO_GEMINI_PADRAO)
-        except ValueError as exc:
-            cli.error(str(exc))
-    configuracao = ConfiguracaoIA(_com_reserva(analisador))
+    configuracao = ConfiguracaoIA(analisador)
     handler = partial(
         PainelHTTP, edicoes_cbenef=edicoes, historico=historico,
         base_legal=base_legal, configuracao=configuracao, vetorizador=vetorizador,

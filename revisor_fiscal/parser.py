@@ -7,7 +7,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from .fcp import TAGS
-from .models import UFS_DESTINO_REVISADAS, Item, Nota
+from .models import UFS_DESTINO_REVISADAS, Item, Nota, modo_rota_fiscal
 
 NS = "{http://www.portalfiscal.inf.br/nfe}"
 
@@ -30,6 +30,56 @@ def _texto_declarado(elemento: ET.Element, caminho: str) -> str | None:
     return valor.strip() if valor is not None else None
 
 
+def _filho_unico(elemento: ET.Element, nome: str) -> ET.Element | None:
+    filhos = elemento.findall(nome)
+    if len(filhos) > 1:
+        raise XMLInvalido(f"Mais de um elemento {nome} em {elemento.tag}.")
+    return filhos[0] if filhos else None
+
+
+def _protocolo(raiz: ET.Element) -> tuple[str | None, str | None]:
+    if raiz.tag != "nfeProc":
+        return None, None
+    grupo = _filho_unico(raiz, "protNFe")
+    info = _filho_unico(grupo, "infProt") if grupo is not None else None
+    if info is None:
+        return None, None
+    status = _filho_unico(info, "cStat")
+    chave = _filho_unico(info, "chNFe")
+    return ((status.text or "").strip() or None if status is not None else None,
+            (chave.text or "").strip() or None if chave is not None else None)
+
+
+def _totais(inf: ET.Element) -> dict[str, str]:
+    total = _filho_unico(inf, "total")
+    if total is None:
+        return {}
+    valores: dict[str, str] = {}
+    icms = _filho_unico(total, "ICMSTot")
+    if icms is not None:
+        vistos: set[str] = set()
+        for campo in icms:
+            if campo.tag in vistos:
+                raise XMLInvalido(f"Mais de um elemento {campo.tag} em ICMSTot.")
+            vistos.add(campo.tag)
+            if texto := (campo.text or "").strip():
+                valores[campo.tag] = texto
+    for chave, caminho in (
+        ("vServ", "ISSQNtot/vServ"), ("IBSCBSTot.vBCIBSCBS", "IBSCBSTot/vBCIBSCBS"),
+        ("IBSCBSTot.vIBS", "IBSCBSTot/gIBS/vIBS"), ("IBSCBSTot.vCBS", "IBSCBSTot/gCBS/vCBS"),
+        ("vNFTot", "vNFTot"),
+    ):
+        elemento = total
+        for nome in caminho.split("/"):
+            elemento = _filho_unico(elemento, nome)
+            if elemento is None:
+                break
+        else:
+            if texto := (elemento.text or "").strip():
+                valores[chave] = texto
+    return valores
+
+
 def _obrigatorio(elemento: ET.Element, caminho: str) -> str:
     valor = _texto(elemento, caminho)
     if valor is None:
@@ -39,23 +89,38 @@ def _obrigatorio(elemento: ET.Element, caminho: str) -> str:
 
 def _atributo(elemento: ET.Element, nome: str) -> tuple[str, bool]:
     """Lê um atributo do leiaute; exportações reconstruídas por ERP o trazem como elemento filho."""
-    if (valor := elemento.get(nome)) is not None:
-        return valor, False
-    filho = elemento.find(nome)
-    return ((filho.text or "").strip(), True) if filho is not None and len(filho) == 0 else ("", False)
+    valor = elemento.get(nome)
+    filhos = elemento.findall(nome)
+    if not filhos:
+        return valor or "", False
+    if len(filhos) != 1 or len(filhos[0]):
+        raise XMLInvalido(f"Campo reconstruído {nome} ambíguo ou inválido.")
+    reconstruido = (filhos[0].text or "").strip()
+    if valor is not None and valor != reconstruido:
+        raise XMLInvalido(f"Valores conflitantes para {nome} no atributo e no elemento.")
+    return reconstruido, True
 
 
 def _item(det: ET.Element) -> Item:
     numero, _ = _atributo(det, "nItem")
     if not numero.isascii() or not numero.isdecimal() or int(numero) < 1:
         raise XMLInvalido(f"nItem inválido: {numero!r}.")
-    prod = det.find("prod")
+    prod = _filho_unico(det, "prod")
     if prod is None:
         raise XMLInvalido(f"Produto ausente no item {numero}.")
     grupos = det.findall("imposto/ICMS/*")
     if len(grupos) > 1:
         raise XMLInvalido(f"Mais de um grupo de ICMS no item {numero}.")
     grupo = grupos[0] if grupos else ET.Element("ICMS")
+    campos_fiscais_produto = {"NCM", "CEST", "cBenef", "CFOP", "vProd", "qCom", "vUnCom",
+                              "vFrete", "vSeg", "vOutro", "vDesc", "indTot"}
+    for elemento, campos in ((prod, campos_fiscais_produto), (grupo, {filho.tag for filho in grupo})):
+        vistos: set[str] = set()
+        for filho in elemento:
+            campo = filho.tag
+            if campo in campos and campo in vistos:
+                raise XMLInvalido(f"Mais de um elemento {campo} no item {numero}.")
+            vistos.add(campo)
     return Item(
         int(numero), _obrigatorio(prod, "xProd"), _obrigatorio(prod, "NCM"),
         _texto(prod, "CEST"), _texto(grupo, "CST"), _texto(grupo, "CSOSN"),
@@ -95,29 +160,45 @@ def _item(det: ET.Element) -> Item:
 
 def _contribuicao(det: ET.Element, nome: str) -> dict[str, str]:
     """Lê o grupo PIS ou COFINS do item com nomes de campo comuns às duas contribuições."""
-    grupo = next(iter(det.findall(f"imposto/{nome}/*")), None)
+    grupos = det.findall(f"imposto/{nome}/*")
+    grupo = _grupo_unico(grupos, det, nome)
     if grupo is None:
         return {}
     campos = {"grupo": grupo.tag}
     for origem, destino in (("CST", "CST"), ("vBC", "vBC"), (f"p{nome}", "aliquota"), ("qBCProd", "qBCProd"),
                             ("vAliqProd", "vAliqProd"), (f"v{nome}", "valor")):
         if (valor := grupo.findtext(origem)) is not None and valor.strip():
-            campos[destino] = valor.strip()[:32]
+            campos[destino] = _valor_limitado(valor, 32, det, nome, origem)
     return campos
+
+
+def _grupo_unico(grupos: list[ET.Element], det: ET.Element, nome: str) -> ET.Element | None:
+    if len(grupos) > 1:
+        numero, _ = _atributo(det, "nItem")
+        raise XMLInvalido(f"Mais de um grupo de {nome} no item {numero}.")
+    return grupos[0] if grupos else None
+
+
+def _valor_limitado(valor: str, limite: int, det: ET.Element, tributo: str, campo: str) -> str:
+    texto = valor.strip()
+    if len(texto) > limite:
+        numero, _ = _atributo(det, "nItem")
+        raise XMLInvalido(f"{tributo}/{campo} no item {numero} excede o limite de leitura de {limite} caracteres.")
+    return texto
 
 
 def _ipi(det: ET.Element) -> dict[str, str]:
     """Lê o grupo IPI do item (IPITrib ou IPINT) e o código de enquadramento."""
-    raiz = det.find("imposto/IPI")
+    raiz = _grupo_unico(det.findall("imposto/IPI"), det, "IPI")
     if raiz is None:
         return {}
-    grupo = next((g for g in raiz if g.tag in ("IPITrib", "IPINT")), None)
+    grupo = _grupo_unico([g for g in raiz if g.tag in ("IPITrib", "IPINT")], det, "IPI")
     campos = {"grupo": grupo.tag if grupo is not None else ""}
     if (enquadramento := raiz.findtext("cEnq")) and enquadramento.strip():
-        campos["cEnq"] = enquadramento.strip()[:8]
+        campos["cEnq"] = _valor_limitado(enquadramento, 8, det, "IPI", "cEnq")
     for tag in ("CST", "vBC", "pIPI", "qUnid", "vUnid", "vIPI"):
         if grupo is not None and (valor := grupo.findtext(tag)) is not None and valor.strip():
-            campos[tag] = valor.strip()[:32]
+            campos[tag] = _valor_limitado(valor, 32, det, "IPI", tag)
     return campos
 
 
@@ -126,19 +207,19 @@ CAMPOS_IBSCBS = ("CST", "cClassTrib", "vBC", "pIBSUF", "vIBSUF", "pIBSMun", "vIB
 
 def _ibscbs(det: ET.Element) -> dict[str, str]:
     """Extrai os campos principais do grupo IBSCBS, em qualquer nível de aninhamento."""
-    grupo = det.find("imposto/IBSCBS")
+    grupo = _grupo_unico(det.findall("imposto/IBSCBS"), det, "IBSCBS")
     if grupo is None:
         return {}
     campos = {}
     for elemento in grupo.iter():
         texto = (elemento.text or "").strip()
         if elemento.tag in CAMPOS_IBSCBS and texto and elemento.tag not in campos:
-            campos[elemento.tag] = texto[:64]
+            campos[elemento.tag] = _valor_limitado(texto, 64, det, "IBSCBS", elemento.tag)
     # gRed: redução de alíquota por esfera; a alíquota efetiva é a que gera o valor destacado.
     for esfera, sufixo in (("gIBSUF", "IBSUF"), ("gIBSMun", "IBSMun"), ("gCBS", "CBS")):
         for campo in ("pRedAliq", "pAliqEfet"):
             if (valor := grupo.findtext(f".//{esfera}/gRed/{campo}")) and valor.strip():
-                campos[f"{campo}{sufixo}"] = valor.strip()[:64]
+                campos[f"{campo}{sufixo}"] = _valor_limitado(valor, 64, det, "IBSCBS", f"{esfera}/gRed/{campo}")
     return campos
 
 
@@ -183,9 +264,13 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
     notas = [raiz] if raiz.tag == "NFe" else raiz.findall("NFe") if raiz.tag == "nfeProc" else []
     if len(notas) != 1:
         raise XMLInvalido("Esperada uma única NFe em NFe ou nfeProc.")
-    inf = notas[0].find("infNFe")
-    if inf is None:
+    grupos_inf = notas[0].findall("infNFe")
+    if not grupos_inf:
         raise XMLInvalido("Grupo infNFe ausente.")
+    if len(grupos_inf) != 1:
+        raise XMLInvalido("Mais de um grupo infNFe na mesma NF-e.")
+    inf = grupos_inf[0]
+    identificador, id_reconstruido = _atributo(inf, "Id")
 
     modelo = _obrigatorio(inf, "ide/mod")
     uf_destino = (_texto(inf, "dest/enderDest/UF") or "").upper()
@@ -197,27 +282,23 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
     itens = ()
     emissao = None
     if modelo == "55" and uf_destino in UFS_DESTINO_REVISADAS and cnpj:
-        emissao = _data(inf)
         uf_origem = _obrigatorio(inf, "emit/enderEmit/UF").upper()
-        itens = tuple(_item(det) for det in inf.findall("det"))
-        if any(_atributo(det, "nItem")[1] for det in inf.findall("det")):
-            avisos += _AVISO_RECONSTRUIDO,
+    if modelo == "55" and cnpj and modo_rota_fiscal(uf_origem, uf_destino) != "fora_escopo":
+        emissao = _data(inf)
+        detalhes = inf.findall("det")
+        itens = tuple(_item(det) for det in detalhes)
+        id_reconstruido = id_reconstruido or any(det.find("nItem") is not None for det in detalhes)
         if not itens or len({item.numero for item in itens}) != len(itens):
             raise XMLInvalido("A NF-e precisa de itens com numeração única.")
-    protocolo = raiz.find("protNFe/infProt") if raiz.tag == "nfeProc" else None
-    totais = {c.tag: (c.text or "").strip() for c in inf.findall("total/ICMSTot/*") if (c.text or "").strip()}
-    if servicos := _texto(inf, "total/ISSQNtot/vServ"):
-        totais["vServ"] = servicos
-    for campo, caminho in (("vBCIBSCBS", "vBCIBSCBS"), ("vIBS", "gIBS/vIBS"), ("vCBS", "gCBS/vCBS")):
-        if valor := _texto(inf, f"total/IBSCBSTot/{caminho}"):
-            totais[f"IBSCBSTot.{campo}"] = valor
-    if valor := _texto(inf, "total/vNFTot"):
-        totais["vNFTot"] = valor
+    if id_reconstruido:
+        avisos += _AVISO_RECONSTRUIDO,
+    status_protocolo, chave_protocolo = _protocolo(raiz)
+    totais = _totais(inf)
     return Nota(modelo, uf_origem, uf_destino, cnpj, emissao, crt, itens, _texto(inf, "ide/indFinal"), _texto(inf, "ide/finNFe"),
-                _texto(inf, "ide/nNF"), _texto(inf, "ide/serie"), _atributo(inf, "Id")[0].removeprefix("NFe") or None,
+                _texto(inf, "ide/nNF"), _texto(inf, "ide/serie"), identificador.removeprefix("NFe") or None,
                 _texto(inf, "emit/CNPJ"), _texto(inf, "emit/xNome"), _texto(inf, "dest/CNPJ"),
-                _texto(inf, "ide/cUF"), _texto(protocolo, "cStat") if protocolo is not None else None, totais,
-                chave_protocolo=_texto(protocolo, "chNFe") if protocolo is not None else None,
+                _texto(inf, "ide/cUF"), status_protocolo, totais,
+                chave_protocolo=chave_protocolo,
                 tipo_operacao=_texto(inf, "ide/tpNF"), natureza_operacao=_texto(inf, "ide/natOp"),
                 destino_operacao=_texto(inf, "ide/idDest"), ind_ie_destinatario=_texto(inf, "dest/indIEDest"),
                 informacoes_complementares=(_texto(inf, "infAdic/infCpl") or "")[:2000] or None,

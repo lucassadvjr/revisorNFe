@@ -20434,6 +20434,507 @@
    }
   }
  },
+ "tests/fixtures/xml_sinteticos/rota_sp_mg.xml|atacadista|a_confirmar": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "CHAVE_AUSENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "MG_COBERTURA_DOCUMENTAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "PROTOCOLO_AUSENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "REGIME_DESTINATARIO_PENDENTE",
+    "alerta"
+   ],
+   [
+    1,
+    "CEST_AUSENTE_CANDIDATOS",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [],
+  "itens": {
+   "1": {
+    "carga_efetiva": "12.00",
+    "carga_nominal": "12.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "referências candidatas",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "omissão não avaliada para entrada em MG",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/xml_sinteticos/rota_sp_mg.xml|atacadista|lucro_real": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "CHAVE_AUSENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "MG_COBERTURA_DOCUMENTAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "PROTOCOLO_AUSENTE",
+    "alerta"
+   ],
+   [
+    1,
+    "CEST_AUSENTE_CANDIDATOS",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [],
+  "itens": {
+   "1": {
+    "carga_efetiva": "12.00",
+    "carga_nominal": "12.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "referências candidatas",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "omissão não avaliada para entrada em MG",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/xml_sinteticos/rota_sp_mg.xml|atacadista|simples_nacional": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "CHAVE_AUSENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "MG_COBERTURA_DOCUMENTAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "PROTOCOLO_AUSENTE",
+    "alerta"
+   ],
+   [
+    1,
+    "CEST_AUSENTE_CANDIDATOS",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [],
+  "itens": {
+   "1": {
+    "carga_efetiva": "12.00",
+    "carga_nominal": "12.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "referências candidatas",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "omissão não avaliada para entrada em MG",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/xml_sinteticos/rota_sp_mg.xml|sem|a_confirmar": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "CHAVE_AUSENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "MG_COBERTURA_DOCUMENTAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "PROTOCOLO_AUSENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "REGIME_DESTINATARIO_PENDENTE",
+    "alerta"
+   ],
+   [
+    1,
+    "CEST_AUSENTE_CANDIDATOS",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [],
+  "itens": {
+   "1": {
+    "carga_efetiva": "12.00",
+    "carga_nominal": "12.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "referências candidatas",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "omissão não avaliada para entrada em MG",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/xml_sinteticos/rota_sp_mg.xml|sem|lucro_real": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "CHAVE_AUSENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "MG_COBERTURA_DOCUMENTAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "PROTOCOLO_AUSENTE",
+    "alerta"
+   ],
+   [
+    1,
+    "CEST_AUSENTE_CANDIDATOS",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [],
+  "itens": {
+   "1": {
+    "carga_efetiva": "12.00",
+    "carga_nominal": "12.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "referências candidatas",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "omissão não avaliada para entrada em MG",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/xml_sinteticos/rota_sp_mg.xml|sem|simples_nacional": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "CHAVE_AUSENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "MG_COBERTURA_DOCUMENTAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "PROTOCOLO_AUSENTE",
+    "alerta"
+   ],
+   [
+    1,
+    "CEST_AUSENTE_CANDIDATOS",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [],
+  "itens": {
+   "1": {
+    "carga_efetiva": "12.00",
+    "carga_nominal": "12.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "referências candidatas",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "omissão não avaliada para entrada em MG",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/xml_sinteticos/rota_sp_mg.xml|varejista|a_confirmar": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "CHAVE_AUSENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "MG_COBERTURA_DOCUMENTAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "PROTOCOLO_AUSENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "REGIME_DESTINATARIO_PENDENTE",
+    "alerta"
+   ],
+   [
+    1,
+    "CEST_AUSENTE_CANDIDATOS",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [],
+  "itens": {
+   "1": {
+    "carga_efetiva": "12.00",
+    "carga_nominal": "12.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "referências candidatas",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "omissão não avaliada para entrada em MG",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/xml_sinteticos/rota_sp_mg.xml|varejista|lucro_real": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "CHAVE_AUSENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "MG_COBERTURA_DOCUMENTAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "PROTOCOLO_AUSENTE",
+    "alerta"
+   ],
+   [
+    1,
+    "CEST_AUSENTE_CANDIDATOS",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [],
+  "itens": {
+   "1": {
+    "carga_efetiva": "12.00",
+    "carga_nominal": "12.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "referências candidatas",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "omissão não avaliada para entrada em MG",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
+ "tests/fixtures/xml_sinteticos/rota_sp_mg.xml|varejista|simples_nacional": {
+  "achados": [
+   [
+    0,
+    "CEST_CATALOGO_PARCIAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "CEST_SNAPSHOT_PENDENTE",
+    "cobertura"
+   ],
+   [
+    0,
+    "CHAVE_AUSENTE",
+    "alerta"
+   ],
+   [
+    0,
+    "MG_COBERTURA_DOCUMENTAL",
+    "cobertura"
+   ],
+   [
+    0,
+    "PROTOCOLO_AUSENTE",
+    "alerta"
+   ],
+   [
+    1,
+    "CEST_AUSENTE_CANDIDATOS",
+    "alerta"
+   ]
+  ],
+  "art39_compativeis": [],
+  "cfop_entrada": [],
+  "itens": {
+   "1": {
+    "carga_efetiva": "12.00",
+    "carga_nominal": "12.00",
+    "cobertura": {
+     "Alíquota interestadual": "verificado",
+     "Base do ICMS": "verificado",
+     "CEST": "referências candidatas",
+     "CFOP × operação": "verificado",
+     "Carga efetiva × declarada": "verificado",
+     "Correspondência cBenef na edição": "omissão não avaliada para entrada em MG",
+     "Formato do CFOP": "verificado",
+     "Grupo e código ICMS": "verificado",
+     "ICMS em reais": "verificado",
+     "ICMS-ST": "fora do recorte"
+    }
+   }
+  }
+ },
  "tests/fixtures/xml_sinteticos/tributos_especiais.xml|atacadista|a_confirmar": {
   "achados": [
    [
