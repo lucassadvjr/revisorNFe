@@ -118,7 +118,12 @@
     agir(teclas[tecla]);
   });
   const abrir = () => { arena.showModal(); desenhar(); };
-  logo.addEventListener("click", abrir);
+  // Easter egg privado: com os arquivos do KOF '98 em jogo/, o RF abre o emulador; sem eles, a Arena 55.
+  logo.addEventListener("click", async () => {
+    const jogo = await fetch("/api/jogo").then(r => r.json()).catch(() => null);
+    if (jogo?.disponivel) location.href = "/jogo";
+    else abrir();
+  });
   abrirCircuito.addEventListener("click", () => arena.close(), {capture: true});
   circuito.addEventListener("close", () => { abrir(); abrirCircuito.focus(); });
   arena.addEventListener("close", () => {

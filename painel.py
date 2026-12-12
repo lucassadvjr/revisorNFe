@@ -84,6 +84,9 @@ ARQUIVOS = {
     "/danfe.css": ("danfe.css", "text/css; charset=utf-8"),
     # Ajuda do Bluesoft: página própria, sem script nem estilo inline (CSP).
     "/blueajuda": ("blueajuda/blueajuda.html", "text/html; charset=utf-8"),
+    "/jogo": ("jogo/jogo.html", "text/html; charset=utf-8"),
+    "/jogo/jogo.js": ("jogo/jogo.js", "text/javascript; charset=utf-8"),
+    "/jogo/jogo.css": ("jogo/jogo.css", "text/css; charset=utf-8"),
     "/blueajuda/blueajuda.css": ("blueajuda/blueajuda.css", "text/css; charset=utf-8"),
     "/blueajuda/blueajuda.js": ("blueajuda/blueajuda.js", "text/javascript; charset=utf-8"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
@@ -182,6 +185,32 @@ class _TentativasRender:
                 return True, 0
             self.falhas.append(agora)
             return False, 0
+
+
+# Easter egg privado (KOF '98 pelo EmulatorJS): arquivos do usuário em jogo/, nunca distribuídos pelo projeto.
+PASTA_JOGO = RAIZ / "jogo"
+TIPOS_JOGO = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json",
+              ".wasm": "application/wasm", ".zip": "application/zip", ".data": "application/octet-stream",
+              ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2"}
+# O emulador precisa de WebAssembly, workers e estilos inline; só a página /jogo recebe essa política.
+CSP_JOGO = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; "
+            "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; "
+            "connect-src 'self' blob: data:; font-src 'self' data:; base-uri 'self'; form-action 'self'; "
+            "frame-ancestors 'none'")
+
+
+def estado_jogo(pasta: Path | None = None) -> dict:
+    """Quais arquivos do jogo existem em jogo/ e onde está a pasta data/ do EmulatorJS."""
+    pasta = pasta or PASTA_JOGO
+    dados = next((p for p in sorted(pasta.glob("*/data")) + [pasta / "data"] if (p / "loader.js").is_file()), None)
+    faltando = []
+    if dados is None:
+        faltando.append("EmulatorJS extraído (pasta com data/loader.js)")
+    elif not any(dados.glob("cores/fbneo*")):
+        faltando.append("núcleo FBNeo em data/cores (pacote @emulatorjs/core-fbneo)")
+    faltando += [nome for nome in ("kof98.zip", "neogeo.zip") if not (pasta / nome).is_file()]
+    caminho = dados.relative_to(pasta).as_posix() + "/" if dados else ""
+    return {"disponivel": not faltando, "faltando": faltando, "dados": caminho}
 
 
 class PainelHTTP(BaseHTTPRequestHandler):
@@ -367,10 +396,30 @@ class PainelHTTP(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", referrer_policy)
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
-        self.send_header("Content-Security-Policy",
+        self.send_header("Content-Security-Policy", CSP_JOGO if self.path.startswith("/jogo") else
                          "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; "
                          "base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
         super().end_headers()
+
+    def _arquivo_jogo(self, relativo: str) -> None:
+        """Arquivo da pasta jogo/ do usuário, sem sair dela; enviado em blocos (a ROM tem dezenas de MB)."""
+        raiz = PASTA_JOGO.resolve()
+        try:
+            caminho = (raiz / relativo).resolve()
+            caminho.relative_to(raiz)
+        except (ValueError, OSError):
+            caminho = None
+        if caminho is None or not caminho.is_file():
+            self._json(HTTPStatus.NOT_FOUND, {"mensagem": "Arquivo do jogo ausente."})
+            return
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", TIPOS_JOGO.get(caminho.suffix.lower(), "application/octet-stream"))
+        self.send_header("Content-Length", str(caminho.stat().st_size))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        with caminho.open("rb") as arquivo:
+            while bloco := arquivo.read(1 << 20):
+                self.wfile.write(bloco)
 
     def _asset(self, dados: bytes, tipo: str) -> None:
         etag = '"' + hashlib.sha256(dados).hexdigest() + '"'
@@ -530,6 +579,12 @@ class PainelHTTP(BaseHTTPRequestHandler):
     def _get(self) -> None:
         self.consulta = urlsplit(self.path).query
         self.path = urlsplit(self.path).path  # parâmetros de consulta não alteram as rotas GET
+        if self.path == "/api/jogo":
+            self._json(HTTPStatus.OK, estado_jogo())
+            return
+        if self.path.startswith("/jogo/arquivos/"):
+            self._arquivo_jogo(unquote(self.path.removeprefix("/jogo/arquivos/")))
+            return
         if consulta := re.fullmatch(r"/api/cnpj/([0-9A-Z]{12}[0-9]{2})(/alternativa)?", self.path):
             fonte = "CNPJ.ws" if consulta[2] else "BrasilAPI"
             try:
