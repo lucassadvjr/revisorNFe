@@ -148,6 +148,17 @@ def id_arquivo(valor: str) -> str:
     return achado[1] if achado else valor
 
 
+def extrair_emulador(destino: Path) -> list[str]:
+    """Se o EmulatorJS veio compactado (EmulatorJS*.zip) e não há data/loader.js extraído, extrai."""
+    if any(destino.glob("*/data/loader.js")) or (destino / "data" / "loader.js").is_file():
+        return []
+    for pacote in sorted(destino.glob("[Ee]mulator[Jj][Ss]*.zip")):
+        recusados = extrair_seguro(pacote, destino)
+        if any(destino.glob("*/data/loader.js")) or (destino / "data" / "loader.js").is_file():
+            return recusados
+    return []
+
+
 def _subir_pasta_unica(destino: Path) -> None:
     """Se o zip trouxe tudo dentro de uma única pasta (ex.: jogo/), move o conteúdo para a raiz."""
     itens = [i for i in destino.iterdir() if not i.name.startswith(".")]
@@ -182,6 +193,7 @@ def baixar(destino: Path, ambiente: dict | None = None, abrir=urlopen) -> None:
                 return
             recusados = extrair_seguro(Path(temporario.name), destino)
             _subir_pasta_unica(destino)
+            recusados += extrair_emulador(destino)
         finally:
             os.unlink(temporario.name)
         aviso = f" ({len(recusados)} caminho(s) inseguro(s) ignorado(s))" if recusados else ""

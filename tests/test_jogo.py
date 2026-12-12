@@ -228,3 +228,13 @@ def test_rar_recebe_mensagem_clara(tmp_path):
 ])
 def test_id_aceita_link_de_compartilhamento(valor):
     assert jogo_drive.id_arquivo(valor) == "18zyc0_QEYVENK160Drf96c0LB8zj4Cme"
+
+
+def test_emulatorjs_compactado_dentro_do_pacote_e_extraido(tmp_path):
+    emulador = _pacote({"EmulatorJS-main/data/loader.js": b"//", "EmulatorJS-main/data/cores/README.md": b""})
+    pacote = _pacote({"EmulatorJS-main.zip": emulador, "sf2.zip": b"rom"})
+    destino = tmp_path / "jogo"
+    jogo_drive.baixar(destino, AMBIENTE, _abrir_com(pacote))
+    estado = estado_jogo(destino)
+    assert estado["dados"] == "EmulatorJS-main/data/" and any("FBNeo" in f for f in estado["faltando"])
+    jogo_drive.estado.update(situacao="inativo", mensagem="")
