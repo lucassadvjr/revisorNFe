@@ -25,11 +25,12 @@ import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 from threading import Thread
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 URL_TOKEN = "https://oauth2.googleapis.com/token"
-URL_ARQUIVO = "https://www.googleapis.com/drive/v3/files/{id}?alt=media"
+URL_ARQUIVO = "https://www.googleapis.com/drive/v3/files/{id}?alt=media&supportsAllDrives=true"
 VARIAVEIS = ("REVISOR_DRIVE_JOGO_ID", "REVISOR_DRIVE_CLIENT_ID", "REVISOR_DRIVE_CLIENT_SECRET",
              "REVISOR_DRIVE_REFRESH_TOKEN")
 VARIAVEIS_OAUTH = VARIAVEIS[1:]
@@ -143,8 +144,10 @@ def baixar(destino: Path, ambiente: dict | None = None, abrir=urlopen) -> None:
     """Baixa o pacote do Drive e extrai em `destino`; atualiza `estado` em cada etapa."""
     ambiente = os.environ if ambiente is None else ambiente
     estado.update(situacao="baixando", mensagem="Baixando os jogos do Google Drive…")
+    etapa = "autenticação"
     try:
         token = _token(ambiente, abrir)
+        etapa = "download do arquivo"
         pedido = Request(URL_ARQUIVO.format(id=ambiente["REVISOR_DRIVE_JOGO_ID"].strip()),
                          headers={"Authorization": f"Bearer {token}"})
         destino.mkdir(parents=True, exist_ok=True)
@@ -157,8 +160,35 @@ def baixar(destino: Path, ambiente: dict | None = None, abrir=urlopen) -> None:
             os.unlink(temporario.name)
         aviso = f" ({len(recusados)} caminho(s) inseguro(s) ignorado(s))" if recusados else ""
         estado.update(situacao="pronto", mensagem="Jogos baixados do Google Drive" + aviso + ".")
+    except HTTPError as exc:
+        estado.update(situacao="erro", mensagem=f"Falha ao baixar do Google Drive ({etapa}): HTTP {exc.code}"
+                      f"{_motivo(exc)}. {DICAS.get((etapa, exc.code), '')}".strip())
     except Exception as exc:  # o painel segue funcionando; só o easter egg fica indisponível
-        estado.update(situacao="erro", mensagem=f"Falha ao baixar do Google Drive: {type(exc).__name__}.")
+        estado.update(situacao="erro", mensagem=f"Falha ao baixar do Google Drive ({etapa}): {type(exc).__name__}.")
+
+
+DICAS = {
+    ("autenticação", 400): "Confira o JSON da conta de serviço (colado inteiro?) ou o refresh token.",
+    ("autenticação", 401): "Credencial recusada: gere uma nova chave da conta de serviço.",
+    ("download do arquivo", 403): "Ative a Google Drive API no projeto da conta de serviço.",
+    ("download do arquivo", 404): "Compartilhe o jogo.zip com o e-mail da conta de serviço e confira o ID.",
+}
+
+
+def _motivo(exc: HTTPError) -> str:
+    """Código de erro do Google (ex.: invalid_grant, notFound), sem repassar o corpo inteiro."""
+    try:
+        corpo = json.loads(exc.read().decode("utf-8", "replace"))
+    except Exception:
+        return ""
+    erro = corpo.get("error")
+    if isinstance(erro, dict):
+        motivos = [e.get("reason", "") for e in erro.get("errors", []) if isinstance(e, dict)]
+        codigo = next((m for m in motivos if m), erro.get("status", ""))
+    else:
+        codigo = erro or ""
+    codigo = str(codigo)
+    return f" ({codigo})" if codigo.replace("_", "").isalnum() and len(codigo) < 60 else ""
 
 
 def iniciar(destino: Path) -> Thread | None:

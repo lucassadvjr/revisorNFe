@@ -180,3 +180,18 @@ def test_conta_servico_assina_jwt_igual_ao_openssl_e_pede_token(tmp_path):
 
     assert jogo_drive._token(ambiente, abrir) == "tok"
     assert b"jwt-bearer" in corpos[0]
+
+
+def test_erro_http_informa_etapa_codigo_e_dica(tmp_path):
+    from urllib.error import HTTPError
+
+    def abrir(pedido, timeout):
+        if pedido.full_url == jogo_drive.URL_TOKEN:
+            return _Resposta(b'{"access_token": "tok"}')
+        corpo = io.BytesIO(b'{"error": {"errors": [{"reason": "notFound"}], "code": 404}}')
+        raise HTTPError(pedido.full_url, 404, "Not Found", {}, corpo)
+
+    jogo_drive.baixar(tmp_path / "jogo", AMBIENTE, abrir)
+    mensagem = jogo_drive.estado["mensagem"]
+    assert "download do arquivo" in mensagem and "HTTP 404 (notFound)" in mensagem and "Compartilhe" in mensagem
+    jogo_drive.estado.update(situacao="inativo", mensagem="")
