@@ -242,3 +242,31 @@ def test_contexto_nao_envia_vinculo_web_de_outro_item():
                                   {"regra": "MG_ST_ENTRADA", "itens": [1, 2]}]}
     contexto = json.loads(llm_analyzer._preparar_contexto({"itens": [{"numero": 2}], "fontes_legais": [fonte]}))
     assert contexto["fontes_legais"][0]["vinculos_pesquisa"] == [{"regra": "MG_ST_ENTRADA", "itens": [2]}]
+
+
+def test_fonte_oficial_impertinente_nao_sustenta_a_resposta(monkeypatch):
+    # Auditoria de 12/12/2026: a LC 123 (Simples) passou como fonte específica do enquadramento do pescado.
+    monkeypatch.setattr(pesquisa_web, "_CACHE", pesquisa_web.OrderedDict())
+    lc123 = "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm"
+    chamadas = []
+
+    def buscar(pergunta):
+        chamadas.append(pergunta)
+        return "O art. 23 trata do crédito.", [{"uri": lc123}]
+
+    dados = {"emissao": "2026-05-01", "uf_emitente": "SP", "uf_destinatario": "SP", "finalidade_compra": "revenda",
+             "itens": [{"numero": 1, "ncm": "03043100", "descricao": "Filé de pescado resfriado", "cfop": "5101"}],
+             "achados": [{"item": 1, "regra": "ICMS_PESCADO", "severidade": "alerta"}]}
+    registro = pesquisa_web.pesquisar(dados, buscar, resolver=str, identidade_cache=("gemini", "pertinencia"))
+    pergunta = registro["perguntas"][0]
+    assert pergunta["estado_cobertura"] == "cobertura_insuficiente"
+    assert pergunta["fontes_oficiais"] == [] and pergunta["fontes_impertinentes"] == [lc123]
+    assert len(chamadas) == 2  # tentou o complemento em vez de aceitar a LC 123
+    assert not dados.get("fontes_legais") and registro["metricas"]["reusos_cache"] == 0
+    assert pesquisa_web.pertinente("https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18", "NCM_CEST")
+    assert pesquisa_web.pertinente("https://www.fazenda.sp.gov.br/qualquer", "ICMS_PESCADO")  # norma desconhecida: candidata
+    assert not pesquisa_web.pertinente(lc123, "CBENEF")
+
+
+def test_cache_da_pesquisa_tem_versao_nova():
+    assert pesquisa_web.VERSAO_CACHE != "pesquisa-fiscal-1"

@@ -25,7 +25,7 @@ INSTRUCOES_PESQUISA = (Path(__file__).resolve().parent.parent / "PESQUISA_FISCAL
 ).strip()
 MAX_PERGUNTAS = 4
 MAX_COMPLEMENTOS = 2
-VERSAO_CACHE = "pesquisa-fiscal-1"
+VERSAO_CACHE = "pesquisa-fiscal-2"  # 2: fontes impertinentes à regra deixam de contar (12/12/2026)
 TTL_CACHE_SEGUNDOS = 3600
 MAX_CACHE = 128
 MARCADOR_LACUNA = "COBERTURA_INSUFICIENTE"
@@ -153,6 +153,27 @@ def url_final(uri: str, abrir=HTTPSConnection) -> str:
     return uri
 
 
+# Normas identificáveis pela URL e as regras em que podem sustentar uma resposta. Norma fora desta lista segue como
+# candidata a conferir; norma da lista fora da sua regra é impertinente. Simplificação local revisada em 12/12/2026:
+# não substitui a leitura do dispositivo, da vigência e da hipótese na página.
+NORMAS_POR_URL = (
+    (re.compile(r"lcp?123\b", re.I), frozenset()),  # LC 123/2006 (Simples Nacional): nenhuma regra pesquisável
+    (re.compile(r"lcp?214\b", re.I), frozenset({"IBSCBS_ENQUADRAMENTO"})),
+    (re.compile(r"\bl?(10637|10833)\b", re.I), frozenset({"PIS_COFINS"})),
+    (re.compile(r"cv142_18", re.I), frozenset({"NCM_CEST", "ST_ENTRADA", "MG_ST_ENTRADA", "PMPF"})),
+    (re.compile(r"cv190_17", re.I), frozenset({"CBENEF"})),
+)
+
+
+def pertinente(url: str, regra: str) -> bool:
+    """A URL identifica uma norma conhecida que não trata da regra? Então não sustenta a resposta."""
+    caminho = urlsplit(url).path
+    for padrao, regras in NORMAS_POR_URL:
+        if padrao.search(caminho):
+            return regra in regras
+    return True
+
+
 def prioridade_fonte(url: str) -> int:
     """Ordena candidatos por tipo de documento, sem decidir a aplicabilidade."""
     partes = urlsplit(url)
@@ -220,6 +241,15 @@ def _fonte_especifica_na_busca(resposta: str, oficiais: tuple[str, ...]) -> bool
     )
 
 
+def _separar_impertinentes(oficiais: tuple[str, ...], regra: str, consulta: dict, registro: dict) -> tuple[str, ...]:
+    """Tira da lista as normas conhecidas que não tratam da regra e registra o descarte na consulta."""
+    fora = [url for url in oficiais if not pertinente(url, regra)]
+    if fora:
+        consulta["fontes_impertinentes"] = list(dict.fromkeys((*consulta.get("fontes_impertinentes", []), *fora)))
+        registro["fontes_descartadas"] += len(fora)
+    return tuple(url for url in oficiais if url not in fora)
+
+
 def pesquisar(dados: dict, buscar: Callable[[str], tuple[str, list[dict]]], *,
               resolver: Callable[[str], str] | None = None, hoje: date | None = None,
               identidade_cache: tuple[str, str] | None = None) -> dict:
@@ -248,6 +278,7 @@ def pesquisar(dados: dict, buscar: Callable[[str], tuple[str, list[dict]]], *,
                 resposta, encontradas = buscar(pergunta)
                 oficiais, descartadas = _fontes_oficiais(encontradas, resolver, dominios)
                 registro["fontes_descartadas"] += descartadas
+                oficiais = _separar_impertinentes(oficiais, pendencia["regra"], consulta, registro)
                 especifica = _fonte_especifica_na_busca(resposta, oficiais)
                 if not especifica and metricas["complementos"] < MAX_COMPLEMENTOS:
                     metricas["complementos"] += 1
@@ -259,6 +290,7 @@ def pesquisar(dados: dict, buscar: Callable[[str], tuple[str, list[dict]]], *,
                         )
                         fontes_novas, descartadas = _fontes_oficiais(novas, resolver, dominios)
                         registro["fontes_descartadas"] += descartadas
+                        fontes_novas = _separar_impertinentes(fontes_novas, pendencia["regra"], consulta, registro)
                         oficiais = tuple(sorted(dict.fromkeys((*oficiais, *fontes_novas)), key=prioridade_fonte))
                         especifica = _fonte_especifica_na_busca(complemento, fontes_novas)
                         if especifica:
