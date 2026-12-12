@@ -92,18 +92,49 @@ def carregar_conferencias(banco: sqlite3.Connection, revisao: int, resultado: di
         resultado["alertas_decididos_pela_ia"] = pela_ia
 
 
+COLUNAS_REVISOES = """id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    criada_em TEXT NOT NULL,
+                    emissao TEXT NOT NULL,
+                    uf_emitente TEXT NOT NULL,
+                    resultado TEXT NOT NULL"""
+
+
+def _migrar_id_estavel(caminho: Path) -> None:
+    """Reconstrói `revisoes` com AUTOINCREMENT: o ID público de uma revisão apagada nunca volta a ser usado.
+
+    Segue o procedimento de alteração de esquema do SQLite (chaves estrangeiras desligadas durante a troca) e
+    desfaz tudo se a verificação de chaves estrangeiras falhar. IDs apagados antes desta migração não são recuperáveis.
+    """
+    with closing(conectar(caminho)) as banco:
+        linha = banco.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='revisoes'").fetchone()
+        if not linha or "AUTOINCREMENT" in linha[0].upper():
+            return
+        banco.execute("PRAGMA foreign_keys=OFF")
+        try:
+            with banco:
+                banco.execute("BEGIN IMMEDIATE")
+                banco.execute(f"CREATE TABLE revisoes_nova ({COLUNAS_REVISOES})")
+                banco.execute("INSERT INTO revisoes_nova (id, criada_em, emissao, uf_emitente, resultado) "
+                              "SELECT id, criada_em, emissao, uf_emitente, resultado FROM revisoes")
+                banco.execute("DROP TABLE revisoes")
+                banco.execute("ALTER TABLE revisoes_nova RENAME TO revisoes")
+                banco.execute("INSERT OR REPLACE INTO sqlite_sequence(name, seq) "
+                              "SELECT 'revisoes', coalesce(max(id), 0) FROM revisoes")
+                if banco.execute("PRAGMA foreign_key_check").fetchall():
+                    raise sqlite3.IntegrityError("Vínculos quebrados ao migrar o ID das revisões; nada foi alterado.")
+        finally:
+            banco.execute("PRAGMA foreign_keys=ON")
+
+
 class Historico:
     def __init__(self, caminho: Path) -> None:
         self.caminho = caminho
+        _migrar_id_estavel(caminho)
         with closing(conectar(caminho)) as banco, banco:
             banco.execute("BEGIN IMMEDIATE")
             banco.execute("""
                 CREATE TABLE IF NOT EXISTS revisoes (
-                    id INTEGER PRIMARY KEY,
-                    criada_em TEXT NOT NULL,
-                    emissao TEXT NOT NULL,
-                    uf_emitente TEXT NOT NULL,
-                    resultado TEXT NOT NULL
+                    """ + COLUNAS_REVISOES + """
                 )
             """)
             banco.execute("""CREATE TABLE IF NOT EXISTS memoria_parecer (

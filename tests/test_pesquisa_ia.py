@@ -276,7 +276,7 @@ def test_rota_com_falha_da_ia_nao_altera_nada(servidor) -> None:
     status, dados = _pesquisar(cliente, identificador)
     assert status == 502 and "continuam como estavam" in dados["mensagem"]
     assert "alertas_decididos_pela_ia" not in historico.obter(identificador)
-    assert configuracao.geracao.acquire(blocking=False)
+    assert configuracao.geracao.acquire(timeout=2)
     configuracao.geracao.release()
     cliente.request("POST", "/api/historico/9999/pesquisar-pendencias", b"")
     assert cliente.getresponse().status == 404

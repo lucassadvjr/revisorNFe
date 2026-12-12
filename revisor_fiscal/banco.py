@@ -5,8 +5,9 @@ import sqlite3
 # Versão do esquema gravada em PRAGMA user_version. Suba ao mudar tabelas ou o formato gravado:
 # o painel copia o banco antes de abrir com uma versão maior. 2 = perfis por CNPJ, cBenef na base legal;
 # 3 = tabela de preferências (tolerâncias aritméticas); 4 = referências importadas do Bluesoft ERP;
-# 5 = tutoriais da ajuda do Bluesoft gerados pela IA; 6 = origem da resposta na memória de parecer.
-VERSAO_ESQUEMA = 6
+# 5 = tutoriais da ajuda do Bluesoft gerados pela IA; 6 = origem da resposta na memória de parecer;
+# 7 = ID das revisões com AUTOINCREMENT (nunca reaproveitado após retenção).
+VERSAO_ESQUEMA = 7
 
 
 def validar_versao(versao_atual: int, versao_suportada: int) -> None:
