@@ -346,7 +346,7 @@ use --banco com um caminho em disco persistente. A execução local continua em 
 
 Easter egg (uso privado): o painel procura os arquivos do emulador e as ROMs na pasta `jogo/` ou no caminho de
 `REVISOR_PASTA_JOGO`. No Render, use uma pasta no disco persistente (ex.: `/var/data/jogo`) e envie os arquivos pelo
-shell do serviço. Nenhuma ROM, BIOS ou núcleo vai para o repositório. A página `/jogo` fica atrás da mesma senha do painel.
+shell do serviço. Nenhuma ROM, BIOS ou núcleo vai para o repositório. A página `/jogo` fica atrás da mesma senha do painel. O EmulatorJS e o núcleo FBNeo vêm do CDN oficial (`cdn.emulatorjs.org/stable`); o pacote só precisa das ROMs e, para Neo Geo, do `neogeo.zip`. Com `REVISOR_EMULADOR_LOCAL=1`, usa a pasta `data/` do pacote.
 
 Plano gratuito (sem disco): compacte a pasta `jogo` inteira num único `jogo.zip`, envie-o a uma pasta privada do
 seu Google Drive e defina no Render `REVISOR_DRIVE_JOGO_ID` (ID do arquivo) e `REVISOR_DRIVE_CONTA_SERVICO` (JSON

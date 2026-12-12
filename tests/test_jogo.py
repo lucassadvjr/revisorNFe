@@ -11,6 +11,20 @@ import painel
 from painel import ConfiguracaoIA, PainelHTTP, estado_jogo
 
 
+@pytest.fixture(autouse=True)
+def _emulador_local(monkeypatch):
+    """Os testes de pasta usam o emulador local; o modo CDN tem teste próprio."""
+    monkeypatch.setenv("REVISOR_EMULADOR_LOCAL", "1")
+
+
+def test_cdn_por_padrao_dispensa_emulador_no_pacote(tmp_path, monkeypatch):
+    monkeypatch.delenv("REVISOR_EMULADOR_LOCAL")
+    (tmp_path / "sf2.zip").write_bytes(b"PK")
+    estado = estado_jogo(tmp_path)
+    assert estado["disponivel"] and estado["dados"] == painel.CDN_EMULADOR and estado["faltando"] == []
+    assert "https://cdn.emulatorjs.org" in painel.CSP_JOGO
+
+
 def _montar(pasta, *, nucleo=True, bios=True, rom=True):
     dados = pasta / "EmulatorJS-main" / "data"
     (dados / "cores").mkdir(parents=True)

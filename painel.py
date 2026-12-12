@@ -195,10 +195,14 @@ TIPOS_JOGO = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charse
               ".wasm": "application/wasm", ".zip": "application/zip", ".data": "application/octet-stream",
               ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2"}
 # O emulador precisa de WebAssembly, workers e estilos inline; só a página /jogo recebe essa política.
-CSP_JOGO = ("default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; "
-            "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; "
-            "connect-src 'self' blob: data:; font-src 'self' data:; base-uri 'self'; form-action 'self'; "
-            "frame-ancestors 'none'")
+# Por padrão o EmulatorJS (código e núcleos) vem do CDN oficial; as ROMs continuam saindo só deste servidor.
+# REVISOR_EMULADOR_LOCAL=1 usa a pasta data/ do pacote em vez do CDN.
+CDN_EMULADOR = "https://cdn.emulatorjs.org/stable/data/"
+_CDN = "https://cdn.emulatorjs.org"
+CSP_JOGO = (f"default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob: {_CDN}; "
+            f"worker-src 'self' blob:; style-src 'self' 'unsafe-inline' {_CDN}; img-src 'self' data: blob: {_CDN}; "
+            f"media-src 'self' blob:; connect-src 'self' blob: data: {_CDN}; font-src 'self' data: {_CDN}; "
+            "base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
 
 
 # Jogos de Neo Geo exigem a BIOS neogeo.zip; os demais (ex.: CPS1 como sf2) rodam sem ela no FBNeo.
@@ -210,9 +214,12 @@ NOMES_JOGOS = {"kof98": "The King of Fighters '98", "sf2": "Street Fighter II"}
 def estado_jogo(pasta: Path | None = None) -> dict:
     """Jogos (.zip) em jogo/, o que falta para cada um e onde está a pasta data/ do EmulatorJS."""
     pasta = pasta or PASTA_JOGO
-    dados = next((p for p in sorted(pasta.glob("*/data")) + [pasta / "data"] if (p / "loader.js").is_file()), None)
+    usar_cdn = os.environ.get("REVISOR_EMULADOR_LOCAL", "").strip() not in ("1", "true", "sim")
+    dados = None if usar_cdn else next((p for p in sorted(pasta.glob("*/data")) + [pasta / "data"] if (p / "loader.js").is_file()), None)
     faltando = []
-    if dados is None:
+    if usar_cdn:
+        pass
+    elif dados is None:
         faltando.append("EmulatorJS extraído (pasta com data/loader.js)")
     elif not any(dados.glob("cores/fbneo*")):
         faltando.append("núcleo FBNeo em data/cores (pacote @emulatorjs/core-fbneo)")
@@ -228,7 +235,7 @@ def estado_jogo(pasta: Path | None = None) -> dict:
                       "faltando": ["neogeo.zip"] if precisa_bios and not bios else []})
     if not jogos:
         faltando.append("ao menos uma ROM .zip")
-    caminho = dados.relative_to(pasta).as_posix() + "/" if dados else ""
+    caminho = CDN_EMULADOR if usar_cdn else (dados.relative_to(pasta).as_posix() + "/" if dados else "")
     pronto = not faltando and any(not j["faltando"] for j in jogos)
     resposta = {"disponivel": pronto, "faltando": faltando, "dados": caminho, "jogos": jogos}
     if jogo_drive.estado["situacao"] != "inativo":

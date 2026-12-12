@@ -5,6 +5,7 @@
   const lista = document.getElementById("jogo-lista");
   const tela = document.getElementById("jogo");
   const base = "/jogo/arquivos/";
+  let pastaDados = "";
   const dados = await fetch("/api/jogo").then(r => r.json()).catch(() => ({faltando: ["painel"], jogos: []}));
   if (dados.drive?.situacao === "baixando") {
     estado.textContent = dados.drive.mensagem;
@@ -17,6 +18,8 @@
     return;
   }
   estado.textContent = "Escolha o jogo";
+  // Emulador do CDN oficial (URL absoluta) ou da pasta data/ do pacote (caminho relativo).
+  pastaDados = /^https:/.test(dados.dados) ? dados.dados : base + dados.dados;
 
   let iniciado = false;
   function iniciar(jogo) {
@@ -28,11 +31,11 @@
     Object.assign(window, {
       EJS_player: "#jogo", EJS_core: "fbneo", EJS_gameName: jogo.id,
       EJS_gameUrl: base + encodeURIComponent(jogo.arquivo),
-      EJS_pathtodata: base + dados.dados, EJS_startOnLoaded: true, EJS_language: "pt-BR",
+      EJS_pathtodata: pastaDados, EJS_startOnLoaded: true, EJS_language: "pt-BR",
     });
     if (jogo.bios) window.EJS_biosUrl = base + jogo.bios;
     const script = document.createElement("script");
-    script.src = base + dados.dados + "loader.js";
+    script.src = pastaDados + "loader.js";
     script.onerror = () => { estado.textContent = "Não foi possível carregar o EmulatorJS."; };
     document.body.append(script);
   }
