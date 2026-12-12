@@ -43,14 +43,28 @@ def reservar(caminho: Path, analisador: AnalisadorContextual) -> tuple[int, dict
     agora = time()
     with closing(conectar(caminho)) as banco, banco:
         banco.execute("BEGIN IMMEDIATE")
+        # Reserva expirada sem tentativas restantes: encerra antes de escolher outro trabalho.
+        esgotadas = banco.execute("""
+            SELECT id, resultado FROM revisoes
+            WHERE json_extract(resultado,'$.fila_ia.estado') = 'executando'
+              AND json_extract(resultado,'$.fila_ia.disponivel') <= ?
+              AND json_extract(resultado,'$.fila_ia.tentativas') >= ?
+        """, (agora, MAX_TENTATIVAS)).fetchall()
+        for numero, bruto in esgotadas:
+            dados = json.loads(bruto)
+            dados["fila_ia"].pop("reserva", None)
+            dados["fila_ia"].update(estado="interrompido", disponivel=0)
+            dados["aviso_parecer"] = "O parecer excedeu o tempo sem progresso. Limite de tentativas atingido."
+            banco.execute("UPDATE revisoes SET resultado=? WHERE id=?", (_sem_derivados(dados), numero))
         linha = banco.execute("""
             SELECT id, resultado FROM revisoes
             WHERE json_extract(resultado,'$.fila_ia.estado') IN ('pendente','aguardando','executando')
+              AND json_extract(resultado,'$.fila_ia.tentativas') < ?
               AND json_extract(resultado,'$.fila_ia.disponivel') <= ?
               AND json_extract(resultado,'$.fila_ia.provedor') = ?
               AND json_extract(resultado,'$.fila_ia.modelo') = ?
             ORDER BY id LIMIT 1
-        """, (agora, analisador.provedor, analisador.modelo)).fetchone()
+        """, (MAX_TENTATIVAS, agora, analisador.provedor, analisador.modelo)).fetchone()
         if not linha:
             return None
         numero, bruto = linha

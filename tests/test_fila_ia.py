@@ -162,3 +162,21 @@ def test_recuperacao_preserva_parciais_e_respeita_limite(tmp_path, monkeypatch, 
         agora += 120
     assert resultado["fila_ia"]["estado"] == "interrompido"
     assert reservar(banco, modelo) is None
+
+
+def test_reserva_expirada_com_tentativas_esgotadas_e_finalizada(tmp_path):
+    # Auditoria de 12/12/2026: reserva expirada com 4 tentativas era selecionada de novo e ia para 5.
+    from revisor_fiscal.fila_ia import MAX_TENTATIVAS
+    caminho = tmp_path / "fila.db"
+    h = Historico(caminho)
+    modelo = Modelo()
+    esgotada = dict(novo(modelo), estado="executando", reserva="morta", tentativas=MAX_TENTATIVAS, disponivel=0)
+    n = h.salvar({"itens": [{"numero": 1}], "alertas": [], "fila_ia": esgotada}, "2026-11-01", "SP")
+    viva = dict(novo(modelo), estado="executando", reserva="outra", tentativas=1, disponivel=0)
+    m = h.salvar({"itens": [{"numero": 1}], "alertas": [], "fila_ia": viva}, "2026-11-01", "SP")
+    numero, dados = reservar(caminho, modelo)
+    assert numero == m and dados["fila_ia"]["tentativas"] == 2  # a esgotada não toma a vez da outra
+    finalizada = h.obter(n)
+    assert finalizada["fila_ia"]["estado"] == "interrompido" and finalizada["fila_ia"]["tentativas"] == MAX_TENTATIVAS
+    assert "reserva" not in finalizada["fila_ia"] and "Limite de tentativas" in finalizada["aviso_parecer"]
+    assert reservar(caminho, modelo) is None
