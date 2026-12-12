@@ -121,7 +121,8 @@
   // Easter egg privado: com os arquivos do KOF '98 em jogo/, o RF abre o emulador; sem eles, a Arena 55.
   logo.addEventListener("click", async () => {
     const jogo = await fetch("/api/jogo").then(r => r.json()).catch(() => null);
-    if (jogo?.disponivel) location.href = "/jogo";
+    // Com o Drive configurado, abre /jogo mesmo durante o download ou com erro, para mostrar o motivo.
+    if (jogo?.disponivel || jogo?.drive) location.href = "/jogo";
     else abrir();
   });
   abrirCircuito.addEventListener("click", () => arena.close(), {capture: true});
