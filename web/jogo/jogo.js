@@ -25,7 +25,7 @@
     Object.assign(window, {
       EJS_player: "#jogo", EJS_core: "fbneo", EJS_gameName: jogo.id,
       EJS_gameUrl: base + encodeURIComponent(jogo.arquivo),
-      EJS_pathtodata: base + dados.dados, EJS_startOnLoaded: true, EJS_language: "pt",
+      EJS_pathtodata: base + dados.dados, EJS_startOnLoaded: true, EJS_language: "pt-BR",
     });
     if (jogo.bios) window.EJS_biosUrl = base + jogo.bios;
     const script = document.createElement("script");

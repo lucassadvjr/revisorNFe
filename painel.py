@@ -195,7 +195,7 @@ TIPOS_JOGO = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charse
               ".wasm": "application/wasm", ".zip": "application/zip", ".data": "application/octet-stream",
               ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2"}
 # O emulador precisa de WebAssembly, workers e estilos inline; só a página /jogo recebe essa política.
-CSP_JOGO = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; "
+CSP_JOGO = ("default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; "
             "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; "
             "connect-src 'self' blob: data:; font-src 'self' data:; base-uri 'self'; form-action 'self'; "
             "frame-ancestors 'none'")
