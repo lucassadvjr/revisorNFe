@@ -18,7 +18,10 @@
   }
   estado.textContent = "Escolha o jogo";
 
+  let iniciado = false;
   function iniciar(jogo) {
+    if (iniciado) return;  // o EmulatorJS só suporta uma instância por página
+    iniciado = true;
     lista.hidden = true;
     tela.hidden = false;
     estado.textContent = jogo.titulo;
