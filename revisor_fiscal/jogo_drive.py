@@ -5,15 +5,21 @@ token OAuth (refresh token) guardado em variáveis de ambiente. Nada disso vai p
 
 Variáveis:
 - REVISOR_DRIVE_JOGO_ID: ID do arquivo `.zip` no Drive (o trecho entre /d/ e /view do link).
-- REVISOR_DRIVE_CLIENT_ID, REVISOR_DRIVE_CLIENT_SECRET, REVISOR_DRIVE_REFRESH_TOKEN: credencial OAuth com
-  escopo drive.readonly.
+- Credencial, uma das duas:
+  * REVISOR_DRIVE_CONTA_SERVICO: JSON da chave de uma conta de serviço do Google Cloud (recomendado). O arquivo
+    no Drive é compartilhado só com o e-mail dessa conta; não exige tela de consentimento nem publicação.
+  * REVISOR_DRIVE_CLIENT_ID, REVISOR_DRIVE_CLIENT_SECRET, REVISOR_DRIVE_REFRESH_TOKEN: OAuth com escopo
+    drive.readonly (exige app publicado; em modo de teste o token expira em 7 dias).
 
 Limites: sem disco persistente (plano gratuito do Render), o download se repete a cada início do serviço.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import os
+import time
 import shutil
 import tempfile
 import zipfile
@@ -26,6 +32,8 @@ URL_TOKEN = "https://oauth2.googleapis.com/token"
 URL_ARQUIVO = "https://www.googleapis.com/drive/v3/files/{id}?alt=media"
 VARIAVEIS = ("REVISOR_DRIVE_JOGO_ID", "REVISOR_DRIVE_CLIENT_ID", "REVISOR_DRIVE_CLIENT_SECRET",
              "REVISOR_DRIVE_REFRESH_TOKEN")
+VARIAVEIS_OAUTH = VARIAVEIS[1:]
+ESCOPO = "https://www.googleapis.com/auth/drive.readonly"
 
 estado: dict = {"situacao": "inativo", "mensagem": ""}
 
@@ -33,10 +41,76 @@ estado: dict = {"situacao": "inativo", "mensagem": ""}
 def configurado(ambiente: dict | None = None) -> bool:
     """Indica se todas as variáveis do Drive foram definidas."""
     ambiente = os.environ if ambiente is None else ambiente
-    return all(ambiente.get(nome, "").strip() for nome in VARIAVEIS)
+    if not ambiente.get("REVISOR_DRIVE_JOGO_ID", "").strip():
+        return False
+    return bool(ambiente.get("REVISOR_DRIVE_CONTA_SERVICO", "").strip()) or all(
+        ambiente.get(nome, "").strip() for nome in VARIAVEIS_OAUTH)
+
+
+# --- RSA PKCS#1 v1.5 + SHA-256 só com a biblioteca padrão (para o JWT da conta de serviço) --------
+def _der(dados: bytes, pos: int) -> tuple[int, int, int]:
+    """Lê um cabeçalho DER: (tag, início do conteúdo, fim do conteúdo)."""
+    tag, tamanho = dados[pos], dados[pos + 1]
+    pos += 2
+    if tamanho & 0x80:
+        n = tamanho & 0x7F
+        tamanho, pos = int.from_bytes(dados[pos:pos + n], "big"), pos + n
+    return tag, pos, pos + tamanho
+
+
+def _inteiros(dados: bytes, pos: int, fim: int) -> list[int]:
+    valores = []
+    while pos < fim:
+        tag, ini, pos = _der(dados, pos)
+        valores.append(int.from_bytes(dados[ini:pos], "big") if tag == 0x02 else -1)
+    return valores
+
+
+def chave_rsa(pem: str) -> tuple[int, int]:
+    """(n, d) de uma chave privada PEM PKCS#8 ou PKCS#1, como a gerada pelo Google Cloud."""
+    corpo = "".join(l for l in pem.strip().splitlines() if not l.startswith("-----"))
+    der = base64.b64decode(corpo)
+    _, ini, fim = _der(der, 0)
+    if "BEGIN PRIVATE KEY" in pem:  # PKCS#8: SEQUENCE { versão, algoritmo, OCTET STRING { PKCS#1 } }
+        _, _, pos = _der(der, ini)
+        _, _, pos = _der(der, pos)
+        _, ini_oct, _ = _der(der, pos)
+        _, ini, fim = _der(der, ini_oct)
+    valores = _inteiros(der, ini, fim)
+    return valores[1], valores[3]
+
+
+def assinar_rs256(mensagem: bytes, n: int, d: int) -> bytes:
+    """Assinatura RSASSA-PKCS1-v1_5 com SHA-256."""
+    k = (n.bit_length() + 7) // 8
+    prefixo = bytes.fromhex("3031300d060960864801650304020105000420")
+    t = prefixo + hashlib.sha256(mensagem).digest()
+    em = b"\x00\x01" + b"\xff" * (k - len(t) - 3) + b"\x00" + t
+    return pow(int.from_bytes(em, "big"), d, n).to_bytes(k, "big")
+
+
+def _b64(dados: bytes) -> str:
+    return base64.urlsafe_b64encode(dados).rstrip(b"=").decode()
+
+
+def jwt_conta_servico(conta: dict, agora: int | None = None) -> str:
+    """JWT assinado para trocar por um access token (fluxo de conta de serviço)."""
+    agora = int(time.time()) if agora is None else agora
+    cabecalho = _b64(json.dumps({"alg": "RS256", "typ": "JWT"}).encode())
+    carga = _b64(json.dumps({"iss": conta["client_email"], "scope": ESCOPO,
+                              "aud": conta.get("token_uri", URL_TOKEN), "iat": agora,
+                              "exp": agora + 3600}).encode())
+    n, d = chave_rsa(conta["private_key"])
+    assinatura = assinar_rs256(f"{cabecalho}.{carga}".encode(), n, d)
+    return f"{cabecalho}.{carga}.{_b64(assinatura)}"
 
 
 def _token(ambiente: dict, abrir=urlopen) -> str:
+    if conta := ambiente.get("REVISOR_DRIVE_CONTA_SERVICO", "").strip():
+        corpo = urlencode({"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+                           "assertion": jwt_conta_servico(json.loads(conta))}).encode()
+        with abrir(Request(URL_TOKEN, data=corpo, method="POST"), timeout=30) as resposta:
+            return json.load(resposta)["access_token"]
     corpo = urlencode({"client_id": ambiente["REVISOR_DRIVE_CLIENT_ID"],
                        "client_secret": ambiente["REVISOR_DRIVE_CLIENT_SECRET"],
                        "refresh_token": ambiente["REVISOR_DRIVE_REFRESH_TOKEN"],

@@ -349,6 +349,7 @@ Easter egg (uso privado): o painel procura os arquivos do emulador e as ROMs na 
 shell do serviço. Nenhuma ROM, BIOS ou núcleo vai para o repositório. A página `/jogo` fica atrás da mesma senha do painel.
 
 Plano gratuito (sem disco): compacte a pasta `jogo` inteira num único `jogo.zip`, envie-o a uma pasta privada do
-seu Google Drive e defina no Render `REVISOR_DRIVE_JOGO_ID` (ID do arquivo), `REVISOR_DRIVE_CLIENT_ID`,
-`REVISOR_DRIVE_CLIENT_SECRET` e `REVISOR_DRIVE_REFRESH_TOKEN` (OAuth com escopo `drive.readonly`). O painel baixa e
+seu Google Drive e defina no Render `REVISOR_DRIVE_JOGO_ID` (ID do arquivo) e `REVISOR_DRIVE_CONTA_SERVICO` (JSON
+da chave de uma conta de serviço com quem o arquivo foi compartilhado). Alternativa: `REVISOR_DRIVE_CLIENT_ID`,
+`REVISOR_DRIVE_CLIENT_SECRET` e `REVISOR_DRIVE_REFRESH_TOKEN` (OAuth `drive.readonly`, exige app publicado). O painel baixa e
 extrai o pacote numa pasta temporária a cada início; enquanto baixa, `/jogo` mostra o progresso.

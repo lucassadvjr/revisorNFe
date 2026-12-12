@@ -142,3 +142,41 @@ def test_falha_no_drive_nao_derruba_e_nao_vaza_detalhes(tmp_path):
     jogo_drive.baixar(tmp_path / "jogo", AMBIENTE, abrir)
     assert jogo_drive.estado["situacao"] == "erro" and "segredo" not in jogo_drive.estado["mensagem"]
     jogo_drive.estado.update(situacao="inativo", mensagem="")
+
+
+def test_conta_servico_assina_jwt_igual_ao_openssl_e_pede_token(tmp_path):
+    """Gera uma chave descartável com OpenSSL; nenhuma chave fica no repositório."""
+    import base64
+    import shutil
+    import subprocess
+
+    if not shutil.which("openssl"):
+        pytest.skip("OpenSSL indisponível")
+    subprocess.run(["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048",
+                    "-out", tmp_path / "gerada.pem"], capture_output=True, check=True)
+    pem = (tmp_path / "gerada.pem").read_text()
+    conta = {"client_email": "jogo@projeto.iam.gserviceaccount.com", "private_key": pem}
+    ambiente = {"REVISOR_DRIVE_JOGO_ID": "abc", "REVISOR_DRIVE_CONTA_SERVICO": json.dumps(conta)}
+    assert jogo_drive.configurado(ambiente)
+
+    jwt = jogo_drive.jwt_conta_servico(conta, agora=1_800_000_000)
+    cabecalho, carga, assinatura = jwt.split(".")
+    dados = json.loads(base64.urlsafe_b64decode(carga + "=="))
+    assert dados["iss"] == conta["client_email"] and dados["scope"].endswith("drive.readonly")
+    (tmp_path / "m").write_bytes(f"{cabecalho}.{carga}".encode())
+    (tmp_path / "s").write_bytes(base64.urlsafe_b64decode(assinatura + "=="))
+    (tmp_path / "k.pem").write_text(pem)
+    pub = subprocess.run(["openssl", "rsa", "-in", tmp_path / "k.pem", "-pubout"], capture_output=True, check=True)
+    (tmp_path / "p.pem").write_bytes(pub.stdout)
+    verificacao = subprocess.run(["openssl", "dgst", "-sha256", "-verify", tmp_path / "p.pem", "-signature",
+                                  tmp_path / "s", tmp_path / "m"], capture_output=True, text=True)
+    assert "Verified OK" in verificacao.stdout
+
+    corpos = []
+
+    def abrir(pedido, timeout):
+        corpos.append(pedido.data)
+        return _Resposta(b'{"access_token": "tok"}')
+
+    assert jogo_drive._token(ambiente, abrir) == "tok"
+    assert b"jwt-bearer" in corpos[0]
