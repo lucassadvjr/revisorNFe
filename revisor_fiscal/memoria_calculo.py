@@ -119,7 +119,8 @@ def passos_item(item: dict, nota: dict) -> list[dict[str, str]]:
                              "informativo", nota=leitura["texto"], fonte=leitura["fonte"]))
     pmpf = item.get("conferencia_pmpf") or {}
     if pmpf.get("base_referencia"):
-        passos.append(_passo("Base da ST pelo PMPF", f"{pmpf['quantidade_packs']} packs × {moeda(pmpf['preco'])} = "
+        passos.append(_passo("Base da ST pelo PMPF", (f"{pmpf['unidades']} unidades" if "unidades" in pmpf else f"{pmpf['quantidade_packs']} packs")
+                             + f" × {moeda(pmpf['preco'])} (linha {pmpf.get('linha', '?')}) = "
                              f"{moeda(pmpf['base_referencia'])}", pmpf["estado"], xml=pmpf.get("base_xml"),
                              calculado=pmpf.get("base_referencia"), diferenca=pmpf.get("diferenca"),
                              tolerancia=pmpf.get("tolerancia"), fonte=pmpf.get("fonte", MOC)))

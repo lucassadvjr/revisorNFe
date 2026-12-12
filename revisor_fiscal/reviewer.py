@@ -474,10 +474,26 @@ def _conferir_interestadual(nota: Nota, item: Item, t: _Trabalho) -> dict | None
     return interestadual
 
 
+def _cest_pela_pauta(item: Item, t: _Trabalho, pmpf: dict) -> None:
+    """A linha da pauta que identificou o item (mesmo CEST, NCM, embalagem e marca) confirma o CEST declarado.
+
+    Só quando a base conferiu e o catálogo do Convênio 142 não bastou (descrição legal nunca é igual à do XML).
+    """
+    diagnostico = t.dados.get("diagnostico_cest")
+    if (pmpf.get("estado") != "verificado" or not pmpf.get("linha") or not diagnostico
+            or diagnostico.get("estado") != "cobertura_insuficiente" or not item.cest):
+        return
+    diagnostico.update(estado="validado", esperado=item.cest, fonte=pmpf["fonte"],
+                       dispositivo=f"{pmpf['ato']}, item {pmpf['linha']}",
+                       resumo=f"CEST {item.cest} confirmado pela linha {pmpf['linha']} da {pmpf['ato']}, "
+                              "que identifica o produto por CEST, embalagem, volume e marca.")
+
+
 def _conferir_pmpf(nota: Nota, item: Item, t: _Trabalho) -> None:
     """Base do ICMS-ST pela tabela de PMPF (pauta)."""
     if pmpf := conferir_pmpf(nota, item):
         t.dados["conferencia_pmpf"] = pmpf
+        _cest_pela_pauta(item, t, pmpf)
         # Sem linha da tabela local para o item: limite da revisão, registrado uma vez na nota.
         fora = bool(pmpf.get("fora_recorte"))
         t.dados["cobertura"]["Base ICMS-ST por PMPF"] = "fora do recorte" if fora else pmpf["estado"]

@@ -460,3 +460,12 @@ Adicionado o provedor OpenRouter ao seletor de IA, com chave mantida em memória
 - ST em SP 2027: `st-exclusoes-sp.json` + regra `ST_EXCLUIDA_SP`. Portaria SRE 52/2026 (01/02/2027: CEST 17.026.00, 17.027.00, 17.027.02, 17.040.00 e segmento 10) e SRE 54/2026 (01/04/2027: segmentos 17 e 21). Alerta quando item interno SP com esse CEST vem com CST/CSOSN/CFOP de ST.
 - Não verificado: correspondência dos itens 25, 26, 27 e 39 do Anexo XVI com os CEST (conferida em fontes secundárias, não no anexo oficial); exclusões de 2026 e itens do Anexo III fora do catálogo.
 - Pendente (precisa do usuário): casos homologados pelo contador (item 11).
+
+## Pauta de bebidas frias (12/12/2026, nota real Ambev)
+
+- `pmpf.py`: linhas por unidade da Portaria SRE 27/2026 identificadas por CEST, NCM, embalagem, faixa de volume e marca (Anexo I Tab. 2 itens 2.19, 2.21, 2.34; Anexo III Tab. 1 itens 1.125, 1.165), conferidas no portal da SEFAZ-SP. Cervejas (NCM 22030000) entram no recorte. Linhas "PACK**" ficam de fora (valem só sem GTIN unitário).
+- Art. 2º, III: valor da operação = vProd + vOutro + IPI + frete + seguro (maior valor possível); desconto, redução e desoneração seguem para revisão manual.
+- CEST confirmado pela linha da pauta quando a base confere e o catálogo do Convênio 142 não basta.
+- Nota de teste anonimizada em `tests/notas/ambev-bebidas-frias-2026-12.xml` (destinatário, transportador, contatos e assinatura removidos).
+- Resultado: 5 bases de ST verificadas, sem lacunas; restam regime do destinatário e PIS/COFINS (dependem da operação da loja).
+- Não verificado: demais linhas da portaria (cobertura cresce linha a linha); vigência termina em 31/12/2026 (art. 1º) e 2027 depende de nova portaria.
