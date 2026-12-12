@@ -6,8 +6,14 @@
   const tela = document.getElementById("jogo");
   const base = "/jogo/arquivos/";
   const dados = await fetch("/api/jogo").then(r => r.json()).catch(() => ({faltando: ["painel"], jogos: []}));
+  if (dados.drive?.situacao === "baixando") {
+    estado.textContent = dados.drive.mensagem;
+    setTimeout(() => location.reload(), 3000);
+    return;
+  }
   if (dados.faltando.length) {
-    estado.textContent = "Faltam arquivos em jogo/: " + dados.faltando.join(", ");
+    const drive = dados.drive?.situacao === "erro" ? dados.drive.mensagem + " " : "";
+    estado.textContent = drive + "Faltam arquivos em jogo/: " + dados.faltando.join(", ");
     return;
   }
   estado.textContent = "Escolha o jogo";

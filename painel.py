@@ -7,6 +7,7 @@ from hmac import compare_digest, digest
 from functools import partial
 import json
 import os
+import tempfile
 import re
 from secrets import token_hex
 import sqlite3
@@ -21,7 +22,7 @@ from io import BytesIO
 from pathlib import Path
 from threading import Lock, Thread, Event
 from revisor_fiscal.conclusao import concluir
-from revisor_fiscal import backup, fila_ia, parametros, pesquisa_ia
+from revisor_fiscal import backup, fila_ia, jogo_drive, parametros, pesquisa_ia
 from revisor_fiscal.banco import VERSAO_ESQUEMA
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -229,7 +230,10 @@ def estado_jogo(pasta: Path | None = None) -> dict:
         faltando.append("ao menos uma ROM .zip")
     caminho = dados.relative_to(pasta).as_posix() + "/" if dados else ""
     pronto = not faltando and any(not j["faltando"] for j in jogos)
-    return {"disponivel": pronto, "faltando": faltando, "dados": caminho, "jogos": jogos}
+    resposta = {"disponivel": pronto, "faltando": faltando, "dados": caminho, "jogos": jogos}
+    if jogo_drive.estado["situacao"] != "inativo":
+        resposta["drive"] = dict(jogo_drive.estado)
+    return resposta
 
 
 class PainelHTTP(BaseHTTPRequestHandler):
@@ -1543,6 +1547,10 @@ def main() -> None:
                      help="Fixa as tolerâncias aritméticas nesta execução (a aba de configuração fica somente leitura).")
     cli.add_argument("--concorrencia-ia", type=int, choices=(1, 2), default=2, help="Chamadas simultâneas por parecer na fila.")
     args = cli.parse_args()
+    global PASTA_JOGO
+    if jogo_drive.configurado() and not os.environ.get("REVISOR_PASTA_JOGO"):
+        PASTA_JOGO = Path(tempfile.gettempdir()) / "revisor-jogo"
+    jogo_drive.iniciar(PASTA_JOGO)
     principal, reserva = args.autorizar_ia_externa, args.reserva_ia_externa
     if args.modelo_ollama and principal:
         cli.error("Escolha Ollama local ou autorize um provedor externo.")

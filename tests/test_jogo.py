@@ -83,3 +83,62 @@ def test_politica_do_emulador_so_na_pagina_do_jogo(cliente):
     assert "wasm-unsafe-eval" not in raiz.headers["Content-Security-Policy"]
     resposta, corpo = _get(cliente, "/api/jogo")
     assert json.loads(corpo)["disponivel"] is True
+
+
+# --- Download do pacote privado pelo Google Drive -------------------------------------------------
+import io
+import zipfile
+
+from revisor_fiscal import jogo_drive
+
+AMBIENTE = {nome: "x" for nome in jogo_drive.VARIAVEIS} | {"REVISOR_DRIVE_JOGO_ID": "abc123"}
+
+
+def _pacote(membros: dict[str, bytes]) -> bytes:
+    memoria = io.BytesIO()
+    with zipfile.ZipFile(memoria, "w") as arquivo:
+        for nome, conteudo in membros.items():
+            arquivo.writestr(nome, conteudo)
+    return memoria.getvalue()
+
+
+class _Resposta(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+
+def test_configurado_exige_todas_as_variaveis():
+    assert jogo_drive.configurado(AMBIENTE)
+    assert not jogo_drive.configurado(AMBIENTE | {"REVISOR_DRIVE_REFRESH_TOKEN": " "})
+
+
+def test_baixa_extrai_e_ignora_caminhos_inseguros(tmp_path):
+    pacote = _pacote({"kof98.zip": b"rom", "EmulatorJS-main/data/loader.js": b"//", "../fora.txt": b"x"})
+    pedidos = []
+
+    def abrir(pedido, timeout):
+        pedidos.append(pedido)
+        if pedido.full_url == jogo_drive.URL_TOKEN:
+            return _Resposta(b'{"access_token": "tok"}')
+        return _Resposta(pacote)
+
+    destino = tmp_path / "jogo"
+    jogo_drive.baixar(destino, AMBIENTE, abrir)
+    assert (destino / "kof98.zip").read_bytes() == b"rom"
+    assert (destino / "EmulatorJS-main" / "data" / "loader.js").is_file()
+    assert not (tmp_path / "fora.txt").exists()
+    assert jogo_drive.estado["situacao"] == "pronto" and "inseguro" in jogo_drive.estado["mensagem"]
+    assert "abc123" in pedidos[1].full_url and pedidos[1].headers["Authorization"] == "Bearer tok"
+    jogo_drive.estado.update(situacao="inativo", mensagem="")
+
+
+def test_falha_no_drive_nao_derruba_e_nao_vaza_detalhes(tmp_path):
+    def abrir(pedido, timeout):
+        raise OSError("segredo-no-erro")
+
+    jogo_drive.baixar(tmp_path / "jogo", AMBIENTE, abrir)
+    assert jogo_drive.estado["situacao"] == "erro" and "segredo" not in jogo_drive.estado["mensagem"]
+    jogo_drive.estado.update(situacao="inativo", mensagem="")
