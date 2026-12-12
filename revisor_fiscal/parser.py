@@ -238,15 +238,31 @@ _AVISO_RECONSTRUIDO = (
     "e use o XML original do fornecedor como documento fiscal.")
 
 
+def _somente_tags(bruto: bytes) -> tuple[bytes, bool]:
+    """Mantém só o trecho entre o primeiro '<' e o último '>', preservando a marca de ordem de bytes (BOM)."""
+    bom = b"\xef\xbb\xbf" if bruto.startswith(b"\xef\xbb\xbf") else b""
+    corpo = bruto[len(bom):]
+    inicio, fim = corpo.find(b"<"), corpo.rfind(b">")
+    if inicio < 0 or fim < inicio:
+        return bruto, False
+    recorte = corpo[inicio:fim + 1]
+    return bom + recorte, bool(corpo[:inicio].strip() or corpo[fim + 1:].strip())
+
+
 def ler_nfe(caminho: Path | BinaryIO) -> Nota:
     """Lê uma NFe avulsa ou nfeProc a partir de um caminho ou fluxo binário.
 
-    Um único defeito é tolerado: "&" sem escape no texto (ex.: "HARVEY & SONS"), comum em XML copiado de sistemas
+    Texto fora das tags (antes do primeiro '<' ou depois do último '>') é ignorado e registrado em ``avisos_leitura``.
+    Fora isso, um único defeito é tolerado: "&" sem escape no texto (ex.: "HARVEY & SONS"), comum em XML copiado de sistemas
     de fornecedores. Ele é corrigido só na leitura e registrado em ``avisos_leitura``; qualquer outro erro rejeita o XML.
     """
     avisos: tuple[str, ...] = ()
     try:
         bruto = caminho.read_bytes() if isinstance(caminho, Path) else caminho.read() if hasattr(caminho, "read") else Path(caminho).read_bytes()
+        bruto, recortado = _somente_tags(bruto)
+        if recortado:
+            avisos = ("Texto fora das tags do XML (por exemplo, o aviso do navegador ao copiar a página) foi ignorado "
+                      "na leitura. Só o conteúdo entre o primeiro '<' e o último '>' foi considerado.",)
         try:
             raiz = _analisar(BytesIO(bruto))
         except ET.ParseError:
@@ -254,7 +270,7 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
             if not quantidade:
                 raise
             raiz = _analisar(BytesIO(reparado))
-            avisos = (f"O XML recebido tem {quantidade} \"&\" sem escape e foi corrigido só para esta leitura. "
+            avisos += (f"O XML recebido tem {quantidade} \"&\" sem escape e foi corrigido só para esta leitura. "
                       "A assinatura digital do arquivo original não confere com o texto corrigido: confirme a autorização "
                       "pela chave de acesso e peça o arquivo original ao fornecedor se necessário.",)
     except (OSError, ET.ParseError, LookupError, UnicodeError) as exc:  # LookupError: encoding desconhecido

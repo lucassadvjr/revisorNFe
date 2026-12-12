@@ -585,3 +585,14 @@ def test_atalho_de_pendencia_abre_dialogo_ou_filtra_a_lista(painel_real, navegad
     pagina.click("#limpar-filtro-alertas")
     playwright_api.expect(pagina.locator("#alertas > li")).to_have_count(2)
     pagina.close()
+
+
+def test_colar_xml_com_aviso_do_navegador_le_so_as_tags(painel_real, navegador):
+    from pathlib import Path
+    xml = (Path(__file__).resolve().parents[1] / "tests/notas/ambev-bebidas-frias-2026-12.xml").read_text(encoding="utf-8")
+    pagina = navegador.new_page()
+    pagina.goto(painel_real)
+    colado = "This XML file does not appear to have any style information associated with it.\n" + xml
+    pagina.evaluate("t => { const c = document.getElementById('xml-colado'); c.value = t; c.dispatchEvent(new Event('input')); }", colado)
+    texto = pagina.evaluate("async () => await estadoPainel.xmlColado.text()")
+    assert texto.startswith("<nfeProc") and texto.endswith("</nfeProc>")

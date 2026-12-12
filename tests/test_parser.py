@@ -150,3 +150,17 @@ def test_ibscbs_rejeita_evidencia_ambigua_ou_truncada(conteudo: str, diagnostico
     xml = EXPORTACAO_ERP.replace(b"</imposto>", conteudo.encode() + b"</imposto>")
     with pytest.raises(XMLInvalido, match=diagnostico):
         ler_nfe(BytesIO(xml))
+
+
+def test_texto_fora_das_tags_e_ignorado_ao_colar_do_navegador():
+    # Usuário (12/12/2026): ao copiar o XML da visualização do navegador vem a frase do Chrome antes da raiz.
+    from io import BytesIO
+    from pathlib import Path
+    from revisor_fiscal.parser import ler_nfe
+    xml = (Path(__file__).resolve().parents[1] / "tests/notas/ambev-bebidas-frias-2026-12.xml").read_bytes()
+    lixo = (b"This XML file does not appear to have any style information associated with it. "
+            b"The document tree is shown below.\n")
+    nota = ler_nfe(BytesIO(lixo + xml + b"\n  texto depois  \n"))
+    assert len(nota.itens) == 5 and nota.itens[0].cest == "0302103"
+    assert any("fora das tags" in aviso for aviso in nota.avisos_leitura)
+    assert not ler_nfe(BytesIO(xml)).avisos_leitura  # XML limpo continua sem aviso

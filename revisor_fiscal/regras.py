@@ -230,6 +230,7 @@ PADROES: tuple[_Padrao, ...] = (
        r"^Alíquota interna de MG para (?:feijão|fubá de milho|farinha de milho|farinha de mandioca) nacional:"),
     _p("MG_ARROZ_ALIQUOTA_DIVERGE", "MG_ARROZ_ALIQUOTA", r"^Alíquota interna de MG para arroz nacional:"),
     _p("XML_RECONSTRUIDO", "LEITURA_EXPORTACAO", r"^XML reconstruído por sistema"),
+    _p("XML_TEXTO_FORA_TAGS", "LEITURA_XML", r"^Texto fora das tags do XML"),
     _p("XML_CORRIGIDO", "LEITURA_XML", r'^O XML recebido tem \d+ "&" sem escape'),
     _p("ST_ENTRADA_SEM_RETENCAO", "ST_ENTRADA", r"^Item com CEST \d+ recebido de \S+ sem ICMS-ST retido"),
     _p("ICMS_ST_DIVERGENTE", "ICMS_ST", r"^ICMS-ST destacado"),

@@ -156,7 +156,10 @@ function xmlSelecionado() {
 }
 
 campoXmlColado.addEventListener("input", () => {
-  const texto = campoXmlColado.value.trim();
+  // Só o conteúdo entre o primeiro "<" e o último ">": ignora o aviso que o navegador mostra ao copiar a página do XML.
+  const bruto = campoXmlColado.value;
+  const inicio = bruto.indexOf("<"), fim = bruto.lastIndexOf(">");
+  const texto = inicio >= 0 && fim > inicio ? bruto.slice(inicio, fim + 1) : bruto.trim();
   arquivo.value = "";
   // O navegador codifica a string colada em UTF-8.
   const utf8 = texto.replace(/^(<\?xml\s+[^?]*?encoding\s*=\s*)(["'])[^"']*\2/i, '$1"UTF-8"');
