@@ -180,7 +180,7 @@ def baixar(destino: Path, ambiente: dict | None = None, abrir=urlopen) -> None:
         estado.update(situacao="pronto", mensagem="Jogos baixados do Google Drive" + aviso + ".")
     except HTTPError as exc:
         estado.update(situacao="erro", mensagem=f"Falha ao baixar do Google Drive ({etapa}): HTTP {exc.code}"
-                      f"{_motivo(exc)}. {DICAS.get((etapa, exc.code), '')}".strip())
+                      f"{_motivo(exc)}. {DICAS.get((etapa, exc.code), '')}{_identidade(ambiente)}".strip())
     except Exception as exc:  # o painel segue funcionando; só o easter egg fica indisponível
         estado.update(situacao="erro", mensagem=f"Falha ao baixar do Google Drive ({etapa}): {type(exc).__name__}.")
 
@@ -191,6 +191,17 @@ DICAS = {
     ("download do arquivo", 403): "Ative a Google Drive API no projeto da conta de serviço.",
     ("download do arquivo", 404): "Compartilhe o jogo.zip com o e-mail da conta de serviço e confira o ID.",
 }
+
+
+def _identidade(ambiente: dict) -> str:
+    """E-mail da conta de serviço e ID pedido (não são segredos), para conferir o compartilhamento."""
+    try:
+        email = json.loads(ambiente.get("REVISOR_DRIVE_CONTA_SERVICO", "") or "{}").get("client_email", "")
+    except ValueError:
+        email = ""
+    partes = [f"conta: {email}"] if email else []
+    partes.append(f"ID pedido: {ambiente.get('REVISOR_DRIVE_JOGO_ID', '').strip()!r}")
+    return " (" + "; ".join(partes) + ")"
 
 
 def _motivo(exc: HTTPError) -> str:
