@@ -224,6 +224,12 @@ def estado_jogo(pasta: Path | None = None) -> dict:
     elif not any(dados.glob("cores/fbneo*")):
         faltando.append("núcleo FBNeo em data/cores (pacote @emulatorjs/core-fbneo)")
     bios = (pasta / "neogeo.zip").is_file()
+
+    def versao(arquivo: Path) -> str:
+        """Muda quando o arquivo muda: evita que o cache do EmulatorJS no navegador sirva uma ROM/BIOS antiga."""
+        info = arquivo.stat()
+        return f"{info.st_size}-{int(info.st_mtime)}"
+
     jogos = []
     for rom in sorted(pasta.glob("*.zip")):
         nome = rom.stem.lower()
@@ -231,6 +237,8 @@ def estado_jogo(pasta: Path | None = None) -> dict:
             continue
         precisa_bios = nome in JOGOS_NEOGEO
         jogos.append({"id": nome, "arquivo": rom.name, "titulo": NOMES_JOGOS.get(nome, rom.stem),
+                      "versao": versao(rom),
+                      "versao_bios": versao(pasta / "neogeo.zip") if precisa_bios and bios else "",
                       "bios": "neogeo.zip" if precisa_bios else "",
                       "faltando": ["neogeo.zip"] if precisa_bios and not bios else []})
     if not jogos:

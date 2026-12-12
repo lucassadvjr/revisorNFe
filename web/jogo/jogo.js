@@ -30,10 +30,10 @@
     estado.textContent = jogo.titulo;
     Object.assign(window, {
       EJS_player: "#jogo", EJS_core: "fbneo", EJS_gameName: jogo.id,
-      EJS_gameUrl: base + encodeURIComponent(jogo.arquivo),
+      EJS_gameUrl: base + encodeURIComponent(jogo.arquivo) + "?v=" + jogo.versao,
       EJS_pathtodata: pastaDados, EJS_startOnLoaded: true, EJS_language: "pt-BR",
     });
-    if (jogo.bios) window.EJS_biosUrl = base + jogo.bios;
+    if (jogo.bios) window.EJS_biosUrl = base + jogo.bios + "?v=" + jogo.versao_bios;
     const script = document.createElement("script");
     script.src = pastaDados + "loader.js";
     script.onerror = () => { estado.textContent = "Não foi possível carregar o EmulatorJS."; };
