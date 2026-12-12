@@ -431,7 +431,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                          "base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
         super().end_headers()
 
-    def _arquivo_jogo(self, relativo: str) -> None:
+    def _arquivo_jogo(self, relativo: str, *, corpo: bool = True) -> None:
         """Arquivo da pasta jogo/ do usuário, sem sair dela; enviado em blocos (a ROM tem dezenas de MB)."""
         raiz = PASTA_JOGO.resolve()
         try:
@@ -447,6 +447,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(caminho.stat().st_size))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
+        if not corpo:
+            return
         with caminho.open("rb") as arquivo:
             while bloco := arquivo.read(1 << 20):
                 self.wfile.write(bloco)
@@ -581,7 +583,11 @@ class PainelHTTP(BaseHTTPRequestHandler):
     do_PUT = do_DELETE = do_PATCH = do_OPTIONS = _metodo_nao_permitido
 
     def do_HEAD(self) -> None:
-        """HEAD também é recusado: o painel não expõe metadados sem corpo."""
+        """HEAD só para os arquivos do jogo (o EmulatorJS consulta o tamanho de ROMs grandes antes de baixar)."""
+        caminho = urlsplit(self.path).path
+        if caminho.startswith("/jogo/arquivos/"):
+            self._protegido(lambda: self._arquivo_jogo(unquote(caminho.removeprefix("/jogo/arquivos/")), corpo=False))
+            return
         self._metodo_nao_permitido()
 
     def do_GET(self) -> None:

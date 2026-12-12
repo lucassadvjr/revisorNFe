@@ -90,6 +90,16 @@ def test_serve_arquivos_e_bloqueia_saida_da_pasta(cliente):
         assert _get(cliente, rota)[0].status == 404, rota
 
 
+def test_head_so_para_arquivos_do_jogo(cliente):
+    cliente.request("HEAD", "/jogo/arquivos/kof98.zip")
+    resposta = cliente.getresponse()
+    assert resposta.status == 200 and resposta.headers["Content-Length"] == "20" and resposta.read() == b""
+    cliente.request("HEAD", "/api/jogo")
+    resposta = cliente.getresponse()
+    resposta.read()
+    assert resposta.status == 405
+
+
 def test_politica_do_emulador_so_na_pagina_do_jogo(cliente):
     jogo, _ = _get(cliente, "/jogo")
     assert jogo.status == 200 and "'wasm-unsafe-eval'" in jogo.headers["Content-Security-Policy"]
