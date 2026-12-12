@@ -41,7 +41,7 @@ def _entrada(item, finalidade, uf="SP"):
 @pytest.mark.parametrize("item,finalidade,trecho", [
     ({"cst": "10", "cfop": "5403", "icms_st": "72.00", "valor_icms": "180.00"}, "ativo", "CIAP"),
     ({"cst": "10", "cfop": "5403", "icms_st": "72.00", "valor_icms": "180.00"}, "revenda", "saída subsequente"),
-    ({"cst": "51", "cfop": "5102", "valor_icms": "0.00"}, "revenda", "ICMS diferido"),
+    ({"cst": "51", "cfop": "5102", "valor_icms": "0.00"}, "revenda", "Dados insuficientes do diferimento"),
     ({"csosn": "900", "cfop": "5102", "valor_icms": "180.00"}, "revenda", "LC 123/2006, art. 23"),
     ({"csosn": "900", "cfop": "5102", "valor_icms": "180.00", "credito_simples": "12.50"}, "revenda", "Crédito do Simples"),
 ])
