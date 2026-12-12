@@ -199,8 +199,14 @@ CSP_JOGO = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; wor
             "frame-ancestors 'none'")
 
 
+# Jogos de Neo Geo exigem a BIOS neogeo.zip; os demais (ex.: CPS1 como sf2) rodam sem ela no FBNeo.
+JOGOS_NEOGEO = {"kof94", "kof95", "kof96", "kof97", "kof98", "kof99", "kof2000", "kof2001", "kof2002",
+                "mslug", "mslug2", "mslugx", "mslug3", "samsho2", "garou", "rbff2"}
+NOMES_JOGOS = {"kof98": "The King of Fighters '98", "sf2": "Street Fighter II"}
+
+
 def estado_jogo(pasta: Path | None = None) -> dict:
-    """Quais arquivos do jogo existem em jogo/ e onde está a pasta data/ do EmulatorJS."""
+    """Jogos (.zip) em jogo/, o que falta para cada um e onde está a pasta data/ do EmulatorJS."""
     pasta = pasta or PASTA_JOGO
     dados = next((p for p in sorted(pasta.glob("*/data")) + [pasta / "data"] if (p / "loader.js").is_file()), None)
     faltando = []
@@ -208,9 +214,21 @@ def estado_jogo(pasta: Path | None = None) -> dict:
         faltando.append("EmulatorJS extraído (pasta com data/loader.js)")
     elif not any(dados.glob("cores/fbneo*")):
         faltando.append("núcleo FBNeo em data/cores (pacote @emulatorjs/core-fbneo)")
-    faltando += [nome for nome in ("kof98.zip", "neogeo.zip") if not (pasta / nome).is_file()]
+    bios = (pasta / "neogeo.zip").is_file()
+    jogos = []
+    for rom in sorted(pasta.glob("*.zip")):
+        nome = rom.stem.lower()
+        if nome == "neogeo" or nome.startswith("emulatorjs"):
+            continue
+        precisa_bios = nome in JOGOS_NEOGEO
+        jogos.append({"id": nome, "arquivo": rom.name, "titulo": NOMES_JOGOS.get(nome, rom.stem),
+                      "bios": "neogeo.zip" if precisa_bios else "",
+                      "faltando": ["neogeo.zip"] if precisa_bios and not bios else []})
+    if not jogos:
+        faltando.append("ao menos uma ROM .zip")
     caminho = dados.relative_to(pasta).as_posix() + "/" if dados else ""
-    return {"disponivel": not faltando, "faltando": faltando, "dados": caminho}
+    pronto = not faltando and any(not j["faltando"] for j in jogos)
+    return {"disponivel": pronto, "faltando": faltando, "dados": caminho, "jogos": jogos}
 
 
 class PainelHTTP(BaseHTTPRequestHandler):

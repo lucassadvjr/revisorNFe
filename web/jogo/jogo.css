@@ -1,5 +1,11 @@
 html, body { margin: 0; height: 100%; background: #0b0f17; color: #e8eef7; font: 15px/1.4 system-ui, sans-serif; }
-header { display: flex; justify-content: space-between; padding: 8px 16px; }
+header { display: flex; justify-content: space-between; gap: 16px; padding: 8px 16px; }
 header a { color: #9fd3ff; }
 main { height: calc(100% - 44px); display: grid; place-items: center; }
+#jogo-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
+#jogo-lista button { font: inherit; font-size: 1.1rem; padding: 20px 28px; min-width: 240px; border-radius: 10px;
+  border: 2px solid #2b3d5c; background: #141c2b; color: inherit; cursor: pointer; }
+#jogo-lista button:hover:not(:disabled), #jogo-lista button:focus-visible { border-color: #9fd3ff; outline: none; }
+#jogo-lista button:disabled { opacity: .5; cursor: not-allowed; }
+#jogo-lista small { display: block; margin-top: 6px; font-size: .8rem; color: #93a3bb; }
 #jogo { width: min(100vw, 960px); aspect-ratio: 4 / 3; max-height: 100%; }

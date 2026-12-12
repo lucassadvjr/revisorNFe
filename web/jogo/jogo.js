@@ -1,21 +1,47 @@
-// Easter egg privado: roda o KOF '98 do usuário pelo EmulatorJS (núcleo FBNeo) com arquivos locais da pasta jogo/.
+// Easter egg privado: escolhe e roda pelo EmulatorJS (núcleo FBNeo) as ROMs do usuário na pasta jogo/.
 // Nenhuma ROM, BIOS ou núcleo é distribuído pelo projeto; tudo vem de jogo/ no computador do usuário.
 (async () => {
   const estado = document.getElementById("jogo-estado");
-  const dados = await fetch("/api/jogo").then(r => r.json()).catch(() => ({disponivel: false, faltando: ["painel"]}));
-  if (!dados.disponivel) {
+  const lista = document.getElementById("jogo-lista");
+  const tela = document.getElementById("jogo");
+  const base = "/jogo/arquivos/";
+  const dados = await fetch("/api/jogo").then(r => r.json()).catch(() => ({faltando: ["painel"], jogos: []}));
+  if (dados.faltando.length) {
     estado.textContent = "Faltam arquivos em jogo/: " + dados.faltando.join(", ");
     return;
   }
-  const base = "/jogo/arquivos/";
-  Object.assign(window, {
-    EJS_player: "#jogo", EJS_core: "fbneo", EJS_gameName: "kof98",
-    EJS_gameUrl: base + "kof98.zip", EJS_biosUrl: base + "neogeo.zip",
-    EJS_pathtodata: base + dados.dados, EJS_startOnLoaded: true, EJS_language: "pt",
-  });
-  const script = document.createElement("script");
-  script.src = base + dados.dados + "loader.js";
-  script.onload = () => { estado.textContent = "KOF '98"; };
-  script.onerror = () => { estado.textContent = "Não foi possível carregar o EmulatorJS."; };
-  document.body.append(script);
+  estado.textContent = "Escolha o jogo";
+
+  function iniciar(jogo) {
+    lista.hidden = true;
+    tela.hidden = false;
+    estado.textContent = jogo.titulo;
+    Object.assign(window, {
+      EJS_player: "#jogo", EJS_core: "fbneo", EJS_gameName: jogo.id,
+      EJS_gameUrl: base + encodeURIComponent(jogo.arquivo),
+      EJS_pathtodata: base + dados.dados, EJS_startOnLoaded: true, EJS_language: "pt",
+    });
+    if (jogo.bios) window.EJS_biosUrl = base + jogo.bios;
+    const script = document.createElement("script");
+    script.src = base + dados.dados + "loader.js";
+    script.onerror = () => { estado.textContent = "Não foi possível carregar o EmulatorJS."; };
+    document.body.append(script);
+  }
+
+  for (const jogo of dados.jogos) {
+    const item = document.createElement("li");
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.textContent = jogo.titulo;
+    if (jogo.faltando.length) {
+      botao.disabled = true;
+      const nota = document.createElement("small");
+      nota.textContent = "Falta " + jogo.faltando.join(", ");
+      botao.append(nota);
+    }
+    botao.addEventListener("click", () => iniciar(jogo));
+    item.append(botao);
+    lista.append(item);
+  }
+  lista.querySelector("button:not(:disabled)")?.focus();
 })();

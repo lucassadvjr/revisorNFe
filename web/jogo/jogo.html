@@ -3,12 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Arena 98 — Revisor Fiscal</title>
+  <title>Arena — Revisor Fiscal</title>
   <link rel="stylesheet" href="/jogo/jogo.css">
   <script src="/jogo/jogo.js" defer></script>
 </head>
 <body>
   <header><a href="/">Voltar ao Revisor</a><span id="jogo-estado" role="status">Carregando…</span></header>
-  <main><div id="jogo"></div></main>
+  <main>
+    <ul id="jogo-lista" aria-label="Escolha o jogo"></ul>
+    <div id="jogo" hidden></div>
+  </main>
 </body>
 </html>

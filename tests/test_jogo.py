@@ -26,13 +26,27 @@ def _montar(pasta, *, nucleo=True, bios=True, rom=True):
 def test_estado_lista_o_que_falta(tmp_path):
     assert estado_jogo(tmp_path)["faltando"][0].startswith("EmulatorJS")
     _montar(tmp_path, nucleo=False, bios=False)
-    faltando = estado_jogo(tmp_path)["faltando"]
-    assert any("FBNeo" in f for f in faltando) and "neogeo.zip" in faltando and "kof98.zip" not in faltando
+    estado = estado_jogo(tmp_path)
+    assert any("FBNeo" in f for f in estado["faltando"]) and estado["jogos"][0]["faltando"] == ["neogeo.zip"]
 
 
 def test_estado_completo(tmp_path):
     _montar(tmp_path)
-    assert estado_jogo(tmp_path) == {"disponivel": True, "faltando": [], "dados": "EmulatorJS-main/data/"}
+    (tmp_path / "EmulatorJS-main.zip").write_bytes(b"PK")
+    estado = estado_jogo(tmp_path)
+    assert estado["disponivel"] and estado["dados"] == "EmulatorJS-main/data/"
+    assert [j["id"] for j in estado["jogos"]] == ["kof98"]
+
+
+def test_dois_jogos_bios_so_para_neo_geo(tmp_path):
+    _montar(tmp_path, bios=False)
+    (tmp_path / "sf2.zip").write_bytes(b"PK")
+    estado = estado_jogo(tmp_path)
+    jogos = {j["id"]: j for j in estado["jogos"]}
+    assert jogos["kof98"]["faltando"] == ["neogeo.zip"] and jogos["kof98"]["bios"] == "neogeo.zip"
+    assert jogos["sf2"]["faltando"] == [] and jogos["sf2"]["bios"] == ""
+    assert jogos["sf2"]["titulo"] == "Street Fighter II"
+    assert estado["disponivel"] is True  # sf2 já roda sem a BIOS
 
 
 @pytest.fixture
