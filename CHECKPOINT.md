@@ -469,3 +469,10 @@ Adicionado o provedor OpenRouter ao seletor de IA, com chave mantida em memória
 - Nota de teste anonimizada em `tests/notas/ambev-bebidas-frias-2026-12.xml` (destinatário, transportador, contatos e assinatura removidos).
 - Resultado: 5 bases de ST verificadas, sem lacunas; restam regime do destinatário e PIS/COFINS (dependem da operação da loja).
 - Não verificado: demais linhas da portaria (cobertura cresce linha a linha); vigência termina em 31/12/2026 (art. 1º) e 2027 depende de nova portaria.
+
+## Pauta em tempo real pela IA (12/12/2026)
+
+- `pmpf_pesquisa.py`, chamado em `gerar_por_grupos` quando a pesquisa web está ligada e o provedor pesquisa (Gemini). Para item de bebida em SP sem linha local, pede a linha da portaria SRE vigente e alterações posteriores.
+- Evidência independente: a pergunta não leva vBCST, quantidades nem valores; preço × unidades do XML fechando no centavo confirma. Travas: página oficial na busca, URL da SEFAZ-SP, CEST/embalagem/volume, vigência, alteração que revoga, linhas PACK** recusadas; preço que não fecha fica inconclusivo com o valor achado.
+- Retomada não repete a pesquisa (registro em `conferencia_pmpf.pesquisa`).
+- Não verificado: chamada real ao Gemini com Google Search (testes simulam a busca); qualidade da extração da linha numa página de 660 mil caracteres; o resultado não é guardado entre revisões (cada nota nova pesquisa de novo).

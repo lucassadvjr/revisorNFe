@@ -5,7 +5,7 @@ from collections.abc import Callable, Iterator
 import hashlib
 import re
 
-from . import parametros, tabela_loja, pesquisa_web
+from . import pmpf_pesquisa, parametros, tabela_loja, pesquisa_web
 from .parametros_analista import premissa as premissa_analista
 from .llm_analyzer import (
     INSTRUCOES, PARAMETROS_PARECER, AnalisadorContextual, ParecerInconsistente, ParecerIndisponivel,
@@ -202,6 +202,9 @@ def gerar_por_grupos(dados: dict, analisador: AnalisadorContextual | None, salva
     else:
         dados.pop("instrucoes_revisor", None)
     buscar = getattr(analisador, "pesquisar", None)
+    if config["pesquisa_web"] and callable(buscar):
+        # Linha de pauta de bebidas que o recorte local não tem: a IA pesquisa a portaria vigente.
+        pmpf_pesquisa.aplicar(dados, buscar, resolver=pesquisa_web.url_final)
     if config["pesquisa_web"] and callable(buscar) and "pesquisa_web" not in dados:
         provedor_busca = getattr(buscar, "__self__", None)
         provedor = getattr(provedor_busca, "provedor", None)

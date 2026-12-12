@@ -165,6 +165,10 @@ O roteiro em `PESQUISA_FISCAL.md` entra nas instruções de sistema do parecer e
 
 **Fundamentação geral do RICMS/SP.** A base legal de exemplo inclui os arts. 37 a 51 (base de cálculo), 52 a 56-C (alíquotas), 59 e 60 (não cumulatividade) e 261 a 267 (disciplina comum da ST), marcados com `"geral": true`. Eles fundamentam regras gerais, mas não bastam para concluir CEST ou cBenef de um produto: para isso o parecer exige fonte específica ou decisão registrada pelo revisor.
 
+### Pauta de bebidas em tempo real
+
+Com a pesquisa web ligada e o Gemini configurado, o item de cerveja ou refrigerante sem linha no recorte local (`pmpf.py`) é pesquisado na portaria SRE vigente antes do parecer (`revisor_fiscal/pmpf_pesquisa.py`). A IA recebe só descrição, NCM, CEST, embalagem, volume e data, nunca a base nem as quantidades da nota. A linha só é aceita com página de `legislacao.fazenda.sp.gov.br` na busca, CEST, embalagem e volume compatíveis, vigência cobrindo a emissão e nenhuma alteração posterior que a revogue. Se o preço achado, multiplicado pelas unidades do XML, fecha a base no centavo, a base fica verificada (origem "pesquisa da IA") e o CEST é confirmado pela linha. Se não fecha, o item fica para conferência com o valor encontrado.
+
 ## Memória de cálculo
 
 Em revisões reais, a seção **Memória de cálculo** mostra, por item e para a nota, cada conta feita pelo motor com os valores do XML: base integral e redução, ICMS próprio, carga declarada × efetiva, alíquota interestadual, ICMS-ST, base por MVA ou PMPF, FCP, diferimento, IBS/CBS, soma dos itens contra ICMSTot e recomposição do vNF. Cada linha traz o valor do XML, o calculado, a diferença, o resultado (confere, diverge ou inconclusivo) e a fonte. O filtro **Mostrar só o que não confere** reduz a lista às contas com problema. O JSON da revisão traz o mesmo conteúdo em `memoria_calculo`, e a impressão inclui as contas de cada item. A memória apresenta as conferências já feitas; não recalcula regras nem conclui o enquadramento fiscal.
