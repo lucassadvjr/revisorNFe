@@ -195,3 +195,26 @@ def test_erro_http_informa_etapa_codigo_e_dica(tmp_path):
     mensagem = jogo_drive.estado["mensagem"]
     assert "download do arquivo" in mensagem and "HTTP 404 (notFound)" in mensagem and "Compartilhe" in mensagem
     jogo_drive.estado.update(situacao="inativo", mensagem="")
+
+
+def _abrir_com(pacote):
+    def abrir(pedido, timeout):
+        if pedido.full_url == jogo_drive.URL_TOKEN:
+            return _Resposta(b'{"access_token": "tok"}')
+        return _Resposta(pacote)
+    return abrir
+
+
+def test_zip_com_pasta_por_fora_e_aceito(tmp_path):
+    pacote = _pacote({"jogo/kof98.zip": b"rom", "jogo/sf2.zip": b"rom", "jogo/EmulatorJS-main/data/loader.js": b"//"})
+    destino = tmp_path / "jogo"
+    jogo_drive.baixar(destino, AMBIENTE, _abrir_com(pacote))
+    assert (destino / "kof98.zip").is_file() and (destino / "EmulatorJS-main" / "data" / "loader.js").is_file()
+    assert [j["id"] for j in estado_jogo(destino)["jogos"]] == ["kof98", "sf2"]
+    jogo_drive.estado.update(situacao="inativo", mensagem="")
+
+
+def test_rar_recebe_mensagem_clara(tmp_path):
+    jogo_drive.baixar(tmp_path / "jogo", AMBIENTE, _abrir_com(b"Rar!\x1a\x07\x01\x00resto"))
+    assert jogo_drive.estado["situacao"] == "erro" and ".rar" in jogo_drive.estado["mensagem"]
+    jogo_drive.estado.update(situacao="inativo", mensagem="")

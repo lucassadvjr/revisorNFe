@@ -140,6 +140,17 @@ def extrair_seguro(pacote: Path, destino: Path) -> list[str]:
     return recusados
 
 
+def _subir_pasta_unica(destino: Path) -> None:
+    """Se o zip trouxe tudo dentro de uma única pasta (ex.: jogo/), move o conteúdo para a raiz."""
+    itens = [i for i in destino.iterdir() if not i.name.startswith(".")]
+    if len(itens) != 1 or not itens[0].is_dir() or (itens[0] / "data" / "loader.js").is_file():
+        return
+    unica = itens[0]
+    for filho in list(unica.iterdir()):
+        shutil.move(str(filho), destino / filho.name)
+    unica.rmdir()
+
+
 def baixar(destino: Path, ambiente: dict | None = None, abrir=urlopen) -> None:
     """Baixa o pacote do Drive e extrai em `destino`; atualiza `estado` em cada etapa."""
     ambiente = os.environ if ambiente is None else ambiente
@@ -155,7 +166,14 @@ def baixar(destino: Path, ambiente: dict | None = None, abrir=urlopen) -> None:
             with abrir(pedido, timeout=300) as resposta:
                 shutil.copyfileobj(resposta, temporario, 1 << 20)
         try:
+            with open(temporario.name, "rb") as cabeca:
+                assinatura = cabeca.read(4)
+            if assinatura.startswith(b"Rar!"):
+                estado.update(situacao="erro", mensagem="O arquivo no Drive é .rar; envie um .zip "
+                              "(selecione o conteúdo da pasta jogo e use Compactar para arquivo ZIP).")
+                return
             recusados = extrair_seguro(Path(temporario.name), destino)
+            _subir_pasta_unica(destino)
         finally:
             os.unlink(temporario.name)
         aviso = f" ({len(recusados)} caminho(s) inseguro(s) ignorado(s))" if recusados else ""
