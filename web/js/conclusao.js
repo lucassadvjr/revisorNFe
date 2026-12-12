@@ -1,37 +1,9 @@
 // Painel do Revisor Fiscal · conclusao.js — Estado da revisão, entrada no Bluesoft, limites e parecer.
 // Scripts clássicos carregados em ordem (defer) e compartilhando o escopo global; ver index.html.
+// A conclusão vem calculada pelo backend (revisor_fiscal/conclusao.py), a mesma usada no histórico e na exportação.
 function estadoRevisao(resultado) {
-  const erros = resultado.erros ?? [];
-  const alertas = [...new Set(resultado.alertas ?? [])];
-  const feitos = new Set(resultado.alertas_confirmados ?? []);
-  const decisoes = resultado.decisoes_alertas ?? {};
-  const divergentes = alertas.filter(a => feitos.has(a) && decisoes[a] === "divergente");
-  const pendentes = alertas.filter(a => !feitos.has(a));
-  const anteriores = alertas.filter(a => feitos.has(a) &&
-    (!decisoes[a] || decisoes[a] === "anterior"));
-  if (resultado.status && resultado.status !== "revisada") {
-    return {tipo: "fora-escopo", mensagem: resultado.mensagem || "Nota fora do escopo da revisão."};
-  }
-  if (erros.length || divergentes.length) {
-    const partes = [erros.length && erros.length + " divergência(s) do motor",
-      divergentes.length && divergentes.length + " divergência(s) confirmada(s) na conferência"].filter(Boolean);
-    return {tipo: "divergente", mensagem: "Revisar antes da entrada: " + partes.join(" e ") + "."};
-  }
-  if (pendentes.length || anteriores.length) {
-    return {tipo: "pendente", mensagem: "Conclusão pendente de comprovação: " + pendentes.length
-      + (pendentes.length === 1 ? " alerta aguarda" : " alertas aguardam") + " decisão"
-      + (anteriores.length ? " e " + anteriores.length + " conferência(s) antiga(s) estão sem decisão explícita." : ".")};
-  }
-  const lacunaRelevante = resultado.modo_analise === "conferencia_documental"
-    || (resultado.itens ?? []).some(item =>
-      ["inconclusivo", "cobertura_insuficiente"].includes(item.diagnostico_icms_pescado?.estado)
-      || item.diagnostico_cest?.estado === "cobertura_insuficiente"
-      || item.enquadramento_ibscbs?.estado === "inconclusivo"
-      || item.referencias_declaradas?.some(ref => ref.estado === "revogada"));
-  if (lacunaRelevante) {
-    return {tipo: "pendente", mensagem: "Verificações executadas sem divergências abertas. Enquadramento fiscal ainda sujeito à conferência indicada no diagnóstico."};
-  }
-  return {tipo: "sem-divergencias", mensagem: "Sem divergências nas verificações executadas."};
+  if (resultado.conclusao?.tipo) return resultado.conclusao;
+  return {tipo: "pendente", mensagem: "Conclusão indisponível nesta resposta. Abra a revisão de novo pelo histórico."};
 }
 
 function pendenciasPorItem(resultado) {
@@ -745,7 +717,7 @@ function csvEntrada(resultado) {
     "Crédito", "CST PIS/COFINS", "PIS XML", "COFINS XML", "Crédito PIS estimado", "Crédito COFINS estimado",
     "Crédito PIS/COFINS", "GTIN", "GTIN tributável", "Unidade tributável", "Quantidade tributável", "Unidades por embalagem",
     "Origem do fator", "Custo pela nota", "Custo por unidade comercial", "Custo por unidade", "IPI XML",
-    "DIFAL estimado", "ST na entrada: VA", "ST na entrada: IC", "Pedido", "Item pedido", "Divergências", "Alertas pendentes"];
+    "DIFAL estimado", "ST na entrada: VA", "ST na entrada: IC", "Pedido", "Item pedido", "Divergências", "Alertas pendentes", "Conclusão da revisão"];
   const linhas = resultado.itens.map(item => {
     const entrada = orientacao?.itens.find(e => e.numero === item.numero) ?? {};
     const p = pendencias.get(item.numero) ?? {erros: 0, pendentes: 0, divergentes: 0};
@@ -758,7 +730,7 @@ function csvEntrada(resultado) {
       entrada.embalagem?.origem_fator ?? "", numero(entrada.embalagem?.custo_total),
       numero(entrada.embalagem?.custo_comercial), numero(entrada.embalagem?.custo_unidade),
       numero(item.ipi?.vIPI), numero(entrada.difal?.difal), numero(entrada.st_entrada?.va), numero(entrada.st_entrada?.ic),
-      item.pedido, item.item_pedido, p.erros + p.divergentes, p.pendentes];
+      item.pedido, item.item_pedido, p.erros + p.divergentes, p.pendentes, estadoRevisao(resultado).tipo];
   });
   const celula = valor => {
     const texto = String(valor ?? "");

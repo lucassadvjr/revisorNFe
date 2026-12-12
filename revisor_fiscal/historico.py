@@ -7,6 +7,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from functools import cache
 from pathlib import Path
+from .conclusao import concluir
 from .banco import conectar
 
 from .gtin import gtin_valido
@@ -71,7 +72,7 @@ CAMPOS_CONFERENCIA = frozenset({
 
 def _sem_derivados(resultado: dict) -> str:
     """Serializa a revisão sem duplicar dados consultados separadamente."""
-    derivados = CAMPOS_CONFERENCIA | {"bluesoft", "aviso_bluesoft"}
+    derivados = CAMPOS_CONFERENCIA | {"bluesoft", "aviso_bluesoft", "conclusao"}
     return json.dumps({k: v for k, v in resultado.items() if k not in derivados}, ensure_ascii=False)
 
 
@@ -428,9 +429,17 @@ class Historico:
                        COALESCE(json_array_length(r.resultado, '$.erros'), 0) AS erros,
                        MAX(0, COALESCE(json_array_length(r.resultado, '$.alertas'), 0)
                            - (SELECT COUNT(*) FROM conferencias c WHERE c.revisao = r.id)) AS pendentes
+                       , r.resultado AS resultado_json
                 FROM revisoes r ORDER BY r.id DESC LIMIT 50
             """)
-            return [dict(linha) for linha in linhas]
+            registros = []
+            for linha in linhas.fetchall():
+                registro = dict(linha)
+                resultado = json.loads(registro.pop("resultado_json"))
+                carregar_conferencias(banco, registro["id"], resultado)
+                registro["conclusao"] = concluir(resultado)  # mesmo cálculo do painel e da exportação
+                registros.append(registro)
+            return registros
 
     def obter(self, id_revisao: int) -> dict[str, object] | None:
         """Recupera o resultado original sem rodar a validação novamente."""
@@ -445,6 +454,7 @@ class Historico:
         if sugestoes := self._sugestoes_memoria(resultado, id_revisao):
             resultado["sugestoes_memoria"] = sugestoes
         resultado["id_historico"] = id_revisao
+        resultado["conclusao"] = concluir(resultado)
         return resultado
 
     @staticmethod

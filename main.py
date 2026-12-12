@@ -4,6 +4,8 @@ import csv
 import hashlib
 from io import BytesIO
 import json
+
+from revisor_fiscal.conclusao import concluir
 from pathlib import Path
 
 from revisor_fiscal import tabela_loja
@@ -107,6 +109,8 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, OSError, csv.Error) as exc:
         print(json.dumps({"status": "erro", "erros": [str(exc)], "parecer": None}, indent=2))
         return 2
+    if isinstance(saida, dict) and "itens" in saida:
+        saida["conclusao"] = concluir(saida)  # mesma conclusão do painel e do histórico
     print(json.dumps(saida, indent=2))
     return 1 if args.gabarito and saida["homologacao"]["divergencias"] else 0
 

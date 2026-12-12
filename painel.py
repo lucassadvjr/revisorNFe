@@ -20,6 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 from threading import Lock, Thread, Event
+from revisor_fiscal.conclusao import concluir
 from revisor_fiscal import backup, fila_ia, parametros, pesquisa_ia
 from revisor_fiscal.banco import VERSAO_ESQUEMA
 from urllib.error import HTTPError, URLError
@@ -395,6 +396,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         self.wfile.write(dados)
 
     def _json(self, status: HTTPStatus, dados: dict[str, object]) -> None:
+        # Toda resposta com uma revisão leva a conclusão calculada no backend (fonte única do painel).
+        if isinstance(dados, dict) and "itens" in dados and "status" in dados:
+            dados = {**dados, "conclusao": concluir(dados)}
         corpo = json.dumps(dados, ensure_ascii=False).encode("utf-8")
         self._responder(status, corpo, "application/json; charset=utf-8")
 
@@ -1237,7 +1241,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
         except sqlite3.Error:
             self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Falha ao salvar a conferência."})
         else:
-            self._json(HTTPStatus.OK, {"salvo": True})
+            atual = self.historico.obter(revisao) or {}
+            self._json(HTTPStatus.OK, {"salvo": True, "conclusao": concluir(atual)})
 
     def _post(self) -> None:
         """Despacha as rotas POST; revisão de XML (/api/revisar, /api/exemplo) em _revisar_xml."""

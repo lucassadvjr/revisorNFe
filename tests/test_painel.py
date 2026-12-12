@@ -136,6 +136,7 @@ def test_historico_reabre_banco(tmp_path: Path) -> None:
     dados = {"parecer": "Parecer", "tabela_cbenef": {"versao": "20260901"}}
     identificador = Historico(caminho).salvar(dados, "2026-11-27", "SP")
     reaberta = Historico(caminho).obter(identificador)
+    assert reaberta.pop("conclusao")["tipo"] in {"pendente", "sem-divergencias"}  # derivada, não gravada
     assert reaberta == {**dados, "id_historico": identificador}
     assert "achados" not in reaberta
 

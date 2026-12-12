@@ -68,7 +68,8 @@ async function carregarHistorico() {
       item.dataset.busca = normalizarBuscaHistorico([registro.numero, registro.id, registro.emitente].join(" "));
       item.dataset.pendentes = String(registro.pendentes > 0);
       item.dataset.erros = String(registro.erros > 0);
-      item.dataset.conferidas = String(registro.erros === 0 && registro.pendentes === 0);
+      const tipo = registro.conclusao?.tipo;
+      item.dataset.conferidas = String(tipo === "sem-divergencias");
       const linkRevisao = document.createElement("a");
       linkRevisao.href = "/revisao?id=" + encodeURIComponent(registro.id);
       linkRevisao.className = "historico-revisao";
@@ -83,7 +84,8 @@ async function carregarHistorico() {
       selos.className = "selos";
       if (registro.erros) selos.append(selo(registro.erros + " divergência(s)", "erro"));
       if (registro.pendentes) selos.append(selo(registro.pendentes + " pendente(s)", "aviso"));
-      if (registro.erros === 0 && registro.pendentes === 0) selos.append(selo("Sem pendências", "ok"));
+      if (tipo === "sem-divergencias") selos.append(selo("Sem pendências", "ok"));
+      else if (tipo === "pendente" && !registro.erros && !registro.pendentes) selos.append(selo("Lacuna de enquadramento", "aviso"));
       linkRevisao.append(titulo, detalhe, selos);
       item.append(linkRevisao);
       historicoLista.append(item);

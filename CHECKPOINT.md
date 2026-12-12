@@ -443,3 +443,11 @@ Importação e resultado abrem a página. A navegação leva ao histórico e às
 
 ## OpenRouter e painel — 09/12/2026
 Adicionado o provedor OpenRouter ao seletor de IA, com chave mantida em memória durante a execução e modelo configurável. A variável OPENROUTER_API_KEY pode ser usada no .env local ou no ambiente. O endpoint usa a API Chat Completions compatível. Layout do painel atualizado com navegação e cartões. A main remota verificada permanece no d424d06 e não inclui o redesenho mencionado pelo usuário.
+
+## P1 da auditoria de 12/12/2026 (main)
+
+- Tokens CSS: `danfe.css` e `blueajuda.css` usavam tokens da desenvolvimento ausentes na main; escala `--e1..--e7` e apelidos semânticos no `estilo.css`, com teste contra `var()` indefinida.
+- Crédito na entrada: Simples só para comercialização ou industrialização (LC 123/2006, art. 23, § 1º), finalidade em branco fica em aberto; CSOSN 201/202/203 separa crédito próprio e ST; CST 51 distingue diferimento parcial, total e dados insuficientes.
+- ID do histórico com AUTOINCREMENT (esquema 7), migração de bancos legados com `foreign_key_check`.
+- Conclusão única (`revisor_fiscal/conclusao.py`): painel, lista do histórico, exportação CSV e JSON do CLI leem o mesmo cálculo. Lacuna relevante passa a ser qualquer diagnóstico de item com estado que impede concluir (resolve a lacuna de IPI que aparecia como "sem divergências"); limites informativos (fora do recorte, não aplicável) não bloqueiam. A conclusão é derivada e não é gravada.
+- Não verificado: migração em banco real do usuário; conferência sem `id_historico` (modo sem histórico) não recalcula a conclusão no navegador.

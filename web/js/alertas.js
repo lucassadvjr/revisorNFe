@@ -254,10 +254,9 @@ function conferirGrupo(grupo, confirmar, cenario = null) {
           method: "POST", headers: {"Content-Type": "application/json"},
           body: JSON.stringify({confirmar, alertas, resposta: confirmar ? fundamento.value : "", decisao: confirmar ? decisao : undefined})
         });
-        if (!resposta.ok) {
-          const dados = await lerRespostaPainel(resposta);
-          throw new Error(dados.mensagem || "Não foi possível salvar a conferência.");
-        }
+        const dados = await lerRespostaPainel(resposta);
+        if (!resposta.ok) throw new Error(dados.mensagem || "Não foi possível salvar a conferência.");
+        if (dados.conclusao) resultado.conclusao = dados.conclusao;
       }
       const feitos = new Set(resultado.alertas_confirmados);
       for (const a of alertas) { if (confirmar) feitos.add(a); else feitos.delete(a); }
