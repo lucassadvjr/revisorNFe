@@ -207,10 +207,26 @@ def avaliar_enquadramento_cest(
         "fonte": FONTE_CEST, "dispositivo": "Cláusulas 7ª e 20ª, I, do Convênio ICMS 142/18",
         "snapshot_sha256": catalogo.snapshot_sha256 if catalogo else None,
         "indicio_st_xml": indicio_st_xml, "estado_icms_st": "inconclusivo",
-        "candidatos": [
-            {"referencia": r.rotulo, "descricao": r.descricao,
-             "prefixo_ncm": max((p for p in r.prefixos if item.ncm.startswith(p)), key=len),
-             "vigente_na_emissao": vigente}
-            for r, vigente in registros[:8]
-        ],
+        "candidatos": _agrupar_candidatos(registros, item),
     }
+
+
+def _agrupar_candidatos(registros: list, item: Item) -> list[dict[str, object]]:
+    """Um candidato por código CEST, com o declarado primeiro e todas as descrições das edições do anexo.
+
+    Mantém `referencia` e `descricao` (primeira) para compatibilidade com quem lê o formato anterior.
+    """
+    grupos: dict[str, dict[str, object]] = {}
+    for r, vigente in registros:
+        grupo = grupos.setdefault(r.cest, {"cest": r.cest, "referencias": [], "descricoes": [], "prefixo_ncm": "",
+                                           "vigente_na_emissao": None})
+        if r.rotulo not in grupo["referencias"]:
+            grupo["referencias"].append(r.rotulo)
+        if r.descricao not in grupo["descricoes"]:
+            grupo["descricoes"].append(r.descricao)
+        prefixo = max((p for p in r.prefixos if item.ncm.startswith(p)), key=len)
+        grupo["prefixo_ncm"] = max(grupo["prefixo_ncm"], prefixo, key=len)
+        if vigente is True or (vigente is False and grupo["vigente_na_emissao"] is None):
+            grupo["vigente_na_emissao"] = vigente
+    ordenados = sorted(grupos.values(), key=lambda g: (g["cest"] != item.cest, g["cest"]))
+    return [{**g, "referencia": " · ".join(g["referencias"]), "descricao": g["descricoes"][0]} for g in ordenados]

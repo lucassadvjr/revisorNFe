@@ -44,10 +44,12 @@ def test_cest_obrigatorio_sem_st_declarada(catalogo_cest_historico: CatalogoCEST
     assert diagnostico["esperado"] == "1708100"
     assert diagnostico["indicio_st_xml"] is False
     assert diagnostico["estado_icms_st"] == "inconclusivo"
-    assert diagnostico["candidatos"] == [{
+    [candidato] = diagnostico["candidatos"]
+    assert {k: candidato[k] for k in ("referencia", "descricao", "prefixo_ncm", "vigente_na_emissao")} == {
         "referencia": "1708100 (Anexo XVII, item 81.0)", "descricao": "Sardinha em conserva",
         "prefixo_ncm": "16041310", "vigente_na_emissao": True,
-    }]
+    }
+    assert candidato["cest"] == "1708100" and candidato["descricoes"] == ["Sardinha em conserva"]
     assert codigo_de(alertas_cest(item, [], [], {}, diagnostico=diagnostico)[0]) == "CEST_OBRIGATORIO_AUSENTE"
     informado = replace(item, cest="1708100")
     assert conferir_enquadramento_cest(informado, catalogo_cest_historico, date(2026, 6, 1))["estado"] == "validado"
@@ -95,7 +97,7 @@ def test_registro_oficial_e_alertas_cest(monkeypatch):
         nota, Regime.LUCRO_REAL, Regime.SIMPLES_NACIONAL,
         demonstracao=False, catalogo_cest=catalogo,
     )
-    assert "1707700 (Anexo XVII, item 77.0)" in resultado.itens[0]["referencias_cest"]
+    assert any(r.startswith("1707700 (") and "Anexo XVII, item 77.0" in r for r in resultado.itens[0]["referencias_cest"])
     assert resultado.itens[1]["referencias_cest"]
     assert resultado.itens[2]["referencias_cest"] == []
     assert any(alerta.startswith("Item 2: ") and codigo_de(alerta) == "CEST_AUSENTE_ST" for alerta in resultado.alertas)
@@ -165,3 +167,26 @@ def test_atualizador_captura_hash_e_perdas_de_extracao(tmp_path, monkeypatch):
     assert len(recarregado.por_cest["1707700"]) == 1
     assert recarregado.registros_sem_vigencia == 1
     assert recarregado.por_cest["1707700"][0].vigencia_inicio is None
+
+
+def test_candidatos_agrupados_por_codigo_com_o_declarado_primeiro():
+    # Nota real Ambev (12/12/2026): 24 registros de 9 códigos para o NCM 22021000; a lista cortava em 8 registros,
+    # repetia 0301000 três vezes e escondia o CEST declarado 0301001.
+    from datetime import date
+    from pathlib import Path
+    from revisor_fiscal.cest import CatalogoCEST, avaliar_enquadramento_cest
+    from revisor_fiscal.models import Item
+    catalogo = CatalogoCEST.carregar(Path(__file__).resolve().parents[1] / "cest-confaz.json", 3650)
+    item = Item(2, "GUARANA CHP ANTARCTICA PET 600ML CX12", "22021000", "0301001", "10", None, None, "5403", "18", None)
+    candidatos = avaliar_enquadramento_cest(item, catalogo, date(2026, 12, 11), indicio_st_xml=True)["candidatos"]
+    codigos = [c["cest"] for c in candidatos]
+    assert codigos[0] == "0301001" and len(codigos) == len(set(codigos))
+    assert len(set(codigos)) == 9  # nenhum código cortado
+    assert all(c["descricoes"] and len(c["descricoes"]) == len(set(c["descricoes"])) for c in candidatos)
+
+
+def test_referencias_do_mesmo_codigo_viram_uma_linha():
+    from revisor_fiscal.reviewer import _juntar_por_codigo
+    assert _juntar_por_codigo(["0301001 (Anexo IV, item 10.1)", "0301001 (Anexo IV, derivado do segmento, item 34)",
+                               "0301002 (Anexo IV, item 10.2)"]) == [
+        "0301001 (Anexo IV, item 10.1; Anexo IV, derivado do segmento, item 34)", "0301002 (Anexo IV, item 10.2)"]

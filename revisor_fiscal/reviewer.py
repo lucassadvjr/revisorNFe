@@ -365,6 +365,17 @@ def _triagem_beneficios(nota: Nota, item: Item, t: _Trabalho, regime_destinatari
                        and a not in contexto.avaliar()]
 
 
+def _juntar_por_codigo(rotulos: list[str]) -> list[str]:
+    """'0301001 (Anexo IV, item 10.1)' e '0301001 (Anexo IV, item 34)' viram uma linha só com as duas edições."""
+    grupos: dict[str, list[str]] = {}
+    for rotulo in rotulos:
+        codigo, _, resto = rotulo.partition(" ")
+        detalhes = grupos.setdefault(codigo, [])
+        if resto and resto.strip("()") not in detalhes:
+            detalhes.append(resto.strip("()"))
+    return [f"{codigo} ({'; '.join(d)})" if d else codigo for codigo, d in grupos.items()]
+
+
 def _consultar_cest(item: Item, t: _Trabalho, catalogo_cest: CatalogoCEST | None, emissao: date | None) -> None:
     """Referências do snapshot CEST e o apontamento único de CEST do item."""
     diagnostico = conferir_enquadramento_cest(item, catalogo_cest, emissao)
@@ -375,7 +386,7 @@ def _consultar_cest(item: Item, t: _Trabalho, catalogo_cest: CatalogoCEST | None
             registro.rotulo
             for registro in registros if item.ncm.startswith(registro.prefixos)
         ))
-        t.dados["referencias_cest"] = correspondencias
+        t.dados["referencias_cest"] = _juntar_por_codigo(correspondencias)
         t.alertas.extend(alertas_cest(item, registros, correspondencias, t.dados, diagnostico=diagnostico))
 
 
