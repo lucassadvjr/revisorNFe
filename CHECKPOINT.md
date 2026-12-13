@@ -477,6 +477,7 @@ Adicionado o provedor OpenRouter ao seletor de IA, com chave mantida em memória
 - Retomada não repete a pesquisa (registro em `conferencia_pmpf.pesquisa`).
 - Não verificado: chamada real ao Gemini com Google Search (testes simulam a busca); qualidade da extração da linha numa página de 660 mil caracteres; o resultado não é guardado entre revisões (cada nota nova pesquisa de novo).
 
+<<<<<<< HEAD
 ## Desempenho e duas conferências fiscais (13/12/2026)
 
 - Desempenho (nota de 1.000 itens, `tests/test_desempenho.py`): casos semelhantes 0,85 s → 0,33 s. A similaridade lexical reaproveita a soma dos quadrados (resultado idêntico); GTIN e cProd do item atual são normalizados uma vez por item; sugestões e gravação da memória localizam o item por índice (antes, varredura de todos os itens a cada alerta); `_dec` da memória de cálculo com regex pré-compilada.
@@ -499,3 +500,17 @@ Adicionado o provedor OpenRouter ao seletor de IA, com chave mantida em memória
 - IBS/CBS: CST 410 (sem incidência) sem valores fecha como verificado; com vBC/vIBS/vCBS positivo diverge. cClassTrib fora da tabela local (ex.: 200034) vai ao Gemini (`IBSCBS_ENQUADRAMENTO_PENDENTE`). Golden: só a nota anonimizada com CST 410 mudou.
 - ST sem retenção na entrada (`ST_ENTRADA_SEM_RETENCAO`) ganhou pergunta própria ao Gemini, incluindo se a isenção (CST 40/41) afasta a ST. O alerta não foi silenciado (decisão pendente do usuário/contador).
 - IBS/CBS: cClassTrib fora da tabela local confere coerência interna (mesma pRedAliq nas parcelas; pAliqEfet = alíquota × (1 − redução)); incoerência diverge, coerência fica pendente só do percentual legal (Gemini). No modo --real, SP010360 (art. 36 do Anexo I) já está na tabela cBenef versionada; as 10 NF-e reais enviadas (não versionadas) só deixam pendentes o laticínio (classes 200003/200034, ST sem retenção do cottage) e os morangos (ST + CEST 1708900 sem correspondência com NCM 08101000).
+=======
+## Rodada 18 — nota de entrada emitida pela loja (R22)
+Validação da operação nas notas de emissão própria (tpNF 0) do lote real: 3 compras de produtor rural.
+- [x] R22.1 Escopo pela loja: na tpNF 0 a loja é a emitente. Itens lidos com vendedor de outra UF ou com CPF;
+  `Nota.uf_loja`, `loja_empresa`, `uf_fornecedor`; a orientação de entrada usa a UF do vendedor.
+- [x] R22.2 `emissao_propria.py`: hipótese (produtor rural, art. 136, I, "a"; importação; devolução), CFOP de entrada,
+  referência ao documento do produtor (refNFe/refNFP contra o texto: número, série, mês e remetente), FUNRURAL
+  (1,50%/1,63% PF; 2,05%/2,23% PJ; LC 224/2025), isenção do art. 36 fora do estado natural e alho, CST de entrada
+  do PIS/COFINS. Códigos `EMISSAO_PROPRIA_*`.
+- Lote: FUNRURAL com dois valores (R$ 32,95 = 1,63%; R$ 46,50 = 2,30%), morango no NCM 0811 (congelado) com
+  isenção e gengibre (0910.11) com CST 73. Referências às NF-e dos produtores conferem.
+- Limites: a lista do art. 36 e as demais hipóteses do art. 136 não são conferidas; NCM × descrição (ex.: amendoim
+  no NCM 0804.40) segue sem verificação; faixa de FUNRURAL carregada até 28/02/2027.
+>>>>>>> origin/main

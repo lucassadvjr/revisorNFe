@@ -125,6 +125,27 @@ class Nota:
     # Grupos Y (cobr: fat e dup) e YA (pag: detPag e vTroco), valores como texto do XML.
     cobranca: dict[str, object] = field(default_factory=dict)
     referencias_informacoes: tuple[str, ...] = ()
+    cpf_destinatario: str | None = None
+    ie_destinatario: str | None = None
+    # BA10 refNFP: documento do produtor rural referenciado (cUF, AAMM, CNPJ ou CPF, IE, mod, serie, nNF).
+    referencias_produtor: tuple[dict[str, str], ...] = ()
+
+    @property
+    def emissao_propria(self) -> bool:
+        """tpNF 0: a loja emite a nota da própria entrada; o vendedor aparece como destinatário."""
+        return self.tipo_operacao == "0"
+
+    @property
+    def uf_loja(self) -> str:
+        return self.uf_emitente if self.emissao_propria else self.uf_destinatario
+
+    @property
+    def loja_empresa(self) -> bool:
+        return bool(self.cnpj_emitente) if self.emissao_propria else self.destinatario_empresa
+
+    @property
+    def uf_fornecedor(self) -> str:
+        return self.uf_destinatario if self.emissao_propria else self.uf_emitente
 
     def regime_emitente_xml(self) -> Regime:
         """Converte o CRT sem presumir o regime federal de apuração do lucro."""
@@ -138,8 +159,8 @@ class Nota:
     def em_escopo(self) -> bool:
         """Verifica se a nota pertence ao recorte do projeto."""
         return (
-            self.modelo == "55" and self.destinatario_empresa
-            and modo_rota_fiscal(self.uf_emitente, self.uf_destinatario) != "fora_escopo"
+            self.modelo == "55" and self.loja_empresa
+            and modo_rota_fiscal(self.uf_fornecedor, self.uf_loja) != "fora_escopo"
         )
 
     def modo_analise(self, *, demonstracao: bool = False) -> str:
@@ -148,4 +169,4 @@ class Nota:
             return "fora_escopo"
         if demonstracao:
             return "demonstracao"
-        return modo_rota_fiscal(self.uf_emitente, self.uf_destinatario)
+        return modo_rota_fiscal(self.uf_fornecedor, self.uf_loja)

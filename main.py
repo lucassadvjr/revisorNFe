@@ -99,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         saida = resultado.para_saida(nota, demonstracao=not args.real)
         if args.real and resultado.status == "revisada":
-            saida.update(uf_emitente=nota.uf_emitente, finalidade_compra=args.finalidade, finalidade_nfe=nota.finalidade_nfe,
+            saida.update(uf_emitente=nota.uf_emitente, uf_fornecedor=nota.uf_fornecedor, finalidade_compra=args.finalidade, finalidade_nfe=nota.finalidade_nfe,
                          documento={"numero": nota.numero_nota, "serie": nota.serie, "chave": nota.chave,
                                     "referencias": list(nota.referencias)},
                          operacao={"tipo": nota.tipo_operacao, "natureza": nota.natureza_operacao})

@@ -16,6 +16,7 @@ from .ipi import alertas_ipi, conferir_ipi
 from .interestadual import mva_equivalentes
 
 ORIGENS_FCI = frozenset({"3", "5", "8"})
+from .emissao_propria import conferir_emissao_propria
 from .pis_cofins import (alertas_cst_ncm, alertas_pis_cofins, conferir_cst_ncm, conferir_pis_cofins,
                          conferir_totais_pis_cofins)
 from .vigencias import avisos_janelas
@@ -73,6 +74,8 @@ class Resultado:
     memoria_calculo: dict[str, object] | None = None
     # Limites aritméticos usados nesta revisão (padrão ou personalizados). Entram na memória de cálculo.
     tolerancias: dict[str, object] | None = None
+    # Nota de entrada emitida pela própria loja (tpNF 0): hipótese, referência, FUNRURAL e isenção.
+    emissao_propria: dict[str, object] | None = None
 
     def para_saida(self, nota: Nota, *, demonstracao: bool = False) -> dict[str, object]:
         """Serializa o resultado fiscal comum ao CLI e à API."""
@@ -94,7 +97,7 @@ def revisar(
     tolerancias: Tolerancias = PADRAO,
 ) -> Resultado:
     """Filtra o escopo, agrega os achados por item e solicita o parecer."""
-    resultado = Resultado(regime_emitente, regime_destinatario, nota.uf_destinatario)
+    resultado = Resultado(regime_emitente, regime_destinatario, nota.uf_loja)
     catalogo_ncm_cest = ncm_cest if ncm_cest is not None else (NCM_CEST if demonstracao else {})
     resultado.catalogo_ncm_cest = {
         "modo": ("catalogo_explicito" if ncm_cest is not None else
@@ -104,16 +107,17 @@ def revisar(
     if nota.modelo != "55":
         resultado.mensagem = f"Nota ignorada. Modelo {nota.modelo} fora do escopo (modelo 55)."
         return resultado
-    if nota.uf_destinatario not in UFS_DESTINO_REVISADAS:
-        resultado.mensagem = f"Nota ignorada. Destinatário em {nota.uf_destinatario}, fora do escopo (SP e MG)."
+    if nota.uf_loja not in UFS_DESTINO_REVISADAS:
+        papel = "Emitente da nota de entrada" if nota.emissao_propria else "Destinatário"
+        resultado.mensagem = f"Nota ignorada. {papel} em {nota.uf_loja}, fora do escopo (SP e MG)."
         return resultado
-    if not nota.destinatario_empresa:
+    if not nota.loja_empresa:
         resultado.mensagem = "Nota ignorada. Destinatário sem CNPJ no XML."
         return resultado
     modo = nota.modo_analise()
     if modo == "fora_escopo":
         resultado.mensagem = (
-            f"Nota ignorada. Rota {nota.uf_emitente}→MG fora do escopo. "
+            f"Nota ignorada. Rota {nota.uf_fornecedor}→MG fora do escopo. "
             "A conferência documental de MG cobre operações internas e compras de SP."
         )
         return resultado
@@ -156,6 +160,8 @@ def revisar(
         resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota, tolerancias) + conferir_vnf(nota, tolerancias)
                                  + conferir_cobranca(nota, tolerancias)
                                  + conferir_totais_ibscbs(nota) + conferir_totais_pis_cofins(nota))
+        resultado.emissao_propria, alertas_emissao = conferir_emissao_propria(nota)
+        resultado.alertas.extend(alertas_emissao)
     if nota.uf_emitente == "SP" and nota.emissao >= INICIO_CBENEF_SP:
         edicao = next((edicao for edicao in edicoes_cbenef if edicao.cobre(nota.emissao)), None)
         if edicao:
