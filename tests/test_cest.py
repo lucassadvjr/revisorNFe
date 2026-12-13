@@ -9,11 +9,80 @@ from io import BytesIO
 import pytest
 
 from revisor_fiscal.atualizar_cest import atualizar
-from revisor_fiscal.cest import CatalogoCEST, hash_snapshot
-from revisor_fiscal.models import Regime
+from revisor_fiscal.cest import FONTE_CEST, CatalogoCEST, hash_snapshot
+from revisor_fiscal.models import Item, Regime
 from revisor_fiscal.parser import ler_nfe
 from revisor_fiscal.regras import NAO_CLASSIFICADO, codigo_de
 from revisor_fiscal.reviewer import revisar
+from revisor_fiscal.validators import alertas_cest, conferir_enquadramento_cest
+
+
+@pytest.fixture
+def catalogo_cest_historico(tmp_path: Path) -> CatalogoCEST:
+    """Exercita o contrato de evidência temporal com registros de teste."""
+    dados = {
+        "fonte": FONTE_CEST, "consulta": "2026-11-29", "fonte_sha256": "a" * 64,
+        "registros_lidos": 1, "registros_fora_extracao": 0,
+        "cobertura_legal_inicio": "2026-01-01", "cobertura_legal_fim": "2026-11-29",
+        "registros": [{
+            "anexo": "XVII", "item": "81.0", "cest": "1708100", "prefixos": ["1604", "16041310"],
+            "descricao": "Sardinha em conserva", "vigencia_inicio": "2026-01-01",
+            "vigencia_fim": "2026-08-31",
+        }],
+    }
+    dados["snapshot_sha256"] = hash_snapshot(dados)
+    caminho = tmp_path / "cest-historico.json"
+    caminho.write_text(json.dumps(dados), encoding="utf-8")
+    return CatalogoCEST.carregar(caminho)
+
+
+def test_cest_obrigatorio_sem_st_declarada(catalogo_cest_historico: CatalogoCEST) -> None:
+    """A exigência documental do CEST pode ser sustentada sem determinar ST."""
+    item = Item(1, "SARDINHA EM CONSERVA", "16041310", None, "00", None, None, "5102")
+    diagnostico = conferir_enquadramento_cest(item, catalogo_cest_historico, date(2026, 6, 1))
+    assert diagnostico["estado"] == "obrigatorio_ausente"
+    assert diagnostico["esperado"] == "1708100"
+    assert diagnostico["indicio_st_xml"] is False
+    assert diagnostico["estado_icms_st"] == "inconclusivo"
+    [candidato] = diagnostico["candidatos"]
+    assert {k: candidato[k] for k in ("referencia", "descricao", "prefixo_ncm", "vigente_na_emissao")} == {
+        "referencia": "1708100 (Anexo XVII, item 81.0)", "descricao": "Sardinha em conserva",
+        "prefixo_ncm": "16041310", "vigente_na_emissao": True,
+    }
+    assert candidato["cest"] == "1708100" and candidato["descricoes"] == ["Sardinha em conserva"]
+    assert codigo_de(alertas_cest(item, [], [], {}, diagnostico=diagnostico)[0]) == "CEST_OBRIGATORIO_AUSENTE"
+    informado = replace(item, cest="1708100")
+    assert conferir_enquadramento_cest(informado, catalogo_cest_historico, date(2026, 6, 1))["estado"] == "validado"
+    divergente = replace(item, cest="1708000")
+    divergencia = conferir_enquadramento_cest(divergente, catalogo_cest_historico, date(2026, 6, 1))
+    assert divergencia["estado"] == "divergente"
+    assert codigo_de(alertas_cest(divergente, [], [], {}, diagnostico=divergencia)[0]) == "CEST_SEM_CORRESPONDENCIA"
+
+
+def test_cest_avalia_descricao_vigencia_e_extração(catalogo_cest_historico: CatalogoCEST) -> None:
+    """Distingue produto sem enquadramento e lacuna documental."""
+    item = Item(1, "Sardinha em conserva", "16041310", None, "00", None, None, "5102")
+    emissao = date(2026, 6, 1)
+    historico = catalogo_cest_historico
+    assert conferir_enquadramento_cest(replace(item, descricao="Outro peixe"), historico, emissao)["estado"] == "cobertura_insuficiente"
+    assert conferir_enquadramento_cest(item, historico, date(2026, 9, 1))["estado"] == "dispensado"
+    assert conferir_enquadramento_cest(item, historico, date(2026, 12, 1))["estado"] == "cobertura_insuficiente"
+    sem_candidato = replace(item, ncm="03043100", descricao="Filé de tilápia resfriado")
+    assert conferir_enquadramento_cest(sem_candidato, historico, emissao)["estado"] == "dispensado"
+    parcial = replace(historico, registros_fora_extracao=123)
+    assert conferir_enquadramento_cest(sem_candidato, parcial, emissao)["estado"] == "cobertura_insuficiente"
+    desconhecido = replace(sem_candidato, cst="60")
+    assert conferir_enquadramento_cest(desconhecido, historico, emissao)["estado"] == "cobertura_insuficiente"
+
+
+def test_snapshot_real_sem_candidato_nao_atesta_dispensa() -> None:
+    """O recorte oficial extraído não atesta falta de CEST para pescado resfriado."""
+    raiz = Path(__file__).resolve().parents[1]
+    catalogo = CatalogoCEST.carregar(raiz / "cest-confaz.json")
+    item = Item(1, "Filé de tilápia resfriado", "03043100", None, "00", None, None, "5102")
+    diagnostico = conferir_enquadramento_cest(item, catalogo, date(2026, 11, 15))
+    assert diagnostico["estado"] == "cobertura_insuficiente"
+    assert diagnostico["candidatos"] == []
 
 
 def test_registro_oficial_e_alertas_cest(monkeypatch):
@@ -28,7 +97,7 @@ def test_registro_oficial_e_alertas_cest(monkeypatch):
         nota, Regime.LUCRO_REAL, Regime.SIMPLES_NACIONAL,
         demonstracao=False, catalogo_cest=catalogo,
     )
-    assert "1707700 (Anexo XVII, item 77.0)" in resultado.itens[0]["referencias_cest"]
+    assert any(r.startswith("1707700 (") and "Anexo XVII, item 77.0" in r for r in resultado.itens[0]["referencias_cest"])
     assert resultado.itens[1]["referencias_cest"]
     assert resultado.itens[2]["referencias_cest"] == []
     assert any(alerta.startswith("Item 2: ") and codigo_de(alerta) == "CEST_AUSENTE_ST" for alerta in resultado.alertas)
@@ -98,3 +167,26 @@ def test_atualizador_captura_hash_e_perdas_de_extracao(tmp_path, monkeypatch):
     assert len(recarregado.por_cest["1707700"]) == 1
     assert recarregado.registros_sem_vigencia == 1
     assert recarregado.por_cest["1707700"][0].vigencia_inicio is None
+
+
+def test_candidatos_agrupados_por_codigo_com_o_declarado_primeiro():
+    # Nota real Ambev (12/12/2026): 24 registros de 9 códigos para o NCM 22021000; a lista cortava em 8 registros,
+    # repetia 0301000 três vezes e escondia o CEST declarado 0301001.
+    from datetime import date
+    from pathlib import Path
+    from revisor_fiscal.cest import CatalogoCEST, avaliar_enquadramento_cest
+    from revisor_fiscal.models import Item
+    catalogo = CatalogoCEST.carregar(Path(__file__).resolve().parents[1] / "cest-confaz.json", 3650)
+    item = Item(2, "GUARANA CHP ANTARCTICA PET 600ML CX12", "22021000", "0301001", "10", None, None, "5403", "18", None)
+    candidatos = avaliar_enquadramento_cest(item, catalogo, date(2026, 12, 11), indicio_st_xml=True)["candidatos"]
+    codigos = [c["cest"] for c in candidatos]
+    assert codigos[0] == "0301001" and len(codigos) == len(set(codigos))
+    assert len(set(codigos)) == 9  # nenhum código cortado
+    assert all(c["descricoes"] and len(c["descricoes"]) == len(set(c["descricoes"])) for c in candidatos)
+
+
+def test_referencias_do_mesmo_codigo_viram_uma_linha():
+    from revisor_fiscal.reviewer import _juntar_por_codigo
+    assert _juntar_por_codigo(["0301001 (Anexo IV, item 10.1)", "0301001 (Anexo IV, derivado do segmento, item 34)",
+                               "0301002 (Anexo IV, item 10.2)"]) == [
+        "0301001 (Anexo IV, item 10.1; Anexo IV, derivado do segmento, item 34)", "0301002 (Anexo IV, item 10.2)"]

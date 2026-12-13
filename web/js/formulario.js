@@ -3,34 +3,76 @@
 async function abrirRevisao(registro) {
   if (el("revisar").disabled) return;
   const atual = ++estadoPainel.operacao;
-  historicoEstado.textContent = "Abrindo revisão…";
+  estado.textContent = "Abrindo revisão…";
   try {
     const resposta = await fetch("/api/historico/" + registro.id);
     if (!resposta.ok) throw new Error();
     const dados = await resposta.json();
     if (atual !== estadoPainel.operacao) return;
-    historicoEstado.textContent = "";
     erro.hidden = true;
     el("vazio").hidden = true;
     exibirResultado(dados, "Revisão " + registro.id);
-    estado.scrollIntoView({block: "center"});
+    el("resultado").focus();
   } catch {
-    if (atual === estadoPainel.operacao) historicoEstado.textContent = "Não foi possível abrir a revisão.";
+    if (atual === estadoPainel.operacao) estado.textContent = "Não foi possível abrir a revisão.";
   }
 }
 
+const buscaHistorico = el("historico-busca");
+const situacaoHistorico = el("historico-situacao");
+let consultaHistorico = 0;
+let historicoCarregado = false;
+
+function normalizarBuscaHistorico(texto) {
+  return String(texto ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR");
+}
+
+function filtrarHistorico() {
+  if (!historicoCarregado) return;
+  const termos = normalizarBuscaHistorico(buscaHistorico.value).trim().split(/\s+/).filter(Boolean);
+  const filtro = situacaoHistorico.value;
+  const registros = [...historicoLista.children];
+  let encontrados = 0;
+  for (const item of registros) {
+    const corresponde = termos.every(termo => item.dataset.busca.includes(termo));
+    const correspondeSituacao = !filtro || item.dataset[filtro] === "true";
+    item.hidden = !(corresponde && correspondeSituacao);
+    if (!item.hidden) encontrados++;
+  }
+  historicoEstado.textContent = !registros.length
+    ? "Nenhuma revisão salva."
+    : encontrados ? `${encontrados} de ${registros.length} revisões` : "Nenhuma revisão encontrada para estes filtros.";
+}
+
+buscaHistorico.addEventListener("input", filtrarHistorico);
+situacaoHistorico.addEventListener("change", filtrarHistorico);
+el("historico-limpar").addEventListener("click", () => {
+  buscaHistorico.value = "";
+  situacaoHistorico.value = "";
+  filtrarHistorico();
+  buscaHistorico.focus();
+});
+
 async function carregarHistorico() {
+  const consulta = ++consultaHistorico;
+  historicoCarregado = false;
+  historicoLista.replaceChildren();
+  historicoEstado.textContent = "Carregando histórico.";
   try {
     const resposta = await fetch("/api/historico");
     if (!resposta.ok) throw new Error();
     const {revisoes} = await resposta.json();
-    historicoLista.replaceChildren();
-    historicoEstado.textContent = revisoes.length ? "" : "Nenhuma revisão salva.";
+    if (consulta !== consultaHistorico) return;
     for (const registro of revisoes) {
       const item = document.createElement("li");
-      const botao = document.createElement("button");
-      botao.type = "button";
-      botao.className = "subtle";
+      item.dataset.busca = normalizarBuscaHistorico([registro.numero, registro.id, registro.emitente].join(" "));
+      item.dataset.pendentes = String(registro.pendentes > 0);
+      item.dataset.erros = String(registro.erros > 0);
+      const tipo = registro.conclusao?.tipo;
+      item.dataset.conferidas = String(tipo === "sem-divergencias");
+      const linkRevisao = document.createElement("a");
+      linkRevisao.href = "/revisao?id=" + encodeURIComponent(registro.id);
+      linkRevisao.className = "historico-revisao";
       const horario = new Date(registro.criada_em).toLocaleString("pt-BR", {dateStyle: "short", timeStyle: "short"});
       const titulo = document.createElement("strong");
       titulo.textContent = (registro.numero ? "NF " + registro.numero : "Revisão " + registro.id) +
@@ -42,13 +84,16 @@ async function carregarHistorico() {
       selos.className = "selos";
       if (registro.erros) selos.append(selo(registro.erros + " divergência(s)", "erro"));
       if (registro.pendentes) selos.append(selo(registro.pendentes + " pendente(s)", "aviso"));
-      if (registro.erros === 0 && registro.pendentes === 0) selos.append(selo("Sem pendências", "ok"));
-      botao.append(titulo, detalhe, selos);
-      botao.addEventListener("click", () => abrirRevisao(registro));
-      item.append(botao);
+      if (tipo === "sem-divergencias") selos.append(selo("Sem pendências", "ok"));
+      else if (tipo === "pendente" && !registro.erros && !registro.pendentes) selos.append(selo("Lacuna de enquadramento", "aviso"));
+      linkRevisao.append(titulo, detalhe, selos);
+      item.append(linkRevisao);
       historicoLista.append(item);
     }
+    historicoCarregado = true;
+    filtrarHistorico();
   } catch {
+    if (consulta !== consultaHistorico) return;
     historicoEstado.textContent = "Histórico indisponível.";
   }
 }
@@ -111,7 +156,10 @@ function xmlSelecionado() {
 }
 
 campoXmlColado.addEventListener("input", () => {
-  const texto = campoXmlColado.value.trim();
+  // Só o conteúdo entre o primeiro "<" e o último ">": ignora o aviso que o navegador mostra ao copiar a página do XML.
+  const bruto = campoXmlColado.value;
+  const inicio = bruto.indexOf("<"), fim = bruto.lastIndexOf(">");
+  const texto = inicio >= 0 && fim > inicio ? bruto.slice(inicio, fim + 1) : bruto.trim();
   arquivo.value = "";
   // O navegador codifica a string colada em UTF-8.
   const utf8 = texto.replace(/^(<\?xml\s+[^?]*?encoding\s*=\s*)(["'])[^"']*\2/i, '$1"UTF-8"');

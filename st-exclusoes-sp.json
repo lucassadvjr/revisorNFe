@@ -1,0 +1,17 @@
+{
+  "_aviso": "Exclusões da substituição tributária em operações internas de SP, por CEST. Recorte local conferido em 12/12/2026 no portal de legislação da SEFAZ-SP. Não cobre as exclusões de 2026 (Portarias SRE 64/2025, 9/2026, 19/2026, 20/2026 e 34/2026) nem os itens 13, 13.1, 13.2 e 15 do Anexo III (bebidas), cuja correspondência com CEST não foi conferida. O CEST de cada anexo da Portaria CAT 68/2019 segue o segmento do Convênio ICMS 142/2018.",
+  "exclusoes": [
+    {"cest": ["1702600", "1702700", "1702702", "1704000"], "inicio": "2027-02-01",
+     "ato": "Portaria SRE 52/2026", "trecho": "itens 25, 26, 27 e 39 do Anexo XVI da Portaria CAT 68/2019",
+     "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-52-de-2026.aspx"},
+    {"segmento": "10", "inicio": "2027-02-01", "ato": "Portaria SRE 52/2026",
+     "trecho": "Anexo XVII da Portaria CAT 68/2019 (materiais de construção)",
+     "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-52-de-2026.aspx"},
+    {"segmento": "17", "inicio": "2027-04-01", "ato": "Portaria SRE 54/2026",
+     "trecho": "Anexo XVI da Portaria CAT 68/2019 (produtos alimentícios)",
+     "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-54-de-2026.aspx"},
+    {"segmento": "21", "inicio": "2027-04-01", "ato": "Portaria SRE 54/2026",
+     "trecho": "Anexo XXII da Portaria CAT 68/2019 (eletrônicos, eletroeletrônicos e eletrodomésticos)",
+     "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-54-de-2026.aspx"}
+  ]
+}

@@ -1,7 +1,9 @@
 """Conferência do ICMS próprio destacado nos CST 00, 10, 20 e 70."""
 import re
+from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from .models import Item, Nota
+from .integridade import validar_cfop_uf
 from .tolerancias import PADRAO, Tolerancias
 from .validators import validar_grupo_icms
 
@@ -117,13 +119,25 @@ def conferir_icms_st(item: Item, tolerancias: Tolerancias = PADRAO) -> dict[str,
             "estado": "verificado" if abs(diferenca) <= limite else "divergente"}
 
 
+FONTE_ST_MG = ("https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/"
+               "ricms_2023_seco/anexovii2023_2.html")
+
+
 def conferir_base_mva(nota: Nota, item: Item) -> dict[str, str] | None:
     """Recompõe a base ST com o percentual declarado e os encargos do XML no recorte local."""
     if item.modalidade_base_st != "4":
         return None
     dados = {"estado": "inconclusivo", "vBCST": item.base_icms_st or "",
              "pMVAST": item.mva_st or "", "pRedBCST": item.reducao_st if item.reducao_st is not None else "0"}
-    if (nota.uf_emitente, nota.uf_destinatario, nota.finalidade_nfe) != ("SP", "SP", "1") or item.cfop not in {"5401", "5403"}:
+    rota = nota.uf_emitente, nota.uf_destinatario
+    if rota in {("MG", "MG"), ("SP", "MG")}:
+        dados.update(fonte=FONTE_ST_MG, dispositivo="RICMS/MG, Anexo VII, Parte 1, art. 20, I, b, 2")
+        cfops = {"5401", "5403"} if rota[0] == "MG" else {"6401", "6403"}
+        if (nota.finalidade_nfe != "1" or nota.tipo_operacao not in (None, "1")
+                or nota.emissao is None or nota.emissao < date(2023, 7, 1)
+                or nota.ind_final != "0" or item.cfop not in cfops or inconsistencias_rota_mg(nota, item)):
+            return {**dados, "motivo": "Recorte mineiro: saída normal para revenda, com rota coerente e CFOP de retenção."}
+    elif (rota != ("SP", "SP") or nota.finalidade_nfe != "1" or item.cfop not in {"5401", "5403"}):
         return {**dados, "motivo": "Recorte local: saída interna normal com CFOP 5401 ou 5403."}
     if (item.cst not in {"10", "30", "70"} and item.csosn not in {"201", "202", "203"}) or validar_grupo_icms(item):
         return {**dados, "motivo": "O grupo ICMS deve indicar retenção de ST na operação atual."}
@@ -213,25 +227,92 @@ def conferir_carga(item: Item, ind_final: str | None = None,
     return {**dados, "estado": "divergente"}
 
 
-# Resolução do Senado Federal 22/1989 (12% para destino SP) e 13/2012 (4% para importados).
-FONTE_ALIQUOTA_INTERESTADUAL = "https://www.planalto.gov.br/ccivil_03/Congresso/RSF/RSF13-2012.htm"
+# Fontes das alíquotas gerais aplicadas no recorte interestadual.
+FONTE_ALIQUOTA_INTERESTADUAL = "https://legis.senado.leg.br/norma/586152/publicacao"
+FONTE_ALIQUOTA_IMPORTADOS = "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/congresso/rsf-13-2012.htm"
 ORIGENS_4 = frozenset({"1", "2", "3", "8"})  # Tabela de origem do MOC: importados e CI > 40%.
 
 
-def conferir_aliquota_interestadual(nota: Nota, item: Item) -> dict[str, str] | None:
-    """Compara pICMS com a alíquota interestadual esperada para mercadoria destinada a SP.
+ROTAS_MG = frozenset({("MG", "MG"), ("MG", "SP"), ("SP", "MG")})
 
-    Destino SP: 12% (RSF 22/1989), ou 4% para origem 1, 2, 3 ou 8 (RSF 13/2012). Origens 6 e 7
-    (sem similar nacional, lista CAMEX) e 4/5 seguem 12%. Limites: não trata exceções da RSF
-    13/2012 (ex.: gás natural) nem verifica a FCI; só CST 00, 10, 20, 70 e 90 com pICMS.
+
+def inconsistencias_rota_mg(nota: Nota, item: Item) -> list[str]:
+    """Identifica conflitos documentais antes de aplicar uma referência de alíquota.
+
+    Fonte: MOC, campos B11, B11a e I08. Operações especiais podem envolver entrega
+    em outra UF e exigem conferência manual da rota fiscal.
     """
-    if (nota.uf_destinatario != "SP" or nota.uf_emitente in ("SP", "", "EX") or not item.cfop.startswith("6")
-            or item.cst not in {"00", "10", "20", "70", "90"} or item.origem is None):
+    rota = nota.uf_emitente, nota.uf_destinatario
+    if rota not in ROTAS_MG or nota.finalidade_nfe not in (None, "1"):
+        return []
+    esperado = "1" if rota[0] == rota[1] else "2"
+    motivos = []
+    if nota.destino_operacao not in (None, esperado):
+        motivos.append(f"idDest {nota.destino_operacao} diverge da rota {rota[0]} → {rota[1]}")
+    if validar_cfop_uf(item, *rota, nota.tipo_operacao):
+        motivos.append(f"CFOP {item.cfop} incompatível com as UFs e o sentido da operação")
+    return motivos
+
+
+def conferir_aliquota_interestadual(nota: Nota, item: Item) -> dict[str, str] | None:
+    """Compara o pICMS nas entradas interestaduais para SP e de SP para MG.
+
+    Referências gerais: RSF 22/1989 (12%) e RSF 13/2012 (4%).
+    Pendente: exceções por mercadoria, confirmação da FCI e demais UFs com destino a MG.
+    """
+    destino = nota.uf_destinatario
+    origem = nota.uf_emitente
+    if ((destino != "SP" and (origem, destino) != ("SP", "MG"))
+            or origem in (destino, "", "EX") or not item.cfop.startswith("6")
+            or item.cst not in {"00", "10", "20", "70", "90"}
+            or item.origem not in {"0", "1", "2", "3", "4", "5", "6", "7", "8"}):
         return None
     if not _PERCENTUAL.fullmatch(item.aliquota or ""):
         return None
+    if motivos := inconsistencias_rota_mg(nota, item):
+        return {"estado": "inconclusivo", "motivo": ". ".join(motivos), "fonte": FONTE}
     esperada = Decimal(4 if item.origem in ORIGENS_4 else 12)
     declarada = Decimal(item.aliquota)
     return {"origem": item.origem, "pICMS": item.aliquota, "esperada": f"{esperada:.2f}",
-            "fonte": FONTE_ALIQUOTA_INTERESTADUAL,
+            "fonte": FONTE_ALIQUOTA_IMPORTADOS if esperada == 4 else FONTE_ALIQUOTA_INTERESTADUAL,
             "estado": "verificado" if declarada == esperada else "divergente"}
+
+
+FONTE_ALIQUOTA_INTERNA_MG = "https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/ricms_2023_seco/anexoi2023_2.html"
+
+
+PRODUTOS_ALIQUOTA_12_MG = (
+    (r"1006[0-9]{4}", r"^arroz\b", "arroz"),
+    (r"07133[1-5][0-9]{2}", r"^feij[aã]o\b", "feijão"),
+    (r"11022000", r"^fub[aá]\b", "fubá de milho"),
+    (r"11022000", r"^farinha (?:de )?milho\b", "farinha de milho"),
+    (r"11062000", r"^farinha (?:de )?mandioca\b", "farinha de mandioca"),
+)
+
+
+def conferir_aliquota_interna_mg(nota: Nota, item: Item) -> dict[str, str] | None:
+    """Compara o pICMS dos alimentos do subitem 4.2 nas vendas internas de MG com CST 00.
+
+    RICMS/MG (Decreto 48.589/2023), Anexo I, Parte 1, subitem 4.2, desde 01/07/2023.
+    Limite: NCM e descrição compatíveis com origem 0 declarada. Regimes especiais e
+    classificações fora dos padrões da tabela exigem análise própria.
+    """
+    if ((nota.uf_emitente, nota.uf_destinatario) != ("MG", "MG")
+            or nota.emissao is None or nota.emissao < date(2023, 7, 1)
+            or nota.finalidade_nfe != "1" or nota.tipo_operacao not in (None, "1")
+            or item.cfop not in {"5101", "5102"} or item.cst != "00" or item.origem != "0"
+            or validar_grupo_icms(item)):
+        return None
+    produto = next((nome for ncm, descricao, nome in PRODUTOS_ALIQUOTA_12_MG
+                    if re.fullmatch(ncm, item.ncm)
+                    and re.search(descricao, item.descricao.strip(), re.IGNORECASE)), None)
+    if produto is None:
+        return None
+    dados = {"produto": produto, "esperada": "12.00", "fonte": FONTE_ALIQUOTA_INTERNA_MG,
+             "dispositivo": "RICMS/MG, Anexo I, Parte 1, subitem 4.2"}
+    if motivos := inconsistencias_rota_mg(nota, item):
+        return {**dados, "estado": "inconclusivo", "motivo": ". ".join(motivos)}
+    if not _PERCENTUAL.fullmatch(item.aliquota or ""):
+        return {**dados, "estado": "inconclusivo", "motivo": "pICMS ausente ou inválido"}
+    return {**dados, "estado": "verificado" if Decimal(item.aliquota) == 12 else "divergente",
+            "pICMS": item.aliquota}

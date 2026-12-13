@@ -65,7 +65,8 @@ def test_gemini_envia_contexto_e_valida_resposta(monkeypatch, status, codigo, er
             contexto = json.loads(requisicao["contents"][0]["parts"][0]["text"])
             assert contexto["fontes_legais"] == [{"codigo": "fonte-local"}]
             assert "hash_xml" not in contexto
-            assert contexto["itens"][0]["descricao"] == item["descricao"]
+            assert contexto["itens"][0]["descricao"] == "descrição privada [dado suprimido]"
+            assert contexto["itens"][0]["valor_icms"] == "12.34"
 
         def getresponse(self):
             return self
@@ -80,7 +81,7 @@ def test_gemini_envia_contexto_e_valida_resposta(monkeypatch, status, codigo, er
 
     monkeypatch.setattr(llm_analyzer, "HTTPSConnection", Conexao)
     item = dict(numero=1, ncm="16010000", cest=None, cfop="5102", cst="00", csosn=None,
-                cbenef=None, descricao="descrição privada")
+                cbenef=None, descricao="descrição privada contato@example.invalid", valor_icms="12.34")
     dados = {"fontes_legais": [{"codigo": "fonte-local"}], "itens": [item], "hash_xml": "privado"}
     analisador = AnalisadorGemini("chave-de-teste")
     if erro is None:
@@ -146,6 +147,69 @@ def test_deduplica_mesmo_achado_e_preserva_divergencia_confirmada():
     assert "O caso segue em aberto." not in texto
 
 
+@pytest.mark.parametrize("regra,decisao,origem,concluida", [
+    ("CEST", "correto", "revisor", True),
+    ("CEST", "correto", "ia", True),
+    ("CEST", "anterior", "revisor", False),
+    ("Incidência e responsabilidade pela ST em MG", "correto", "revisor", False),
+])
+def test_gemini_respeita_conferencia_documental_registrada(monkeypatch, regra, decisao, origem, concluida):
+    alerta = "Item 1: Confira a ficha do produto."
+    dados = {
+        "itens": [{"numero": 1, "cobertura": {regra: "inconclusivo"}}],
+        "alertas": [alerta],
+        "alertas_confirmados": [alerta],
+        "decisoes_alertas": {alerta: decisao},
+        "respostas_conferencia": {alerta: "Ficha técnica conferida."},
+        "alertas_decididos_pela_ia": [alerta] if origem == "ia" else [],
+    }
+
+    class Conexao:
+        status = 200
+
+        def __init__(self, host, timeout):
+            assert host == "generativelanguage.googleapis.com"
+
+        def request(self, metodo, rota, corpo, headers):
+            assert metodo == "POST" and rota.endswith(":generateContent")
+            pedido = json.loads(corpo)
+            contexto = json.loads(pedido["contents"][0]["parts"][0]["text"])
+            assert contexto["conferencias_registradas_pelo_revisor"][alerta] == {
+                "decisao": decisao, "origem": origem, "fundamento_informado": "Ficha técnica conferida.",
+            }
+
+        def getresponse(self):
+            return self
+
+        def read(self, limite):
+            parecer = {"parecer": "Inconclusivo.", "fontes_citadas": [], "fundamentos": [{
+                "item": 1, "regra": regra, "apontamentos": ["alertas-1"], "fontes": [],
+                "interpretacao": "A ficha continua pendente.", "conclusao": "Enquadramento inconclusivo.",
+                "certeza": "falta_dado", "para_concluir": "Apresente a ficha técnica.",
+            }]}
+            return json.dumps({"candidates": [{"finishReason": "STOP",
+                               "content": {"parts": [{"text": json.dumps(parecer)}]}}]}).encode()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(llm_analyzer, "HTTPSConnection", Conexao)
+    texto, fontes = AnalisadorGemini("chave-de-teste").gerar_contextual(dados)
+    assert fontes == []
+    if concluida:
+        autor = "pela pesquisa da IA" if origem == "ia" else "pelo revisor"
+        assert f"Decisão registrada {autor}: correto." in texto
+        assert "Ficha técnica conferida." in texto
+        assert "inconclusivo" not in texto and "Para concluir:" not in texto
+        assert "continua pendente" not in texto
+    elif regra == "CEST":
+        assert "Enquadramento fiscal inconclusivo" in texto
+        assert "Para concluir:" in texto
+    else:
+        assert "Pendente de comprovação" in texto
+        assert "Anexo VII do RICMS/MG" in texto
+
+
 def test_retomada_de_grupos():
     from revisor_fiscal.lotes_parecer import gerar_por_grupos
     class Modelo:
@@ -169,12 +233,14 @@ def test_retomada_de_grupos():
 
 @pytest.mark.parametrize("regra", ["CEST", "Correspondência cBenef na edição"])
 def test_conclusao_catalogo_sem_fonte_fica_pendente(regra):
-    dados = {"itens": [{"numero": 3, "cobertura": {regra: "localizado"}}],
-             "fontes_legais": [{"codigo": "F1", "itens": [3]}]}
+    regra_fonte = "NCM_CEST" if regra == "CEST" else "CBENEF"
+    dados = {"itens": [{"numero": 3, "ncm": "21069090", "cobertura": {regra: "localizado"}}],
+             "fontes_legais": [{"codigo": "F1", "itens": [3], "ncm": "21069090", "regra": regra_fonte}]}
     fundamento = {"item": 3, "regra": regra, "conclusao": "Benefício confirmado.", "fontes": []}
     resposta = {"parecer": "Benefício confirmado.", "fontes_citadas": [], "fundamentos": [fundamento]}
     texto, refs = llm_analyzer._ler_parecer(json.dumps(resposta), dados)
     assert "inconclusivo" in texto and "Benefício confirmado" not in texto and refs == []
+    assert "Certeza: Falta dado para concluir" in texto
     fundamento["fontes"] = resposta["fontes_citadas"] = ["F1"]
     fundamento["conclusao"] = "Conferir composição conforme F1."
     texto, refs = llm_analyzer._ler_parecer(json.dumps(resposta), dados)
@@ -242,7 +308,8 @@ def test_limite_da_api_preserva_grupo_em_voo_e_interrompe_fila():
 
 
 @pytest.mark.parametrize("status", [200, 429])
-def test_freellm_contrato_e_retentar(monkeypatch, status):
+@pytest.mark.parametrize("provedor", ["freellm", "eazydata"])
+def test_chat_contrato_e_retentar(monkeypatch, status, provedor):
     from unittest.mock import Mock
 
     conexao = Mock()
@@ -253,19 +320,23 @@ def test_freellm_contrato_e_retentar(monkeypatch, status):
         "finish_reason": "stop", "message": {"content": json.dumps(parecer)}
     }]}).encode()
     abrir = Mock(return_value=conexao)
-    monkeypatch.setattr(llm_analyzer, "HTTPConnection", abrir)
+    monkeypatch.setattr(llm_analyzer, "HTTPSConnection" if provedor == "eazydata" else "HTTPConnection", abrir)
     monkeypatch.delenv("FREELLM_PORT", raising=False)
-    cliente = llm_analyzer.AnalisadorFreeLLM("teste")
+    cliente = (llm_analyzer.AnalisadorEazyData("teste") if provedor == "eazydata"
+               else llm_analyzer.AnalisadorFreeLLM("teste"))
     if status == 429:
         with pytest.raises(llm_analyzer.FalhaTemporaria, match="429"):
             cliente.gerar_contextual({"itens": [], "fontes_legais": []})
     else:
         assert cliente.gerar_contextual({"itens": [], "fontes_legais": []}) == ("Conferir documento.", [])
-    abrir.assert_called_once_with("127.0.0.1", 31415, timeout=120)
+    if provedor == "eazydata":
+        abrir.assert_called_once_with("eazydata.org", timeout=120)
+    else:
+        abrir.assert_called_once_with("127.0.0.1", 31415, timeout=120)
     metodo, rota, corpo, headers = conexao.request.call_args.args
     assert (metodo, rota) == ("POST", "/v1/chat/completions")
     assert headers["Authorization"] == "Bearer teste"
-    assert json.loads(corpo)["model"] == "auto"
+    assert json.loads(corpo)["model"] == ("deepseek-v4-1-flash" if provedor == "eazydata" else "auto")
     assert json.loads(corpo)["temperature"] == 0
     conexao.close.assert_called_once()
 
@@ -363,7 +434,8 @@ def test_gemini_distingue_truncamento(monkeypatch, motivo, classe):
 def test_conclusao_catalogo_sem_fonte_usa_decisao_do_revisor():
     alerta = "CEST não informado. Há registros candidatos para este NCM: 1707900."
     dados = {"itens": [{"numero": 3, "cobertura": {"CEST": "referências candidatas"}}], "fontes_legais": [],
-             "alertas": [f"Item 3: {alerta}"], "decisoes_alertas": {f"Item 3: {alerta}": "correto"}}
+             "alertas": [f"Item 3: {alerta}"], "decisoes_alertas": {f"Item 3: {alerta}": "correto"},
+             "respostas_conferencia": {f"Item 3: {alerta}": "Ficha confirma o CEST informado."}}
     fundamento = {"item": 3, "regra": "CEST", "conclusao": "Ficha confirma o CEST 1707900.", "fontes": [],
                   "evidencia": "", "criterio": "", "apontamentos": ["alertas-1"]}
     resposta = {"parecer": "x", "fontes_citadas": [], "fundamentos": [fundamento]}
@@ -432,8 +504,9 @@ def test_contexto_inclui_decisao_de_nota_anterior_como_historico():
 def test_parecer_tecnico_tem_interpretacao_certeza_e_o_que_falta():
     import json
     from revisor_fiscal.llm_analyzer import _ler_parecer, _formato
-    dados = {"itens": [{"numero": 1, "cobertura": {"ICMS em reais": "verificado", "CEST": "referências candidatas"}}],
-             "fontes_legais": [{"codigo": "A", "itens": [1]}]}
+    dados = {"itens": [{"numero": 1, "ncm": "19059090",
+                        "cobertura": {"ICMS em reais": "verificado", "CEST": "referências candidatas"}}],
+             "fontes_legais": [{"codigo": "A", "itens": [1], "ncm": "19059090", "regra": "NCM_CEST"}]}
     obrigatorios = _formato(dados)["properties"]["fundamentos"]["items"]["required"]
     assert {"interpretacao", "certeza", "para_concluir"} <= set(obrigatorios)
     resposta = {"parecer": "Revisão", "fontes_citadas": ["A"], "fundamentos": [
@@ -452,10 +525,28 @@ def test_parecer_tecnico_tem_interpretacao_certeza_e_o_que_falta():
     resposta["fundamentos"][0].update(fontes=[], para_concluir="", certeza="fundamentado")
     resposta["fontes_citadas"] = []
     texto, _ = _ler_parecer(json.dumps(resposta), dados)
-    assert "Certeza: Interpretação sem fonte citada" in texto and "Para concluir: Documento ou fonte oficial" in texto
+    assert "Certeza: Falta dado para concluir" in texto and "Para concluir: Documento ou fonte oficial" in texto
 
 
 def test_fundamentos_do_motor_indicam_certeza():
     from revisor_fiscal.fundamentos_deterministicos import gerar_fundamentos
     texto = gerar_fundamentos({"itens": [{"numero": 1, "cobertura": {"ICMS em reais": "verificado"}}]})
     assert "Certeza: Comprovado pela nota" in texto
+
+
+def test_parecer_mg_preserva_pendencia_st_e_acao():
+    regra = "Incidência e responsabilidade pela ST em MG"
+    dados = {"uf_emitente": "SP", "uf_destinatario": "MG", "modo_analise": "conferencia_documental",
+             "itens": [{"numero": 1, "cobertura": {regra: "inconclusivo"}}]}
+    resposta = {"parecer": "Resumo", "fontes_citadas": [], "fundamentos": [{
+        "item": 1, "regra": regra, "evidencia": "CEST informado", "fontes": [],
+        "conclusao": "A guia é devida.", "criterio": "Regra genérica.",
+        "certeza": "comprovado", "cenarios": [{"premissa": "X", "conclusao": "Cobrar."}],
+    }]}
+    texto, _ = llm_analyzer._ler_parecer(json.dumps(resposta), dados)
+    assert "Pendente de comprovação" in texto and "acordo vigente" in texto
+    assert "A guia é devida" not in texto and "Cenário" not in texto
+    assert "Falta dado para concluir" in texto
+    contexto = json.loads(llm_analyzer._preparar_contexto(dados))
+    assert contexto["uf_destinatario"] == "MG"
+    assert "premissa_alimentacao_humana" not in contexto

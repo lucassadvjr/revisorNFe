@@ -6,7 +6,8 @@ Separa três camadas pedidas pelo fluxo de entrada:
 3. o que confrontar com o pedido de compra (vínculo xPed/nItemPed, unidades, carga efetiva).
 
 Regra simplificada e não exaustiva. Fontes: Tabela de CFOP (Convênio s/nº de 1970 e Ajustes
-SINIEF), LC 87/1996 arts. 20 e 33. Pendências: CFOPs de operações especiais (remessas,
+SINIEF), LC 87/1996 arts. 20 e 33 e LC 123/2006 art. 23. A indicação de Simples com ICMS no DAS
+pressupõe o enquadramento vigente da loja. Pendências: CFOPs de operações especiais (remessas,
 devoluções, consignação), crédito de ICMS-ST por ressarcimento e regras próprias da loja no ERP.
 O Revisor orienta a conferência; não efetua lançamento.
 """
@@ -81,6 +82,8 @@ def _declarado(item: dict) -> str:
     carga = item.get("carga_efetiva_xml") or item.get("carga_nominal_xml")
     if carga is not None:
         partes.append(f"carga {_percentual(carga)}")
+    if item.get("valor_icms") not in (None, ""):
+        partes.append(f"ICMS próprio no XML {_moeda(item['valor_icms'])}")
     if item.get("icms_st"):
         partes.append(f"ICMS-ST {_moeda(item['icms_st'])}")
     if (pis := item.get("pis") or {}).get("CST"):
@@ -219,28 +222,23 @@ def _cfop_entrada(item: dict, interna: bool, finalidade: str, finalidade_nfe: st
 
 def _credito(item: dict, finalidade: str, regime_destinatario: str) -> str:
     if regime_destinatario in ("simples_nacional", "mei"):
-        return "Loja no Simples Nacional: o ICMS destacado não é apropriado como crédito."
+        return ("Loja no Simples Nacional com ICMS no DAS: crédito de ICMS na entrada de R$ 0,00 "
+                "(LC 123/2006, art. 23). Preserve os valores do XML no confronto com o pedido.")
     if finalidade == "uso_consumo":
         return "Sem crédito de ICMS: material de uso e consumo (LC 87/96, art. 33, I)."
-    prefixo = "Confirme o regime da loja. " if regime_destinatario in ("", "a_confirmar", None) else ""
+    if regime_destinatario in ("", "a_confirmar", None):
+        return "Confirme o regime da loja na data da operação antes de definir o crédito de ICMS."
+    if item.get("csosn"):
+        return _credito_simples(item, finalidade)
+    if item.get("cst") == "51":
+        return _credito_diferimento(item)
     if _com_st(item) and item.get("cst") not in ("00", "20"):
         if finalidade == "ativo":
-            return prefixo + ("Ativo imobilizado com ICMS-ST: o crédito via CIAP (1/48 por mês) do imposto próprio "
+            return ("Ativo imobilizado com ICMS-ST: o crédito via CIAP (1/48 por mês) do imposto próprio "
                               "destacado e do retido segue regra própria do RICMS/SP; confirme com o contador.")
-        return prefixo + "Sem crédito: mercadoria com ICMS-ST; a saída subsequente não tem débito próprio."
-    if item.get("cst") == "51":
-        return prefixo + ("ICMS diferido (CST 51): sem imposto destacado, não há crédito; o imposto diferido é "
-                          "devido na etapa seguinte, conforme a regra do diferimento.")
+        return "Sem crédito: mercadoria com ICMS-ST; a saída subsequente não tem débito próprio."
     if item.get("cst") in CST_SEM_DESTAQUE:
-        return prefixo + "Sem ICMS destacado no item; não há crédito a apropriar."
-    if item.get("csosn") in CSOSN_SEM_CREDITO:
-        return prefixo + "Fornecedor do Simples sem permissão de crédito no item (CSOSN " + item["csosn"] + ")."
-    if item.get("csosn") in ("101", "201", "900") and item.get("credito_simples"):
-        return (prefixo + f"Crédito do Simples permitido: {_moeda(item['credito_simples'])}"
-                + (f" ({_percentual(item['percentual_credito'])})." if item.get("percentual_credito") else "."))
-    if item.get("csosn"):
-        return prefixo + (f"Fornecedor do Simples (CSOSN {item['csosn']}) sem vCredICMSSN no item: o crédito é só o "
-                          "valor informado nesse campo (LC 123/2006, art. 23); sem ele, não há crédito.")
+        return "Sem ICMS destacado no item; não há crédito a apropriar."
     if item.get("valor_icms"):
         texto = f"Crédito do ICMS destacado: {_moeda(item['valor_icms'])}"
         carga = item.get("carga_efetiva_xml")
@@ -248,8 +246,58 @@ def _credito(item: dict, finalidade: str, regime_destinatario: str) -> str:
             texto += f" (carga efetiva {_percentual(carga)})"
         if finalidade == "ativo":
             texto += ", apropriado em 1/48 por mês no CIAP (LC 87/96, art. 20, § 5º)"
-        return prefixo + texto + "."
-    return prefixo + "Sem valor de ICMS no item; confira a regra de crédito no pedido."
+        return texto + "."
+    return "Sem valor de ICMS no item; confira a regra de crédito no pedido."
+
+
+# LC 123/2006, art. 23, § 1º: a transferência do crédito do Simples pressupõe aquisição para comercialização
+# ou industrialização. CSOSN 201, 202 e 203 indicam cobrança por ST (MOC 7.0, tabela de CSOSN).
+FINALIDADES_CREDITO_SIMPLES = frozenset({"revenda", "industrializacao"})
+CSOSN_COM_ST = frozenset({"201", "202", "203"})
+
+
+def _credito_simples(item: dict, finalidade: str) -> str:
+    """Crédito de fornecedor do Simples: finalidade, permissão no XML, valor e ST avaliados separadamente."""
+    csosn = item["csosn"]
+    st = csosn in CSOSN_COM_ST or _com_st(item)
+    retencao = " A mercadoria tem ICMS-ST, que é tratado à parte do crédito próprio." if st else ""
+    if csosn in CSOSN_SEM_CREDITO | {"202", "203"}:
+        return f"Fornecedor do Simples sem permissão de crédito no item (CSOSN {csosn}).{retencao}"
+    valor = item.get("credito_simples")
+    if not valor:
+        return (f"Fornecedor do Simples (CSOSN {csosn}) sem vCredICMSSN no item: o crédito é só o "
+                "valor informado nesse campo (LC 123/2006, art. 23); sem ele, não há crédito." + retencao)
+    informado = _moeda(valor) + (f" ({_percentual(item['percentual_credito'])})" if item.get("percentual_credito") else "")
+    if not finalidade:
+        return (f"Informe a finalidade da compra: o XML informa crédito do Simples de {informado} (CSOSN {csosn}), que só "
+                "se transfere em compra para comercialização ou industrialização (LC 123/2006, art. 23, § 1º).")
+    if finalidade not in FINALIDADES_CREDITO_SIMPLES:
+        return (f"Sem crédito do Simples: o XML informa {informado} (CSOSN {csosn}), mas a transferência do art. 23, "
+                f"§ 1º, da LC 123/2006 vale para comercialização ou industrialização, não para {FINALIDADES[finalidade].lower()}.")
+    if st:
+        return (f"O XML informa crédito do Simples de {informado} (vCredICMSSN, CSOSN {csosn}) e ICMS-ST retido. São "
+                "questões separadas: a permissão no XML não basta, porque na revenda de mercadoria com ST a saída "
+                "seguinte não tem débito próprio. Confirme com o contador antes de apropriar o crédito.")
+    return f"Crédito do Simples permitido: {informado}."
+
+
+def _credito_diferimento(item: dict) -> str:
+    """CST 51: separa diferimento total, parcial (com ICMS próprio destacado) e dados insuficientes."""
+    campos = (item.get("conferencia_diferimento") or {}).get("campos") or {}
+    try:
+        destacado = Decimal(str(item.get("valor_icms") or "0"))
+        percentual = Decimal(campos["pDif"]) if campos.get("pDif") else None
+    except InvalidOperation:
+        destacado, percentual = Decimal(0), None
+    if destacado > 0:
+        parcela = f", diferimento de {_percentual(percentual)}" if percentual is not None else ""
+        return (f"Diferimento parcial (CST 51{parcela}): crédito do ICMS destacado de {_moeda(item['valor_icms'])}, "
+                "sujeito às condições de apropriação da operação; a parcela diferida não gera crédito.")
+    if percentual is not None and percentual >= 100:
+        return ("ICMS com diferimento total (CST 51): sem imposto destacado, não há crédito; o imposto diferido é "
+                "devido na etapa seguinte, conforme a regra do diferimento.")
+    return ("Dados insuficientes do diferimento (CST 51): confira vICMSOp, pDif e vICMS no XML antes de definir "
+            "o crédito.")
 
 
 def _ressalva_credito(item: dict, erros: list[str]) -> str:
@@ -332,12 +380,15 @@ def _impostos_na_entrada(item: dict, ctx: _Contexto, linha: dict | None, detalhe
                             + (" Loja do Simples: confirme a forma de cálculo do diferencial (LC 123/2006, art. 13,"
                                " § 1º, XIII, h)." if ctx.regime in ("simples_nacional", "mei") else ""))
         elif (revenda and not _com_st(item) and str(item.get("cfop", "")).startswith("6")
-              and (na_st or (na_st is None and item.get("cest")))
-              and (st_entrada := st_na_entrada(item, aliquota, iva, referencia if na_st else None))):
+              and na_st is True
+              and (st_entrada := st_na_entrada(item, aliquota, iva, referencia))):
             detalhes.append(st_entrada["texto"])
-            if na_st and cfop and cfop.endswith(".102"):
+            if cfop and cfop.endswith(".102"):
                 cfop = cfop[:2] + "403"
                 motivo = "Compra para comercialização de mercadoria na ST em SP (pela tabela da loja), operação interestadual."
+        elif revenda and na_st is None and item.get("cest") and not _com_st(item) and str(item.get("cfop", "")).startswith("6"):
+            detalhes.append("Enquadramento em ST a confirmar. Confira a descrição, o segmento e a vigência da regra em SP "
+                            "antes de orientar o recolhimento (Convênio ICMS 142/18 e RICMS/SP, art. 426-A).")
     elif ctx.interna and na_st and revenda and not _com_st(item):
         detalhes.append("Tabela da loja indica ST em SP, mas o fornecedor paulista não reteve o ICMS-ST: confirme "
                         "se ele é o substituto tributário ou se a retenção ocorreu em etapa anterior (CST 60).")

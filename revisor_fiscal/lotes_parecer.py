@@ -5,9 +5,12 @@ from collections.abc import Callable, Iterator
 import hashlib
 import re
 
-from . import parametros, tabela_loja, pesquisa_web
+from . import pmpf_pesquisa, parametros, tabela_loja, pesquisa_web
 from .parametros_analista import premissa as premissa_analista
-from .llm_analyzer import INSTRUCOES, PARAMETROS_PARECER, AnalisadorContextual, ParecerInconsistente, ParecerIndisponivel, _preparar_contexto
+from .llm_analyzer import (
+    INSTRUCOES, PARAMETROS_PARECER, AnalisadorContextual, ParecerInconsistente, ParecerIndisponivel,
+    _preparar_contexto, gerar_com_origem,
+)
 from .fundamentos_deterministicos import contexto_interpretativo, gerar_fundamentos
 from .memoria_parecer import MemoriaParecer
 from .tolerancias import premissa_tolerancias, tolerancias_da_revisao
@@ -82,6 +85,7 @@ def parametros_do_parecer(dados: dict, config: dict | None = None) -> dict:
 def _gerar_por_grupos_ia(dados: dict, analisador: AnalisadorContextual, salvar: Callable[[], None], *, concorrencia: int = 2) -> tuple[str, list[str]]:
     """Reutiliza grupos concluídos com o mesmo contexto, provedor e modelo."""
     ordem = {}
+    itens_por_grupo = {}
     pendentes = deque()
     posicoes = {item['numero']: i for i, item in enumerate(dados['itens'])}
     subdivididos = dados.setdefault('grupos_subdivididos', [])
@@ -102,6 +106,7 @@ def _gerar_por_grupos_ia(dados: dict, analisador: AnalisadorContextual, salvar: 
                 agendar(individual)
             return
         ordem[chave] = posicoes[numeros[0]] if numeros else 0
+        itens_por_grupo[chave] = numeros
         if chave in parciais:
             concluidos.extend(numeros)
         else:
@@ -116,7 +121,7 @@ def _gerar_por_grupos_ia(dados: dict, analisador: AnalisadorContextual, salvar: 
         while True:
             while pendentes and falha is None and len(ativos) < concorrencia:
                 chave, numeros, grupo = pendentes.popleft()
-                tarefa = executor.submit(analisador.gerar_contextual, grupo)
+                tarefa = executor.submit(gerar_com_origem, analisador, grupo)
                 ativos[tarefa] = (chave, numeros, grupo)
             if not ativos:
                 break
@@ -146,10 +151,26 @@ def _gerar_por_grupos_ia(dados: dict, analisador: AnalisadorContextual, salvar: 
     chaves = sorted(ordem, key=ordem.__getitem__)
     textos = [parciais[chave][0] for chave in chaves]
     referencias = [fonte for chave in chaves for fonte in parciais[chave][1]]
+    dados["respostas_ia_parecer"] = [
+        {"itens": itens_por_grupo[chave], **(parciais[chave][2] if len(parciais[chave]) > 2 else
+         {"provedor": None, "modelo": None, "via_reserva": None})}
+        for chave in chaves
+    ]
     dados["parametros_parecer"] = parametros_do_parecer(dados, config_atual())
     dados.pop("grupos_subdivididos", None)
     dados.pop("pareceres_parciais", None)
     return "\n\n".join(textos), list(dict.fromkeys(referencias))
+
+
+def campos_origem_parecer(dados: dict) -> dict[str, str]:
+    """Resume a autoria do parecer sem atribuir uma resposta legada ao provedor configurado."""
+    if not dados.get("parecer_usa_ia"):
+        return {"origem_parecer": "motor", "modelo_parecer": "regras determinísticas"}
+    origens = {(r["provedor"], r["modelo"]) for r in dados.get("respostas_ia_parecer", [])}
+    if len(origens) > 1:
+        return {"origem_parecer": "misto", "modelo_parecer": "múltiplas origens"}
+    provedor, modelo = next(iter(origens), (None, None))
+    return {"origem_parecer": provedor or "nao_registrada", "modelo_parecer": modelo or "modelo não registrado"}
 
 
 def config_atual() -> dict:
@@ -175,13 +196,28 @@ def _registro_parametros(config: dict) -> dict:
 def gerar_por_grupos(dados: dict, analisador: AnalisadorContextual | None, salvar: Callable[[], None], *, concorrencia: int = 2) -> tuple[str, list[str]]:
     """Combina fundamentos mecânicos locais com análise IA apenas interpretativa."""
     config = parametros.carregar()
+    dados.pop("respostas_ia_parecer", None)
     if config["instrucoes"]:
         dados["instrucoes_revisor"] = config["instrucoes"]
     else:
         dados.pop("instrucoes_revisor", None)
     buscar = getattr(analisador, "pesquisar", None)
-    if config["pesquisa_web"] and buscar is not None and "pesquisa_web" not in dados:
-        pesquisa_web.pesquisar(dados, buscar)  # retomada não repete: o registro fica em dados
+    if config["pesquisa_web"] and callable(buscar):
+        # Linha de pauta de bebidas que o recorte local não tem: a IA pesquisa a portaria vigente.
+        pmpf_pesquisa.aplicar(dados, buscar, resolver=pesquisa_web.url_final)
+    if config["pesquisa_web"] and callable(buscar) and "pesquisa_web" not in dados:
+        provedor_busca = getattr(buscar, "__self__", None)
+        provedor = getattr(provedor_busca, "provedor", None)
+        modelo = getattr(provedor_busca, "modelo", None)
+        identidade = (provedor, modelo) if isinstance(provedor, str) and isinstance(modelo, str) else None
+        pesquisa_web.pesquisar(dados, buscar, identidade_cache=identidade)  # retomada usa o registro em dados
+    if "pesquisa_web" in dados:
+        dados["estado_pesquisa_fiscal"] = ("pesquisa registrada" if dados["pesquisa_web"].get("perguntas")
+                                         else "sem perguntas elegíveis")
+    elif config["pesquisa_web"]:
+        dados["estado_pesquisa_fiscal"] = "provedor sem pesquisa web"
+    else:
+        dados["estado_pesquisa_fiscal"] = "pesquisa web desativada"
     fundamento = gerar_fundamentos(dados)
     contexto = contexto_interpretativo(dados)
     dados["parecer_deterministico"] = fundamento
@@ -189,7 +225,8 @@ def gerar_por_grupos(dados: dict, analisador: AnalisadorContextual | None, salva
     dados["parecer_usa_ia"] = bool(contexto.get("itens"))
 
     def salvar_contexto(*, persistir: bool = True) -> None:
-        for chave in ("grupos_subdivididos", "pareceres_parciais", "progresso_parecer", "parametros_parecer"):
+        for chave in ("grupos_subdivididos", "pareceres_parciais", "progresso_parecer",
+                      "parametros_parecer", "respostas_ia_parecer"):
             if chave in contexto:
                 dados[chave] = contexto[chave]
             else:

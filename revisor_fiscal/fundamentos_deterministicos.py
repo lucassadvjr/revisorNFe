@@ -14,6 +14,7 @@ COBERTURAS_DETERMINISTICAS = {
     "ICMS-ST": "ICMS_ST",
     "Carga efetiva × declarada": "CARGA_EFETIVA",
     "Alíquota interestadual": "ALIQUOTA_INTERESTADUAL",
+    "Alíquota interna de MG": "MG_ALIMENTOS_ALIQUOTA",
     "IBS/CBS (cálculo)": "IBSCBS",
     "PIS/COFINS (cálculo)": "PIS_COFINS",
     "IPI (cálculo)": "IPI",
@@ -24,7 +25,7 @@ COBERTURAS_DETERMINISTICAS = {
     "CFOP × operação": "CFOP",
 }
 REGRAS_DETERMINISTICAS = frozenset({
-    *COBERTURAS_DETERMINISTICAS.values(), "CHAVE_ACESSO", "CNPJ", "PROTOCOLO",
+    *COBERTURAS_DETERMINISTICAS.values(), "MG_ARROZ_ALIQUOTA", "BASE_MVA_MG", "CHAVE_ACESSO", "CNPJ", "PROTOCOLO",
     "TOTAIS", "PRODUTO",
 })
 
@@ -32,9 +33,21 @@ CONFERENCIAS_ICMS = {
     "ICMS_PROPRIO": ("conferencia_icms", "vICMS", ("vBC", "pICMS", "vICMS")),
     "BASE_ICMS": ("conferencia_base_icms", "vBC", ("base_integral", "vBC")),
     "ICMS_ST": ("conferencia_icms_st", "vICMSST", ("vBCST", "pICMSST", "vICMS", "vICMSST")),
+    "BASE_MVA_MG": ("conferencia_base_mva", "vBCST",
+                    ("base_operacao", "pMVAST", "pRedBCST", "vBCST")),
     "BASE_MVA": ("conferencia_base_mva", "vBCST",
                  ("vProd", "vFrete", "vSeg", "vOutro", "vIPI", "base_operacao", "pMVAST", "pRedBCST", "vBCST")),
 }
+
+
+def _referencia_aliquota_mg(item: dict[str, Any]) -> str:
+    conf = item.get("conferencia_aliquota_interna_mg") or {}
+    if not conf:
+        return "Referência detalhada indisponível nesta revisão."
+    if conf.get("motivo"):
+        return conf["motivo"] + "."
+    produto = str(conf.get("produto") or "arroz").capitalize()
+    return f"{produto}: pICMS do XML {conf.get('pICMS', 'ausente')}%; referência {conf.get('esperada', 'ausente')}%."
 
 
 def _texto_evidencia(regra: str, item: dict[str, Any], dados: dict[str, Any]) -> str:
@@ -57,7 +70,9 @@ def _texto_evidencia(regra: str, item: dict[str, Any], dados: dict[str, Any]) ->
                 f"{carga.get('base_aplicada_percentual')}% da integral.")
     if regra == "ALIQUOTA_INTERESTADUAL":
         conf = item.get("conferencia_aliquota_interestadual", {})
-        return (f"Origem {conf.get('origem')}; pICMS {conf.get('pICMS')}%; UF {dados.get('uf_emitente')} → SP; "
+        if conf.get("motivo"):
+            return conf["motivo"]
+        return (f"Origem {conf.get('origem')}; pICMS {conf.get('pICMS')}%; UF {dados.get('uf_emitente')} → {dados.get('uf_destinatario', 'SP')}; "
                 f"alíquota esperada {conf.get('esperada')}%.")
     if regra == "PIS_COFINS":
         conf = item.get("conferencia_pis_cofins", {})
@@ -76,6 +91,8 @@ def _texto_evidencia(regra: str, item: dict[str, Any], dados: dict[str, Any]) ->
     if regra == "GRUPO_ICMS":
         return (f"Grupo declarado: {item.get('grupo_icms') or 'ausente'}; "
                 f"CST: {item.get('cst') or 'ausente'}; CSOSN: {item.get('csosn') or 'ausente'}.")
+    if regra in {"MG_ALIMENTOS_ALIQUOTA", "MG_ARROZ_ALIQUOTA"}:
+        return _referencia_aliquota_mg(item)
     if regra in CONFERENCIAS_ICMS:
         chave, _, campos = CONFERENCIAS_ICMS[regra]
         conferencia = item.get(chave, {})
@@ -115,6 +132,9 @@ def _conclusao(estado: str, regra: str, item: dict[str, Any]) -> str:
                     f"declarada {carga['carga_nominal']}%.")
         return (f"Divergência identificada. Carga efetiva {carga.get('carga_efetiva')}% e declarada "
                 f"{carga.get('carga_nominal')}%; confira vBC e a composição da base.")
+    if regra in {"MG_ALIMENTOS_ALIQUOTA", "MG_ARROZ_ALIQUOTA"}:
+        rotulo = {"verificado": "Alíquota coincide com a referência", "divergente": "Alíquota diverge da referência"}
+        return rotulo.get(estado, "Alíquota inconclusiva") + ". " + _referencia_aliquota_mg(item)
     if regra in CONFERENCIAS_ICMS:
         chave, campo, _ = CONFERENCIAS_ICMS[regra]
         conferencia = item.get(chave, {})
@@ -135,6 +155,15 @@ def _conclusao(estado: str, regra: str, item: dict[str, Any]) -> str:
     return "A conferência não permite conclusão com os dados ou limites disponíveis."
 
 
+def _regra_do_item(regra: str, item: dict[str, Any]) -> str:
+    if regra == "BASE_MVA" and (item.get("conferencia_base_mva") or {}).get("dispositivo"):
+        return "BASE_MVA_MG"
+    if (regra == "MG_ALIMENTOS_ALIQUOTA"
+            and (item.get("conferencia_aliquota_interna_mg") or {}).get("produto") == "arroz"):
+        return "MG_ARROZ_ALIQUOTA"
+    return regra
+
+
 def gerar_fundamentos(dados: dict[str, Any]) -> str:
     """Redige evidência, critério e conclusão para cobertura determinística e achados globais."""
     linhas: list[str] = []
@@ -145,6 +174,7 @@ def gerar_fundamentos(dados: dict[str, Any]) -> str:
             if nome not in cobertura:
                 continue
             estado = str(cobertura[nome])
+            regra_id = _regra_do_item(regra_id, item)
             regra = REGRAS[regra_id]
             linhas.extend((
                 f"Item {numero} · {nome} ({estado}) · {regra.fonte} · vigência: {regra.vigencia}.",
@@ -163,7 +193,7 @@ def gerar_fundamentos(dados: dict[str, Any]) -> str:
                 or achado.get("severidade") == "cobertura"):
             continue
         decisao = dados.get("decisoes_alertas", {}).get(achado.get("mensagem"))
-        if not decisao and achado.get("item") is not None and achado.get("regra") in COBERTURAS_DETERMINISTICAS.values():
+        if not decisao and achado.get("item") is not None and achado.get("regra") in {*COBERTURAS_DETERMINISTICAS.values(), "BASE_MVA_MG", "MG_ARROZ_ALIQUOTA"}:
             continue  # a cobertura acima já detalha essa mesma verificação do item
         regra = REGRAS[achado["regra"]]
         item = achado.get("item")

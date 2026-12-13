@@ -31,9 +31,44 @@ class Referencia:
     unidades_por_pack: int
 
 
+@dataclass(frozen=True)
+class ReferenciaUnidade:
+    """Linha com preço por unidade, identificada como na portaria: CEST, embalagem, faixa de volume e marca.
+
+    `marcas` são palavras que precisam estar todas na descrição do XML; `excluir` afasta variantes com linha própria.
+    """
+
+    linha: str
+    tabela: str
+    cest: str
+    ncm: str
+    embalagem: str
+    volume_min: int
+    volume_max: int
+    marcas: tuple[str, ...]
+    preco: Decimal
+    excluir: tuple[str, ...] = ("ZERO", "CERO", "SEM ACUCAR", "PACK")
+
+
 REFERENCIAS = (
     Referencia("1.43", "0301002", "COCA COLA ZERO LATA 350 ML PACK 6", Decimal("26.73"), 6),
     Referencia("1.44", "0301001", "COCA COLA ZERO PET 600 ML PACK 6", Decimal("35.75"), 6),
+)
+# Conferidas em 12/12/2026 no portal da SEFAZ-SP (nota real Ambev de 11/12/2026). As linhas de "PACK**" ficam de
+# fora: valem só para pack cujas unidades não têm GTIN próprio.
+ANEXO_REFRIGERANTES = "Anexo I, Capítulo I, Tabela 2 (AMBEV)"
+ANEXO_CERVEJAS = "Anexo III, Capítulo I, Tabela 1 (AMBEV)"
+REFERENCIAS_UNIDADE = (
+    ReferenciaUnidade("2.19", ANEXO_REFRIGERANTES, "0301001", "22021000", "PET", 401, 660,
+                      ("GUARANA", "ANTARCTICA"), Decimal("5.91")),
+    ReferenciaUnidade("2.21", ANEXO_REFRIGERANTES, "0301001", "22021000", "PET", 1201, 1750,
+                      ("GUARANA", "ANTARCTICA"), Decimal("8.17")),
+    ReferenciaUnidade("2.34", ANEXO_REFRIGERANTES, "0301001", "22021000", "PET", 401, 660,
+                      ("H2OH",), Decimal("5.46"), excluir=("PACK",)),  # nota (12): todos os sabores
+    ReferenciaUnidade("1.125", ANEXO_CERVEJAS, "0302103", "22030000", "LATA", 311, 360,
+                      ("CORONA",), Decimal("6.83")),
+    ReferenciaUnidade("1.165", ANEXO_CERVEJAS, "0302103", "22030000", "LATA", 311, 360,
+                      ("ORIGINAL",), Decimal("5.69")),  # "OUTRAS AMBEV", nota (6) inclui Antarctica Original
 )
 
 
@@ -48,16 +83,86 @@ def _decimal(texto: str | None, casas: int = 2) -> Decimal | None:
     return Decimal(texto)
 
 
+def _volume_ml(descricao: str) -> int | None:
+    """350ML, 600 ML, 1,5L ou 'PET 1,5' (litros sem unidade) → mililitros."""
+    texto = unicodedata.normalize("NFKD", descricao).upper()
+    if achado := re.search(r"(\d+(?:[.,]\d+)?)\s*(ML|L)\b", texto):
+        numero = Decimal(achado[1].replace(",", "."))
+        return int(numero if achado[2] == "ML" else numero * 1000)
+    if achado := re.search(r"\b(?:PET|LATA|LT|VIDRO)\s+(\d[.,]\d{1,2})\b", texto):
+        return int(Decimal(achado[1].replace(",", ".")) * 1000)
+    return None
+
+
+def _embalagem(descricao: str) -> str | None:
+    palavras = set(_normalizar(descricao).split())
+    if palavras & {"LATA", "LT"}:
+        return "LATA"
+    return "PET" if "PET" in palavras else None
+
+
+def _linha_unidade(item: Item) -> ReferenciaUnidade | None:
+    """Uma única linha por CEST, NCM, embalagem, faixa de volume e marca; ambiguidade não decide."""
+    descricao = f" {_normalizar(item.descricao)} "
+    volume, embalagem = _volume_ml(item.descricao), _embalagem(item.descricao)
+    candidatas = [
+        r for r in REFERENCIAS_UNIDADE
+        if r.cest == item.cest and r.ncm == item.ncm and r.embalagem == embalagem and volume is not None
+        and r.volume_min <= volume <= r.volume_max and all(f" {m} " in descricao for m in r.marcas)
+        and not any(f" {x} " in descricao for x in r.excluir)
+    ]
+    return candidatas[0] if len(candidatas) == 1 else None
+
+
+def _valor_operacao_maximo(item: Item) -> Decimal | None:
+    """vProd + encargos do item (vOutro, IPI, frete, seguro): maior valor possível da operação para o art. 2º, III."""
+    total = _decimal(item.v_prod)
+    if total is None:
+        return None
+    for texto in (item.v_outro, item.v_ipi, item.v_frete, item.v_seg):
+        if texto is not None:
+            parcela = _decimal(texto)
+            if parcela is None:
+                return None
+            total += parcela
+    return total
+
+
+def _referencia_por_unidade(nota: Nota, item: Item, dados: dict[str, str]) -> dict[str, str]:
+    ref = _linha_unidade(item)
+    if ref is None:
+        return {**dados, "motivo": "Marca, embalagem, descrição e CEST precisam identificar uma única linha do recorte.", "fora_recorte": "sim"}
+    dados = {**dados, "fonte": FONTE, "ato": f"Portaria SRE 27/2026, {ref.tabela}", "linha": ref.linha,
+             "vigencia_inicio": INICIO.isoformat(), "vigencia_fim": FIM.isoformat(), "consulta_em": "2026-12-12",
+             "produto": " + ".join(ref.marcas), "preco": f"{ref.preco:.2f}", "unidade_preco": "unidade",
+             "q_com": item.q_com or "", "u_com": item.u_com or "", "q_trib": item.q_trib or "", "u_trib": item.u_trib or ""}
+    unidades = _decimal(item.q_trib, 4)
+    if (item.u_trib or "").upper() not in UNIDADES_AVULSAS or unidades is None or unidades <= 0 or unidades % 1:
+        return {**dados, "motivo": "A quantidade tributável deve estar em unidades inteiras para aplicar o preço por unidade."}
+    if any(texto is not None and _decimal(texto, casas) != 0 for texto, casas in (
+        (item.reducao_st, 4), (item.v_desc, 2), (item.v_icms_deson, 2),
+    )):
+        return {**dados, "motivo": "O recorte exige revisão manual quando há redução, desconto ou desoneração."}
+    valor = _valor_operacao_maximo(item)
+    if valor is None or valor <= 0:
+        return {**dados, "motivo": "Valor da operação ausente ou inválido no XML."}
+    base = (unidades * ref.preco).quantize(CENTAVO, rounding=ROUND_HALF_UP)
+    return {**dados, "unidades": str(int(unidades)), "valor_operacao": f"{valor:.2f}",
+            "limite_operacao": f"{base * PERCENTUAL_LIMITE_OPERACAO:.3f}", "valor_pmpf": f"{base:.2f}"}
+
+
 def _referencia_operacao(nota: Nota, item: Item) -> dict[str, str]:
     dados = {"emissao": nota.emissao.isoformat() if nota.emissao else ""}
     if (nota.uf_emitente, nota.uf_destinatario, nota.finalidade_nfe) != ("SP", "SP", "1") or item.cfop not in {"5401", "5403"}:
         return {**dados, "motivo": "Recorte local: saída interna normal com CFOP 5401 ou 5403.", "fora_recorte": "sim"}
     if (item.cst not in {"10", "30", "70"} and item.csosn not in {"201", "202", "203"}) or validar_grupo_icms(item):
         return {**dados, "motivo": "O grupo ICMS deve indicar retenção de ST na operação atual."}
-    if item.ncm != "22021000":
-        return {**dados, "motivo": "NCM fora do recorte local de refrigerantes.", "fora_recorte": "sim"}
+    if item.ncm not in {"22021000", "22030000"}:
+        return {**dados, "motivo": "NCM fora do recorte local de refrigerantes e cervejas.", "fora_recorte": "sim"}
     if nota.emissao is None or not INICIO <= nota.emissao <= FIM:
         return {**dados, "motivo": "Edição local sem cobertura para a data de emissão.", "fora_recorte": "sim"}
+    if _linha_unidade(item) is not None or item.ncm == "22030000":
+        return _referencia_por_unidade(nota, item, dados)
 
     candidatos = [
         ref for ref in REFERENCIAS

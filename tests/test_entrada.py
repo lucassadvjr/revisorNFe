@@ -74,6 +74,27 @@ def test_credito_conforme_loja(contexto, trecho):
     assert trecho in orientar_entrada(_dados(**contexto))["itens"][0]["credito"]
 
 
+@pytest.mark.parametrize(("uf", "cfop_saida", "cfop_entrada", "aliquota"), [
+    ("SP", "5101", "1.102", "18.00"),
+    ("PR", "6102", "2.102", "4.00"),
+])
+def test_simples_separa_destaque_de_credito(uf: str, cfop_saida: str, cfop_entrada: str, aliquota: str) -> None:
+    """O destaque continua na conferência, com crédito zero para a loja no Simples."""
+    dados = _dados({"cfop": cfop_saida, "valor_icms": aliquota, "carga_nominal_xml": aliquota},
+                   uf_emitente=uf, regime_destinatario="simples_nacional")
+    item = orientar_entrada(dados)["itens"][0]
+    assert item["cfop_entrada"] == cfop_entrada
+    assert f"ICMS próprio no XML R$ {aliquota.replace('.', ',')}" in item["fornecedor"]
+    assert "crédito de ICMS na entrada de R$ 0,00" in item["credito"]
+
+
+def test_credito_pendente_sem_regime_do_destinatario() -> None:
+    """O relatório não autoriza crédito antes de confirmar o regime da loja."""
+    item = orientar_entrada(_dados(regime_destinatario="a_confirmar"))["itens"][0]
+    assert "Confirme o regime da loja" in item["credito"]
+    assert "R$ 18,00" not in item["credito"]
+
+
 def test_credito_sem_destaque_st_e_simples():
     assert "ICMS-ST" in orientar_entrada(_dados({"cfop": "5405", "cst": "60"}))["itens"][0]["credito"]
     assert "Sem ICMS destacado" in orientar_entrada(_dados({"cst": "40", "valor_icms": None}))["itens"][0]["credito"]
@@ -150,3 +171,58 @@ def test_combustivel_tem_cfop_de_entrada_proprio(cfop, finalidade, esperado, tre
     dados = _dados({"cfop": cfop, "cst": "61"}, finalidade_compra=finalidade, uf_emitente="MG" if cfop[0] == "6" else "SP")
     item = orientar_entrada(dados)["itens"][0]
     assert item["cfop_entrada"] == esperado and trecho in item["motivo"]
+
+
+def _credito(item, **extras):
+    return orientar_entrada(_dados(item, **extras))["itens"][0]["credito"]
+
+
+SIMPLES = {"cst": None, "valor_icms": None, "credito_simples": "25.00", "percentual_credito": "2.50"}
+
+
+@pytest.mark.parametrize("csosn", ["101", "900"])
+@pytest.mark.parametrize("finalidade", ["revenda", "industrializacao"])
+def test_credito_do_simples_so_para_comercializar_ou_industrializar(csosn, finalidade) -> None:
+    item = {**SIMPLES, "csosn": csosn}
+    assert "Crédito do Simples permitido: R$ 25,00" in _credito(item, finalidade_compra=finalidade)
+
+
+@pytest.mark.parametrize("finalidade", ["ativo", "uso_consumo"])
+def test_credito_do_simples_nao_vale_para_ativo_nem_uso_consumo(finalidade) -> None:
+    texto = _credito({**SIMPLES, "csosn": "101"}, finalidade_compra=finalidade)
+    assert "permitido" not in texto and ("art. 23" in texto or "uso e consumo" in texto)
+
+
+def test_credito_do_simples_sem_finalidade_fica_em_aberto() -> None:
+    texto = _credito({**SIMPLES, "csosn": "101"}, finalidade_compra="")
+    assert "permitido" not in texto and "Informe a finalidade" in texto
+
+
+@pytest.mark.parametrize("csosn", ["201", "202"])
+def test_csosn_com_st_separa_credito_proprio_da_retencao(csosn) -> None:
+    item = {**SIMPLES, "csosn": csosn, "cfop": "5405"}
+    if csosn == "202":
+        item.pop("credito_simples"), item.pop("percentual_credito")
+    texto = _credito(item)
+    assert "ICMS-ST" in texto
+    if csosn == "201":
+        assert "R$ 25,00" in texto and "vCredICMSSN" in texto  # o valor informado não some
+    else:
+        assert "sem permissão de crédito" in texto
+
+
+def test_diferimento_parcial_mostra_o_destaque_e_avalia_o_credito() -> None:
+    item = {"cst": "51", "valor_icms": "8.40",
+            "conferencia_diferimento": {"estado": "verificado", "campos": {"vICMSOp": "21.00", "pDif": "60.0000",
+                                                                            "vICMSDif": "12.60", "vICMS": "8.40"}}}
+    texto = _credito(item)
+    assert "sem imposto destacado" not in texto
+    assert "R$ 8,40" in texto and "parcial" in texto and "60" in texto
+
+
+def test_diferimento_total_e_dados_insuficientes() -> None:
+    total = {"cst": "51", "valor_icms": "0.00",
+             "conferencia_diferimento": {"campos": {"vICMSOp": "21.00", "pDif": "100.0000", "vICMSDif": "21.00", "vICMS": "0.00"}}}
+    assert "diferimento total" in _credito(total)
+    faltando = {"cst": "51", "valor_icms": None, "conferencia_diferimento": {"estado": "inconclusivo", "campos": {"pDif": None}}}
+    assert "insuficientes" in _credito(faltando)

@@ -16,6 +16,7 @@ class Beneficio:
     csts: frozenset[str]
     simples: bool
     dispositivo: str = ""
+    descricao_abreviada: str = ""
 
 
 # TODO: importar todas as linhas, condições e vigências das versões da Tabela cBenef SP.

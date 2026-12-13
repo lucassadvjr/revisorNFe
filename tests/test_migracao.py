@@ -13,6 +13,30 @@ FIXTURES = Path(__file__).parent / "fixtures"
 RAIZ = Path(__file__).resolve().parents[1]
 
 
+def test_painel_e_conexao_recusam_esquema_futuro_sem_modificar(banco_v1, monkeypatch, capsys):
+    import sys
+    import painel
+    from revisor_fiscal.backup import marcar_versao
+    from revisor_fiscal.banco import VERSAO_ESQUEMA
+
+    banco = sqlite3.connect(banco_v1)
+    try:
+        banco.execute(f"PRAGMA user_version = {VERSAO_ESQUEMA + 1}")
+    finally:
+        banco.close()
+    anterior = banco_v1.read_bytes()
+    arquivos = set(banco_v1.parent.iterdir())
+    monkeypatch.setattr(sys, "argv", ["painel.py", "--banco", str(banco_v1)])
+    with pytest.raises(SystemExit) as termino:
+        painel.main()
+    assert termino.value.code == 2
+    assert "mais novo que o suportado" in capsys.readouterr().err
+    with pytest.raises(ValueError, match="mais novo que o suportado"):
+        marcar_versao(banco_v1, VERSAO_ESQUEMA)
+    assert banco_v1.read_bytes() == anterior
+    assert set(banco_v1.parent.iterdir()) == arquivos
+
+
 @pytest.fixture
 def banco_v1(tmp_path):
     caminho = tmp_path / "piloto.sqlite3"

@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
-from .banco import conectar
+from .banco import conectar, validar_versao
 
 
 def copiar(origem: Path, destino: Path) -> None:
@@ -37,9 +37,10 @@ def antes_de_migrar(caminho: Path, versao: int) -> Path | None:
         return None
     with closing(conectar(caminho, somente_leitura=True)) as banco:
         atual = banco.execute("PRAGMA user_version").fetchone()[0]
+        validar_versao(atual, versao)
         tem_revisoes = banco.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='revisoes'").fetchone()
-    if atual >= versao or not tem_revisoes:
+    if atual == versao or not tem_revisoes:
         return None
     destino = caminho.with_name(f"{caminho.stem}-antes-esquema{versao}-{datetime.now():%Y%m%d-%H%M%S}{caminho.suffix}")
     copiar(caminho, destino)
@@ -49,6 +50,8 @@ def antes_de_migrar(caminho: Path, versao: int) -> Path | None:
 def marcar_versao(caminho: Path, versao: int) -> None:
     """Registra a versão do esquema depois que as tabelas foram criadas ou migradas."""
     with closing(conectar(caminho)) as banco, banco:
+        banco.execute("BEGIN IMMEDIATE")
+        validar_versao(banco.execute("PRAGMA user_version").fetchone()[0], versao)
         banco.execute(f"PRAGMA user_version = {int(versao)}")
 
 

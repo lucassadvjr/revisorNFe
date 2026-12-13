@@ -1,6 +1,6 @@
-# Revisor fiscal de NF-e para SP
+# Revisor fiscal de NF-e para SP e MG
 
-Revisa NF-e modelo 55 destinada a empresa paulista. O painel e o CLI compartilham o motor fiscal. O painel acrescenta histórico, conferência manual, consultas cadastrais e parecer por IA.
+Revisa NF-e modelo 55 destinada a empresa em SP. Para destinatários em MG, oferece conferência documental parcial de operações internas e compras de SP para MG; isso não equivale a uma revisão fiscal estadual completa. O painel e o CLI compartilham o motor. O painel acrescenta histórico, conferência manual, consultas cadastrais e parecer por IA.
 
 
 ## Início rápido
@@ -57,6 +57,10 @@ O painel usa `cest-confaz.json`, um snapshot local com 1.475 registros numérico
 
 ### Parecer com Gemini
 
+Provedores externos vêm desativados. No painel, marque **Autorizo o envio de contexto fiscal ao provedor selecionado nesta execução** ao aplicar a configuração. Credenciais no ambiente, no `.env` ou no perfil Windows ficam disponíveis para autenticação. A ativação no terminal exige `--autorizar-ia-externa` com o nome do provedor. Uma reserva entre Gemini e FreeLLMAPI exige também `--reserva-ia-externa` com o segundo provedor. Aplicar uma configuração pelo painel substitui a configuração anterior, incluindo a reserva.
+
+Com a IA externa ativa, o contexto de parecer, sugestões e pesquisa pode incluir descrições, valores e instruções livres. O transporte suprime padrões reconhecíveis de CPF, CNPJ, chave de NF-e e e-mail. Evite nomes, endereços e outros dados pessoais em campos livres, pois essa supressão tem alcance limitado. O fluxo determinístico continua disponível sem IA externa.
+
 Ao enviar um XML pelo formulário, o painel roda a revisão real. Por padrão, usa o catálogo cBenef da SEFAZ-SP, edição 20260901, com 315 códigos convertidos da planilha oficial, e a referência inicial à Portaria SRE 70/2025. A versão do catálogo cobre notas a partir de setembro de 2026 neste projeto. Para datas anteriores, importe a edição correspondente com `--cbenef-json`. A compatibilidade de códigos é uma parte da revisão. O enquadramento do produto e da operação requer conferência. [Tabela oficial cBenef SP](https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cBenef.aspx)
 
 No painel, abra **Configuração de IA**, selecione **Google Gemini**, digite a chave no campo **Chave da API Gemini** e clique em **Aplicar configuração**. Deixe o modelo em branco para usar o padrão. A escolha vale para as próximas revisões e fica em memória até encerrar o servidor. Se quiser usar o Ollama, selecione **Ollama local** e informe o nome do modelo e a porta.
@@ -67,10 +71,10 @@ Crie uma chave no [Google AI Studio](https://aistudio.google.com/apikey). No Pow
 
 ```powershell
 $env:GEMINI_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "Chave Gemini" -AsSecureString)).Password
-python painel.py --banco piloto.sqlite3 --base-legal-json exemplo-base-legal.json
+python painel.py --banco piloto.sqlite3 --base-legal-json exemplo-base-legal.json --autorizar-ia-externa gemini
 ```
 
-Com a variável definida, o painel seleciona `gemini-3.5-flash-lite`. Use `--modelo-gemini` para informar outro modelo compatível ou `--modelo-ollama` para priorizar o modelo local. O Gemini recebe o contexto fiscal estruturado, os achados e as referências. O contexto inclui as descrições dos produtos. O XML bruto permanece local. A chave vai no cabeçalho HTTPS e fica fora do histórico. Se a API recusar a chamada, atingir seu limite ou devolver uma resposta inválida, o painel preserva o parecer simulado e mostra o motivo.
+Nesse comando, o painel seleciona `gemini-3.5-flash-lite`. Use `--modelo-gemini` para informar outro modelo compatível. Para usar apenas um modelo local, inicie com `--modelo-ollama` e o identificador do modelo. O Gemini recebe o contexto fiscal estruturado, os achados e as referências. O XML bruto fica no servidor que executa o Revisor. A chave vai no cabeçalho HTTPS e fica fora do histórico. Se a API recusar a chamada, atingir seu limite ou devolver uma resposta inválida, o painel preserva a revisão e mostra o motivo.
 
 ### Parecer com IA local
 
@@ -90,7 +94,7 @@ O painel encaminha ao Ollama em loopback os códigos fiscais, os achados e as re
 
 O piloto registra a revisão no SQLite e indexa descrições por item. A busca exige mesmo modo de análise, UF do emitente, regimes e CFOP, e exclui o mesmo hash do XML. Seleciona até 100 candidatos, priorizando NCM idêntico e depois os mais recentes. Para códigos distintos com os mesmos seis primeiros dígitos, exige cosseno mínimo de 0,80. Exibe até três casos por item, priorizando NCM exato. O parecer recebe as referências às revisões e as decisões de conferência por alerta do item anterior. Registros sem modo identificado ficam fora da recuperação. Os limites são heurísticas iniciais. Casos anteriores precisam ser reavaliados para a operação e a data atuais.
 
-Para povoar a base legal local, inicie com `python painel.py --base-legal-json exemplo-base-legal.json`. O exemplo contém a Portaria SRE 70/2025 (aplicação a partir de 06/04/2026), os arts. 3º e 39 do Anexo II do RICMS/SP (vinculados pelo campo opcional `cbenef` aos itens que declaram SP020030 ou SP020390, na janela de vigencias.json) e o Convênio ICMS 142/18 (`uf_emitente: "*"`, norma nacional). Use códigos distintos por edição do dispositivo. A reimportação atualiza o registro com o mesmo código. Opcionalmente, informe `ncm` ou `cfop` para limitar a recuperação a itens correspondentes. O painel filtra referências pela UF do emitente e pelo intervalo inclusivo de aplicação. Os resultados indicam dispositivos candidatos à conferência e são registrados no histórico junto da revisão. A consulta atual usa filtros exatos em SQLite.
+Para povoar a base legal local, inicie com `python painel.py --base-legal-json exemplo-base-legal.json`. O exemplo contém a Portaria SRE 70/2025 (aplicação a partir de 06/04/2026), os arts. 3º e 39 do Anexo II do RICMS/SP (vinculados pelo campo opcional `cbenef` aos itens que declaram SP020030 ou SP020390, na janela de vigencias.json) e o Convênio ICMS 142/18 (`uf_emitente: "*"` e `uf_destinatario: "*"`, norma nacional). Use códigos distintos por edição do dispositivo. A reimportação atualiza o registro com o mesmo código. Opcionalmente, informe NCM ou CFOP para limitar a recuperação a itens correspondentes. O campo regra vincula uma referência ao identificador em regras.py. Para dispensar uma consulta específica, associe a regra ao NCM ou ao cBenef correspondente. Cadastros anteriores com cBenef continuam servindo à pesquisa desse código. `uf_destinatario` define a UF cuja legislação se aplica; quando omitida, mantém o escopo legado de destino SP. Use `"*"` explicitamente para norma nacional. Para cadastrar regra de MG aplicável também a compras de outras UFs, use `uf_emitente: "*"` e `uf_destinatario: "MG"`. O painel filtra referências por emitente, destinatário, data e item. Os resultados indicam dispositivos candidatos à conferência e são registrados no histórico junto da revisão. A consulta usa filtros exatos em SQLite.
 
 O painel salva cada revisão concluída por envio de XML em `historico.sqlite3`, com data de emissão, UF do emitente, itens, achados, parecer e referência ao catálogo usado quando disponível. O **Histórico de revisões** lista as 50 mais recentes e permite reabrir o resultado original. O banco guarda os dados extraídos da revisão. O XML bruto, o botão de exemplo e as notas ignoradas ficam fora do histórico. Use `python painel.py --banco caminho.sqlite3` para escolher outro banco.
 
@@ -114,12 +118,13 @@ O motor gera evidências, critérios e conclusões para verificações mecânica
 
 ## Regras e fontes
 
+- **Escopo de MG.** O Revisor ignora compras destinadas a MG oriundas de outras UFs, exceto SP. Para operações internas em MG e compras de SP para MG, o motor executa as verificações mecânicas comuns e compara a alíquota interestadual geral da rota; na operação interna, há um recorte de 12% para arroz, feijão, fubá, farinha de milho e farinha de mandioca. A comparação exige código de origem 0, CST 00, NCM e descrição compatíveis e CFOP 5101/5102. Nas três rotas de MG/SP, conflitos entre UF, CFOP e idDest informado deixam a comparação de alíquota inconclusiva. Fonte do recorte: [RICMS/MG, Anexo I, Parte 1, subitem 4.2](https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/ricms_2023_seco/anexoi2023_2.html). Para a rota interestadual, fontes: [RSF 22/1989](https://legis.senado.leg.br/norma/586152/publicacao) e [RSF 13/2012](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/congresso/rsf-13-2012.htm). Pendências: ampliar e versionar alíquotas e benefícios por mercadoria/operação; validar origem, exceções da alíquota interestadual e autenticidade da FCI; modelar incidência, responsabilidade e MVA legal de ST, DIFAL, crédito e orientação de entrada conforme a legislação mineira. A ausência da FCI é sinalizada também em SP→MG. Com um provedor configurado, o painel gera parecer documental de MG na mesma fila e preserva as verificações do motor se o provedor falhar. Para MG→MG e SP→MG, a base por MVA declarada é recomposta no recorte de revenda com retenção, sem concluir se o percentual ou a própria incidência de ST são devidos. O [Anexo VII do RICMS/MG](https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/ricms_2023_seco/anexovii2023_1.html) e o CEST, isoladamente, não bastam para concluir incidência de ST. A consulta de base legal aceita fontes por UF de destino, e o exemplo inclui referências mineiras para alíquotas e ST.
 - **NCM/CEST.** A amostra de pares cobre apenas o NCM 16010000 e é usada somente na demonstração. A revisão real não usa essa amostra; para validar pares, informe um catálogo do usuário com `--ncm-cest-csv` junto de `--real`. Sem o CSV, o motor real não afirma compatibilidade/incompatibilidade por esse recorte; ainda apresenta as referências do snapshot CEST local e suas limitações. A classificação também depende da descrição oficial da mercadoria. [Convênio ICMS 142/18](https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18)
-- **cBenef.** A checagem paulista roda para emitente de SP a partir de 06/04/2026. Usa uma amostra da tabela de 01/09/2026 e indica casos fora de cobertura. Para CSOSN 103 e 400, a ausência vira alerta para confirmar a natureza da operação. A tabela indica aplicabilidade ao Simples de forma geral. A confirmação do direito ao benefício depende do dispositivo e das condições aplicáveis. A amostra também carece de histórico de vigência por código. [Portaria SRE 70/2025](https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-70-de-2025.aspx) · [Tabela de cBenef SP](https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cBenef.aspx)
+- **cBenef.** A checagem paulista roda para emitente de SP a partir de 06/04/2026. Usa uma amostra da tabela de 01/09/2026 e indica casos fora de cobertura. No destino SP, ausência e compatibilidade são pontos de conferência; no fluxo SP→MG, somente um código declarado é confrontado com o catálogo, sem confirmar sua aplicação interestadual ou na entrada mineira. Para CSOSN 103 e 400, a ausência vira alerta para confirmar a natureza da operação. A tabela indica aplicabilidade ao Simples de forma geral. A confirmação do direito ao benefício depende do dispositivo e das condições aplicáveis. A amostra também carece de histórico de vigência por código. [Portaria SRE 70/2025](https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-70-de-2025.aspx) · [Tabela de cBenef SP](https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cBenef.aspx)
 - **Regime.** Confere a coerência do CRT com o regime informado e o uso de CST ou CSOSN. Para Simples com CRT 2, espera CST. [NT 2024.001](https://www.nfe.fazenda.gov.br/Portal/exibirArquivo.aspx?conteudo=6luq3tpmg08%3D)
 - **Carga efetiva.** Para CST 00 e 20, compara a carga efetiva (vICMS ÷ base integral) com a declarada (pICMS × (1 − pRedBC)). Quando vBC ÷ base integral coincide com o próprio pRedBC, o campo foi preenchido com a base aplicada: o motor emite um único achado `PREDBC_INVERTIDO` (em vez de base e carga divergentes) e usa a carga efetiva nas comparações da cesta (7%) e do art. 39 (12%). Se a carga efetiva do item com SP020030 é 7%, a hipótese alternativa do art. 39 não é aberta. Tolerância de 0,02 p.p. [MOC, Anexo I](https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf)
 - **CEST.** Um apontamento por item. O documento fiscal com mercadoria dos Anexos II a XXVI do Convênio ICMS 142/18 deve conter o CEST mesmo sem ST; sem ST e sem candidato no snapshot, não há alerta. Com ST (CFOP 54xx/64xx, CST 10/30/60/70, CSOSN 201/202/203/500 ou valores de ST), a ausência gera `CEST_AUSENTE_ST`.
-- **Alíquota interestadual.** Para destino SP, espera 12% (RSF 22/1989) ou 4% para origem 1, 2, 3 ou 8 (RSF 13/2012). Exceções da RSF 13/2012 e a FCI não são verificadas. Item com CEST vindo de outra UF sem ST retido gera ponto de conferência sobre a ST na entrada, sem afirmar que ela é devida.
+- **Alíquota interestadual.** Para destino SP e na rota SP→MG, espera 12% (RSF 22/1989) ou 4% para origem 1, 2, 3 ou 8 (RSF 13/2012). Exceções da RSF 13/2012 e a FCI não são verificadas. Item com CEST vindo de outra UF sem ST retido gera ponto de conferência sobre a ST na entrada paulista, sem afirmar que ela é devida.
 - **ST.** Confere a presença de CEST em CFOPs selecionados. A revisão de incidência, MVA, bases, valores e protocolos exige regras adicionais.
 - **Bluesoft na tela.** "Referências do Bluesoft" importa a lista de figuras, as regras de uma figura e o cadastro de produtos (colando o texto ou escolhendo o arquivo), guarda o ramo da loja e diagnostica o cadastro (NCM suspeito, GTIN inválido ou repetido, CEST que não combina com o NCM), com "Manter: está correto" para registrar o que o fiscal validou. Na entrada, o bloco "No Bluesoft" mostra, por item, produto, figura e regra esperados no ERP e o rascunho de cadastro quando o produto não existe. A página /blueajuda traz tutoriais do Bluesoft.
 - **Ferramentas de conferência.** "Ver trecho do XML" no diálogo de conferência (só com o mesmo arquivo da revisão, conferido por SHA-256); "Pesquisar pendências com a IA" nos alertas (ação explícita; as decisões ficam marcadas como da IA); "Tolerâncias das contas" (padrão R$ 0,01; valores maiores aparecem nas premissas do parecer); DANFE de conferência a partir do XML selecionado, para imprimir ou salvar em PDF.
@@ -154,9 +159,15 @@ O parser lê os campos usados pela revisão. A validação do XML contra XSD, a 
 
 Em **Parâmetros do parecer**, no painel, o revisor define orientações da empresa enviadas à IA em cada parecer (até 4.000 caracteres), liga a pesquisa web e ajusta os domínios aceitos como fonte. Os parâmetros ficam em `parametros-parecer.json`, ao lado do banco (fora do Git), e entram no SHA-256 das premissas registrado no parecer (`parametros_parecer.parametros_revisor`). As instruções não substituem as regras do Revisor: a IA continua obrigada a citar só fontes vinculadas e a indicar o dado que falta.
 
-**Pesquisa web (Gemini).** Com a opção ligada e o Gemini configurado, antes do parecer o Revisor faz até 4 perguntas com Google Search, uma por pendência interpretativa (CEST, cBenef, cesta, art. 39, ST na entrada, PMPF) de item sem fonte legal específica. A busca roda sem saída JSON, porque o Gemini não combina de forma estável a ferramenta de pesquisa com resposta estruturada; o parecer em JSON vem depois. As URLs vêm dos metadados da busca, não do texto gerado, e cada endereço é seguido até o destino real. Só páginas dos domínios aceitos viram fonte citável, marcada como **Pesquisa web**, com resumo identificado como gerado por IA; as demais são descartadas e contadas. FreeLLMAPI e Ollama não fazem pesquisa web.
+O roteiro em `PESQUISA_FISCAL.md` entra nas instruções de sistema do parecer e da busca. Ele orienta a pesquisa pela rota, data, finalidade, produto e regra pendente. O parecer registra se a consulta foi executada e usa páginas encontradas como referências candidatas. A data da consulta é registrada separadamente da vigência legal.
+
+**Pesquisa web (Gemini).** Com a opção ligada e o Gemini configurado, antes do parecer o Revisor faz até 4 perguntas com Google Search, uma por pendência interpretativa (CEST, cBenef, cesta, art. 39, ST na entrada em MG ou SP e PMPF) quando faltar fundamento específico. Para uma pendência de ST, referências de benefício no item não dispensam a consulta. A busca roda sem saída JSON, porque o Gemini não combina de forma estável a ferramenta de pesquisa com resposta estruturada; o parecer em JSON vem depois. As URLs vêm dos metadados da busca, não do texto gerado, e cada endereço é seguido até o destino real. Só páginas dos domínios aceitos viram fonte citável, marcada como **Pesquisa web**, com resumo identificado como gerado por IA; as demais são descartadas e contadas. FreeLLMAPI e Ollama não fazem pesquisa web.
 
 **Fundamentação geral do RICMS/SP.** A base legal de exemplo inclui os arts. 37 a 51 (base de cálculo), 52 a 56-C (alíquotas), 59 e 60 (não cumulatividade) e 261 a 267 (disciplina comum da ST), marcados com `"geral": true`. Eles fundamentam regras gerais, mas não bastam para concluir CEST ou cBenef de um produto: para isso o parecer exige fonte específica ou decisão registrada pelo revisor.
+
+### Pauta de bebidas em tempo real
+
+Com a pesquisa web ligada e o Gemini configurado, o item de cerveja ou refrigerante sem linha no recorte local (`pmpf.py`) é pesquisado na portaria SRE vigente antes do parecer (`revisor_fiscal/pmpf_pesquisa.py`). A IA recebe só descrição, NCM, CEST, embalagem, volume e data, nunca a base nem as quantidades da nota. A linha só é aceita com página de `legislacao.fazenda.sp.gov.br` na busca, CEST, embalagem e volume compatíveis, vigência cobrindo a emissão e nenhuma alteração posterior que a revogue. Se o preço achado, multiplicado pelas unidades do XML, fecha a base no centavo, a base fica verificada (origem "pesquisa da IA") e o CEST é confirmado pela linha. Se não fecha, o item fica para conferência com o valor encontrado.
 
 ## Memória de cálculo
 
@@ -239,7 +250,7 @@ Os novos gabaritos exportados pelo painel incluem os regimes usados, o contexto 
 
 ### Fila local e recuperação
 
-Ao revisar pelo painel com histórico e IA configurados, o pedido de parecer é salvo com a revisão. O painel inicia um processo Python para consumir o pedido, mesmo com o navegador fechado. Após reiniciar o painel, use o mesmo banco, provedor e modelo. Uma reserva abandonada pode levar cinco minutos para expirar. Cada grupo salvo é reutilizado. Se o computador cair entre a resposta da API e a gravação, aquele grupo pode consumir cota novamente.
+Ao revisar pelo painel com histórico e IA configurados, o pedido de parecer é salvo com a revisão. O painel inicia um processo Python para consumir o pedido, mesmo com o navegador fechado. Após reiniciar o painel, use o mesmo banco, provedor e modelo. Uma reserva abandonada pode levar cinco minutos para expirar. Cada grupo salvo é reutilizado. O JSON final registra em `respostas_ia_parecer` os itens de cada grupo, o provedor que devolveu a resposta aceita, o modelo usado na solicitação e se houve reserva ou reaproveitamento. Respostas legadas sem esse registro ficam com origem indeterminada. Em roteadores externos, a origem corresponde ao serviço que respondeu ao Revisor. Se o computador cair entre a resposta da API e a gravação, aquele grupo pode consumir cota novamente.
 
 A fila processa até dois grupos de itens simultaneamente por revisão. Use `--concorrencia-ia 1` para limitar o uso a uma chamada por vez. A fila faz até quatro tentativas por ciclo para timeout, HTTP 429, 408, 500, 502, 503 e 504. A espera inicial é de dois minutos para HTTP 429 e de trinta segundos para as demais falhas temporárias, dobrando a cada tentativa. Credencial recusada ou resposta inválida interrompe o pedido para conferência. Após corrigir a configuração, retome a revisão pelo histórico.
 
@@ -256,7 +267,7 @@ Na raiz do projeto, crie um arquivo `.env` em UTF-8 com a linha abaixo e substit
 FREELLM_API_KEY=sua-chave-unificada
 ```
 
-O painel procura o arquivo ao lado de `painel.py`, inclusive quando iniciado de outra pasta. A entrada no arquivo tem prioridade sobre a variável de ambiente. Reinicie o painel e use **Testar IA** com dados sintéticos. O modelo padrão é `auto`. Para instalações em outra porta, defina a variável de ambiente `FREELLM_PORT` antes de iniciar o painel. O adaptador usa a biblioteca padrão Python.
+O painel procura o arquivo ao lado de `painel.py`, inclusive quando iniciado de outra pasta. A entrada no arquivo tem prioridade sobre a variável de ambiente. Inicie com `--autorizar-ia-externa freellm` ou autorize o envio em **Configuração de IA**. Use **Testar modelo aplicado com item fictício** para verificar a configuração. O modelo padrão é `auto`. Para instalações em outra porta, defina a variável de ambiente `FREELLM_PORT` antes de iniciar o painel. O adaptador usa a biblioteca padrão Python.
 
 ### Consistência do parecer
 
@@ -293,8 +304,52 @@ Na revisão real, o painel e o CLI avisam quando faltam menos de 60 dias para o 
 
 O painel aceita apenas `127.0.0.1:<porta>`. A busca de CNAE usa o CNPJ do emitente do XML e o envia à BrasilAPI ou ao CNPJ.ws, conforme o serviço consultado. Consultas bem-sucedidas ficam no SQLite por fornecedor e serviço e podem ser reutilizadas por 30 dias.
 
+### Eventos operacionais
+
+O painel emite na saída de erro linhas JSON com `versao_evento` e data em UTC. Use `revisao_id` e `xml_hash` para cruzar os eventos com o histórico. `revisao_processada` registra modo fiscal, regras com achados, contagens e situação da gravação. `parecer_processado` registra duração, resultado da tentativa e os provedores e modelos das respostas aceitas, inclusive reserva e reaproveitamento. O campo `categoria_falha` contém a classe da falha ou o identificador de recuperação (`TempoSemProgresso` ou `ProcessoEncerrado`). Em eventos de recuperação, a duração é `null` porque a fila não dispõe de uma medição completa da tentativa. Os eventos omitem XML, CNPJ, texto do parecer, dados dos itens, instruções e credenciais. O hash identifica o documento, então aplique aos registros o mesmo controle de acesso usado no histórico.
+
 ### Retenção do histórico local
+
+Se o banco indicar um esquema mais novo que o suportado, use uma versão compatível do Revisor. A inicialização recusa o arquivo antes de aplicar mudanças no esquema.
 
 O banco contém CNPJs, dados da NF-e, decisões e resultados de análises. Liste revisões antigas com `python -m revisor_fiscal.retencao --dias 90` e use `--banco` para apontar para o arquivo escolhido no painel. Acrescente `--aplicar` para remover as revisões listadas e seus registros vinculados. A operação exclui trabalhos ativos da fila e gera um backup verificado antes da remoção. Proteja o backup, pois ele ainda contém os dados removidos do banco ativo.
 
+A retenção remove perfis por CNPJ vinculados a uma revisão excluída e limpa perfis órfãos de execuções anteriores. A prévia informa quantos perfis serão afetados, inclusive quando nenhuma revisão estiver elegível. Perfis sem revisão vinculada ou com origem preservada permanecem disponíveis.
+
 O modo real confere a aritmética de FCP próprio, FCP-ST e FCP-ST retido quando declarados. Usa tolerância local de R$ 0,01. No CST 00 usa vBC e no FCP-ST desconta o FCP próprio, conforme MOC Anexo I. A incidência e a alíquota legal seguem para conferência. FCP diferido fica inconclusivo.
+
+### DeepSeek via EazyData
+
+Em **Configuração de IA**, escolha **DeepSeek via EazyData** e informe a chave emitida pela EazyData. O campo modelo aceita o identificador habilitado na sua conta e sugere `deepseek-v4-1-flash`. Clique em **Aplicar configuração** e em **Testar modelo aplicado com item fictício** antes de revisar notas reais. A chave digitada fica na memória do processo. Para iniciar com o provedor autorizado, use `--autorizar-ia-externa eazydata` e defina `EAZYDATA_API_KEY` e, opcionalmente, `EAZYDATA_MODEL` no ambiente ou no arquivo local `.env`. O parecer envia o contexto fiscal selecionado ao endpoint HTTPS da EazyData.
+
+## Controle de acesso
+
+O painel oferece um único nível de acesso. Na execução local, o painel escuta em loopback e pode ser usado pelos processos da máquina. O acesso direto ao banco segue as permissões do sistema de arquivos. No Render, a senha compartilhada do operador dá acesso ao painel por sessão do navegador ou autenticação Basic.
+
+| Operação | Quem pode executar |
+| --- | --- |
+| Consultar o histórico e abrir uma revisão salva | Quem tem acesso ao painel local ou se autenticou no Render |
+| Registrar decisões, solicitar parecer e alterar configurações ou a tabela fiscal | O operador do painel |
+| Excluir revisões pela retenção e restaurar backups | Quem pode executar os comandos e tem permissão para acessar os arquivos do banco |
+
+A senha do Render identifica o acesso ao serviço. As decisões do painel ficam vinculadas à revisão. Reavalie esse modelo antes de compartilhar o serviço se a operação exigir identidade individual, permissões distintas ou atribuição de cada alteração a uma pessoa.
+
+## Hospedagem no Render
+
+Em um Web Service vinculado à branch main, use o comando de início python painel.py.
+Quando a plataforma fornece RENDER_EXTERNAL_HOSTNAME, o painel escuta em 0.0.0.0 na porta PORT.
+Configure REVISOR_RENDER_PASSWORD como segredo do serviço e use a senha na tela de entrada pelo endereço HTTPS.
+A sessão do navegador dura oito horas. Clientes HTTP podem enviar a autenticação Basic com o usuário revisor.
+Sem esse segredo, somente a verificação de saúde funciona. Configure o caminho de saúde como /healthz.
+A resposta registra o commit informado pela plataforma. Para manter o histórico entre deploys,
+use --banco com um caminho em disco persistente. A execução local continua em 127.0.0.1.
+
+Easter egg (uso privado): o painel procura os arquivos do emulador e as ROMs na pasta `jogo/` ou no caminho de
+`REVISOR_PASTA_JOGO`. No Render, use uma pasta no disco persistente (ex.: `/var/data/jogo`) e envie os arquivos pelo
+shell do serviço. Nenhuma ROM, BIOS ou núcleo vai para o repositório. A página `/jogo` fica atrás da mesma senha do painel. O EmulatorJS e o núcleo FBNeo vêm do CDN oficial (`cdn.emulatorjs.org/stable`); o pacote só precisa das ROMs e, para Neo Geo, do `neogeo.zip`. Com `REVISOR_EMULADOR_LOCAL=1`, usa a pasta `data/` do pacote.
+
+Plano gratuito (sem disco): compacte a pasta `jogo` inteira num único `jogo.zip`, envie-o a uma pasta privada do
+seu Google Drive e defina no Render `REVISOR_DRIVE_JOGO_ID` (ID do arquivo) e `REVISOR_DRIVE_CONTA_SERVICO` (JSON
+da chave de uma conta de serviço com quem o arquivo foi compartilhado). Alternativa: `REVISOR_DRIVE_CLIENT_ID`,
+`REVISOR_DRIVE_CLIENT_SECRET` e `REVISOR_DRIVE_REFRESH_TOKEN` (OAuth `drive.readonly`, exige app publicado). O painel baixa e
+extrai o pacote numa pasta temporária a cada início; enquanto baixa, `/jogo` mostra o progresso.

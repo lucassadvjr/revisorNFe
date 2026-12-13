@@ -146,7 +146,8 @@ def test_saida_invalida_da_ia_vira_502_sem_gravar(conexao) -> None:
     configuracao.analisador = IAFalsa(ParecerIndisponivel("Modelo fora do ar."))
     assert _chamar(cliente, "POST", f"/api/blueajuda/temas/{TEMA['id']}/tutorial", {})[0] == 502
     assert historico.tutorial_blueajuda(TEMA["id"], blueajuda.hash_tema(TEMA)) is None
-    assert configuracao.geracao.acquire(blocking=False)  # lock liberado após a falha
+    # O servidor responde antes de o finally liberar o bloqueio: espera a liberação em vez de presumir.
+    assert configuracao.geracao.acquire(timeout=2)  # lock liberado após a falha
     configuracao.geracao.release()
 
 

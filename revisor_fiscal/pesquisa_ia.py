@@ -24,6 +24,8 @@ CATEGORIAS_PESQUISAVEIS = frozenset({"art39", "cest", "cbenef", "st_entrada"})
 CODIGOS_PESQUISAVEIS = frozenset({"CFOP_ST_SUBSTITUIDO_CST"})
 LOTE = 6
 LIMITE_ALERTAS = 36
+AVISO_LIMITE_BUSCA = ("O Google Search do Gemini atingiu um limite (HTTP 429). "
+                      "A análise foi tentada sem busca na web.")
 CAMPOS_ITEM = ("numero", "descricao", "ncm", "cest", "cfop", "cst", "csosn", "cbenef", "origem", "aliquota", "reducao",
                "base_icms", "valor_icms", "v_prod", "gtin")
 
@@ -32,10 +34,11 @@ def dominio_oficial(url: str) -> bool:
     """Só páginas de governo brasileiro (.gov.br) servem de evidência legal."""
     try:
         partes = urlparse(url)
+        host = partes.hostname or ""
+        return (partes.scheme == "https" and partes.username is None and partes.port in (None, 443)
+                and (host == "gov.br" or host.endswith(".gov.br")))
     except ValueError:
         return False
-    host = (partes.hostname or "").lower()
-    return partes.scheme == "https" and (host == "gov.br" or host.endswith(".gov.br"))
 
 
 def pesquisavel(alerta: str) -> bool:
@@ -87,7 +90,7 @@ INSTRUCOES = (
     "contraria a regra) ou inconclusivo. Use SOMENTE as evidências do alerta e, se houver, páginas oficiais .gov.br "
     "encontradas na busca (id 'web'). Não use memória própria para afirmar lei, alíquota, CEST ou código de benefício. "
     "Decisão correto exige citar o id 'web' (páginas oficiais da busca); divergente exige citar ao menos uma "
-    "evidência. Cite em 'evidencias' os ids usados. Sem base suficiente, responda inconclusivo e diga em dado_faltante "
+    "evidência. Para concluir CEST como correto ou divergente, cite a fonte oficial da busca. Cite em 'evidencias' os ids usados. Sem base suficiente, responda inconclusivo e diga em dado_faltante "
     "qual documento ou dado decidiria. Escreva em português do Brasil, justificativa de até duas frases."
 )
 
@@ -126,7 +129,7 @@ def validar(lote: list[dict], bruto: str, web: list[dict]) -> list[dict]:
         motivo = ""
         if decisao != "inconclusivo" and (not justificativa or not citadas):
             decisao, motivo = "inconclusivo", "A IA não citou evidência válida."
-        elif decisao == "correto" and "web" not in citadas:
+        elif "web" not in citadas and (decisao == "correto" or categoria_de(alerta["codigo"]) == "cest"):
             # O link do motor não prova que a IA leu a norma: "correto" exige página oficial achada pela busca.
             decisao, motivo = "inconclusivo", "Sem página oficial consultada na busca para sustentar o tratamento."
         elif decisao == "correto" and alerta["severidade"] == "erro":
@@ -152,20 +155,30 @@ def pesquisar(analisador, resultado: dict, pendentes: list[str]) -> dict:
     pacote, fora = montar_pacote(resultado, pendentes)
     busca = _busca(analisador)
     decididas, inconclusivas, usou_web = [], [], False
+    aviso_busca_web = None
     for inicio in range(0, len(pacote), LOTE):
         lote = pacote[inicio:inicio + LOTE]
         usuario = json.dumps({"alertas": [{"indice": i, "alerta": a["alerta"], "pergunta": a["pergunta"],
                                            "evidencias": [{k: v for k, v in e.items() if k != "tipo"} for e in a["evidencias"]]}
                                           for i, a in enumerate(lote)]}, ensure_ascii=False)
         web: list[dict] = []
-        if busca is not None:
+        bruto = None
+        if busca is not None and aviso_busca_web is None:
             try:
                 bruto, web = busca.pesquisar_estruturado(INSTRUCOES, usuario, ESQUEMA)
-                usou_web = usou_web or bool(web)
-            except (ParecerIndisponivel, FalhaTemporaria):  # busca indisponível: segue só com o pacote local
-                bruto = analisador.completar(INSTRUCOES, usuario, ESQUEMA)
-        else:
-            bruto = analisador.completar(INSTRUCOES, usuario, ESQUEMA)
+                usou_web = usou_web or any(dominio_oficial(fonte.get("url", "")) for fonte in web)
+            except ParecerIndisponivel as exc:
+                if isinstance(exc, FalhaTemporaria) and exc.status_http == 429:
+                    aviso_busca_web = AVISO_LIMITE_BUSCA
+        if bruto is None:
+            provedor = busca if aviso_busca_web else analisador
+            try:
+                bruto = provedor.completar(INSTRUCOES, usuario, ESQUEMA)
+            except ParecerIndisponivel as exc:
+                if aviso_busca_web:
+                    raise ParecerIndisponivel(f"{aviso_busca_web} A geração sem busca falhou: {exc}") from exc
+                raise
         for decisao in validar(lote, bruto, web):
             (inconclusivas if decisao["decisao"] == "inconclusivo" else decididas).append(decisao)
-    return {"decididas": decididas, "inconclusivas": inconclusivas, "com_o_revisor": fora, "usou_busca_web": usou_web}
+    return {"decididas": decididas, "inconclusivas": inconclusivas, "com_o_revisor": fora,
+            "usou_busca_web": usou_web, "aviso_busca_web": aviso_busca_web}

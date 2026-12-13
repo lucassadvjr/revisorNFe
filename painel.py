@@ -1,20 +1,28 @@
 """Servidor HTTP local do painel de revisão."""
 import argparse
+from base64 import b64encode
+from collections import deque
 import hashlib
+from hmac import compare_digest, digest
 from functools import partial
 import json
 import os
+import tempfile
 import re
+from secrets import token_hex
 import sqlite3
+import socket
 import subprocess
 import traceback
 from dataclasses import asdict, dataclass, field
 from http import HTTPStatus
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 from threading import Lock, Thread, Event
-from revisor_fiscal import backup, fila_ia, parametros, pesquisa_ia
+from revisor_fiscal.conclusao import concluir
+from revisor_fiscal import backup, fila_ia, jogo_drive, parametros, pesquisa_ia
 from revisor_fiscal.banco import VERSAO_ESQUEMA
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -25,13 +33,15 @@ from revisor_fiscal.models import Regime
 from revisor_fiscal.historico import Historico, RevisaoDuplicada
 from revisor_fiscal.embeddings import EmbeddingsIndisponiveis, EmbeddingsOllama
 from revisor_fiscal.llm_analyzer import (
-    MODELO_GEMINI_PADRAO, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, FalhaTemporaria, ParecerIndisponivel, ParecerInconsistente,
+    MODELO_GEMINI_PADRAO, AnalisadorEazyData, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, AnalisadorOpenRouter, FalhaTemporaria, ParecerIndisponivel, ParecerInconsistente,
 )
-from time import perf_counter
+from time import monotonic, perf_counter, time
+from math import ceil
 from revisor_fiscal import tabela_loja
 from revisor_fiscal.cenarios import sugerir_cenarios
 from revisor_fiscal.memoria_parecer import MemoriaParecer
-from revisor_fiscal.lotes_parecer import config_atual, gerar_por_grupos
+from revisor_fiscal.lotes_parecer import campos_origem_parecer, config_atual, gerar_por_grupos
+from revisor_fiscal.auditoria import registrar_parecer, registrar_revisao
 from revisor_fiscal.base_legal import BaseLegal
 from revisor_fiscal.cbenef import Edicao, carregar_edicoes
 from revisor_fiscal.cest import CatalogoCEST
@@ -46,10 +56,22 @@ from revisor_fiscal.tolerancias import PADRAO, Tolerancias, carregar_tolerancias
 RAIZ = Path(__file__).resolve().parent
 CATALOGO_OFICIAL = RAIZ / "cbenef-sp-20260901.json"
 LIMITE_XML = 5 * 1024 * 1024
+ROTA_REVISAO_HISTORICO = r"/api/historico/([1-9][0-9]{0,17})"
+COOKIE_RENDER = "__Host-revisor-sessao"
+DURACAO_SESSAO_RENDER = 8 * 60 * 60
+PAGINAS_RENDER = frozenset({"/", "/revisao", "/historico", "/guia-entrada", "/configuracoes", "/blueajuda"})
 # Finalidade da compra pela loja: muda o CFOP de entrada e o direito ao crédito no ERP.
 FINALIDADES = frozenset({"", *ROTULOS_FINALIDADE})
 ARQUIVOS = {
     "/": ("index.html", "text/html; charset=utf-8"),
+    "/revisao": ("index.html", "text/html; charset=utf-8"),
+    "/historico": ("index.html", "text/html; charset=utf-8"),
+    "/guia-entrada": ("index.html", "text/html; charset=utf-8"),
+    "/configuracoes": ("index.html", "text/html; charset=utf-8"),
+    "/js/rotas.js": ("js/rotas.js", "text/javascript; charset=utf-8"),
+    "/js/movimento.js": ("js/movimento.js", "text/javascript; charset=utf-8"),
+    "/js/circuito.js": ("js/circuito.js", "text/javascript; charset=utf-8"),
+    "/js/arena.js": ("js/arena.js", "text/javascript; charset=utf-8"),
     "/estilo.css": ("estilo.css", "text/css; charset=utf-8"),
     "/js/base.js": ("js/base.js", "text/javascript; charset=utf-8"),
     "/js/formulario.js": ("js/formulario.js", "text/javascript; charset=utf-8"),
@@ -63,6 +85,9 @@ ARQUIVOS = {
     "/danfe.css": ("danfe.css", "text/css; charset=utf-8"),
     # Ajuda do Bluesoft: página própria, sem script nem estilo inline (CSP).
     "/blueajuda": ("blueajuda/blueajuda.html", "text/html; charset=utf-8"),
+    "/jogo": ("jogo/jogo.html", "text/html; charset=utf-8"),
+    "/jogo/jogo.js": ("jogo/jogo.js", "text/javascript; charset=utf-8"),
+    "/jogo/jogo.css": ("jogo/jogo.css", "text/css; charset=utf-8"),
     "/blueajuda/blueajuda.css": ("blueajuda/blueajuda.css", "text/css; charset=utf-8"),
     "/blueajuda/blueajuda.js": ("blueajuda/blueajuda.js", "text/javascript; charset=utf-8"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
@@ -95,12 +120,30 @@ def _chave_gemini() -> str:
     return _chave_configurada("GEMINI_API_KEY") or _chave_configurada("GOOGLE_API_KEY")
 
 
-def _com_reserva(atual: AnalisadorContextual | None) -> AnalisadorContextual | None:
-    if isinstance(atual, AnalisadorFreeLLM) and (chave := _chave_gemini()):
-        return AnalisadorComReserva(atual, AnalisadorGemini(chave))
-    if isinstance(atual, AnalisadorGemini) and (chave := _chave_freellm()):
-        return AnalisadorComReserva(atual, AnalisadorFreeLLM(chave))
-    return atual
+PROVEDORES_EXTERNOS = ("gemini", "freellm", "eazydata", "openrouter")
+
+
+def _analisador_externo(provedor: str, modelo: str | None = None) -> AnalisadorContextual:
+    """Carrega as credenciais do único provedor autorizado na inicialização."""
+    if provedor == "gemini":
+        chave = _chave_gemini()
+        if not chave:
+            try:
+                salvo = credenciais.carregar()
+            except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+                raise ValueError("Chave salva indisponível. Informe a chave da API Gemini no painel.") from None
+            if salvo:
+                chave, modelo_salvo = salvo
+                modelo = modelo or modelo_salvo
+        if not chave:
+            raise ValueError("Defina GEMINI_API_KEY ou configure uma chave Gemini no painel.")
+        return AnalisadorGemini(chave, modelo or MODELO_GEMINI_PADRAO)
+    if provedor == "freellm":
+        return AnalisadorFreeLLM(_chave_freellm())
+    if provedor == "eazydata":
+        return AnalisadorEazyData(_chave_configurada("EAZYDATA_API_KEY"),
+                                  _chave_configurada("EAZYDATA_MODEL") or AnalisadorEazyData.modelo_padrao)
+    return AnalisadorOpenRouter(_chave_configurada("OPENROUTER_API_KEY"))
 
 
 @dataclass
@@ -115,6 +158,7 @@ class ConfiguracaoIA:
             "modelo": analisador.modelo if analisador else "",
             "porta": analisador.porta if isinstance(analisador, AnalisadorOllama) else 11434,
             "gemini_padrao": MODELO_GEMINI_PADRAO,
+            "provedor_reserva": analisador.reserva.provedor if isinstance(analisador, AnalisadorComReserva) else None,
         }
 
 
@@ -123,8 +167,112 @@ def _provedor_com_busca(analisador) -> bool:
     return analisador is not None and pesquisa_ia._busca(analisador) is not None
 
 
+class _TentativasRender:
+    """Janela por processo para a senha compartilhada; não confia em IPs encaminhados."""
+
+    def __init__(self) -> None:
+        self.falhas: deque[float] = deque()
+        self.trava = Lock()
+
+    def conferir(self, recebida: bytes, esperada: bytes) -> tuple[bool, int]:
+        """Retorna se a senha confere e quantos segundos aguardar se bloqueada."""
+        with self.trava:
+            agora = monotonic()
+            while self.falhas and self.falhas[0] <= agora - 60:
+                self.falhas.popleft()
+            if len(self.falhas) >= 10:
+                return False, ceil(self.falhas[0] + 60 - agora)
+            if compare_digest(recebida, esperada):
+                return True, 0
+            self.falhas.append(agora)
+            return False, 0
+
+
+# Easter egg privado (KOF '98 pelo EmulatorJS): arquivos do usuário em jogo/, nunca distribuídos pelo projeto.
+# REVISOR_PASTA_JOGO aponta para outra pasta (ex.: disco persistente do Render, fora do repositório).
+PASTA_JOGO = Path(os.environ.get("REVISOR_PASTA_JOGO") or RAIZ / "jogo")
+TIPOS_JOGO = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json",
+              ".wasm": "application/wasm", ".zip": "application/zip", ".data": "application/octet-stream",
+              ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2"}
+# O emulador precisa de WebAssembly, workers e estilos inline; só a página /jogo recebe essa política.
+# Por padrão o EmulatorJS (código e núcleos) vem do CDN oficial; as ROMs continuam saindo só deste servidor.
+# REVISOR_EMULADOR_LOCAL=1 usa a pasta data/ do pacote em vez do CDN.
+CDN_EMULADOR = "https://cdn.emulatorjs.org/stable/data/"
+_CDN = "https://cdn.emulatorjs.org"
+CSP_JOGO = (f"default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob: {_CDN}; "
+            f"worker-src 'self' blob:; style-src 'self' 'unsafe-inline' {_CDN}; img-src 'self' data: blob: {_CDN}; "
+            f"media-src 'self' blob:; connect-src 'self' blob: data: {_CDN}; font-src 'self' data: {_CDN}; "
+            "base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+
+
+# Jogos de Neo Geo exigem a BIOS neogeo.zip; os demais (ex.: CPS1 como sf2) rodam sem ela no FBNeo.
+JOGOS_NEOGEO = {"kof94", "kof95", "kof96", "kof97", "kof98", "kof99", "kof2000", "kof2001", "kof2002",
+                "mslug", "mslug2", "mslugx", "mslug3", "samsho2", "garou", "rbff2"}
+NOMES_JOGOS = {"kof98": "The King of Fighters '98", "sf2": "Street Fighter II"}
+
+
+def estado_jogo(pasta: Path | None = None) -> dict:
+    """Jogos (.zip) em jogo/, o que falta para cada um e onde está a pasta data/ do EmulatorJS."""
+    pasta = pasta or PASTA_JOGO
+    usar_cdn = os.environ.get("REVISOR_EMULADOR_LOCAL", "").strip() not in ("1", "true", "sim")
+    dados = None if usar_cdn else next((p for p in sorted(pasta.glob("*/data")) + [pasta / "data"] if (p / "loader.js").is_file()), None)
+    faltando = []
+    if usar_cdn:
+        pass
+    elif dados is None:
+        faltando.append("EmulatorJS extraído (pasta com data/loader.js)")
+    elif not any(dados.glob("cores/fbneo*")):
+        faltando.append("núcleo FBNeo em data/cores (pacote @emulatorjs/core-fbneo)")
+    bios = (pasta / "neogeo.zip").is_file()
+
+    def versao(arquivo: Path) -> str:
+        """Muda quando o arquivo muda: evita que o cache do EmulatorJS no navegador sirva uma ROM/BIOS antiga."""
+        info = arquivo.stat()
+        return f"{info.st_size}-{int(info.st_mtime)}"
+
+    jogos = []
+    for rom in sorted(pasta.glob("*.zip")):
+        nome = rom.stem.lower()
+        if nome == "neogeo" or nome.startswith("emulatorjs"):
+            continue
+        precisa_bios = nome in JOGOS_NEOGEO
+        jogos.append({"id": nome, "arquivo": rom.name, "titulo": NOMES_JOGOS.get(nome, rom.stem),
+                      "versao": versao(rom),
+                      "versao_bios": versao(pasta / "neogeo.zip") if precisa_bios and bios else "",
+                      "bios": "neogeo.zip" if precisa_bios else "",
+                      "faltando": ["neogeo.zip"] if precisa_bios and not bios else []})
+    if not jogos:
+        faltando.append("ao menos uma ROM .zip")
+    caminho = CDN_EMULADOR if usar_cdn else (dados.relative_to(pasta).as_posix() + "/" if dados else "")
+    pronto = not faltando and any(not j["faltando"] for j in jogos)
+    resposta = {"disponivel": pronto, "faltando": faltando, "dados": caminho, "jogos": jogos}
+    if jogo_drive.estado["situacao"] != "inativo":
+        resposta["drive"] = dict(jogo_drive.estado)
+    return resposta
+
+
 class PainelHTTP(BaseHTTPRequestHandler):
+    tentativas_render = _TentativasRender()
     timeout = 60  # segundos sem tráfego: uma conexão parada não prende a thread do servidor
+
+    def finish(self) -> None:
+        """Entrega a resposta antes de fechar um POST recusado com corpo ainda em trânsito."""
+        try:
+            if self.close_connection and getattr(self, "command", None) == "POST":
+                self.wfile.flush()
+                self.connection.shutdown(socket.SHUT_WR)
+                self.connection.settimeout(0.05)
+                prazo = monotonic() + 0.05
+                restante = 65536
+                while restante and monotonic() < prazo:
+                    bloco = self.connection.recv(min(restante, 8192))
+                    if not bloco:
+                        break
+                    restante -= len(bloco)
+        except OSError:
+            pass
+        finally:
+            super().finish()
 
     def __init__(
         self, *args, edicoes_cbenef: tuple[Edicao, ...] = (),
@@ -135,7 +283,14 @@ class PainelHTTP(BaseHTTPRequestHandler):
         demonstracao: bool = False,
         catalogo_cest: CatalogoCEST | None = None,
         tolerancias: Tolerancias | None = None,
+        host_render: str | None = None,
+        senha_render: str = "",
     ) -> None:
+        self.host_render = host_render
+        self.autorizacao_render = (
+            "Basic " + b64encode(f"revisor:{senha_render}".encode()).decode("ascii") if senha_render else ""
+        )
+        self.chave_sessao_render = digest(senha_render.encode(), f"revisor-sessao:{host_render}".encode(), "sha256")
         self.tolerancias = tolerancias  # fixadas por --tolerancias-json; None = preferência gravada no banco
         self.edicoes_cbenef = edicoes_cbenef
         self.historico = historico
@@ -150,6 +305,11 @@ class PainelHTTP(BaseHTTPRequestHandler):
         """Restringe a autoridade HTTP antes de despachar qualquer método."""
         if not super().parse_request():
             return False
+        if self.host_render:
+            if self.command == "GET" and self.path == "/healthz":
+                self._json(HTTPStatus.OK, {"status": "ok", "commit": os.environ.get("RENDER_GIT_COMMIT")})
+                return False
+            return self._autorizar_render()
         # Só nomes de loopback: um domínio externo apontado para 127.0.0.1 (DNS rebinding) é recusado.
         enderecos = {f"{nome}:{self.server.server_port}" for nome in ("127.0.0.1", "localhost")}
         host = self.headers.get_all("Host") or []
@@ -160,26 +320,174 @@ class PainelHTTP(BaseHTTPRequestHandler):
             return False
         return True
 
-    def end_headers(self) -> None:
+    def _autorizar_render(self) -> bool:
+        host = self.headers.get_all("Host")
+        origem = self.headers.get_all("Origin")
+        if host != [self.host_render] or origem not in (None, [f"https://{self.host_render}"]):
+            self.close_connection = True
+            self._json(HTTPStatus.FORBIDDEN, {"mensagem": "Use a URL HTTPS configurada para o painel."})
+            return False
+        if not self.autorizacao_render:
+            self.close_connection = True
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Configure REVISOR_RENDER_PASSWORD no Render."})
+            return False
+        rota = self.path.partition("?")[0]
+        if self.command == "GET" and rota in {"/login.css", "/favicon.svg"}:
+            arquivo = (RAIZ / "web" / rota.lstrip("/")).read_bytes()
+            tipo = "text/css; charset=utf-8" if rota == "/login.css" else "image/svg+xml"
+            self._asset(arquivo, tipo)
+            return False
+        if self.command == "POST" and rota == "/login":
+            self._protegido(self._login_render)
+            return False
+        if self.command == "GET" and rota == "/login":
+            self._tela_login_render("/")
+            return False
+        cabecalhos = self.headers.get_all("Authorization") or []
+        if self._sessao_render_valida():
+            return True
+        if len(cabecalhos) == 1:
+            valido = self._conferir_acesso_render(cabecalhos[0].encode())
+            if valido is not False:
+                return valido is True
+        self.close_connection = True
+        if self.command == "GET" and rota in PAGINAS_RENDER:
+            self._tela_login_render(rota)
+        else:
+            self._json(HTTPStatus.UNAUTHORIZED, {"mensagem": "Abra o painel e entre para continuar."})
+        return False
+
+    def _conferir_acesso_render(self, credencial: bytes) -> bool | None:
+        """Retorna None se a resposta de limite já foi enviada."""
+        valido, espera = self.tentativas_render.conferir(credencial, self.autorizacao_render.encode())
+        if not espera:
+            return valido
+        self.close_connection = True
+        self.send_response(HTTPStatus.TOO_MANY_REQUESTS)
+        self.send_header("Retry-After", str(espera))
+        self.send_header("Cache-Control", "no-store")
+        corpo = f"Muitas tentativas de acesso. Tente novamente em {espera} s.".encode()
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+        return None
+
+    def _sessao_render_valida(self) -> bool:
+        try:
+            cookies = SimpleCookie(self.headers.get("Cookie", ""))
+        except CookieError:
+            return False
+        sessao = cookies.get(COOKIE_RENDER)
+        token = sessao.value if sessao else ""
+        partes = re.fullmatch(r"(\d{1,12}\.[a-f0-9]{32})\.([a-f0-9]{64})", token)
+        if not partes or int(partes[1].split(".", 1)[0]) <= int(time()):
+            return False
+        assinatura = digest(self.chave_sessao_render, partes[1].encode(), "sha256").hex()
+        return compare_digest(assinatura, partes[2])
+
+    def _tela_login_render(self, destino: str, erro: bool = False) -> None:
+        pagina = (RAIZ / "web" / "login.html").read_text(encoding="utf-8")
+        aviso = '<p class="erro" role="alert" id="erro-senha">Senha incorreta. Confira e tente novamente.</p>'
+        pagina = pagina.replace("__DESTINO__", destino if destino in PAGINAS_RENDER else "/")
+        pagina = pagina.replace("<!--ERRO-->", aviso if erro else "")
+        pagina = pagina.replace("__ATRIBUTOS_SENHA__", 'aria-invalid="true" aria-describedby="erro-senha"' if erro else "")
+        # Em POST de navegação, no-referrer transforma Origin em null.
+        self._responder(HTTPStatus.UNAUTHORIZED if erro else HTTPStatus.OK, pagina.encode(),
+                        "text/html; charset=utf-8", referrer_policy="same-origin")
+
+    def _login_render(self) -> None:
+        self.close_connection = True
+        if self.headers.get_all("Origin") != [f"https://{self.host_render}"]:
+            self._json(HTTPStatus.FORBIDDEN, {"mensagem": "Envie o formulário pela página de entrada do painel."})
+            return
+        try:
+            tamanhos = self.headers.get_all("Content-Length") or []
+            if (len(tamanhos) != 1 or not 0 < int(tamanhos[0]) <= 8192
+                    or self.headers.get("Transfer-Encoding")
+                    or self.headers.get_content_type() != "application/x-www-form-urlencoded"):
+                raise ValueError
+            dados = parse_qs(self.rfile.read(int(tamanhos[0])).decode("utf-8"), max_num_fields=2)
+            senha, = dados.get("senha", [""])
+            destino, = dados.get("destino", ["/"])
+        except ValueError:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "Formulário de acesso inválido."})
+            return
+        credencial = b"Basic " + b64encode(f"revisor:{senha}".encode())
+        valido = self._conferir_acesso_render(credencial)
+        if valido is None:
+            return
+        if not valido:
+            self._tela_login_render(destino, erro=True)
+            return
+        token = f"{int(time()) + DURACAO_SESSAO_RENDER}.{token_hex(16)}"
+        assinatura = digest(self.chave_sessao_render, token.encode(), "sha256").hex()
+        self.send_response(HTTPStatus.SEE_OTHER)
+        self.send_header("Location", destino if destino in PAGINAS_RENDER else "/")
+        self.send_header("Set-Cookie", f"{COOKIE_RENDER}={token}.{assinatura}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age={DURACAO_SESSAO_RENDER}")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def end_headers(self, *, referrer_policy: str = "no-referrer") -> None:
         """Aplica as políticas de isolamento inclusive a respostas de erro."""
-        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Referrer-Policy", referrer_policy)
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
-        self.send_header("Content-Security-Policy",
+        self.send_header("Content-Security-Policy", CSP_JOGO if self.path.startswith("/jogo") else
                          "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; "
                          "base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
         super().end_headers()
 
-    def _responder(self, status: HTTPStatus, dados: bytes, tipo: str) -> None:
+    def _arquivo_jogo(self, relativo: str, *, corpo: bool = True) -> None:
+        """Arquivo da pasta jogo/ do usuário, sem sair dela; enviado em blocos (a ROM tem dezenas de MB)."""
+        raiz = PASTA_JOGO.resolve()
+        try:
+            caminho = (raiz / relativo).resolve()
+            caminho.relative_to(raiz)
+        except (ValueError, OSError):
+            caminho = None
+        if caminho is None or not caminho.is_file():
+            self._json(HTTPStatus.NOT_FOUND, {"mensagem": "Arquivo do jogo ausente."})
+            return
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", TIPOS_JOGO.get(caminho.suffix.lower(), "application/octet-stream"))
+        self.send_header("Content-Length", str(caminho.stat().st_size))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if not corpo:
+            return
+        with caminho.open("rb") as arquivo:
+            while bloco := arquivo.read(1 << 20):
+                self.wfile.write(bloco)
+
+    def _asset(self, dados: bytes, tipo: str) -> None:
+        etag = '"' + hashlib.sha256(dados).hexdigest() + '"'
+        candidatos = ",".join(self.headers.get_all("If-None-Match") or []).split(",")
+        if any(tag.strip().removeprefix("W/") in ("*", etag) for tag in candidatos):
+            self.send_response(HTTPStatus.NOT_MODIFIED)
+            self.send_header("Cache-Control", "private, no-cache")
+            self.send_header("ETag", etag)
+            self.end_headers()
+            return
+        self._responder(HTTPStatus.OK, dados, tipo, etag=etag)
+
+    def _responder(self, status: HTTPStatus, dados: bytes, tipo: str, *, referrer_policy: str = "no-referrer",
+                   etag: str | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(dados)))
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
+        self.send_header("Cache-Control", "private, no-cache" if etag else "no-store")
+        if etag:
+            self.send_header("ETag", etag)
+        self.end_headers(referrer_policy=referrer_policy)
         self.wfile.write(dados)
 
     def _json(self, status: HTTPStatus, dados: dict[str, object]) -> None:
+        # Toda resposta com uma revisão leva a conclusão calculada no backend (fonte única do painel).
+        if isinstance(dados, dict) and "itens" in dados and "status" in dados:
+            dados = {**dados, "conclusao": concluir(dados)}
         corpo = json.dumps(dados, ensure_ascii=False).encode("utf-8")
         self._responder(status, corpo, "application/json; charset=utf-8")
 
@@ -283,7 +591,11 @@ class PainelHTTP(BaseHTTPRequestHandler):
     do_PUT = do_DELETE = do_PATCH = do_OPTIONS = _metodo_nao_permitido
 
     def do_HEAD(self) -> None:
-        """HEAD também é recusado: o painel não expõe metadados sem corpo."""
+        """HEAD só para os arquivos do jogo (o EmulatorJS consulta o tamanho de ROMs grandes antes de baixar)."""
+        caminho = urlsplit(self.path).path
+        if caminho.startswith("/jogo/arquivos/"):
+            self._protegido(lambda: self._arquivo_jogo(unquote(caminho.removeprefix("/jogo/arquivos/")), corpo=False))
+            return
         self._metodo_nao_permitido()
 
     def do_GET(self) -> None:
@@ -311,6 +623,12 @@ class PainelHTTP(BaseHTTPRequestHandler):
     def _get(self) -> None:
         self.consulta = urlsplit(self.path).query
         self.path = urlsplit(self.path).path  # parâmetros de consulta não alteram as rotas GET
+        if self.path == "/api/jogo":
+            self._json(HTTPStatus.OK, estado_jogo())
+            return
+        if self.path.startswith("/jogo/arquivos/"):
+            self._arquivo_jogo(unquote(self.path.removeprefix("/jogo/arquivos/")))
+            return
         if consulta := re.fullmatch(r"/api/cnpj/([0-9A-Z]{12}[0-9]{2})(/alternativa)?", self.path):
             fonte = "CNPJ.ws" if consulta[2] else "BrasilAPI"
             try:
@@ -373,7 +691,11 @@ class PainelHTTP(BaseHTTPRequestHandler):
             self._json(HTTPStatus.NOT_FOUND, {"mensagem": "Página inexistente."})
             return
         nome, tipo = arquivo
-        self._responder(HTTPStatus.OK, (RAIZ / "web" / nome).read_bytes(), tipo)
+        dados = (RAIZ / "web" / nome).read_bytes()
+        if nome.endswith((".css", ".js", ".svg")):
+            self._asset(dados, tipo)
+        else:
+            self._responder(HTTPStatus.OK, dados, tipo)
 
     def _ajuda_tema(self, identificador: str) -> None:
         """Tema curado completo, com o tutorial já gerado pela IA para o conteúdo-fonte atual (se houver)."""
@@ -575,7 +897,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 registros = self.historico.recentes() if self.historico else []
                 self._json(HTTPStatus.OK, {"revisoes": registros})
                 return
-            referencia = re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})", self.path)
+            referencia = re.fullmatch(ROTA_REVISAO_HISTORICO, self.path)
             resultado = self.historico.obter(int(referencia[1])) if self.historico and referencia else None
         except sqlite3.Error:
             self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Histórico indisponível."})
@@ -585,6 +907,14 @@ class PainelHTTP(BaseHTTPRequestHandler):
             return
         if resultado.get("modo_analise") == "real" and "orientacao_entrada" not in resultado:
             resultado["orientacao_entrada"] = orientar_entrada(resultado)
+        tabela = resultado.get("tabela_cbenef") or {}
+        edicao = next((edicao for edicao in self.edicoes_cbenef if edicao.versao == tabela.get("versao")
+                      and edicao.fonte == tabela.get("fonte") and edicao.inicio.isoformat() == tabela.get("inicio")), None)
+        if edicao:
+            for item in resultado.get("itens", []):
+                beneficio = edicao.codigos.get(item.get("cbenef"))
+                if beneficio and beneficio.descricao_abreviada and beneficio.dispositivo == item.get("dispositivo_cbenef"):
+                    item.setdefault("descricao_cbenef", beneficio.descricao_abreviada)
         self._anexar_bluesoft(resultado)
         if fila := resultado.get("fila_ia"):
             if aviso := fila_ia.aviso_configuracao(fila, self.configuracao.analisador):
@@ -718,6 +1048,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 raise ValueError("Tamanho da configuração inválido.")
             dados = json.loads(self.rfile.read(tamanho))
             provedor = dados.get("provedor")
+            if provedor in PROVEDORES_EXTERNOS and dados.get("autorizar_envio_externo") is not True:
+                raise ValueError("Autorize o envio de dados fiscais ao provedor externo selecionado.")
             modelo = dados.get("modelo", "").strip()
             atual = self.configuracao.analisador
             if isinstance(atual, AnalisadorComReserva):
@@ -731,10 +1063,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
                     chave = chave[1:-1].strip()
                 if not chave and isinstance(atual, AnalisadorGemini):
                     analisador = atual.com_modelo(modelo or MODELO_GEMINI_PADRAO)
-                elif not chave and (configurada := _chave_gemini()):
-                    analisador = AnalisadorGemini(configurada, modelo or MODELO_GEMINI_PADRAO)
                 elif not chave:
-                    raise ValueError("O campo Chave da API Gemini está vazio. Cole a chave e aplique a configuração.")
+                    analisador = _analisador_externo("gemini", modelo or None)
                 elif not re.fullmatch(r"[!-~]+", chave):
                     raise ValueError("A chave contém espaços internos ou caracteres invisíveis. Copie novamente o valor da chave.")
                 else:
@@ -746,6 +1076,19 @@ class PainelHTTP(BaseHTTPRequestHandler):
                         credenciais.salvar(chave, analisador.modelo)
                     except (OSError, TimeoutError, subprocess.SubprocessError):
                         raise ValueError("Falha ao salvar a chave protegida no perfil Windows.") from None
+            elif provedor == "eazydata":
+                chave = dados.get("chave", "").strip()
+                if not chave and isinstance(atual, AnalisadorEazyData):
+                    chave = atual._chave
+                analisador = AnalisadorEazyData(chave or _chave_configurada("EAZYDATA_API_KEY"),
+                                               modelo or _chave_configurada("EAZYDATA_MODEL") or AnalisadorEazyData.modelo_padrao)
+            elif provedor == "openrouter":
+                chave = dados.get("chave", "").strip()
+                if not chave and isinstance(atual, AnalisadorOpenRouter):
+                    chave = atual._chave
+                modelo_openrouter = modelo or AnalisadorOpenRouter.modelo_padrao
+                analisador = AnalisadorOpenRouter(chave or _chave_configurada("OPENROUTER_API_KEY"),
+                                                  modelo_openrouter)
             elif provedor == "freellm":
                 chave = dados.get("chave", "").strip()
                 chave = re.sub(r"^(?:\$env:|export\s+)?FREELLM_API_KEY\s*=\s*", "", chave, flags=re.I).strip()
@@ -764,7 +1107,6 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 analisador = None
             else:
                 raise ValueError("Selecione um provedor de IA.")
-            analisador = _com_reserva(analisador)
         except (json.JSONDecodeError, UnicodeError, TypeError, AttributeError):
             self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "Configuração inválida."})
             return
@@ -849,10 +1191,13 @@ class PainelHTTP(BaseHTTPRequestHandler):
         dados["analise_ia"] = {"resolvidas": gravados, "inconclusivas": saida["inconclusivas"],
                                "conflitos": [i["alerta"] for i in saida["inconclusivas"] if i.get("conflito")],
                                "com_o_revisor": saida["com_o_revisor"], "usou_busca_web": saida["usou_busca_web"],
+                               "aviso_busca_web": saida["aviso_busca_web"],
                                "provedor": analisador.provedor, "modelo": analisador.modelo}
 
     def _gerar_parecer(self, dados: dict[str, object]) -> None:
         analisador = self.configuracao.analisador
+        inicio = perf_counter()
+        categoria_falha = None
         try:
             if config_atual().get("ia_decide_pendencias"):
                 # Opt-in: a IA grava decisões de enquadramento; sem a opção, toda decisão é do revisor.
@@ -865,7 +1210,6 @@ class PainelHTTP(BaseHTTPRequestHandler):
             def salvar_grupo() -> None:
                 if self.historico and dados.get("id_historico"):
                     self.historico.atualizar(dados["id_historico"], dados)
-            inicio = perf_counter()
             usado = analisador
             if (analisador is not None and self.historico and dados.get("id_historico")
                     and dados.get("modo_analise") == "real"):
@@ -874,10 +1218,10 @@ class PainelHTTP(BaseHTTPRequestHandler):
             parecer, citacoes = gerar_por_grupos(dados, usado, salvar_grupo)
             dados.setdefault("tempos_segundos", {})["parecer"] = round(perf_counter() - inicio, 3)
             dados.update(parecer=parecer, fontes_citadas=citacoes, estado_validacao_parecer="consistente",
-                         origem_parecer=analisador.provedor if dados.get("parecer_usa_ia") else "motor",
-                         modelo_parecer=analisador.modelo if dados.get("parecer_usa_ia") else "regras determinísticas")
+                         **campos_origem_parecer(dados))
             dados.pop("aviso_parecer", None)
         except ParecerIndisponivel as exc:
+            categoria_falha = type(exc).__name__
             dados["aviso_parecer"] = str(exc)
             if dados.get("parecer_deterministico"):
                 dados.update(parecer=dados["parecer_deterministico"], fontes_citadas=[],
@@ -885,6 +1229,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
                              estado_validacao_parecer="inconsistente")
             elif isinstance(exc, ParecerInconsistente):
                 dados["estado_validacao_parecer"] = "inconsistente"
+        if dados.get("modo_analise") != "demonstracao":
+            registrar_parecer(dados, "interrompido" if categoria_falha else "concluido",
+                              perf_counter() - inicio, canal="http", categoria_falha=categoria_falha)
 
     def _recuperar_parecer(self, identificador: int) -> None:
         if not self.configuracao.geracao.acquire(blocking=False):
@@ -909,8 +1256,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
                     return
                 self._json(HTTPStatus.OK, self.historico.obter(identificador))
                 return
-            if dados.get("origem_parecer") not in {"gemini", "ollama", "freellm"}:
-                if dados.get("modo_analise") != "real" and not self.demonstracao:
+            if dados.get("origem_parecer") not in {*PROVEDORES_EXTERNOS, "ollama", "misto", "nao_registrada"}:
+                if dados.get("modo_analise") not in {"real", "conferencia_documental"} and not self.demonstracao:
                     self._json(HTTPStatus.CONFLICT, {
                         "mensagem": "Essa revisão usou regras de demonstração. Reenvie o XML para revisar com a base oficial.",
                     })
@@ -965,6 +1312,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
         self._json(HTTPStatus.OK, {"resolvidas": gravados, "inconclusivas": saida["inconclusivas"],
                                    "conflitos": [i["alerta"] for i in saida["inconclusivas"] if i.get("conflito")],
                                    "com_o_revisor": saida["com_o_revisor"], "usou_busca_web": saida["usou_busca_web"],
+                                   "aviso_busca_web": saida["aviso_busca_web"],
                                    "provedor": analisador.provedor, "modelo": analisador.modelo})
 
     def _conferir_alertas(self, revisao: int) -> None:
@@ -992,7 +1340,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
         except sqlite3.Error:
             self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Falha ao salvar a conferência."})
         else:
-            self._json(HTTPStatus.OK, {"salvo": True})
+            atual = self.historico.obter(revisao) or {}
+            self._json(HTTPStatus.OK, {"salvo": True, "conclusao": concluir(atual)})
 
     def _post(self) -> None:
         """Despacha as rotas POST; revisão de XML (/api/revisar, /api/exemplo) em _revisar_xml."""
@@ -1005,17 +1354,13 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if destino.path in simples:
             simples[destino.path]()
             return
-        if pesquisa := re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/pesquisar-pendencias", destino.path):
-            self._pesquisar_pendencias(int(pesquisa[1]))
+        if revisao := re.fullmatch(ROTA_REVISAO_HISTORICO + r"/(pesquisar-pendencias|parecer|conferencia)", destino.path):
+            acoes = {"pesquisar-pendencias": self._pesquisar_pendencias,
+                     "parecer": self._recuperar_parecer, "conferencia": self._conferir_alertas}
+            acoes[revisao[2]](int(revisao[1]))
             return
         if ajuda := re.fullmatch(r"/api/blueajuda/temas/([a-z0-9-]{1,60})/(tutorial|pergunta)", destino.path):
             (self._ajuda_tutorial if ajuda[2] == "tutorial" else self._ajuda_pergunta)(ajuda[1])
-            return
-        if tentativa := re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/parecer", destino.path):
-            self._recuperar_parecer(int(tentativa[1]))
-            return
-        if conferencia := re.fullmatch(r"/api/historico/([1-9][0-9]{0,17})/conferencia", destino.path):
-            self._conferir_alertas(int(conferencia[1]))
             return
         self._revisar_xml(destino)
 
@@ -1039,12 +1384,16 @@ class PainelHTTP(BaseHTTPRequestHandler):
             return
 
         parametros = parse_qs(destino.query)
+        demonstracao = self.demonstracao or destino.path == "/api/exemplo"
         try:
             xml = (RAIZ / "exemplo.xml").read_bytes() if destino.path == "/api/exemplo" else self.rfile.read(tamanho)
             nota = ler_nfe(BytesIO(xml))
             if not nota.em_escopo:
                 ignorada = revisar(nota, Regime.A_CONFIRMAR, Regime.A_CONFIRMAR)
-                self._json(HTTPStatus.OK, asdict(ignorada))
+                dados = ignorada.para_saida(nota, demonstracao=demonstracao)
+                if not demonstracao:
+                    registrar_revisao(dados, "sem_registro", hash_xml=hashlib.sha256(xml).hexdigest())
+                self._json(HTTPStatus.OK, dados)
                 return
             try:
                 destinatario = Regime(parametros.get("destinatario", [""])[0])
@@ -1055,7 +1404,6 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 raise ValueError("Finalidade da compra inválida.")
             informado = parametros.get("emitente", ["auto"])[0]
             emitente = nota.regime_emitente_xml() if informado == "auto" else Regime(informado)
-            demonstracao = self.demonstracao or destino.path == "/api/exemplo"
             contexto = Contexto(**{campo: parametros.get(campo, [""])[0] for campo in Contexto.__dataclass_fields__})
             perfis_aplicados = {}
             if not demonstracao:
@@ -1068,12 +1416,18 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 edicoes_cbenef=self.edicoes_cbenef if destino.path != "/api/exemplo" else (),
                 demonstracao=demonstracao,
                 catalogo_cest=self.catalogo_cest, contexto=contexto, fichas=fichas,
-                tolerancias=self._tolerancias_ativas(),
+                tolerancias=self._tolerancias_ativas(), finalidade_compra=finalidade,
             )
-        except (XMLInvalido, ValueError) as exc:
+        except XMLInvalido as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {
+                "mensagem": "Não foi possível ler a NF-e. Envie o XML original completo.",
+                "detalhe": str(exc),
+            })
+            return
+        except ValueError as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc)})
             return
-        dados = asdict(resultado)
+        dados = resultado.para_saida(nota, demonstracao=demonstracao)
         if not demonstracao:
             dados["cnpj_emitente"] = nota.cnpj_emitente
         if not demonstracao:
@@ -1098,9 +1452,14 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 ind_final=nota.ind_final,
                 crt_emitente=nota.crt, finalidade_nfe=nota.finalidade_nfe,
                 origem_parecer="simulado" if demonstracao else "pendente",
-                modo_analise="demonstracao" if demonstracao else "real",
             )
-            if not demonstracao:
+            if nota.uf_destinatario != "SP":
+                dados["aviso_parecer"] = (
+                    "A IA pode explicar as verificações documentais disponíveis para MG."
+                    if self.configuracao.analisador else
+                    "Configure um provedor de IA para explicar as verificações documentais desta NF-e."
+                )
+            elif not demonstracao:
                 dados["aviso_parecer"] = "Parecer pendente. Configure um provedor de IA para gerar."
         if resultado.status == "revisada" and not demonstracao:
             dados["orientacao_entrada"] = orientar_entrada(dados)
@@ -1112,10 +1471,12 @@ class PainelHTTP(BaseHTTPRequestHandler):
             except sqlite3.Error:
                 dados["aviso_base_legal"] = "Consulta à base legal indisponível."
         salvar_historico = self.historico and destino.path == "/api/revisar" and nota.emissao and resultado.status == "revisada"
+        hash_xml = hashlib.sha256(xml).hexdigest() if salvar_historico or not demonstracao else None
+        persistencia = "sem_registro"
         embeddings = None
         modelo_embeddings = self.vetorizador.modelo if self.vetorizador else None
         if salvar_historico:
-            dados["hash_xml"] = hashlib.sha256(xml).hexdigest()
+            dados["hash_xml"] = hash_xml
             inicio_busca = perf_counter()
             if self.vetorizador:
                 try:
@@ -1144,17 +1505,23 @@ class PainelHTTP(BaseHTTPRequestHandler):
                     modelo_embeddings=modelo_embeddings, embeddings=embeddings,
                 )
             except RevisaoDuplicada as exc:
+                if not demonstracao:
+                    registrar_revisao(dados, "duplicada", revisao_id=exc.identificador)
                 self._json(HTTPStatus.CONFLICT, {"mensagem": str(exc), "revisao_existente": exc.identificador})
                 return
             except sqlite3.Error:
+                persistencia = "indisponivel"
                 dados["aviso_historico"] = "Revisão concluída. O histórico está indisponível para gravação."
             else:
+                persistencia = "salva"
                 try:
                     if sugestoes := self.historico.sugestoes_memoria(dados, dados["id_historico"]):
                         dados["sugestoes_memoria"] = sugestoes
                 except sqlite3.Error:
                     pass
                 self._guardar_perfis(nota, destinatario, contexto, finalidade, dados["id_historico"], perfis_aplicados)
+        if not demonstracao:
+            registrar_revisao(dados, persistencia, hash_xml=hash_xml)
         if self.configuracao.analisador and resultado.status == "revisada":
             if dados.get("id_historico") and dados.get("fila_ia"):
                 self._json(HTTPStatus.OK, dados)
@@ -1179,11 +1546,17 @@ class PainelHTTP(BaseHTTPRequestHandler):
 def main() -> None:
     """Executa o painel pela interface de loopback."""
     cli = argparse.ArgumentParser(description="Abre o painel local do revisor fiscal.")
-    cli.add_argument("--porta", type=int, default=8771)
+    host_render = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip().lower() or None
+    porta_padrao = os.environ.get("PORT", "10000") if host_render else 8771
+    cli.add_argument("--porta", type=int, default=porta_padrao)
     cli.add_argument("--banco", type=Path, default=RAIZ / "historico.sqlite3")
     provedores = cli.add_mutually_exclusive_group()
     provedores.add_argument("--modelo-ollama", help="Modelo de texto instalado no Ollama local.")
     provedores.add_argument("--modelo-gemini", help="Sobrescreve o modelo padrão da API Gemini.")
+    cli.add_argument("--autorizar-ia-externa", choices=PROVEDORES_EXTERNOS,
+                     help="Autoriza o provedor externo a receber contexto fiscal nesta execução.")
+    cli.add_argument("--reserva-ia-externa", choices=("gemini", "freellm"),
+                     help="Autoriza explicitamente um segundo provedor, como reserva do Gemini ou FreeLLMAPI.")
     cli.add_argument("--modelo-embeddings", help="Modelo de embeddings instalado no Ollama local.")
     cli.add_argument("--porta-ollama", type=int, default=11434)
     cli.add_argument("--base-legal-json", type=Path, default=RAIZ / "exemplo-base-legal.json",
@@ -1196,7 +1569,27 @@ def main() -> None:
                      help="Fixa as tolerâncias aritméticas nesta execução (a aba de configuração fica somente leitura).")
     cli.add_argument("--concorrencia-ia", type=int, choices=(1, 2), default=2, help="Chamadas simultâneas por parecer na fila.")
     args = cli.parse_args()
+    global PASTA_JOGO
+    if jogo_drive.configurado() and not os.environ.get("REVISOR_PASTA_JOGO"):
+        PASTA_JOGO = Path(tempfile.gettempdir()) / "revisor-jogo"
+    jogo_drive.iniciar(PASTA_JOGO)
+    principal, reserva = args.autorizar_ia_externa, args.reserva_ia_externa
+    if args.modelo_ollama and principal:
+        cli.error("Escolha Ollama local ou autorize um provedor externo.")
+    if args.modelo_gemini and principal != "gemini":
+        cli.error("Use --autorizar-ia-externa gemini para configurar um modelo Gemini.")
+    if reserva and {principal, reserva} != {"gemini", "freellm"}:
+        cli.error("A reserva externa exige autorização para Gemini e FreeLLMAPI, em papéis diferentes.")
+    if not 1024 <= args.porta_ollama <= 65535:
+        cli.error("A porta do Ollama deve estar entre 1024 e 65535.")
     try:
+        analisador: AnalisadorContextual | None = None
+        if args.modelo_ollama:
+            analisador = AnalisadorOllama(args.modelo_ollama, args.porta_ollama)
+        elif principal:
+            analisador = _analisador_externo(principal, args.modelo_gemini)
+            if reserva:
+                analisador = AnalisadorComReserva(analisador, _analisador_externo(reserva))
         tolerancias = carregar_tolerancias(args.tolerancias_json) if args.tolerancias_json else None
         edicoes = carregar_edicoes(args.cbenef_json) if args.cbenef_json else ()
         catalogo_cest = CatalogoCEST.carregar(RAIZ / "cest-confaz.json", args.validade_cest_dias)
@@ -1212,44 +1605,18 @@ def main() -> None:
             base_legal.importar(args.base_legal_json)
     except (OSError, ValueError, sqlite3.Error) as exc:
         cli.error(str(exc))
-    if not 1024 <= args.porta_ollama <= 65535:
-        cli.error("A porta do Ollama deve estar entre 1024 e 65535.")
-    chave = _chave_gemini()
-    modelo_salvo = None
-    try:
-        chave_free = _chave_freellm()
-    except ValueError as exc:
-        cli.error(str(exc))
-    if not chave and not args.modelo_ollama and (not chave_free or args.modelo_gemini):
-        try:
-            salvo = credenciais.carregar()
-            if salvo:
-                chave, modelo_salvo = salvo
-        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
-            print("Chave salva indisponível. Atualize a configuração de IA no painel.")
-    if args.modelo_gemini and not chave:
-        cli.error("Defina GEMINI_API_KEY para usar o Gemini.")
-    analisador: AnalisadorContextual | None = None
-    if args.modelo_ollama:
-        analisador = AnalisadorOllama(args.modelo_ollama, args.porta_ollama)
-    elif chave_free and not args.modelo_gemini:
-        try:
-            analisador = AnalisadorFreeLLM(chave_free)
-        except ValueError as exc:
-            cli.error(str(exc))
-    elif chave:
-        try:
-            analisador = AnalisadorGemini(chave, args.modelo_gemini or modelo_salvo or MODELO_GEMINI_PADRAO)
-        except ValueError as exc:
-            cli.error(str(exc))
-    configuracao = ConfiguracaoIA(_com_reserva(analisador))
+    configuracao = ConfiguracaoIA(analisador)
     handler = partial(
         PainelHTTP, edicoes_cbenef=edicoes, historico=historico,
         base_legal=base_legal, configuracao=configuracao, vetorizador=vetorizador,
         catalogo_cest=catalogo_cest, tolerancias=tolerancias,
     )
-    with ThreadingHTTPServer(("127.0.0.1", args.porta), handler) as servidor:
-        print(f"Painel disponível em http://127.0.0.1:{servidor.server_port}", flush=True)
+    if host_render:
+        handler = partial(handler, host_render=host_render, senha_render=os.environ.get("REVISOR_RENDER_PASSWORD", ""))
+    endereco = "0.0.0.0" if host_render else "127.0.0.1"
+    with ThreadingHTTPServer((endereco, args.porta), handler) as servidor:
+        url = f"https://{host_render}" if host_render else f"http://127.0.0.1:{servidor.server_port}"
+        print(f"Painel disponível em {url}", flush=True)
         if analisador:
             print(f"Parecer: {analisador.provedor} ({analisador.modelo})", flush=True)
         parar = Event()

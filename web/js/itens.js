@@ -1,5 +1,21 @@
 // Painel do Revisor Fiscal · itens.js — Pesquisa de pauta/PMPF, base por MVA e montagem do resultado.
 // Scripts clássicos carregados em ordem (defer) e compartilhando o escopo global; ver index.html.
+function resumoCbenef(item, incompatibilidadeCst) {
+  const cobertura = item.cobertura?.["Correspondência cBenef na edição"];
+  if (!item.cbenef) {
+    return cobertura?.startsWith("ausente, exigido") ? [cobertura] : [];
+  }
+  const entradaMg = cobertura === "aplicação na entrada em MG não conferida";
+  const localizado = item.dispositivo_cbenef || cobertura === "localizado" || entradaMg;
+  const tabela = localizado ? "Localizado na tabela cBenef"
+    : cobertura === "ausente na edição" ? "Código fora da edição consultada" : cobertura;
+  return [incompatibilidadeCst ? "CST do XML incompatível com o código na tabela" : null,
+    entradaMg ? "Aplicação na entrada em MG não conferida"
+      : localizado ? "Enquadramento pendente: conferir produto e operação" : null,
+    tabela, item.comparacao_art39,
+  ].filter(Boolean);
+}
+
 function conferenciaMvaSt(item) {
   const mva = item.conferencia_base_mva;
   if (!mva) return null;
@@ -110,21 +126,32 @@ function pesquisaPrecoSt(item, emissao) {
   return bloco;
 }
 
+const rotulosOrigemParecer = {
+  ollama: "Ollama local", gemini: "Google Gemini", freellm: "FreeLLMAPI",
+  eazydata: "DeepSeek via EazyData", openrouter: "OpenRouter", motor: "Motor determinístico",
+  misto: "Múltiplas origens", nao_registrada: "Origem da resposta não registrada",
+};
+
 function exibirResultado(resultado, nome) {
   if (estadoPainel.resultado !== resultado && (!resultado.id_historico ||
       estadoPainel.resultado?.id_historico !== resultado.id_historico)) {
+    estadoPainel.filtroAlertas = [];
+    el("filtro-parecer").querySelector('[value="todos"]').checked = true;
+    el("retorno-conferencia").hidden = true;
     el("alertas").replaceChildren();
   }
   estadoPainel.resultado = resultado;
   estadoPainel.nome = nome;
   tentarParecer.disabled = false;
-  tentarParecer.hidden = !resultado.id_historico || ["gemini", "ollama", "freellm", "motor"].includes(resultado.origem_parecer);
+  tentarParecer.hidden = !resultado.id_historico || Object.hasOwn(rotulosOrigemParecer, resultado.origem_parecer);
   el("tentativa-estado").textContent = "";
   baixar.hidden = false;
   const revisada = resultado.status === "revisada";
-  estado.textContent = revisada
-    ? (resultado.modo_analise === "real" ? "Revisão real · " : "Revisão de demonstração ou anterior · ") + nome
-    : resultado.mensagem;
+  const rotuloRevisao = {
+    real: "Revisão real",
+    conferencia_documental: "Conferência parcial do XML",
+  }[resultado.modo_analise] ?? "Revisão de demonstração ou anterior";
+  estado.textContent = revisada ? rotuloRevisao + " · " + nome : resultado.mensagem;
   el("imprimir").hidden = !revisada;
   el("relatorio").hidden = !revisada;
   if (!revisada) return;
@@ -163,8 +190,10 @@ function exibirResultado(resultado, nome) {
   const tabela = el("tabela-cbenef");
   tabela.hidden = !resultado.tabela_cbenef;
   tabela.textContent = resultado.tabela_cbenef ? "Tabela cBenef SP · " + resultado.tabela_cbenef.versao : "";
-  el("total-itens").textContent = resultado.itens.length;
-  el("total-erros").textContent = resultado.erros.length;
+  el("total-itens").replaceChildren(resultado.itens.length
+    ? atalhoRevisao(resultado.itens.length, () => focarTrecho(el("titulo-itens")), "Ver itens da NF-e") : "0");
+  el("total-erros").replaceChildren(resultado.erros.length
+    ? atalhoRevisao(resultado.erros.length, () => abrirDivergencias(), "Ver divergências apontadas pelo motor") : "0");
   el("total-erros").toggleAttribute("data-zero", !resultado.erros.length);
   el("total-alertas").textContent = resultado.alertas.length;
   buscaItens.value = "";
@@ -179,14 +208,35 @@ function exibirResultado(resultado, nome) {
     produtos.get(chave).numeros.push(numero);
   }
   const titulosItem = Array.from(el("itens").closest("table").tHead.rows[0].cells, th => th.textContent);
-  for (const {item, numeros} of produtos.values()) {
-    const linha = el("itens").insertRow();
+  const cbenefIncompativeis = new Set((resultado.achados ?? [])
+    .filter(achado => achado.codigo === "CBENEF_INCOMPATIVEL_CST").map(achado => Number(achado.item)));
+  const fontesPorItem = new Map();
+  for (const fonte of resultado.fontes_legais ?? []) {
+    for (const numero of new Set(fonte.itens ?? [])) {
+      if (!fontesPorItem.has(numero)) fontesPorItem.set(numero, []);
+      fontesPorItem.get(numero).push(fonte);
+    }
+  }
+  const memoriaPorItem = new Map((resultado.memoria_calculo?.itens ?? []).map(m => [m.numero, m]));
+  function criarLinhaItem(item, numeros) {
+    const linha = document.createElement("tr");
     linha.id = "item-nfe-" + item.numero;
     linha.tabIndex = -1;
+    const detalhesItem = document.createDocumentFragment();
     for (const [indice, campo] of camposItem.entries()) {
       const celula = linha.insertCell();
       celula.dataset.rotulo = titulosItem[indice];
       celula.textContent = item[campo] ?? "—";
+      if (campo === "cst") {
+        if (item.cst && item.csosn) {
+          celula.textContent = `${item.cst} / ${item.csosn}`;
+        } else if (item.csosn) {
+          celula.dataset.rotulo = "CSOSN";
+          celula.textContent = item.csosn;
+        } else if (item.cst) {
+          celula.dataset.rotulo = "CST";
+        }
+      }
       if (campo === "ncm" && /^[0-9]{8}$/.test(item.ncm)) {
         const consulta = new URL("https://www.google.com/search");
         const ncm = item.ncm.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1.$2.$3");
@@ -235,17 +285,18 @@ function exibirResultado(resultado, nome) {
       }
       if (campo === "descricao") {
         const pauta = pesquisaPrecoSt(item, resultado.emissao);
-        if (pauta) celula.append(pauta);
+        if (pauta) detalhesItem.append(pauta);
         const mva = conferenciaMvaSt(item);
-        if (mva) celula.append(mva);
+        if (mva) detalhesItem.append(mva);
         const detalhes = document.createElement("details");
         const titulo = document.createElement("summary");
         titulo.textContent = "Detalhes das referências do item";
         detalhes.append(titulo);
-        const referencias = (resultado.fontes_legais ?? [])
-          .filter(fonte => fonte.itens?.includes(item.numero))
+        const referencias = (fontesPorItem.get(item.numero) ?? [])
           .map(fonte => [fonte.dispositivo, fonte.url, fonte.resumo]);
-        if (item.dispositivo_cbenef) referencias.push([item.dispositivo_cbenef, resultado.tabela_cbenef?.fonte]);
+        if (item.dispositivo_cbenef) referencias.push([
+          item.dispositivo_cbenef, resultado.tabela_cbenef?.fonte, item.descricao_cbenef,
+        ]);
         for (const ref of item.referencias_cest ?? []) referencias.push([ref, resultado.tabela_cest?.fonte]);
         if (item.conferencia_icms?.fonte) referencias.push(["Conferência do ICMS", item.conferencia_icms.fonte]);
         for (const [nome, url, resumo] of referencias) {
@@ -262,18 +313,29 @@ function exibirResultado(resultado, nome) {
           detalhes.append(linha);
         }
         if (!referencias.length) detalhes.append("Nenhuma referência vinculada a este item.");
-        celula.append(detalhes);
+        detalhesItem.append(detalhes);
       }
       if (campo === "descricao" && item.cobertura) {
         const detalhes = document.createElement("details");
         const titulo = document.createElement("summary");
         titulo.textContent = "Conferências e evidências";
         detalhes.append(titulo);
-        if (resultado.memoria_calculo?.itens?.some(m => m.numero === item.numero)) {
+        if (memoriaPorItem.has(item.numero)) {
           const contas = document.createElement("a");
           contas.href = "#memoria-item-" + item.numero;
           contas.textContent = "Ver as contas deste item";
-          contas.onclick = () => { const alvo = el("memoria-item-" + item.numero); if (alvo) alvo.open = true; };
+          contas.onclick = evento => {
+            if (evento.ctrlKey || evento.metaKey || evento.altKey || evento.shiftKey) return;
+            const alvo = el("memoria-item-" + item.numero);
+            if (!alvo) return;
+            evento.preventDefault();
+            if (alvo.hidden) {
+              el("memoria-so-divergencias").checked = false;
+              aplicarFiltroMemoria();
+            }
+            alvo.open = true;
+            focarTrecho(alvo.querySelector("summary"));
+          };
           detalhes.append(contas);
         }
         for (const [regra, estado] of Object.entries(item.cobertura)) {
@@ -307,8 +369,10 @@ function exibirResultado(resultado, nome) {
         const interestadual = item.conferencia_aliquota_interestadual;
         if (interestadual) {
           const p = document.createElement("p");
-          p.textContent = "Alíquota interestadual: origem " + interestadual.origem + " · XML " + interestadual.pICMS +
-            "% · esperada " + interestadual.esperada + "%.";
+          p.textContent = interestadual.motivo
+            ? "Alíquota interestadual inconclusiva. " + interestadual.motivo + "."
+            : "Alíquota interestadual: origem " + interestadual.origem + " · XML " + interestadual.pICMS +
+              "% · esperada " + interestadual.esperada + "%.";
           detalhes.append(p);
         }
         if (item.pedido) {
@@ -333,19 +397,77 @@ function exibirResultado(resultado, nome) {
           link.rel = "noopener";
           detalhes.append(p, link);
         }
-        celula.append(detalhes);
+        detalhesItem.append(detalhes);
       }
       if (campo === "cbenef" && item.dispositivo_cbenef) {
-        const dispositivo = document.createElement("small");
+        const referencia = document.createElement("span");
+        referencia.className = "referencia-cbenef";
+        const codigo = document.createElement("strong");
+        codigo.textContent = item.cbenef;
+        const fonte = resultado.tabela_cbenef?.fonte;
+        const dispositivo = document.createElement(/^https?:\/\//i.test(fonte ?? "") ? "a" : "span");
         dispositivo.className = "dispositivo";
-        dispositivo.textContent = item.dispositivo_cbenef;
-        celula.append(dispositivo);
+        dispositivo.textContent = item.dispositivo_cbenef.replace(/\bArtigo 0*(\d+)\b/i, "Art. $1");
+        if (dispositivo.tagName === "A") {
+          dispositivo.href = fonte;
+          dispositivo.target = "_blank";
+          dispositivo.rel = "noopener noreferrer";
+        }
+        referencia.append(codigo, dispositivo);
+        if (item.descricao_cbenef) {
+          const objeto = document.createElement("span");
+          objeto.className = "dispositivo objeto-cbenef";
+          objeto.textContent = item.descricao_cbenef;
+          referencia.append(objeto);
+        }
+        celula.replaceChildren(referencia);
+      }
+      if (campo === "cbenef") {
+        const linhas = resumoCbenef(item, numeros.some(numero => cbenefIncompativeis.has(numero)));
+        if (linhas.length) {
+          const resumo = document.createElement("ul");
+          resumo.className = "conferencia-cbenef";
+          for (const texto of linhas) {
+            const linha = document.createElement("li");
+            linha.textContent = texto;
+            resumo.append(linha);
+          }
+          celula.append(resumo);
+        }
       }
     }
-    const texto = camposItem.filter(campo => campo !== "numero").map((campo) => normalizarBusca(item[campo])).join(" ");
-    const grupo = {linha, texto, numeros};
+    const evidencias = (memoriaPorItem.get(item.numero)?.passos ?? []).filter(passo => passo.estado === "diverge");
+    if (evidencias.length) {
+      const bloco = document.createElement("details");
+      bloco.className = "evidencia-item";
+      const resumo = document.createElement("summary");
+      resumo.textContent = "Evidência das divergências de cálculo · item " + item.numero;
+      bloco.append(resumo);
+      function mostrarEvidencias() {
+        if (!bloco.open) return;
+        bloco.append(tabelaPassos(evidencias));
+        bloco.removeEventListener("toggle", mostrarEvidencias);
+      }
+      bloco.addEventListener("toggle", mostrarEvidencias);
+      detalhesItem.prepend(bloco);
+    }
+    linha.insertCell().append(detalhesItem);
+    const identificadores = document.createElement("span");
+    const pendencias = document.createElement("button");
+    pendencias.type = "button";
+    pendencias.className = "pendencias-item";
+    pendencias.hidden = true;
+    linha.cells[0].replaceChildren(identificadores, pendencias);
+    return {linha, identificadores, pendencias};
+  }
+
+  const camposBusca = [...camposItem.slice(1), "csosn", "dispositivo_cbenef", "descricao_cbenef"];
+  for (const {item, numeros} of produtos.values()) {
+    const texto = camposBusca.map(campo => normalizarBusca(item[campo])).join(" ");
+    const grupo = {texto, numeros, id: "item-nfe-" + item.numero, criarLinha: () => criarLinhaItem(item, numeros)};
     for (const numero of numeros) linhasItens.set(numero, grupo);
   }
+  paginaItens = 0;
   filtrarItens();
   preencherLista("erros", resultado.erros);
   el("secao-erros").hidden = !resultado.erros.length;
@@ -353,22 +475,35 @@ function exibirResultado(resultado, nome) {
   mostrarAlertas(resultado);
   el("secao-itens").hidden = !resultado.itens.length;
   exibirMemoria(resultado);
+  exibirDiagnosticoTributario(resultado);
   exibirParecer(resultado);
-  const rotulo = {ollama: "Ollama local", gemini: "Google Gemini", freellm: "FreeLLMAPI", motor: "Motor determinístico"}[resultado.origem_parecer];
+  const rotulo = rotulosOrigemParecer[resultado.origem_parecer];
   if (rotulo) {
-    el("parecer-origem").textContent = rotulo + " · " + resultado.modelo_parecer;
+    const respostas = resultado.respostas_ia_parecer;
+    if (respostas?.length) {
+      const rotulos = respostas.map(({provedor, modelo, via_reserva, revisao_reutilizada}) => [
+        provedor ? (rotulosOrigemParecer[provedor] ?? provedor) : "Origem não registrada",
+        modelo, via_reserva ? "reserva" : null, revisao_reutilizada ? "reutilizado" : null,
+      ].filter(Boolean).join(" · "));
+      el("parecer-origem").textContent = [...new Set(rotulos)].join(" / ");
+    } else if (resultado.origem_parecer === "motor") {
+      el("parecer-origem").textContent = rotulo + " · " + resultado.modelo_parecer;
+    } else {
+      el("parecer-origem").textContent = "Origem da resposta não registrada. Configuração anterior: " +
+        [rotulo, resultado.modelo_parecer].filter(Boolean).join(" · ");
+    }
   } else if (resultado.origem_parecer === "pendente") {
     el("parecer-origem").textContent = resultado.aviso_parecer ?? "Parecer pendente.";
   } else {
     el("parecer-origem").textContent = ["Parecer simulado.", resultado.aviso_parecer].filter(Boolean).join(" ");
   }
   const progresso = resultado.progresso_parecer;
-  if (progresso && !["gemini", "ollama", "freellm", "motor"].includes(resultado.origem_parecer)) {
+  if (progresso && !rotulo) {
     const feitos = new Set(progresso.itens_concluidos);
     const avaliados = new Set(progresso.itens_interpretativos ?? resultado.itens.map(i => i.numero));
     const faltantes = [...avaliados].filter(numero => !feitos.has(numero));
     el("parecer-origem").textContent += " " + feitos.size + " de " + progresso.total +
-      " itens concluídos com " + progresso.modelo + ". Pendentes: " + faltantes.join(", ") + ".";
+      " itens concluídos. Pendentes: " + faltantes.join(", ") + ".";
     for (const grupo of progresso.grupos_com_falha ?? []) {
       el("parecer-origem").textContent += " Falha nos itens " + grupo.itens.join(", ") + ": " + grupo.motivo;
     }

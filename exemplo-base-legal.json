@@ -16,7 +16,8 @@
     "inicio": "2026-09-01",
     "fim": "2026-12-31",
     "uf_emitente": "SP",
-    "cbenef": "SP020030"
+    "cbenef": "SP020030",
+    "regra": "CESTA_ART3"
   },
   {
     "codigo": "sp-ricms-an2-art39-2026",
@@ -26,7 +27,8 @@
     "inicio": "2026-09-01",
     "fim": "2026-12-31",
     "uf_emitente": "SP",
-    "cbenef": "SP020390"
+    "cbenef": "SP020390",
+    "regra": "ART39"
   },
   {
     "codigo": "conv-icms-142-2018-cest",
@@ -35,7 +37,30 @@
     "resumo": "Normas gerais da substituição tributária e do CEST. O documento fiscal com mercadoria relacionada nos Anexos II a XXVI deve conter o CEST, ainda que a operação não esteja sujeita à ST. A correspondência depende da descrição do item do anexo, não só do NCM.",
     "inicio": "2019-01-01",
     "fim": null,
-    "uf_emitente": "*"
+    "uf_emitente": "*",
+    "uf_destinatario": "*"
+  },
+  {
+    "codigo": "geral-ricms-mg-aliquotas",
+    "dispositivo": "RICMS/MG, Anexo I (alíquotas internas e interestaduais)",
+    "url": "https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/ricms_2023_seco/anexoi2023_2.html",
+    "resumo": "A Parte 1 relaciona alíquotas internas e suas condições. O subitem 4.2 inclui cinco alimentos de produção nacional. Confira a classificação, a descrição, o regime e a vigência.",
+    "inicio": "2023-07-01",
+    "fim": null,
+    "uf_emitente": "MG",
+    "uf_destinatario": "MG",
+    "geral": true
+  },
+  {
+    "codigo": "geral-ricms-mg-st",
+    "dispositivo": "RICMS/MG, Anexo VII (substituição tributária)",
+    "url": "https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/ricms_2023_seco/anexovii2023_2.html",
+    "resumo": "Disciplina responsabilidade e cálculo. Confira a mercadoria e o âmbito de aplicação na Parte 2, o acordo aplicável na operação interestadual e a vigência antes de concluir pela retenção ou recolhimento.",
+    "inicio": "2023-07-01",
+    "fim": null,
+    "uf_emitente": "*",
+    "uf_destinatario": "MG",
+    "geral": true
   },
   {
     "codigo": "geral-ricms-sp-base-calculo",

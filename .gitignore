@@ -19,3 +19,8 @@ __pycache__/
 !.env.example
 parametros-parecer.json
 tabela-fiscal-loja.json
+
+# Relatorios de CI e artefatos temporarios locais
+/relatorios/
+/.vscode/
+/UsersLucas.copilotsession-state*pytest*/

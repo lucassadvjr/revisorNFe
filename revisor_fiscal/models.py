@@ -4,6 +4,18 @@ from datetime import date
 from enum import StrEnum
 
 
+UFS_DESTINO_REVISADAS = frozenset({"SP", "MG"})
+
+
+def modo_rota_fiscal(origem: str, destino: str) -> str:
+    """Classifica a rota pela fronteira fiscal do produto."""
+    if destino == "SP":
+        return "real"
+    if destino == "MG" and origem in {"SP", "MG"}:
+        return "conferencia_documental"
+    return "fora_escopo"
+
+
 class Regime(StrEnum):
     A_CONFIRMAR = "a_confirmar"
     NORMAL = "regime_normal"
@@ -71,7 +83,8 @@ class Item:
     cofins: dict[str, str] = field(default_factory=dict)
     # Grupo O (IPI): grupo (IPITrib/IPINT), cEnq, CST, vBC, pIPI, qUnid, vUnid e vIPI.
     ipi: dict[str, str] = field(default_factory=dict)
-    n_fci: str | None = None  # I70: número da FCI (Ajuste SINIEF 19/2012), origens 3, 5 e 8
+    n_fci: str | None = None  # I70: número da FCI (Convênio ICMS 38/2013), origens 3, 5 e 8
+    referencias_informacoes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -106,6 +119,7 @@ class Nota:
     referencias: tuple[str, ...] = ()  # BA02: chaves refNFe (devolução, complementar, ajuste)
     ie_st_emitente: str | None = None  # IEST: inscrição do emitente como substituto tributário na UF de destino
     avisos_leitura: tuple[str, ...] = ()  # correções feitas ao ler um XML fora do padrão
+    referencias_informacoes: tuple[str, ...] = ()
     cpf_destinatario: str | None = None
     ie_destinatario: str | None = None
     # BA10 refNFP: documento do produtor rural referenciado (cUF, AAMM, CNPJ ou CPF, IE, mod, serie, nNF).
@@ -139,4 +153,15 @@ class Nota:
     @property
     def em_escopo(self) -> bool:
         """Verifica se a nota pertence ao recorte do projeto."""
-        return self.modelo == "55" and self.uf_loja == "SP" and self.loja_empresa
+        return (
+            self.modelo == "55" and self.loja_empresa
+            and modo_rota_fiscal(self.uf_fornecedor, self.uf_loja) != "fora_escopo"
+        )
+
+    def modo_analise(self, *, demonstracao: bool = False) -> str:
+        """Informa o modo público da análise, inclusive para notas ignoradas."""
+        if not self.em_escopo:
+            return "fora_escopo"
+        if demonstracao:
+            return "demonstracao"
+        return modo_rota_fiscal(self.uf_fornecedor, self.uf_loja)

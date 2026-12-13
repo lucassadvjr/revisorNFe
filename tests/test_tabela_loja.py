@@ -91,10 +91,13 @@ def test_entrada_usa_tabela_no_426a_e_no_difal(tabela):
     assert any("fornecedor paulista não reteve" in d for d in interna["detalhes"])
 
 
-def test_sem_tabela_mantem_comportamento(tmp_path, monkeypatch):
+def test_sem_tabela_cest_nao_gera_orientacao_de_recolhimento(tmp_path, monkeypatch):
     monkeypatch.setattr(tabela_loja, "caminho", tmp_path / "ausente.json")
     item = orientar_entrada(_dados("revenda"))["itens"][0]
-    assert item["st_entrada"]["ia"] is None and "Informe o IVA-ST" in item["st_entrada"]["texto"]
+    assert item["st_entrada"] is None
+    assert item["cfop_entrada"] == "2.102"
+    assert any("Enquadramento em ST a confirmar" in texto for texto in item["detalhes"])
+    assert all("GARE" not in texto for texto in item["detalhes"])
     assert item["tabela_loja"] is None
     sem = _registro_parametros(carregar_parametros())
     assert "tabela_loja" not in sem

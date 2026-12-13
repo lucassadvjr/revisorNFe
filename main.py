@@ -4,7 +4,8 @@ import csv
 import hashlib
 from io import BytesIO
 import json
-from dataclasses import asdict
+
+from revisor_fiscal.conclusao import concluir
 from pathlib import Path
 
 from revisor_fiscal import tabela_loja
@@ -94,9 +95,9 @@ def main(argv: list[str] | None = None) -> int:
         resultado = revisar(
             nota, emitente, regimes["regime_destinatario"] or Regime.A_CONFIRMAR, contexto=contexto, fichas=fichas,
             ncm_cest=catalogo, edicoes_cbenef=edicoes, demonstracao=not args.real, catalogo_cest=cest,
-            tolerancias=tolerancias,
+            tolerancias=tolerancias, finalidade_compra=args.finalidade or "",
         )
-        saida = {**asdict(resultado), "modo_analise": "real" if args.real else "demonstracao"}
+        saida = resultado.para_saida(nota, demonstracao=not args.real)
         if args.real and resultado.status == "revisada":
             saida.update(uf_emitente=nota.uf_emitente, uf_fornecedor=nota.uf_fornecedor, finalidade_compra=args.finalidade, finalidade_nfe=nota.finalidade_nfe,
                          documento={"numero": nota.numero_nota, "serie": nota.serie, "chave": nota.chave,
@@ -108,6 +109,8 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, OSError, csv.Error) as exc:
         print(json.dumps({"status": "erro", "erros": [str(exc)], "parecer": None}, indent=2))
         return 2
+    if isinstance(saida, dict) and "itens" in saida:
+        saida["conclusao"] = concluir(saida)  # mesma conclusão do painel e do histórico
     print(json.dumps(saida, indent=2))
     return 1 if args.gabarito and saida["homologacao"]["divergencias"] else 0
 

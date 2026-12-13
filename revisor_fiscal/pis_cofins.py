@@ -35,6 +35,7 @@ _NUMERO = re.compile(r"[0-9]{1,13}(?:\.[0-9]{1,4})?")
 CST_TRIBUTADO = frozenset({"01", "02", "03"})
 CST_SEM_CREDITO = {"04": "monofásica, revenda a alíquota zero", "05": "substituição tributária",
                    "06": "alíquota zero", "07": "isenta", "08": "sem incidência", "09": "suspensão"}
+GRUPO_POR_CST = {**dict.fromkeys(CST_SEM_CREDITO, "NT"), "01": "Aliq", "02": "Aliq", "03": "Qtde"}
 ALIQUOTAS_CREDITO = {"PIS": Decimal("1.65"), "COFINS": Decimal("7.6")}
 
 
@@ -45,12 +46,22 @@ def _dec(valor: str | None) -> Decimal | None:
 def _conferir(nome: str, campos: dict[str, str]) -> dict[str, object]:
     if not campos:
         return {"estado": "inconclusivo", "motivo": f"Grupo {nome} ausente no item."}
-    base = {"grupo": campos.get("grupo"), "CST": campos.get("CST")}
+    cst, grupo = campos.get("CST", ""), campos.get("grupo", "")
+    base = {"grupo": grupo, "CST": cst}
+    if cst in CST_SEM_CREDITO:
+        base["tratamento_declarado"] = CST_SEM_CREDITO[cst]
     valor = _dec(campos.get("valor"))
-    if campos.get("grupo", "").endswith("NT"):
-        if campos.get("vBC") or campos.get("valor"):
+    esperado = GRUPO_POR_CST.get(cst)
+    if esperado and grupo != nome + esperado:
+        return {**base, "estado": "divergente", "tipo_verificacao": "estrutural",
+                "motivo": f"CST {cst} pede o grupo {nome}{esperado}, mas o XML traz {grupo or 'nenhum'}."}
+    if grupo == nome + "NT":
+        base["tipo_verificacao"] = "estrutural"
+        if any(chave in campos for chave in ("vBC", "aliquota", "valor", "qBCProd", "vAliqProd")):
             return {**base, "estado": "divergente", "motivo": f"{nome}NT não deve trazer base nem valor."}
-        return {**base, "estado": "verificado", "calculado": "0.00", "motivo": "Sem tributação: grupo sem base nem valor."}
+        return {**base, "estado": "verificado", "calculado": "0.00",
+                "motivo": "Grupo sem base nem valor. O fundamento do tratamento depende da avaliação jurídica."}
+    base["tipo_verificacao"] = "matemática"
     if "qBCProd" in campos:
         quantidade, unitario = _dec(campos.get("qBCProd")), _dec(campos.get("vAliqProd"))
         if None in (quantidade, unitario, valor):
@@ -203,7 +214,8 @@ def regra_ncm(ncm: str | None) -> dict | None:
 
 def conferir_cst_ncm(item: Item, emissao: date | None, crt: str | None) -> dict[str, object] | None:
     """Compara o CST do PIS/COFINS com o tratamento do NCM no mapa. None sem grupo de PIS/COFINS."""
-    cst = item.pis.get("CST") or item.cofins.get("CST")
+    csts = {"PIS": item.pis.get("CST"), "COFINS": item.cofins.get("CST")}
+    cst = csts["PIS"] or csts["COFINS"]
     if not cst:
         return None
     if crt in ("1", "4"):
@@ -216,10 +228,31 @@ def conferir_cst_ncm(item: Item, emissao: date | None, crt: str | None) -> dict[
         return {"estado": estado, "cst": cst, "motivo": (
             f"CST {cst} sem norma de alíquota zero ou incidência concentrada no mapa local; confirme o fundamento com o fornecedor."
             if cst in CST_SEM_CREDITO else "NCM fora do mapa de alíquota zero e incidência concentrada.")}
-    resultado = {"cst": cst, "tratamento": regra["tratamento"], "norma": regra["norma"], "descricao": regra["descricao"],
-                 "fonte": regra["fonte"], "condicao": regra.get("condicao"), "esperado": list(CST_ESPERADO[regra["tratamento"]])}
-    tributado = cst in CST_TRIBUTADO and cst not in CST_ESPERADO[regra["tratamento"]]
-    resultado["estado"] = ("inconclusivo" if regra.get("condicao") else "divergente") if tributado else "verificado"
+    edicao = regra
+    if inicio := regra.get("vigencia_inicio"):
+        if emissao is None or emissao < date.fromisoformat(inicio):
+            return {"estado": "fora do recorte", "cst": cst, "csts_declarados": csts,
+                    "motivo": "Data de emissão ausente ou anterior ao início da regra no mapa local.",
+                    "fonte": regra["fonte"], "vigencia_inicio": inicio}
+        anterior = regra.get("edicao_anterior")
+        if anterior and emissao <= date.fromisoformat(anterior["fim"]):
+            edicao = anterior
+    esperado = CST_ESPERADO[regra["tratamento"]]
+    tributacao_incompativel = [(nome, codigo) for nome, codigo in csts.items()
+                               if codigo in CST_TRIBUTADO and codigo not in esperado]
+    resultado = {"cst": cst, "csts_declarados": csts, "tratamento": regra["tratamento"],
+                 "norma": edicao["norma"], "descricao": regra["descricao"], "fonte": edicao["fonte"],
+                 "condicao": regra.get("condicao"), "esperado": list(esperado)}
+    if tributacao_incompativel:
+        resultado["cst"] = tributacao_incompativel[0][1]
+        resultado["contribuicoes_tributadas"] = [nome for nome, _ in tributacao_incompativel]
+        resultado["estado"] = "inconclusivo" if regra.get("condicao") else "divergente"
+    elif regra.get("condicao"):
+        resultado["estado"] = "inconclusivo"
+    elif not all(codigo in esperado for codigo in csts.values()):
+        resultado.update(estado="inconclusivo", motivo="Confira ausências, CST diferente do esperado no mapa ou outro fundamento legal.")
+    else:
+        resultado["estado"] = "verificado"
     return resultado
 
 
@@ -229,6 +262,11 @@ def alertas_cst_ncm(item: Item, conferencia: dict[str, object] | None) -> list[s
         return []
     cst, norma, descricao = conferencia["cst"], conferencia["norma"], conferencia["descricao"]
     if conferencia["estado"] == "inconclusivo":
+        if not conferencia["condicao"]:
+            return []
+        if not conferencia.get("contribuicoes_tributadas"):
+            return [f"PIS/COFINS: NCM {item.ncm} pode ter alíquota zero ou incidência concentrada ({norma}: {descricao}). "
+                    f"Confira: {conferencia['condicao']}."]
         return [f"PIS/COFINS: NCM {item.ncm} pode ter alíquota zero ou incidência concentrada ({norma}: {descricao}), "
                 f"mas o item veio tributado no CST {cst}. Confira: {conferencia['condicao']}."]
     if conferencia["tratamento"] == "aliquota_zero":

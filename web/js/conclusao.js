@@ -1,47 +1,30 @@
 // Painel do Revisor Fiscal · conclusao.js — Estado da revisão, entrada no Bluesoft, limites e parecer.
 // Scripts clássicos carregados em ordem (defer) e compartilhando o escopo global; ver index.html.
+// A conclusão vem calculada pelo backend (revisor_fiscal/conclusao.py), a mesma usada no histórico e na exportação.
 function estadoRevisao(resultado) {
-  const erros = resultado.erros ?? [];
-  const alertas = [...new Set(resultado.alertas ?? [])];
-  const feitos = new Set(resultado.alertas_confirmados ?? []);
-  const decisoes = resultado.decisoes_alertas ?? {};
-  const divergentes = alertas.filter(a => feitos.has(a) && decisoes[a] === "divergente");
-  const pendentes = alertas.filter(a => !feitos.has(a));
-  const anteriores = alertas.filter(a => feitos.has(a) &&
-    (!decisoes[a] || decisoes[a] === "anterior"));
-  if (resultado.status && resultado.status !== "revisada") {
-    return {tipo: "fora-escopo", mensagem: resultado.mensagem || "Nota fora do escopo da revisão."};
-  }
-  if (erros.length || divergentes.length) {
-    const partes = [erros.length && erros.length + " divergência(s) do motor",
-      divergentes.length && divergentes.length + " divergência(s) confirmada(s) na conferência"].filter(Boolean);
-    return {tipo: "divergente", mensagem: "Revisar antes da entrada: " + partes.join(" e ") + "."};
-  }
-  if (pendentes.length || anteriores.length) {
-    return {tipo: "pendente", mensagem: "Conclusão pendente de comprovação: " + pendentes.length
-      + (pendentes.length === 1 ? " alerta aguarda" : " alertas aguardam") + " decisão"
-      + (anteriores.length ? " e " + anteriores.length + " conferência(s) antiga(s) estão sem decisão explícita." : ".")};
-  }
-  return {tipo: "sem-divergencias", mensagem: "Sem divergências nas verificações executadas."};
+  if (resultado.conclusao?.tipo) return resultado.conclusao;
+  return {tipo: "pendente", mensagem: "Conclusão indisponível nesta resposta. Abra a revisão de novo pelo histórico."};
 }
 
 function pendenciasPorItem(resultado) {
   const feitos = new Set(resultado.alertas_confirmados ?? []);
   const decisoes = resultado.decisoes_alertas ?? {};
   const porItem = new Map();
+  const achadosErros = indexarAchados(resultado, "erro");
+  const achadosAlertas = indexarAchados(resultado, "alerta");
   const marcar = (numero, tipo) => {
     if (!porItem.has(numero)) porItem.set(numero, {erros: 0, pendentes: 0, divergentes: 0});
     porItem.get(numero)[tipo]++;
   };
   for (const erro of resultado.erros ?? []) {
-    const n = /^Item (\d+):/.exec(erro)?.[1];
-    if (n) marcar(Number(n), "erros");
+    const n = numeroDoApontamento(erro, achadosErros);
+    if (n != null) marcar(n, "erros");
   }
   for (const alerta of new Set(resultado.alertas ?? [])) {
-    const n = /^Item (\d+):/.exec(alerta)?.[1];
-    if (!n) continue;
-    if (!feitos.has(alerta)) marcar(Number(n), "pendentes");
-    else if (decisoes[alerta] === "divergente") marcar(Number(n), "divergentes");
+    const n = numeroDoApontamento(alerta, achadosAlertas);
+    if (n == null) continue;
+    if (!feitos.has(alerta)) marcar(n, "pendentes");
+    else if (decisoes[alerta] === "divergente") marcar(n, "divergentes");
   }
   return porItem;
 }
@@ -99,8 +82,20 @@ function exibirEntrada(resultado) {
         {erros: 0, pendentes: 0, divergentes: 0});
     const situacao = document.createElement("span");
     situacao.className = "selos";
-    if (soma.erros || soma.divergentes) situacao.append(selo((soma.erros + soma.divergentes) + " divergência(s)", "erro"));
-    if (soma.pendentes) situacao.append(selo(soma.pendentes + " pendente(s)", "aviso"));
+    if (soma.erros || soma.divergentes) {
+      const botao = atalhoRevisao((soma.erros + soma.divergentes) + " divergência(s)",
+        () => abrirDivergencias(numeros), "Ver divergências dos itens " + numeros.join(", "));
+      botao.classList.add("selo");
+      botao.dataset.tom = "erro";
+      situacao.append(botao);
+    }
+    if (soma.pendentes) {
+      const botao = atalhoRevisao(soma.pendentes + " pendente(s)",
+        () => abrirPendencias(numeros), "Conferir pendências dos itens " + numeros.join(", "));
+      botao.classList.add("selo");
+      botao.dataset.tom = "aviso";
+      situacao.append(botao);
+    }
     if (!soma.erros && !soma.divergentes && !soma.pendentes) situacao.append(selo("Sem pendências", "ok"));
     celulaItens.append(situacao);
     const declarado = document.createElement("td");
@@ -161,6 +156,132 @@ function exibirCobertura(resultado) {
   }));
 }
 
+const ESTADOS_DIAGNOSTICO = {
+  confere: ["Conferido", "ok"], validado: ["Validado", "ok"], dispensado: ["Dispensado", "neutro"],
+  verificado: ["Verificado", "ok"], "sem cobertura": ["Cobertura insuficiente", "aviso"],
+  diverge: ["Divergência", "erro"], divergente: ["Divergência", "erro"],
+  obrigatorio_ausente: ["Obrigatório e ausente", "erro"], revogada: ["Referência revogada", "aviso"],
+  inconclusivo: ["Pendente de comprovação", "aviso"], a_verificar: ["A verificar", "aviso"],
+  cobertura_insuficiente: ["Cobertura insuficiente", "aviso"],
+  aplicavel: ["Aplicável no recorte", "ok"], nao_aplicavel: ["Fora da hipótese", "neutro"],
+};
+
+function exibirDiagnosticoTributario(resultado) {
+  const itens = resultado.itens.filter(item => item.cobertura || item.referencias_declaradas?.length);
+  el("diagnostico-tributario").hidden = !itens.length;
+  if (!itens.length) return;
+  const seletor = el("diagnostico-item");
+  const destino = el("diagnostico-conteudo");
+  const anterior = seletor.value;
+  const id = String(resultado.id_historico ?? "");
+  const mesmoDocumento = id && seletor.dataset.revisao === id;
+  seletor.dataset.revisao = id;
+  seletor.replaceChildren(...itens.map((item, indice) => new Option(
+    `Item ${item.numero} · ${item.descricao ?? ""}`, String(indice)
+  )));
+  if (mesmoDocumento && Number(anterior) < itens.length) seletor.value = anterior;
+
+  function exibirItem() {
+    const item = itens[Number(seletor.value)];
+    destino.replaceChildren();
+    const tabela = document.createElement("ul");
+    tabela.className = "matriz-tributaria";
+    function linha(titulo, estado, detalhe, fonte) {
+      const registro = document.createElement("li");
+      const nome = document.createElement("strong");
+      nome.textContent = titulo;
+      const [rotulo, tom] = ESTADOS_DIAGNOSTICO[estado] ?? [String(estado ?? "A verificar").replaceAll("_", " "), "neutro"];
+      registro.append(nome, selo(rotulo, tom));
+      if (detalhe) {
+        const texto = document.createElement("p");
+        texto.textContent = detalhe;
+        registro.append(texto);
+      }
+      if (typeof fonte === "string" && fonte.startsWith("https://")) {
+        const link = document.createElement("a");
+        link.href = fonte;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Consultar fundamento";
+        registro.append(link);
+      }
+      tabela.append(registro);
+    }
+
+    const icms = item.diagnostico_icms_pescado;
+    if (icms) {
+      const declarado = icms.declarado ?? {};
+      const identidade = [
+        declarado.cst && `CST ${declarado.cst}`,
+        declarado.csosn && `CSOSN ${declarado.csosn}`,
+        declarado.cbenef && `cBenef ${declarado.cbenef}`,
+        declarado.valor_icms != null && `ICMS no XML R$ ${String(declarado.valor_icms).replace(".", ",")}`,
+      ].filter(Boolean);
+      linha("ICMS · enquadramento jurídico", icms.estado,
+        [identidade.length ? "Declarado: " + identidade.join(" · ") + "." : "", icms.resumo]
+          .filter(Boolean).join(" "), icms.fonte);
+      if (icms.alternativas?.length) {
+        const arvore = document.createElement("details");
+        const titulo = document.createElement("summary");
+        titulo.textContent = "Condições e tratamentos alternativos de ICMS";
+        const condicoes = document.createElement("ul");
+        for (const opcao of icms.alternativas) {
+          const condicao = document.createElement("li");
+          condicao.textContent = [opcao.rotulo, opcao.motivo].filter(Boolean).join(" · ");
+          condicoes.append(condicao);
+        }
+        arvore.append(titulo, condicoes);
+        tabela.lastElementChild.append(arvore);
+      }
+    }
+    const cest = item.diagnostico_cest;
+    if (cest) {
+      linha("CEST · obrigação documental", cest.estado, cest.resumo, cest.fonte);
+      linha("ICMS-ST · incidência", cest.estado_icms_st, cest.indicio_st_xml
+        ? "O XML contém indício de ST. Confirme a legislação da operação."
+        : "Confirme a incidência pela legislação da operação.", cest.fonte);
+    }
+    const reforma = item.enquadramento_ibscbs;
+    if (reforma) linha("IBS/CBS · CST, classificação e redução", reforma.estado,
+      [...(reforma.divergencias ?? []), ...(reforma.pendencias ?? [])].join(" "), reforma.fonte);
+    const ipi = item.conferencia_ipi;
+    if (ipi?.enquadramento_juridico) linha("IPI · enquadramento jurídico", "cobertura_insuficiente",
+      [ipi.tratamento_declarado, ipi.limite_juridico].filter(Boolean).join(" · "));
+    const contribuicoes = item.conferencia_pis_cofins?.cst_ncm;
+    if (contribuicoes?.estado) {
+      linha("PIS/COFINS · CST e NCM", contribuicoes.estado,
+        [contribuicoes.motivo, contribuicoes.condicao, contribuicoes.norma].filter(Boolean).join(" · "),
+        contribuicoes.fonte);
+    }
+    for (const [titulo, estado] of Object.entries(item.cobertura ?? {})) {
+      if ((cest && titulo === "CEST") || (icms && titulo === "ICMS do pescado (enquadramento jurídico)")
+          || (contribuicoes && titulo === "PIS/COFINS (CST × NCM)")) continue;
+      linha(titulo, estado);
+    }
+    for (const ref of item.referencias_declaradas ?? []) {
+      linha(`${ref.referencia} · ${ref.origem}`, ref.estado, ref.motivo, ref.fonte);
+    }
+    const memoria = (resultado.memoria_calculo?.itens ?? []).find(m => m.numero === item.numero);
+    const divergencias = memoria?.passos.filter(passo => passo.estado === "diverge") ?? [];
+    if (divergencias.length) {
+      const detalhes = document.createElement("details");
+      const resumo = document.createElement("summary");
+      resumo.textContent = "Diferenças calculadas · XML × referência de cálculo";
+      detalhes.append(resumo);
+      const montar = () => {
+        if (!detalhes.open) return;
+        detalhes.append(tabelaPassos(divergencias));
+        detalhes.removeEventListener("toggle", montar);
+      };
+      detalhes.addEventListener("toggle", montar);
+      destino.append(detalhes);
+    }
+    destino.prepend(tabela);
+  }
+  seletor.onchange = exibirItem;
+  exibirItem();
+}
+
 function exibirConclusao(resultado) {
   const lista = el("conclusao-itens");
   lista.replaceChildren();
@@ -186,8 +307,25 @@ function exibirConclusao(resultado) {
       + resultado.itens_art39_compativeis.join(", ") + ".");
   }
   const estado = estadoRevisao(resultado);
-  const escopo = resultado.modo_analise === "demonstracao" ? "Demonstração. " : "";
-  el("conclusao-nota").textContent = escopo + estado.mensagem;
+  const escopo = {
+    demonstracao: "Demonstração. ",
+    conferencia_documental: "Conferência parcial do XML para Minas Gerais. ",
+  }[resultado.modo_analise] ?? "";
+  el("escopo-conclusao").textContent = {
+    real: "Revisão fiscal para SP",
+    conferencia_documental: "Minas Gerais · conferência documental parcial",
+    demonstracao: "Demonstração · dados de exemplo",
+  }[resultado.modo_analise] ?? "Revisão anterior · escopo original";
+  const conclusao = el("conclusao-nota");
+  conclusao.textContent = escopo + estado.mensagem;
+  if (pendenciasDosItens(resultado).length) {
+    conclusao.append(" ", atalhoRevisao("Conferir pendências", () => abrirPendencias()));
+  } else if (estado.tipo === "pendente" && resultado.alertas_confirmados?.length) {
+    conclusao.append(" ", atalhoRevisao("Ver conferências registradas", abrirConferidos));
+  }
+  if (estado.tipo === "divergente") {
+    conclusao.append(" ", atalhoRevisao("Ver divergências", () => abrirDivergencias()));
+  }
   el("conclusao-nota").classList.remove("conclusao-divergente", "conclusao-pendente", "conclusao-ok");
   el("conclusao-nota").classList.add({
     divergente: "conclusao-divergente",
@@ -250,12 +388,12 @@ function estadoFundamento({regra, linhas}) {
   const conclusao = normalizar(linhas.find(linha => linha.startsWith("Conclusão:")) ?? "")
     .replace(/^conclusao:\s*/, "");
   if (/^erros-\d+$|\((?:divergent[ea]|erro)\)$/.test(titulo) ||
-      /^(?:divergencia\b|divergente\b|o motor identificou divergencia\b|decisao registrada pelo revisor: divergente\b)/.test(conclusao)) {
+      /^(?:divergencia\b|divergente\b|incompativel\b|o motor identificou divergencia\b|decisao registrada pelo revisor: divergente\b)/.test(conclusao)) {
     return "divergente";
   }
   if (/\((?:fora do recorte|fora de cobertura|fora do escopo[^()]*|nao aplicavel)\)$/.test(titulo)) return "fora";
   if (/\((?:inconclusiv[oa]|pendente[^()]*|alerta|sem correspondencia no recorte)\)$/.test(titulo) ||
-      /^(?:inconclusiv[oa]\b|pendente\b|alerta registrado\b|[^.!?]*fiscal inconclusiv[oa]\b|nao (?:foi|e) possivel (?:concluir|confirmar|determinar)\b|nao ha elementos\b|a conferencia nao permite conclusao\b|dados insuficientes\b)/.test(conclusao) ||
+      /^(?:inconclusiv[oa]\b|pendente\b|alerta registrado\b|[^.!?]*fiscal inconclusiv[oa]\b|nao (?:foi|e) possivel (?:concluir|confirmar|determinar)\b|nao ha elementos\b|a conferencia nao permite conclusao\b|dados insuficientes\b|informacao insuficiente\b)/.test(conclusao) ||
       /^(?:alertas-\d+)$/.test(titulo) && !/^decisao registrada pelo revisor: correto\b/.test(conclusao)) {
     return "inconclusivo";
   }
@@ -269,32 +407,94 @@ function renderizarFundamento(fundamento, estado) {
   if (estado === "divergente" || estado === "inconclusivo") {
     const situacao = document.createElement("span");
     situacao.className = "parecer-situacao";
-    situacao.textContent = estado === "divergente" ? "Divergência" : "Inconclusivo";
+    situacao.textContent = estado === "divergente" ? "Divergência" : "Pendência";
     bloco.append(situacao, " ");
   }
   if (fundamento.regra) {
     const regra = document.createElement("strong");
-    regra.textContent = fundamento.regra;
+    regra.textContent = fundamento.regra.replace(/\s*\([^()]+\)$/, "");
     bloco.append(regra);
   }
-  for (const linha of fundamento.linhas) {
+  if (fundamento.numeros.length) {
+    const itens = document.createElement("small");
+    itens.textContent = `${fundamento.numeros.length === 1 ? "Item" : "Itens"} ${fundamento.numeros.join(", ")}`;
+    bloco.append(" · ", itens);
+  }
+  const linhas = fundamento.linhas;
+  const valor = rotulo => linhas.find(linha => linha.startsWith(rotulo + ": "))?.slice(rotulo.length + 2);
+  const conclusao = valor("Conclusão");
+  const acao = valor("Para concluir");
+  const justificativa = valor("Evidência");
+  const conclusaoGenerica = /^(?:pendente de comprovação|enquadramento fiscal inconclusivo|divergência (?:registrada|identificada)|alerta registrado|informação insuficiente)\.?$/i;
+  const motivo = conclusao && !conclusaoGenerica.test(conclusao) ? conclusao
+    : (estado === "inconclusivo" ? acao : justificativa) || justificativa || conclusao || linhas[0];
+  for (const texto of new Set([motivo, acao])) {
+    if (!texto) continue;
     const p = document.createElement("p");
-    const campo = /^(Evidência|Critério|Conclusão|Cenário \d+): (.*)$/.exec(linha);
-    if (campo?.[1].startsWith("Cenário")) {
-      p.className = "parecer-cenario";
-      const rotulo = document.createElement("strong");
-      rotulo.textContent = campo[1] + " (hipótese): ";
-      p.append(rotulo, campo[2]);
-    } else if (campo) {
-      const rotulo = document.createElement("strong");
-      rotulo.textContent = campo[1] + ": ";
-      if (campo[1] === "Conclusão") p.className = "parecer-conclusao";
-      p.append(rotulo, campo[2]);
-    } else p.textContent = linha;
+    if (texto === motivo) p.className = "parecer-conclusao";
+    p.textContent = texto === acao && texto !== motivo ? "Conferir: " + texto : texto;
     bloco.append(p);
+  }
+  const tecnicas = linhas.filter(linha => !["Conclusão", "Para concluir", "Evidência"].some(rotulo =>
+    linha === `${rotulo}: ${motivo}` || linha === `${rotulo}: ${acao}`) && linha !== motivo);
+  if (tecnicas.length) {
+    const detalhes = document.createElement("details");
+    detalhes.className = "parecer-detalhes";
+    const resumo = document.createElement("summary");
+    resumo.textContent = "Evidências e critérios";
+    detalhes.append(resumo);
+    for (const texto of tecnicas) {
+      const p = document.createElement("p");
+      p.textContent = texto;
+      detalhes.append(p);
+    }
+    bloco.append(detalhes);
   }
   return bloco;
 }
+
+function agruparParecerPorProduto(parecer, itens) {
+  const grupos = new Map();
+  for (const {numero, descricao, blocos} of parecer.itens.values()) {
+    const item = itens.get(numero);
+    const nome = item?.descricao || descricao;
+    const chave = nome && item && (item.codigo_produto || item.gtin || item.ncm)
+      ? JSON.stringify([item.codigo_produto || "", item.gtin || "", normalizarBusca(nome).trim(), item.ncm || ""])
+      : numero;
+    if (!grupos.has(chave)) grupos.set(chave, {nome, numeros: [], conferencias: new Map()});
+    const grupo = grupos.get(chave);
+    if (numero !== null) grupo.numeros.push(numero);
+    for (const bloco of blocos) {
+      const chaveBloco = JSON.stringify(bloco);
+      if (!grupo.conferencias.has(chaveBloco)) grupo.conferencias.set(chaveBloco, {...bloco, numeros: []});
+      if (numero !== null) grupo.conferencias.get(chaveBloco).numeros.push(numero);
+    }
+  }
+  return grupos.values();
+}
+
+function filtrarParecer() {
+  const filtro = el("filtro-parecer").querySelector(":checked").value;
+  const todos = filtro === "todos";
+  let visiveis = 0;
+  for (const secao of el("parecer").querySelectorAll(":scope > section")) {
+    let corresponde = false;
+    for (const apontamento of secao.querySelectorAll(".parecer-fundamento")) {
+      apontamento.hidden = !todos && apontamento.dataset.situacao !== filtro;
+      if (!apontamento.hidden) {
+        corresponde = true;
+        visiveis++;
+      }
+    }
+    secao.hidden = !todos && !corresponde;
+    const outras = secao.querySelector(".parecer-outras-conferencias");
+    if (outras) outras.hidden = !todos;
+  }
+  el("contagem-filtro-parecer").textContent = visiveis === 0 ? "Nenhum apontamento neste filtro."
+    : visiveis === 1 ? "1 apontamento" : `${visiveis} apontamentos`;
+}
+
+el("filtro-parecer").addEventListener("change", filtrarParecer);
 
 function exibirParecer(resultado) {
   const parametros = resultado.parametros_parecer;
@@ -316,7 +516,9 @@ function exibirParecer(resultado) {
     : valido
       ? "Parecer validado quanto à consistência dos dados e referências."
       : resultado.estado_validacao_parecer === "inconsistente"
-        ? "Parecer inconsistente. Confira os apontamentos antes de usar esta análise."
+        ? [resultado.aviso_parecer || "A resposta da IA não passou na validação.",
+          resultado.origem_parecer === "pendente" && resultado.parecer
+            ? "As conferências do motor estão disponíveis abaixo." : ""].filter(Boolean).join(" ")
         : resultado.aviso_parecer || (resultado.parecer
           ? "Estado de validação deste parecer indisponível."
           : "Parecer ainda não gerado e validado.");
@@ -329,23 +531,50 @@ function exibirParecer(resultado) {
     p.textContent = linha;
     relatorio.append(p);
   }
-  for (const {numero, descricao, blocos} of parecer.itens.values()) {
+  for (const {nome, numeros, conferencias} of agruparParecerPorProduto(parecer, itens)) {
     const secao = document.createElement("section");
     const titulo = document.createElement("h4");
-    if (numero === null) titulo.textContent = "Conferências da nota";
+    const identificacao = `${numeros.length === 1 ? "Item" : "Itens"} ${numeros.join(", ")}`;
+    if (!numeros.length) titulo.textContent = "Conferências da nota";
     else {
-      secao.dataset.itemParecer = numero;
-      titulo.textContent = ["Item " + numero, itens.get(numero)?.descricao || descricao].filter(Boolean).join(" — ");
+      secao.dataset.itemParecer = numeros.join(" ");
+      titulo.textContent = [nome, identificacao].filter(Boolean).join(" · ");
     }
-    secao.append(titulo);
+    const cabecalho = document.createElement("header");
+    cabecalho.className = "parecer-produto-cabecalho";
+    if (nome && numeros.length) {
+      titulo.textContent = nome;
+      const itensXml = document.createElement("span");
+      itensXml.className = "parecer-itens-xml";
+      itensXml.textContent = identificacao;
+      cabecalho.append(titulo, itensXml);
+    } else cabecalho.append(titulo);
+    secao.append(cabecalho);
     const outras = document.createElement("details");
     outras.className = "parecer-outras-conferencias";
     const resumo = document.createElement("summary");
     outras.append(resumo);
     let restantes = 0;
-    const classificados = blocos.map(bloco => ({bloco, estado: estadoFundamento(bloco)}));
+    const classificados = [...conferencias.values()].map(bloco => ({bloco, estado: estadoFundamento(bloco)}));
     const prioridade = {divergente: 0, inconclusivo: 1, normal: 2, fora: 3};
     classificados.sort((a, b) => prioridade[a.estado] - prioridade[b.estado]);
+    const contagem = ["divergente", "inconclusivo"].flatMap(estado => {
+      const total = classificados.filter(conferencia => conferencia.estado === estado).length;
+      if (!total) return [];
+      return [total + (estado === "divergente"
+        ? (total === 1 ? " divergência" : " divergências")
+        : (total === 1 ? " pendência" : " pendências"))];
+    });
+    if (contagem.length) {
+      const situacao = document.createElement("p");
+      situacao.className = "hint";
+      situacao.textContent = "Total no cartão: " + contagem.join(" · ");
+      if (numeros.length && pendenciasDosItens(resultado, numeros).length) {
+        situacao.append(" · ", atalhoRevisao("Conferir pendências", () => abrirPendencias(numeros),
+          "Conferir pendências: " + identificacao));
+      }
+      secao.append(situacao);
+    }
     for (const {bloco, estado} of classificados) {
       const elemento = renderizarFundamento(bloco, estado);
       if (estado === "divergente" || estado === "inconclusivo") secao.append(elemento);
@@ -356,11 +585,16 @@ function exibirParecer(resultado) {
     }
     if (restantes) {
       resumo.textContent = "Outras conferências (" + restantes + ")";
-      outras.open = restantes === classificados.length;
       secao.append(outras);
     }
     relatorio.append(secao);
   }
+  el("filtros-parecer").hidden = !relatorio.querySelector(".parecer-fundamento");
+  for (const filtro of ["todos", "divergente", "inconclusivo"]) {
+    const seletor = filtro === "todos" ? ".parecer-fundamento" : `.parecer-fundamento[data-situacao="${filtro}"]`;
+    el(`total-parecer-${filtro}`).textContent = relatorio.querySelectorAll(seletor).length;
+  }
+  filtrarParecer();
 }
 
 // Memória de cálculo montada pelo motor (revisor_fiscal/memoria_calculo.py).
@@ -419,8 +653,19 @@ function blocoMemoria(id, titulo, passos) {
     if (total) selos.append(selo(total + " " + (total > 1 ? plural : estado), TOM_ESTADO[estado]));
   }
   resumo.append(nome, selos);
-  bloco.open = passos.some(p => p.estado !== "confere");
-  bloco.append(resumo, tabelaPassos(passos));
+  bloco.dataset.temPendencias = String(passos.some(p => p.estado !== "confere"));
+  bloco.dataset.temPassos = String(passos.length > 0);
+  bloco.append(resumo);
+  bloco.open = id === "memoria-nota" && bloco.dataset.temPendencias === "true";
+  function montarTabela() {
+    if (!bloco.open) return;
+    const tabela = tabelaPassos(passos);
+    filtrarLinhasMemoria(tabela, el("memoria-so-divergencias").checked);
+    bloco.append(tabela);
+    bloco.removeEventListener("toggle", montarTabela);
+  }
+  bloco.addEventListener("toggle", montarTabela);
+  montarTabela();
   return bloco;
 }
 
@@ -440,17 +685,25 @@ function exibirMemoria(resultado) {
   aplicarFiltroMemoria();
 }
 
+function filtrarLinhasMemoria(tabela, somente) {
+  for (const linha of tabela.querySelectorAll("tbody tr")) {
+    linha.hidden = somente && linha.dataset.estado === "confere";
+  }
+}
+
 function aplicarFiltroMemoria() {
   const somente = el("memoria-so-divergencias").checked;
+  let visiveis = 0;
   for (const bloco of el("memoria-conteudo").querySelectorAll(".memoria-bloco")) {
-    let visiveis = 0;
-    for (const linha of bloco.querySelectorAll("tbody tr")) {
-      linha.hidden = somente && linha.dataset.estado === "confere";
-      if (!linha.hidden) visiveis++;
-    }
-    bloco.hidden = !visiveis;
-    if (somente && visiveis) bloco.open = true;
+    bloco.hidden = (somente ? bloco.dataset.temPendencias : bloco.dataset.temPassos) !== "true";
+    if (!bloco.hidden) visiveis++;
+    const tabela = bloco.querySelector("table");
+    if (tabela) filtrarLinhasMemoria(tabela, somente);
   }
+  const estado = el("memoria-filtro-estado");
+  estado.hidden = !somente && visiveis > 0;
+  estado.textContent = visiveis ? `${visiveis} seções com divergências ou cálculos inconclusivos.`
+    : somente ? "Nenhum cálculo divergente ou inconclusivo." : "Nenhum cálculo disponível.";
 }
 el("memoria-so-divergencias").addEventListener("change", aplicarFiltroMemoria);
 
@@ -464,7 +717,7 @@ function csvEntrada(resultado) {
     "Crédito", "CST PIS/COFINS", "PIS XML", "COFINS XML", "Crédito PIS estimado", "Crédito COFINS estimado",
     "Crédito PIS/COFINS", "GTIN", "GTIN tributável", "Unidade tributável", "Quantidade tributável", "Unidades por embalagem",
     "Origem do fator", "Custo pela nota", "Custo por unidade comercial", "Custo por unidade", "IPI XML",
-    "DIFAL estimado", "ST na entrada: VA", "ST na entrada: IC", "Pedido", "Item pedido", "Divergências", "Alertas pendentes"];
+    "DIFAL estimado", "ST na entrada: VA", "ST na entrada: IC", "Pedido", "Item pedido", "Divergências", "Alertas pendentes", "Conclusão da revisão"];
   const linhas = resultado.itens.map(item => {
     const entrada = orientacao?.itens.find(e => e.numero === item.numero) ?? {};
     const p = pendencias.get(item.numero) ?? {erros: 0, pendentes: 0, divergentes: 0};
@@ -477,7 +730,7 @@ function csvEntrada(resultado) {
       entrada.embalagem?.origem_fator ?? "", numero(entrada.embalagem?.custo_total),
       numero(entrada.embalagem?.custo_comercial), numero(entrada.embalagem?.custo_unidade),
       numero(item.ipi?.vIPI), numero(entrada.difal?.difal), numero(entrada.st_entrada?.va), numero(entrada.st_entrada?.ic),
-      item.pedido, item.item_pedido, p.erros + p.divergentes, p.pendentes];
+      item.pedido, item.item_pedido, p.erros + p.divergentes, p.pendentes, estadoRevisao(resultado).tipo];
   });
   const celula = valor => {
     const texto = String(valor ?? "");

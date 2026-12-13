@@ -1,6 +1,16 @@
 # Checkpoint do Revisor Fiscal
 
 ## Etapas concluídas
+- Persistência: teste de recuperação do backup da retenção pelo comando documentado, incluindo decisão, resposta, perfil por CNPJ e recusa de sobrescrita.
+- Acesso ao painel: permissões do operador e da manutenção do SQLite documentadas, com regressão para consultas e alterações no Render.
+- Testes de navegador: um processo Chromium por módulo, com contextos descartados por cenário. Medição local dos 11 fluxos: 32,95 s antes e 18,97 s depois.
+- Fixture fiscal canônica SP → MG compartilhada pelos testes da CLI, API, histórico e Chromium e incluída no retrato do motor.
+- Frontend: documentados os limites do JavaScript nativo e os gatilhos de reavaliação. O Chromium verifica foco, rota ativa e preservação da revisão ao voltar pelo navegador.
+- Auditoria do parecer: recuperação de processo interrompido ou sem progresso registra evento correlacionado após gravar o novo estado da fila.
+- API do histórico: consulta e ações compartilham a validação do identificador. Os testes HTTP cobrem entradas inválidas e preservam as respostas de erro públicas.
+- Retenção: teste com relógio fixo verifica o corte UTC estrito pela data de gravação e a equivalência entre prévia e exclusão.
+- Pesquisa oficial do Gemini: usa a URL dos metadados de busca e valida o destino final, com regressão para redirecionamentos e títulos sem URL.
+- Busca do Gemini: fallback sem Google Search no HTTP 429, com motivo visível e conferência humana antes de solicitar novo parecer.
 - Etapa A: achados no JSON/histórico e painel com fonte/vigência; revisões legadas preservadas.
 - Etapa B: snapshot CEST offline e atualização explícita; cobertura/vigência por registro; mapa art. 39 versionado; amostra isolada da revisão real.
 - Etapa C1: fundamentos mecânicos no motor, IA somente interpretativa/documental, grupos de até dois e parcial mecânico em falha. Commit `24c1b32`.
@@ -424,6 +434,48 @@ rejeitadas e 16 itens sem CFOP de entrada. Depois: 238 revisadas, 0 exceções, 
 - Conferidos e mantidos: IPI CST 01 em CFOP 5101 (37 itens; o código de saída seria 51) e PIS/COFINS de NCM
   1905.90.90 (40 itens; a alíquota zero depende do Ex 01 da TIPI, que o XML não informa).
 - Limite: em `tpNF 0` o motor ainda trata o emitente (a loja) como fornecedor nas demais conferências.
+
+## DeepSeek via EazyData
+Adaptador HTTPS com credencial própria, modelo selecionável e integração ao painel. Configuração HTTP verificada com chave fictícia. 1840 testes aprovados, sete pulados; CLI real revisou exemplo.xml. Pendente autenticação e geração pelo serviço com chave do operador.
+
+## Painel de revisão — 08/12/2026
+Importação e resultado abrem a página. A navegação leva ao histórico e às configurações, com cabeçalho responsivo e novos temas de cores.
+
+## OpenRouter e painel — 09/12/2026
+Adicionado o provedor OpenRouter ao seletor de IA, com chave mantida em memória durante a execução e modelo configurável. A variável OPENROUTER_API_KEY pode ser usada no .env local ou no ambiente. O endpoint usa a API Chat Completions compatível. Layout do painel atualizado com navegação e cartões. A main remota verificada permanece no d424d06 e não inclui o redesenho mencionado pelo usuário.
+
+## P1 da auditoria de 12/12/2026 (main)
+
+- Tokens CSS: `danfe.css` e `blueajuda.css` usavam tokens da desenvolvimento ausentes na main; escala `--e1..--e7` e apelidos semânticos no `estilo.css`, com teste contra `var()` indefinida.
+- Crédito na entrada: Simples só para comercialização ou industrialização (LC 123/2006, art. 23, § 1º), finalidade em branco fica em aberto; CSOSN 201/202/203 separa crédito próprio e ST; CST 51 distingue diferimento parcial, total e dados insuficientes.
+- ID do histórico com AUTOINCREMENT (esquema 7), migração de bancos legados com `foreign_key_check`.
+- Conclusão única (`revisor_fiscal/conclusao.py`): painel, lista do histórico, exportação CSV e JSON do CLI leem o mesmo cálculo. Lacuna relevante passa a ser qualquer diagnóstico de item com estado que impede concluir (resolve a lacuna de IPI que aparecia como "sem divergências"); limites informativos (fora do recorte, não aplicável) não bloqueiam. A conclusão é derivada e não é gravada.
+- Não verificado: migração em banco real do usuário; conferência sem `id_historico` (modo sem histórico) não recalcula a conclusão no navegador.
+
+## P2 da auditoria de 12/12/2026 (main)
+
+- Fila da IA: reserva expirada com `MAX_TENTATIVAS` é encerrada na mesma transação antes de escolher outro trabalho; não chega mais à quinta tentativa.
+- Pesquisa web: normas identificáveis pela URL (LC 123, LC 214, Leis 10.637/10.833, Conv. 142/18, Conv. 190/17) só sustentam a regra a que pertencem; a LC 123 não passa mais por fonte do pescado. Cache `pesquisa-fiscal-2`.
+- Catálogos de 31/12/2026: sem prorrogação localizada para os incisos XXVI do art. 3º e VIII do art. 39 (RC 31040/2024; Decretos 69.207/2024 e 69.292/2025). Janelas mantidas; a partir de 01/01/2027 o motor emite "Sem vigência carregada".
+- ST em SP 2027: `st-exclusoes-sp.json` + regra `ST_EXCLUIDA_SP`. Portaria SRE 52/2026 (01/02/2027: CEST 17.026.00, 17.027.00, 17.027.02, 17.040.00 e segmento 10) e SRE 54/2026 (01/04/2027: segmentos 17 e 21). Alerta quando item interno SP com esse CEST vem com CST/CSOSN/CFOP de ST.
+- Não verificado: correspondência dos itens 25, 26, 27 e 39 do Anexo XVI com os CEST (conferida em fontes secundárias, não no anexo oficial); exclusões de 2026 e itens do Anexo III fora do catálogo.
+- Pendente (precisa do usuário): casos homologados pelo contador (item 11).
+
+## Pauta de bebidas frias (12/12/2026, nota real Ambev)
+
+- `pmpf.py`: linhas por unidade da Portaria SRE 27/2026 identificadas por CEST, NCM, embalagem, faixa de volume e marca (Anexo I Tab. 2 itens 2.19, 2.21, 2.34; Anexo III Tab. 1 itens 1.125, 1.165), conferidas no portal da SEFAZ-SP. Cervejas (NCM 22030000) entram no recorte. Linhas "PACK**" ficam de fora (valem só sem GTIN unitário).
+- Art. 2º, III: valor da operação = vProd + vOutro + IPI + frete + seguro (maior valor possível); desconto, redução e desoneração seguem para revisão manual.
+- CEST confirmado pela linha da pauta quando a base confere e o catálogo do Convênio 142 não basta.
+- Nota de teste anonimizada em `tests/notas/ambev-bebidas-frias-2026-12.xml` (destinatário, transportador, contatos e assinatura removidos).
+- Resultado: 5 bases de ST verificadas, sem lacunas; restam regime do destinatário e PIS/COFINS (dependem da operação da loja).
+- Não verificado: demais linhas da portaria (cobertura cresce linha a linha); vigência termina em 31/12/2026 (art. 1º) e 2027 depende de nova portaria.
+
+## Pauta em tempo real pela IA (12/12/2026)
+
+- `pmpf_pesquisa.py`, chamado em `gerar_por_grupos` quando a pesquisa web está ligada e o provedor pesquisa (Gemini). Para item de bebida em SP sem linha local, pede a linha da portaria SRE vigente e alterações posteriores.
+- Evidência independente: a pergunta não leva vBCST, quantidades nem valores; preço × unidades do XML fechando no centavo confirma. Travas: página oficial na busca, URL da SEFAZ-SP, CEST/embalagem/volume, vigência, alteração que revoga, linhas PACK** recusadas; preço que não fecha fica inconclusivo com o valor achado.
+- Retomada não repete a pesquisa (registro em `conferencia_pmpf.pesquisa`).
+- Não verificado: chamada real ao Gemini com Google Search (testes simulam a busca); qualidade da extração da linha numa página de 660 mil caracteres; o resultado não é guardado entre revisões (cada nota nova pesquisa de novo).
 
 ## Rodada 18 — nota de entrada emitida pela loja (R22)
 Validação da operação nas notas de emissão própria (tpNF 0) do lote real: 3 compras de produtor rural.

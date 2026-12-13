@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar no Revisor NF-e</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/login.css">
+</head>
+<body>
+  <main class="acesso" aria-labelledby="titulo-acesso">
+    <img src="/favicon.svg" alt="" width="44" height="44">
+    <h1 id="titulo-acesso">Revisor NF-e</h1>
+    <p>Informe a senha do painel para continuar.</p>
+    <form method="post" action="/login">
+      <input type="hidden" name="destino" value="__DESTINO__">
+      <label for="senha">Senha do painel</label>
+      <input id="senha" name="senha" type="password" autocomplete="current-password" required autofocus __ATRIBUTOS_SENHA__>
+      <!--ERRO-->
+      <button type="submit">Entrar no painel</button>
+    </form>
+  </main>
+</body>
+</html>

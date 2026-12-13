@@ -16,7 +16,12 @@ from .models import Item
 
 FONTE = "https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf"
 CST_TRIBUTADO = frozenset({"00", "49", "50", "99"})
-CST_NAO_TRIBUTADO = frozenset({"01", "02", "03", "04", "05", "51", "52", "53", "54", "55"})
+CST_SEM_DESTAQUE = {
+    "01": "entrada tributada à alíquota zero", "02": "entrada isenta",
+    "03": "entrada não tributada", "04": "entrada imune", "05": "entrada com suspensão",
+    "51": "saída tributada à alíquota zero", "52": "saída isenta", "53": "saída não tributada",
+    "54": "saída imune", "55": "saída com suspensão",
+}
 CST_SAIDA = frozenset({"50", "51", "52", "53", "54", "55", "99"})
 CENTAVO = Decimal("0.01")
 
@@ -29,20 +34,28 @@ def _dec(valor: str | None) -> Decimal | None:
     return numero if numero is not None and numero.is_finite() else None
 
 
-def conferir_ipi(item: Item) -> dict[str, str] | None:
+def conferir_ipi(item: Item) -> dict[str, object] | None:
     """Estado da conferência do IPI do item; None quando o XML não traz o grupo IPI."""
     ipi = item.ipi
     if not ipi:
         return None
     cst, grupo = ipi.get("CST", ""), ipi.get("grupo", "")
-    resultado = {"CST": cst, "grupo": grupo, "fonte": FONTE, "motivos": []}
-    esperado = "IPITrib" if cst in CST_TRIBUTADO else "IPINT" if cst in CST_NAO_TRIBUTADO else None
+    motivos: list[str] = []
+    resultado = {"CST": cst, "grupo": grupo, "fonte": FONTE, "motivos": motivos,
+                 "tipo_verificacao": "estrutural e matemática" if grupo == "IPITrib" else "estrutural",
+                 "enquadramento_juridico": "cobertura insuficiente",
+                 "limite_juridico": "Validar TIPI na emissão, enquadramento (cEnq) e condição do estabelecimento."}
+    esperado = "IPITrib" if cst in CST_TRIBUTADO else "IPINT" if cst in CST_SEM_DESTAQUE else None
+    if cst in CST_SEM_DESTAQUE:
+        resultado["tratamento_declarado"] = CST_SEM_DESTAQUE[cst]
     if esperado is None:
-        resultado["motivos"].append(f"CST do IPI {cst or 'ausente'} fora da tabela.")
+        motivos.append(f"CST do IPI {cst or 'ausente'} fora da tabela.")
     elif grupo != esperado:
-        resultado["motivos"].append(f"CST do IPI {cst} pede o grupo {esperado}, mas o XML traz {grupo or 'nenhum'}.")
+        motivos.append(f"CST do IPI {cst} pede o grupo {esperado}, mas o XML traz {grupo or 'nenhum'}.")
     if cst and item.cfop[:1] in "56" and cst not in CST_SAIDA:
-        resultado["motivos"].append(f"CST do IPI {cst} é de entrada, mas a nota é de saída do fornecedor (CFOP {item.cfop}).")
+        motivos.append(f"CST do IPI {cst} é de entrada, mas a nota é de saída do fornecedor (CFOP {item.cfop}).")
+    if grupo == "IPINT" and any(campo in ipi for campo in ("vBC", "pIPI", "qUnid", "vUnid", "vIPI")):
+        motivos.append(f"CST do IPI {cst or 'ausente'} em IPINT não admite campos de cálculo ou destaque.")
     if grupo == "IPITrib":
         valor = _dec(ipi.get("vIPI"))
         if ipi.get("pIPI") is not None:
@@ -55,18 +68,18 @@ def conferir_ipi(item: Item) -> dict[str, str] | None:
             calculado = (quantidade * unitario) if None not in operandos else None
         resultado["formula"] = formula
         if calculado is None or valor is None:
-            resultado["motivos"].append(f"Operandos ausentes ou inválidos para {formula} = vIPI.")
-            resultado["estado"] = "divergente" if resultado["motivos"][:-1] else "inconclusivo"
+            resultado["estado"] = "divergente" if motivos else "inconclusivo"
+            motivos.append(f"Operandos ausentes ou inválidos para {formula} = vIPI.")
             return resultado
         calculado = calculado.quantize(CENTAVO, ROUND_HALF_UP)
         resultado.update(calculado=str(calculado), vIPI=str(valor), diferenca=f"{valor - calculado:.2f}")
         if abs(valor - calculado) > CENTAVO:
-            resultado["motivos"].append(f"vIPI R$ {valor} difere de {formula} = R$ {calculado}.")
-    resultado["estado"] = "divergente" if resultado["motivos"] else "verificado"
+            motivos.append(f"vIPI R$ {valor} difere de {formula} = R$ {calculado}.")
+    resultado["estado"] = "divergente" if motivos else "verificado"
     return resultado
 
 
-def alertas_ipi(conferencia: dict[str, str] | None) -> list[str]:
+def alertas_ipi(conferencia: dict[str, object] | None) -> list[str]:
     """Mensagens de divergência do IPI."""
     if not conferencia:
         return []

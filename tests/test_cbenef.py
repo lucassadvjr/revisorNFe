@@ -16,6 +16,8 @@ RAIZ = Path(__file__).resolve().parents[1]
 def test_revisao_real_usa_planilha_oficial_sem_parecer_simulado():
     edicoes = carregar_edicoes(RAIZ / "cbenef-sp-20260901.json")
     assert len(edicoes[0].codigos) == 315
+    assert all(beneficio.descricao_abreviada for beneficio in edicoes[0].codigos.values())
+    assert edicoes[0].codigos["SP020390"].descricao_abreviada == "Redução da BC · PRODUTOS ALIMENTÍCIOS"
     assert edicoes[0].codigos["SP020030"].csts == {"20", "70"}
     nota = ler_nfe(RAIZ / "exemplo.xml")
     resultado = revisar(
@@ -25,6 +27,7 @@ def test_revisao_real_usa_planilha_oficial_sem_parecer_simulado():
     assert resultado.tabela_cbenef["versao"] == "20260901"
     assert resultado.parecer is None
     assert resultado.itens[0]["dispositivo_cbenef"]
+    assert resultado.itens[0]["descricao_cbenef"] == "Redução da BC · CESTA BÁSICA"
     assert not any("CFOP de ST" in erro for erro in resultado.erros)
     anterior = revisar(
         replace(nota, emissao=date(2026, 8, 31)), Regime.LUCRO_PRESUMIDO, Regime.SIMPLES_NACIONAL,
@@ -42,6 +45,7 @@ def test_revisao_usa_edicao_da_data_e_expoe_dispositivo() -> None:
     atual = revisar(nota, *regimes, edicoes_cbenef=edicoes, demonstracao=True)
     assert atual.tabela_cbenef["inicio"] == "2026-09-01"
     assert atual.itens[0]["dispositivo_cbenef"] == "Decreto 62.647/2017"
+    assert "descricao_cbenef" not in atual.itens[0]
     assert any("incompatível com CST 20" in erro for erro in atual.erros)
     anterior = revisar(replace(nota, emissao=date(2026, 8, 31)), *regimes, edicoes_cbenef=edicoes, demonstracao=True)
     assert anterior.tabela_cbenef is None

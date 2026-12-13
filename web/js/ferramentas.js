@@ -67,6 +67,28 @@ function prepararTrecho(grupo) {
 function exibirPesquisaPendencias(resultado) {
   const botao = el("pesquisar-pendencias");
   botao.hidden = !resultado.id_historico || resultado.modo_analise !== "real" || !resultado.alertas?.length;
+  const estado = el("estado-pesquisa-pendencias");
+  const lista = el("lista-pesquisa-pendencias");
+  const dados = resultado.analise_ia;
+  lista.replaceChildren();
+  estado.textContent = resultado.aviso_analise_ia || "";
+  if (!dados) return;
+  const feitos = new Set(resultado.alertas_confirmados);
+  const pendentes = dados.inconclusivas.filter(i => !feitos.has(i.alerta));
+  const resumo = dados.resolvidas.length + " pendência(s) resolvida(s) pela IA (" + dados.provedor + ")"
+    + (dados.usou_busca_web ? " com busca em páginas oficiais" : " sem fontes oficiais da busca") + ". "
+    + pendentes.length + " sem conclusão; " + dados.com_o_revisor.filter(a => !feitos.has(a)).length + " dependem de você.";
+  estado.textContent = [dados.aviso_busca_web, resumo].filter(Boolean).join(" ");
+  for (const i of pendentes) {
+    const li = document.createElement("li");
+    li.textContent = i.alerta + " → " + i.dado_faltante;
+    if (resultado.alertas.includes(i.alerta)) {
+      const [grupo] = agruparMensagens([i.alerta], resultado);
+      li.append(" ", atalhoRevisao("Conferir este alerta", () => conferirGrupo(grupo, true),
+        "Conferir este alerta: " + i.alerta));
+    }
+    lista.append(li);
+  }
 }
 
 el("pesquisar-pendencias").addEventListener("click", async function () {
@@ -83,18 +105,12 @@ el("pesquisar-pendencias").addEventListener("click", async function () {
     if (!resposta.ok) throw new Error(dados.mensagem || "Falha na pesquisa.");
     const atual = await fetch("/api/historico/" + resultado.id_historico);
     if (!atual.ok) throw new Error("Não foi possível recarregar a revisão.");
-    exibirResultado(await atual.json(), estadoPainel.nome);
-    estado.textContent = dados.resolvidas.length + " pendência(s) resolvida(s) pela IA (" + dados.provedor + ")"
-      + (dados.conflitos.length ? ", " + dados.conflitos.length + " conflito(s) com o motor" : "")
-      + (dados.usou_busca_web ? " com busca em páginas oficiais" : " sem busca na web") + ". "
-      + dados.inconclusivas.length + " sem conclusão; " + dados.com_o_revisor.length + " dependem de você.";
-    for (const i of dados.inconclusivas) {
-      const li = document.createElement("li");
-      li.textContent = i.alerta + " → falta: " + i.dado_faltante;
-      lista.append(li);
+    const revisao = await atual.json();
+    if (estadoPainel.resultado === resultado) {
+      exibirResultado({...revisao, analise_ia: dados}, estadoPainel.nome);
     }
   } catch (erro) {
-    estado.textContent = erro.message;
+    if (estadoPainel.resultado === resultado) estado.textContent = erro.message;
   } finally {
     this.disabled = false;
     this.removeAttribute("aria-busy");
