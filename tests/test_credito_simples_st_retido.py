@@ -165,3 +165,59 @@ def test_sem_dados_e_informativo_no_parecer_e_na_conclusao():
     relevantes, informativos = lacunas(dados)
     assert {"item": 1, "campo": "conferencia_st_retido", "estado": "sem dados"} in informativos
     assert not [r for r in relevantes if r["campo"] == "conferencia_st_retido"]
+
+
+class _GeminiFalso:
+    """Simula o Gemini com Google Search: guarda o pedido e devolve a decisão pedida."""
+    provedor, modelo = "gemini", "falso"
+
+    def __init__(self, decisao, paginas):
+        self.decisao, self.paginas, self.pedidos = decisao, paginas, []
+
+    def pesquisar_estruturado(self, sistema, usuario, esquema):
+        import json
+        self.pedidos.append(json.loads(usuario))
+        n = len(self.pedidos[-1]["alertas"])
+        return json.dumps({"decisoes": [{"indice": i, "decisao": self.decisao, "justificativa": "Norma oficial consultada.",
+                                         "evidencias": ["web", "xml"], "dado_faltante": ""} for i in range(n)]}), \
+            [{"url": url} for url in self.paginas]
+
+    def completar(self, *args):
+        raise AssertionError("com busca disponível, não usa a geração sem busca")
+
+
+def _dados_divergentes():
+    nota = _xml("cst_60.xml", "<vICMS>18.00</vICMS></ICMS60>",
+                "<vBCSTRet>120.00</vBCSTRet><pST>20.00</pST><vICMSSubstituto>12.00</vICMSSubstituto>"
+                "<vICMSSTRet>24.00</vICMSSTRet></ICMS60>")
+    return revisar(nota, Regime.NORMAL, Regime.LUCRO_REAL, hoje=HOJE).para_saida(nota)
+
+
+def test_gemini_recebe_o_criterio_legal_e_os_campos_da_conta():
+    from revisor_fiscal import pesquisa_ia
+    dados = _dados_divergentes()
+    alerta = next(a for a in dados["alertas"] if codigo_de(a) == "ST_RETIDO_DIVERGE")
+    gemini = _GeminiFalso("divergente", ["https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx"])
+    saida = pesquisa_ia.pesquisar(gemini, dados, [alerta])
+    (enviado,) = gemini.pedidos[0]["alertas"]
+    assert "vBCSTRet × pST − vICMSSubstituto" in enviado["pergunta"]
+    xml = next(e for e in enviado["evidencias"] if e["id"] == "xml")["texto"]
+    assert '"icms_substituto": "12.00"' in xml and '"base_st_retido": "120.00"' in xml
+    assert [d["decisao"] for d in saida["decididas"]] == ["divergente"]
+
+
+def test_gemini_so_confirma_com_pagina_oficial_da_busca():
+    from revisor_fiscal import pesquisa_ia
+    dados = _dados_divergentes()
+    alerta = next(a for a in dados["alertas"] if codigo_de(a) == "ST_RETIDO_DIVERGE")
+    sem_oficial = pesquisa_ia.pesquisar(_GeminiFalso("correto", ["https://blog.com.br/st"]), dados, [alerta])
+    assert sem_oficial["decididas"] == [] and len(sem_oficial["inconclusivas"]) == 1
+    oficial = pesquisa_ia.pesquisar(_GeminiFalso("correto", ["https://www.confaz.fazenda.gov.br/moc"]), dados, [alerta])
+    assert oficial["decididas"][0]["decisao"] == "correto" and "confaz.fazenda.gov.br" in oficial["decididas"][0]["resposta"]
+
+
+def test_alertas_do_simples_tambem_vao_para_a_pesquisa():
+    from revisor_fiscal.pesquisa_ia import pesquisavel
+    assert pesquisavel("Item 1: Crédito do Simples: vCredICMSSN R$ 3.00 difere de pCredSN 2.56% × base (x).")
+    assert pesquisavel("Item 1: Crédito do Simples: pCredSN 7.00% acima do maior percentual de ICMS possível.")
+    assert not pesquisavel("Fatura: vLiq R$ 1.00 difere de vOrig R$ 2.00 − vDesc R$ 0.00.")

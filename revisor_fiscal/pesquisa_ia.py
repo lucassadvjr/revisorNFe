@@ -1,4 +1,5 @@
-"""Pesquisa assistida por IA para resolver alertas pendentes de enquadramento (CEST, cBenef, art. 39, ST).
+"""Pesquisa assistida por IA para resolver alertas pendentes de enquadramento (CEST, cBenef, art. 39, ST)
+e para confirmar o critério legal das contas de crédito do Simples e de ST retido.
 
 Fonte e limites:
 - A IA só vê um pacote montado pelo motor: os campos do item no XML, o achado (regra, fonte oficial, vigência) e,
@@ -21,7 +22,26 @@ from .llm_analyzer import FalhaTemporaria, ParecerIndisponivel
 from .regras import categoria_de, codigo_de, separar_item
 
 CATEGORIAS_PESQUISAVEIS = frozenset({"art39", "cest", "cbenef", "st_entrada"})
-CODIGOS_PESQUISAVEIS = frozenset({"CFOP_ST_SUBSTITUIDO_CST"})
+# Regras aritméticas cujo critério legal não foi conferido em fonte oficial (CHECKPOINT, 13/12/2026): a IA confirma
+# o critério pela busca; a conta continua sendo do motor. Pergunta própria e campos do item que a sustentam.
+PERGUNTAS_CRITERIO = {
+    "CREDITO_SIMPLES_DIVERGE": (
+        "Pela LC 123/2006, art. 23, e pela Resolução CGSN 140/2018, art. 59, sobre qual base se aplica o pCredSN "
+        "para chegar ao vCredICMSSN (valor da mercadoria, valor da operação com frete e despesas, outro)? Com essa "
+        "base, o vCredICMSSN do XML se sustenta?",
+        ("csosn", "percentual_credito", "credito_simples", "v_prod", "v_frete", "v_seg", "v_outro", "v_desc",
+         "conferencia_credito_simples")),
+    "CREDITO_SIMPLES_PERCENTUAL": (
+        "Pelos Anexos I e II da LC 123/2006 (redação da LC 155/2016) e pela Resolução CGSN 140/2018, art. 59, qual o "
+        "maior percentual de ICMS que o optante pode informar em pCredSN? O pCredSN do XML é possível?",
+        ("csosn", "percentual_credito", "credito_simples", "conferencia_credito_simples")),
+    "ST_RETIDO_DIVERGE": (
+        "Pelo MOC da NF-e (Anexo I, campos N26 a N27d, NT 2016.002 e alterações), vICMSSTRet deve ser igual a "
+        "vBCSTRet × pST − vICMSSubstituto (e pST inclui o FCP-ST)? Com essa regra, o vICMSSTRet do XML se sustenta?",
+        ("cst", "csosn", "base_st_retido", "aliquota_st_retido", "icms_substituto", "icms_st_retido", "fcp",
+         "conferencia_st_retido")),
+}
+CODIGOS_PESQUISAVEIS = frozenset({"CFOP_ST_SUBSTITUIDO_CST", *PERGUNTAS_CRITERIO})
 LOTE = 6
 LIMITE_ALERTAS = 36
 AVISO_LIMITE_BUSCA = ("O Google Search do Gemini atingiu um limite (HTTP 429). "
@@ -63,11 +83,13 @@ def montar_pacote(resultado: dict, pendentes: list[str]) -> tuple[list[dict], li
             evidencias.append({"id": "fonte", "tipo": "fonte", "url": achado["fonte"],
                                "texto": "Fonte oficial vinculada pelo motor à regra (a IA não leu o conteúdo da página)."})
         item = itens.get(numero)
+        criterio = PERGUNTAS_CRITERIO.get(achado["codigo"])
         if item:
+            campos = dict.fromkeys((*CAMPOS_ITEM, *(criterio[1] if criterio else ())))
             evidencias.append({"id": "xml", "tipo": "xml", "texto": json.dumps(
-                {c: item.get(c) for c in CAMPOS_ITEM if item.get(c) not in (None, "", {})}, ensure_ascii=False)})
+                {c: item.get(c) for c in campos if item.get(c) not in (None, "", {})}, ensure_ascii=False)})
         pacote.append({"alerta": alerta, "codigo": achado["codigo"], "severidade": achado.get("severidade"),
-                       "item": numero, "pergunta": (achado.get("orientacao") or {}).get("pergunta"),
+                       "item": numero, "pergunta": criterio[0] if criterio else (achado.get("orientacao") or {}).get("pergunta"),
                        "evidencias": evidencias})
     return pacote, fora
 
