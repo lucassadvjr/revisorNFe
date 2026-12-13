@@ -419,10 +419,12 @@ def orientar_entrada(dados: dict[str, Any]) -> dict[str, Any] | None:
     if dados.get("status") != "revisada" or dados.get("uf_destinatario") != "SP":
         return None
     finalidade = dados.get("finalidade_compra") or ""
+    # Na nota de entrada emitida pela loja (tpNF 0) o fornecedor é o destinatário do XML.
+    fornecedor = dados.get("uf_fornecedor") or dados.get("uf_emitente")
     ctx = _Contexto(finalidade=finalidade if finalidade in FINALIDADES else "",
                     regime=str(dados.get("regime_destinatario") or ""),
-                    interna=dados.get("uf_emitente") == dados.get("uf_destinatario"),
-                    uf_emitente=str(dados.get("uf_emitente") or ""), finalidade_nfe=dados.get("finalidade_nfe"),
+                    interna=fornecedor == dados.get("uf_destinatario"),
+                    uf_emitente=str(fornecedor or ""), finalidade_nfe=dados.get("finalidade_nfe"),
                     emissao=_data_emissao(dados.get("emissao")), erros=tuple(dados.get("erros") or ()),
                     tipo_operacao=(dados.get("operacao") or {}).get("tipo"))
     tabela = resumo(carregar())

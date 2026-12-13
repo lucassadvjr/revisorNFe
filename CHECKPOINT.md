@@ -476,3 +476,16 @@ Adicionado o provedor OpenRouter ao seletor de IA, com chave mantida em memória
 - Evidência independente: a pergunta não leva vBCST, quantidades nem valores; preço × unidades do XML fechando no centavo confirma. Travas: página oficial na busca, URL da SEFAZ-SP, CEST/embalagem/volume, vigência, alteração que revoga, linhas PACK** recusadas; preço que não fecha fica inconclusivo com o valor achado.
 - Retomada não repete a pesquisa (registro em `conferencia_pmpf.pesquisa`).
 - Não verificado: chamada real ao Gemini com Google Search (testes simulam a busca); qualidade da extração da linha numa página de 660 mil caracteres; o resultado não é guardado entre revisões (cada nota nova pesquisa de novo).
+
+## Rodada 18 — nota de entrada emitida pela loja (R22)
+Validação da operação nas notas de emissão própria (tpNF 0) do lote real: 3 compras de produtor rural.
+- [x] R22.1 Escopo pela loja: na tpNF 0 a loja é a emitente. Itens lidos com vendedor de outra UF ou com CPF;
+  `Nota.uf_loja`, `loja_empresa`, `uf_fornecedor`; a orientação de entrada usa a UF do vendedor.
+- [x] R22.2 `emissao_propria.py`: hipótese (produtor rural, art. 136, I, "a"; importação; devolução), CFOP de entrada,
+  referência ao documento do produtor (refNFe/refNFP contra o texto: número, série, mês e remetente), FUNRURAL
+  (1,50%/1,63% PF; 2,05%/2,23% PJ; LC 224/2025), isenção do art. 36 fora do estado natural e alho, CST de entrada
+  do PIS/COFINS. Códigos `EMISSAO_PROPRIA_*`.
+- Lote: FUNRURAL com dois valores (R$ 32,95 = 1,63%; R$ 46,50 = 2,30%), morango no NCM 0811 (congelado) com
+  isenção e gengibre (0910.11) com CST 73. Referências às NF-e dos produtores conferem.
+- Limites: a lista do art. 36 e as demais hipóteses do art. 136 não são conferidas; NCM × descrição (ex.: amendoim
+  no NCM 0804.40) segue sem verificação; faixa de FUNRURAL carregada até 28/02/2027.
