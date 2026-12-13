@@ -163,6 +163,8 @@ def _conclusao(estado: str, regra: str, item: dict[str, Any]) -> str:
         return "A conferência mecânica passou nos critérios implementados; isso não confirma enquadramento tributário além deste teste."
     if estado == "divergente":
         return "O motor identificou divergência nos dados comparados; confira o XML e o apontamento correspondente."
+    if estado == "sem dados":
+        return "O XML não traz todos os campos da conta; informativo, sem efeito no crédito nem na entrada."
     if estado in {"não aplicável", "fora do recorte", "fora de cobertura"}:
         return "Esta regra não conclui o item porque ele não se enquadra no recorte implementado."
     return "A conferência não permite conclusão com os dados ou limites disponíveis."
@@ -198,7 +200,7 @@ def gerar_fundamentos(dados: dict[str, Any]) -> str:
             # Conta conferida (confere ou diverge) é fato; sem referência ou dado, falta o que decide.
             if estado in {"verificado", "divergente", "coerente", "localizado"}:
                 linhas.append("Certeza: Comprovado pela nota")
-            elif estado not in {"não aplicável", "fora do recorte", "fora de cobertura"}:
+            elif estado not in {"não aplicável", "fora do recorte", "fora de cobertura", "sem dados"}:
                 linhas.append("Certeza: Falta dado para concluir")
                 linhas.append(f"Para concluir: {regra.pendente or 'Referência documental aplicável à operação.'}")
     for achado in dados.get("achados", []):

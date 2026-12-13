@@ -12,7 +12,7 @@ from __future__ import annotations
 PREFIXOS = ("diagnostico_", "conferencia_", "enquadramento_")
 ESTADOS_RELEVANTES = frozenset({"inconclusivo", "cobertura_insuficiente", "divergente", "condicional",
                                 "depende_da_regra", "ambiguo", "a_verificar"})
-ESTADOS_INFORMATIVOS = frozenset({"fora do recorte", "não aplicável", "nao_se_aplica", "fora de cobertura"})
+ESTADOS_INFORMATIVOS = frozenset({"fora do recorte", "não aplicável", "nao_se_aplica", "fora de cobertura", "sem dados"})
 
 
 def _plural(n: int, um: str, varios: str) -> str:

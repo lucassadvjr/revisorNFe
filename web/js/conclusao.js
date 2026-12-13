@@ -163,6 +163,7 @@ const ESTADOS_DIAGNOSTICO = {
   obrigatorio_ausente: ["Obrigatório e ausente", "erro"], revogada: ["Referência revogada", "aviso"],
   inconclusivo: ["Pendente de comprovação", "aviso"], a_verificar: ["A verificar", "aviso"],
   cobertura_insuficiente: ["Cobertura insuficiente", "aviso"],
+  "sem dados": ["Sem dados para a conta", "neutro"],
   aplicavel: ["Aplicável no recorte", "ok"], nao_aplicavel: ["Fora da hipótese", "neutro"],
 };
 

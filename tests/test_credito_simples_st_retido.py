@@ -152,3 +152,16 @@ def test_parecer_trata_as_duas_contas_como_mecanicas():
     texto = gerar_fundamentos(dados)
     assert "ICMS-ST retido anteriormente (divergente)" in texto and "calculado R$ 12.00" in texto
     assert not [a for a in contexto_interpretativo(dados)["alertas"] if codigo_de(a) == "ST_RETIDO_DIVERGE"]
+
+
+def test_sem_dados_e_informativo_no_parecer_e_na_conclusao():
+    from revisor_fiscal.conclusao import lacunas
+    from revisor_fiscal.fundamentos_deterministicos import gerar_fundamentos
+    nota = _xml("cst_60.xml", "<vICMS>18.00</vICMS></ICMS60>", "<vICMSSTRet>12.00</vICMSSTRet></ICMS60>")
+    dados = revisar(nota, Regime.NORMAL, Regime.LUCRO_REAL, hoje=HOJE).para_saida(nota)
+    texto = gerar_fundamentos(dados)
+    trecho = texto[texto.index("ICMS-ST retido anteriormente (sem dados)"):].split("\nItem ")[0]
+    assert "informativo" in trecho and "Falta dado para concluir" not in trecho
+    relevantes, informativos = lacunas(dados)
+    assert {"item": 1, "campo": "conferencia_st_retido", "estado": "sem dados"} in informativos
+    assert not [r for r in relevantes if r["campo"] == "conferencia_st_retido"]
