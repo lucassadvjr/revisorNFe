@@ -20,6 +20,7 @@ COBERTURAS_DETERMINISTICAS = {
     "IPI (cálculo)": "IPI",
     "Crédito do Simples (cálculo)": "CREDITO_SIMPLES",
     "ICMS-ST retido anteriormente": "ST_RETIDO",
+    "ICMS-ST do Simples (limites)": "ST_SIMPLES",
     "Base ICMS-ST por PMPF": "PMPF",
     "Base ICMS-ST por MVA declarada": "BASE_MVA",
     "IVA-ST de referência": "IVA_REFERENCIA",
@@ -90,6 +91,11 @@ def _texto_evidencia(regra: str, item: dict[str, Any], dados: dict[str, Any]) ->
         contas = "; ".join(f"R$ {valor} sobre {nome}" for nome, valor in (conf.get("calculos") or {}).items())
         return (f"CSOSN {conf.get('CSOSN')}: pCredSN {conf.get('pCredSN') or 'ausente'}%, vCredICMSSN R$ "
                 f"{conf.get('vCredICMSSN') or 'ausente'}" + (f"; calculado {contas}." if contas else ".")
+                + (f" {conf['motivo']}" if conf.get("motivo") else ""))
+    if regra == "ST_SIMPLES":
+        conf = item.get("conferencia_st_simples", {})
+        return (f"CSOSN {conf.get('CSOSN')}: vBCST={conf.get('vBCST')}, pICMSST={conf.get('pICMSST')}, vICMSST={conf.get('vICMSST')}; "
+                f"ICMS próprio implícito R$ {conf.get('proprio_implicito')}, teto R$ {conf.get('teto_proprio')}."
                 + (f" {conf['motivo']}" if conf.get("motivo") else ""))
     if regra == "ST_RETIDO":
         conf = item.get("conferencia_st_retido", {})

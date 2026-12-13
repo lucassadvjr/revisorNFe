@@ -119,6 +119,44 @@ def conferir_icms_st(item: Item, tolerancias: Tolerancias = PADRAO) -> dict[str,
             "estado": "verificado" if abs(diferenca) <= limite else "divergente"}
 
 
+CSOSN_COM_ST = frozenset({"201", "202", "203"})
+
+
+def conferir_st_simples(item: Item, tolerancias: Tolerancias = PADRAO) -> dict[str, object] | None:
+    """Limites do ICMS-ST de fornecedor do Simples (CSOSN 201, 202 e 203), sem presumir a regra de dedução.
+
+    O XML do Simples não traz o ICMS próprio deduzido; ele é implícito: vBCST × pICMSST − vICMSST.
+    Qualquer que seja a regra de dedução, esse valor não pode ser negativo nem passar do imposto da
+    operação à alíquota do ST ((vProd + vFrete + vSeg + vOutro + vIPI − vDesc) × pICMSST, leitura folgada). Fora desses limites
+    a conta está errada. Fonte: MOC 7.0, Anexo I, grupos ICMSSN201/202 (N10d, N10g).
+    Pendente: a regra exata do ICMS próprio deduzido pelo substituto optante do Simples (LC 123/2006,
+    art. 13, § 1º, XIII, "a"; Resolução CGSN 140/2018) não foi conferida; o alerta vai à pesquisa do Gemini.
+    """
+    if item.csosn not in CSOSN_COM_ST:
+        return None
+    valores = {"vBCST": _dec(item.base_icms_st), "pICMSST": _dec(item.aliquota_st), "vICMSST": _dec(item.icms_st)}
+    if None in valores.values():
+        return None
+    resultado: dict[str, object] = {"regra": "MOC ICMSSN201/202", "fonte": FONTE, "CSOSN": item.csosn,
+                                    **{nome: str(valor) for nome, valor in valores.items()}}
+    bruto = valores["vBCST"] * valores["pICMSST"] / 100
+    proprio = (bruto - valores["vICMSST"]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    partes = [_dec(v) for v in (item.v_prod, item.v_frete, item.v_seg, item.v_outro, item.v_ipi)]
+    operacao = sum((v for v in partes if v is not None), Decimal(0)) - (_dec(item.v_desc) or Decimal(0))
+    teto = (operacao * valores["pICMSST"] / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    limite = tolerancias.valor_reais
+    resultado.update(proprio_implicito=str(proprio), teto_proprio=str(teto), valor_operacao=str(operacao))
+    if proprio < -limite:
+        resultado.update(estado="divergente", motivo=f"vICMSST R$ {valores['vICMSST']} maior que vBCST × pICMSST "
+                                                     f"R$ {bruto.quantize(Decimal('0.01'))}: o imposto próprio deduzido seria negativo.")
+    elif partes[0] is not None and proprio - teto > limite:
+        resultado.update(estado="divergente", motivo=f"ICMS próprio deduzido implícito R$ {proprio} maior que o imposto "
+                                                     f"da operação à alíquota do ST R$ {teto}: vICMSST parece baixo.")
+    else:
+        resultado["estado"] = "verificado"
+    return resultado
+
+
 FONTE_ST_MG = ("https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/"
                "ricms_2023_seco/anexovii2023_2.html")
 

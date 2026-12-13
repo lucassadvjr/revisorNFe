@@ -35,6 +35,12 @@ PERGUNTAS_CRITERIO = {
         "Pelos Anexos I e II da LC 123/2006 (redação da LC 155/2016) e pela Resolução CGSN 140/2018, art. 59, qual o "
         "maior percentual de ICMS que o optante pode informar em pCredSN? O pCredSN do XML é possível?",
         ("csosn", "percentual_credito", "credito_simples", "conferencia_credito_simples")),
+    "ST_SIMPLES_LIMITE": (
+        "Pela LC 123/2006 (art. 13, § 1º, XIII, a) e pela Resolução CGSN 140/2018, como o optante do Simples substituto "
+        "calcula o ICMS-ST: qual imposto próprio deduz de vBCST × pICMSST (alíquota interna ou interestadual sobre o "
+        "valor da operação)? Com essa regra, o vICMSST do XML se sustenta?",
+        ("csosn", "cfop", "v_prod", "v_frete", "v_seg", "v_outro", "v_desc", "v_ipi", "base_icms_st", "aliquota_st",
+         "icms_st", "mva_st", "conferencia_st_simples")),
     "ST_RETIDO_DIVERGE": (
         "Pelo MOC da NF-e (Anexo I, campos N26 a N27d, NT 2016.002 e alterações), vICMSSTRet deve ser igual a "
         "vBCSTRet × pST − vICMSSubstituto (e pST inclui o FCP-ST)? Com essa regra, o vICMSSTRet do XML se sustenta?",

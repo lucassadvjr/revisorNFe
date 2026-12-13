@@ -221,3 +221,24 @@ def test_alertas_do_simples_tambem_vao_para_a_pesquisa():
     assert pesquisavel("Item 1: Crédito do Simples: vCredICMSSN R$ 3.00 difere de pCredSN 2.56% × base (x).")
     assert pesquisavel("Item 1: Crédito do Simples: pCredSN 7.00% acima do maior percentual de ICMS possível.")
     assert not pesquisavel("Fatura: vLiq R$ 1.00 difere de vOrig R$ 2.00 − vDesc R$ 0.00.")
+
+
+@pytest.mark.parametrize("vicmsst, estado", [("7.20", "verificado"), ("19.00", "verificado"), ("6.00", "divergente"), ("26.00", "divergente")])
+def test_st_do_simples_respeita_os_limites_do_imposto_proprio(vicmsst, estado):
+    from revisor_fiscal.icms import conferir_st_simples
+    # vBCST 140 × 18% = 25,20; próprio implícito = 25,20 − vICMSST; teto = 100 × 18% = 18,00.
+    item = _item(csosn="201", base_icms_st="140.00", aliquota_st="18.00", icms_st=vicmsst)
+    conferencia = conferir_st_simples(item)
+    assert conferencia["estado"] == estado and conferencia["teto_proprio"] == "18.00"
+    assert conferir_st_simples(_item(csosn="102", base_icms_st="140.00", aliquota_st="18.00", icms_st="6.00")) is None
+
+
+def test_st_do_simples_no_motor_e_na_pesquisa_do_gemini():
+    from revisor_fiscal.pesquisa_ia import montar_pacote
+    nota = _xml("csosn_201.xml", "</ICMSSN201>",
+                "<modBCST>4</modBCST><vBCST>140.00</vBCST><pICMSST>18.00</pICMSST><vICMSST>30.00</vICMSST></ICMSSN201>")
+    dados = revisar(nota, Regime.SIMPLES_NACIONAL, Regime.LUCRO_REAL, hoje=HOJE).para_saida(nota)
+    assert dados["itens"][0]["cobertura"]["ICMS-ST do Simples (limites)"] == "divergente"
+    alerta = next(a for a in dados["alertas"] if codigo_de(a) == "ST_SIMPLES_LIMITE")
+    (pacote,), fora = montar_pacote(dados, [alerta])
+    assert fora == [] and "optante do Simples substituto" in pacote["pergunta"]

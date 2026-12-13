@@ -33,7 +33,7 @@ from .fichas import aplicar_ficha, validar_fichas
 from .regras import codigo_de, montar_achados
 from .icms import (
     conferir_aliquota_interestadual, conferir_base_icms, conferir_base_mva, conferir_carga, conferir_icms,
-    conferir_icms_st, conferir_aliquota_interna_mg, inconsistencias_rota_mg, FONTE_ST_MG,
+    conferir_icms_st, conferir_st_simples, conferir_aliquota_interna_mg, inconsistencias_rota_mg, FONTE_ST_MG,
 )
 from .integridade import (
     alertas_cfop_cst, conferir_produto, conferir_totais, conferir_vnf, validar_autorizacao,
@@ -560,6 +560,12 @@ def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Conte
                                f"referência {iva['margem_referencia']}%. Confirme a aplicabilidade da portaria.")
             elif iva["estado"] == "inconclusivo":
                 t.alertas.append("IVA-ST de referência inconclusivo. " + iva["motivo"])
+    if st_simples := conferir_st_simples(item):
+        t.dados["conferencia_st_simples"] = st_simples
+        t.dados["cobertura"]["ICMS-ST do Simples (limites)"] = st_simples["estado"]
+        if st_simples["estado"] == "divergente":
+            t.alertas.append(f"ICMS-ST do Simples (CSOSN {item.csosn}): {st_simples['motivo']} Confirme com o fornecedor "
+                             "o imposto próprio deduzido e o vICMSST.")
     if retido := conferir_st_retido(item):
         t.dados["conferencia_st_retido"] = retido
         t.dados["cobertura"]["ICMS-ST retido anteriormente"] = retido["estado"]
