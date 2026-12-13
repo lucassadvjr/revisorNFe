@@ -108,3 +108,53 @@ def test_desempenho_nota_com_muitos_itens(nota):
     inicio = time.perf_counter()
     revisar(grande, Regime.NORMAL, Regime.NORMAL)
     assert time.perf_counter() - inicio < 15
+
+
+from revisor_fiscal.embalagem import identificar_apresentacao
+from revisor_fiscal.parser import XMLInvalido
+
+
+@pytest.mark.parametrize("descricao, q_com, q_trib, tipo, volume, variante", [
+    ("ORIGINAL ONE WAY 300ML CXPAP12", "1", "12", "GARRAFA NAO RETORNAVEL", 300, None),
+    ("CORONITA EXTRA N OW 210ML CX C/4 SIX PACK", "1", "24", "GARRAFA NAO RETORNAVEL", 210, None),
+    ("BUDWEISER ZERO LONG NECK 330ML SIX-PACK SHRINK C/4", "1", "24", "LONG NECK", 330, "ZERO"),
+    ("SKOL LT 269ML SH C15 NPAL", "3", "45", "LATA", 269, None),
+    ("H2OH LIMAO C/GAS PET 1,5L CAIXA C/6", "2", "12", "PET", 1500, None),
+    ("SUCO INTEGRAL 1 LT", "1", "1", None, 1000, None),  # LT após número é litro, não lata
+])
+def test_identificacao_da_apresentacao(descricao, q_com, q_trib, tipo, volume, variante):
+    leitura = identificar_apresentacao(descricao, q_com, q_trib)
+    assert (leitura["tipo"], leitura["volume_ml"], leitura["variante"]) == (tipo, volume, variante)
+
+
+def test_embalagem_aninhada_e_divergente():
+    coerente = identificar_apresentacao("MICHELOB N LONG NECK 330ML SIX-PACK SHRINK C/4", "1", "24")
+    assert any("6 × 4 = 24" in e for e in coerente["evidencias"])
+    divergente = identificar_apresentacao("CERVEJA LATA 350ML CX C/12", "1", "24")
+    assert any("confirme a embalagem" in e for e in divergente["evidencias"])
+
+
+def test_item_15_explica_inconclusao(resultado):
+    modalidade = resultado.itens[14]["conferencia_modalidade_st"]
+    assert modalidade["apresentacao"]["tipo"] == "GARRAFA NAO RETORNAVEL"
+    assert "300 mL" in modalidade["motivo_inconclusao"]
+
+
+def test_xml_com_entidade_externa_e_recusado(tmp_path):
+    arquivo = tmp_path / "xxe.xml"
+    arquivo.write_text('<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><NFe>&e;</NFe>')
+    with pytest.raises(XMLInvalido):
+        ler_nfe(arquivo)
+
+
+def test_xml_malformado_e_recusado(tmp_path):
+    arquivo = tmp_path / "quebrado.xml"
+    arquivo.write_text(FIXTURE.read_text(encoding="utf-8")[:5000])
+    with pytest.raises(Exception):
+        ler_nfe(arquivo)
+
+
+def test_xml_incompleto_sem_vbcst_fica_inconclusivo(nota):
+    item = replace(nota.itens[14], base_icms_st=None)
+    assert conferir_icms_st(item)["estado"] == "inconclusivo"
+    assert indicio_modalidade_st(nota, item) is None

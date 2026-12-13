@@ -5,6 +5,7 @@ from decimal import Decimal, ROUND_HALF_UP
 import re
 import unicodedata
 
+from .embalagem import identificar_apresentacao
 from .models import Item, Nota
 from .validators import validar_grupo_icms
 
@@ -295,6 +296,11 @@ def indicio_modalidade_st(nota: Nota, item: Item) -> dict[str, str] | None:
              "composicao_valor": "vProd + vOutro + vIPI + vFrete + vSeg do item",
              "referencia_implicita": f"{base_xml:.2f}", "origem_referencia": "vBCST declarado (preço oficial não verificado)",
              "proporcao": f"{proporcao * 100:.2f}", "limite": f"{PERCENTUAL_LIMITE_OPERACAO * 100:.2f}"}
+    apresentacao = identificar_apresentacao(item.descricao, item.q_com, item.q_trib)
+    dados["apresentacao"] = apresentacao
+    dados["motivo_inconclusao"] = (
+        f"Sem linha da tabela local para {apresentacao['tipo'] or 'embalagem não identificada'} "
+        f"{apresentacao['volume_ml'] or '?'} mL (NCM {item.ncm}, CEST {item.cest}): preço oficial e IVA-ST a confirmar.")
     unidades = _decimal(item.q_trib, 4)
     if unidades and unidades > 0:
         dados["referencia_unitaria_implicita"] = f"{base_xml / unidades:.4f}"

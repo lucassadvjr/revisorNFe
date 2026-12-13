@@ -172,3 +172,56 @@ def analisar_embalagem(item: dict) -> dict[str, object]:
         texto += f"; {moeda(resultado['custo_unidade'])} por unidade"
     linhas.append(texto + "), antes dos créditos. Confronte com o preço do pedido.")
     return resultado
+
+
+_TIPOS_EMBALAGEM = (
+    ("LONG NECK", ("LONG NECK", "LN")),
+    ("GARRAFA NAO RETORNAVEL", ("ONE WAY", "OW")),
+    ("LATA", ("LATA", "LT SLEEK", "LT")),
+    ("PET", ("PET",)),
+)
+_AGRUPAMENTO = re.compile(r"\b(?:CXPAP|CX|CAIXA|SH|SHRINK|BANDEJA|PACK|FD)\s*(?:C/?\s*|COM\s+)?(\d{1,3})\b|\bC/?\s*(\d{1,3})\b")
+_VARIANTES = ("ZERO", "CERO", "DIET", "LIGHT", "SEM ACUCAR")
+
+
+def identificar_apresentacao(descricao: str | None, q_com: str | None = None, q_trib: str | None = None) -> dict[str, object]:
+    """Interpreta a descrição comercial: tipo de embalagem, volume em mL, agrupamento e variante.
+
+    Resultado é indício para escolher a linha da tabela, nunca prova de enquadramento: abreviações (LT = lata
+    ou litro, OW, LN) são lidas pelo contexto e a evidência usada fica registrada. Unidades por embalagem
+    comercial saem de qTrib ÷ qCom quando possível; o número na descrição (C/4, SH C15) pode ser sub-agrupamento.
+    """
+    texto = " " + re.sub(r"[^A-Z0-9,./ ]", " ", (descricao or "").upper().replace("Ç", "C")) + " "
+    evidencias: list[str] = []
+    tipo = None
+    for nome, marcas in _TIPOS_EMBALAGEM:
+        marca = next((m for m in marcas if f" {m} " in texto), None)
+        if marca and not (marca == "LT" and re.search(r"\d\s*LT\b", texto)):  # "2 LT" é litro
+            tipo = nome
+            evidencias.append(f"{marca} → {nome.lower()}")
+            break
+    volume = None
+    if achado := re.search(r"(\d+(?:[.,]\d+)?)\s*(ML|L|LT)\b", texto):
+        numero = Decimal(achado[1].replace(",", "."))
+        volume = int(numero if achado[2] == "ML" else numero * 1000)
+        evidencias.append(f"{achado[0].strip()} → {volume} mL")
+    agrupamentos = [int(a or b) for a, b in _AGRUPAMENTO.findall(texto)]
+    if re.search(r"\bSIX\s*-?\s*PACK\b|\bSIXPACK\b", texto):
+        agrupamentos.insert(0, 6)
+        evidencias.append("SIX-PACK → 6 unidades")
+    variante = next((v for v in _VARIANTES if f" {v} " in texto), None)
+    unidades = None
+    qc, qt = _dec(q_com), _dec(q_trib)
+    if qc and qt and qc > 0 and (qt / qc) == (qt / qc).to_integral_value():
+        unidades = int(qt / qc)
+        evidencias.append(f"qTrib ÷ qCom = {unidades} unidade(s) por embalagem comercial")
+    produto = 1
+    for numero in agrupamentos:
+        produto *= numero
+    if agrupamentos and unidades and unidades not in agrupamentos:
+        if produto == unidades:
+            evidencias.append(f"agrupamentos {' × '.join(map(str, agrupamentos))} = {unidades}: embalagem aninhada coerente")
+        else:
+            evidencias.append(f"descrição indica {agrupamentos}, diferente de {unidades} unidades: confirme a embalagem")
+    return {"tipo": tipo, "volume_ml": volume, "agrupamentos_descricao": agrupamentos,
+            "unidades_por_embalagem": unidades, "variante": variante, "evidencias": evidencias}
