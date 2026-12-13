@@ -136,3 +136,15 @@ def test_iva_referencia_exige_atividade_e_valor_minimo():
     assert conferir_iva_refrigerante(nota, item, "")["estado"] == "inconclusivo"
     abaixo = replace(item, v_prod="64.34")
     assert "abaixo de 90%" in conferir_iva_refrigerante(nota, abaixo, "fabricante")["motivo"]
+
+
+def test_base_st_por_mva_em_entrada_interestadual_para_sp():
+    # Caso de NF-e real de laticínio MG → SP: 61,88 × 1,8255 = 112,96 (CFOP 6401, CST 10).
+    nota = replace(ler_nfe(BytesIO(XML.encode())), uf_emitente="MG", uf_destinatario="SP")
+    item = replace(nota.itens[0], modalidade_base_st="4", cfop="6401", cst="10", v_prod="61.88", v_frete=None,
+                   v_seg=None, v_outro=None, v_ipi=None, v_desc=None, mva_st="82.55", reducao_st=None,
+                   base_icms_st="112.96")
+    mva = conferir_base_mva(nota, item)
+    assert (mva["calculado"], mva["estado"]) == ("112.96", "verificado"), mva
+    assert conferir_base_mva(nota, replace(item, base_icms_st="120.00"))["estado"] == "divergente"
+    assert conferir_base_mva(replace(nota, uf_destinatario="RJ"), item)["estado"] == "inconclusivo"

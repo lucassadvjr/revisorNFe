@@ -175,8 +175,15 @@ def conferir_base_mva(nota: Nota, item: Item) -> dict[str, str] | None:
                 or nota.emissao is None or nota.emissao < date(2023, 7, 1)
                 or nota.ind_final != "0" or item.cfop not in cfops or inconsistencias_rota_mg(nota, item)):
             return {**dados, "motivo": "Recorte mineiro: saída normal para revenda, com rota coerente e CFOP de retenção."}
+    elif rota[1] == "SP" and rota[0] not in (None, "SP") and item.cfop in {"6401", "6403"}:
+        # Entrada interestadual em SP com retenção pelo remetente: a recomposição com a MVA declarada é a
+        # mesma conta (Convênio ICMS 142/2018; RICMS/SP, art. 41). Se a MVA é a ajustada certa fica para
+        # IVA_REFERENCIA. Pendente: conferir a cláusula do convênio com o contador.
+        if nota.finalidade_nfe != "1":
+            return {**dados, "motivo": "Recorte interestadual: saída normal para SP com CFOP 6401 ou 6403."}
     elif (rota != ("SP", "SP") or nota.finalidade_nfe != "1" or item.cfop not in {"5401", "5403"}):
-        return {**dados, "motivo": "Recorte local: saída interna normal com CFOP 5401 ou 5403."}
+        return {**dados, "motivo": "Recorte local: saída interna normal com CFOP 5401 ou 5403, ou interestadual "
+                                   "para SP com CFOP 6401 ou 6403."}
     if (item.cst not in {"10", "30", "70"} and item.csosn not in {"201", "202", "203"}) or validar_grupo_icms(item):
         return {**dados, "motivo": "O grupo ICMS deve indicar retenção de ST na operação atual."}
 
