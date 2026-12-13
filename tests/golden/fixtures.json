@@ -2306,18 +2306,8 @@
     "alerta"
    ],
    [
-    1,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
     2,
     "ART39_IMPEDIMENTO_DESTINATARIO",
-    "alerta"
-   ],
-   [
-    2,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
     "alerta"
    ],
    [
@@ -2326,18 +2316,8 @@
     "alerta"
    ],
    [
-    3,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
     4,
     "ART39_IMPEDIMENTO_DESTINATARIO",
-    "alerta"
-   ],
-   [
-    4,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
     "alerta"
    ]
   ],
@@ -2360,7 +2340,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2379,7 +2359,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2398,7 +2378,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2417,7 +2397,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2470,18 +2450,8 @@
     "alerta"
    ],
    [
-    1,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
     2,
     "ART39_IMPEDIMENTO_DESTINATARIO",
-    "alerta"
-   ],
-   [
-    2,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
     "alerta"
    ],
    [
@@ -2490,18 +2460,8 @@
     "alerta"
    ],
    [
-    3,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
     4,
     "ART39_IMPEDIMENTO_DESTINATARIO",
-    "alerta"
-   ],
-   [
-    4,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
     "alerta"
    ]
   ],
@@ -2524,7 +2484,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2543,7 +2503,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2562,7 +2522,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2581,7 +2541,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2634,18 +2594,8 @@
     "alerta"
    ],
    [
-    1,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
     2,
     "ART39_IMPEDIMENTO_DESTINATARIO",
-    "alerta"
-   ],
-   [
-    2,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
     "alerta"
    ],
    [
@@ -2654,18 +2604,8 @@
     "alerta"
    ],
    [
-    3,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
     4,
     "ART39_IMPEDIMENTO_DESTINATARIO",
-    "alerta"
-   ],
-   [
-    4,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
     "alerta"
    ]
   ],
@@ -2688,7 +2628,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2707,7 +2647,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2726,7 +2666,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2745,7 +2685,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2781,26 +2721,6 @@
     0,
     "XML_CORRIGIDO",
     "alerta"
-   ],
-   [
-    1,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    2,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    3,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    4,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
    ]
   ],
   "art39_compativeis": [],
@@ -2822,7 +2742,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2841,7 +2761,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2860,7 +2780,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2879,7 +2799,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2910,26 +2830,6 @@
     0,
     "XML_CORRIGIDO",
     "alerta"
-   ],
-   [
-    1,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    2,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    3,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    4,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
    ]
   ],
   "art39_compativeis": [],
@@ -2951,7 +2851,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2970,7 +2870,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -2989,7 +2889,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3008,7 +2908,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3039,26 +2939,6 @@
     0,
     "XML_CORRIGIDO",
     "alerta"
-   ],
-   [
-    1,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    2,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    3,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    4,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
    ]
   ],
   "art39_compativeis": [],
@@ -3080,7 +2960,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3099,7 +2979,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3118,7 +2998,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3137,7 +3017,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3173,26 +3053,6 @@
     0,
     "XML_CORRIGIDO",
     "alerta"
-   ],
-   [
-    1,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    2,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    3,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    4,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
    ]
   ],
   "art39_compativeis": [],
@@ -3214,7 +3074,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3233,7 +3093,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3252,7 +3112,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3271,7 +3131,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3302,26 +3162,6 @@
     0,
     "XML_CORRIGIDO",
     "alerta"
-   ],
-   [
-    1,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    2,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    3,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    4,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
    ]
   ],
   "art39_compativeis": [],
@@ -3343,7 +3183,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3362,7 +3202,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3381,7 +3221,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3400,7 +3240,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3431,26 +3271,6 @@
     0,
     "XML_CORRIGIDO",
     "alerta"
-   ],
-   [
-    1,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    2,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    3,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
-   ],
-   [
-    4,
-    "IBSCBS_ENQUADRAMENTO_PENDENTE",
-    "alerta"
    ]
   ],
   "art39_compativeis": [],
@@ -3472,7 +3292,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3491,7 +3311,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3510,7 +3330,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",
@@ -3529,7 +3349,7 @@
      "Correspondência cBenef na edição": "não exigido para o CST 00",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
-     "IBS/CBS (classificação e redução)": "inconclusivo",
+     "IBS/CBS (classificação e redução)": "verificado",
      "ICMS em reais": "verificado",
      "ICMS-ST": "fora do recorte",
      "IPI (cálculo)": "verificado",

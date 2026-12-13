@@ -109,3 +109,21 @@ def test_cst_e_classe_incompativeis_sem_base_calculavel() -> None:
     resultado = conferir_enquadramento_ibscbs(item, date(2026, 11, 30))
     assert resultado["estado"] == "divergente"
     assert resultado["divergencias"] == ["CST 000 incompatível com cClassTrib 200003."]
+
+
+def test_cst_410_sem_valor_fecha_e_com_valor_diverge():
+    from dataclasses import replace as _replace
+    from datetime import date as _date
+    from revisor_fiscal.ibscbs import conferir_enquadramento_ibscbs
+    from revisor_fiscal.models import Item as _Item
+    item = _Item(1, "RECIPIENTE", "39231090", None, "41", None, None, "5949",
+                 ibscbs={"CST": "410", "cClassTrib": "410999"})
+    assert conferir_enquadramento_ibscbs(item, _date(2026, 11, 10))["estado"] == "verificado"
+    com_valor = _replace(item, ibscbs={"CST": "410", "cClassTrib": "410999", "vBC": "10.00", "vCBS": "0.09"})
+    conferencia = conferir_enquadramento_ibscbs(com_valor, _date(2026, 11, 10))
+    assert conferencia["estado"] == "divergente" and "vBC, vCBS" in conferencia["divergencias"][0]
+
+
+def test_classificacao_pendente_vai_ao_gemini():
+    from revisor_fiscal.pesquisa_ia import CODIGOS_PESQUISAVEIS
+    assert "IBSCBS_ENQUADRAMENTO_PENDENTE" in CODIGOS_PESQUISAVEIS

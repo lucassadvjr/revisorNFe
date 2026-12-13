@@ -108,7 +108,14 @@ def conferir_enquadramento_ibscbs(item: Item, emissao: date | None) -> dict[str,
             evidencias.append(f"{nome}: redução de {declarado}% incompatível com cClassTrib {classe}, referência {esperado}%.")
         elif declarado == 100 and (efetiva := _dec(campos.get(f"pAliqEfet{sufixo}"))) is not None and efetiva != 0:
             evidencias.append(f"{nome}: redução de 100% com alíquota efetiva declarada de {efetiva}%.")
-    if campos and esperado is None:
+    sem_tributo = cst == "410" and classe[:3] == "410"
+    if sem_tributo:
+        # CST 410 (imunidade e não incidência, NT 2025.002): o grupo não leva imposto. Valor positivo é divergência;
+        # sem valor, a classificação fecha sem depender da tabela de reduções. Pendente: hipótese de cada 410xxx.
+        positivos = [tag for tag in ("vBC", "vIBS", "vCBS") if (_dec(campos.get(tag)) or 0) > 0]
+        if positivos:
+            evidencias.append(f"CST 410 (sem incidência) com valor em {', '.join(positivos)}.")
+    if campos and esperado is None and not sem_tributo:
         pendencias.append("O cClassTrib não está coberto pelo recorte da tabela oficial para a data de emissão.")
     if hipotese:
         pendencias.append("A hipótese de alíquota zero da cesta básica depende de comprovação do enquadramento.")
