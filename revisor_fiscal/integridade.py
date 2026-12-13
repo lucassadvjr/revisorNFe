@@ -184,14 +184,23 @@ def conferir_vnf(nota: Nota, tolerancias: Tolerancias = PADRAO) -> list[str]:
 
 
 def conferir_produto(item: Item, tolerancias: Tolerancias = PADRAO) -> list[str]:
-    """Confere qCom × vUnCom contra vProd, com a tolerância de arredondamento configurada (padrão R$ 0,01)."""
+    """Confere qCom × vUnCom e qTrib × vUnTrib contra vProd, com a tolerância de arredondamento configurada (padrão R$ 0,01)."""
     q, unitario, produto = _dec(item.q_com), _dec(item.v_un_com), _dec(item.v_prod)
     if None in (q, unitario, produto):
         return []
+    alertas = []
     esperado = q * unitario
     if abs(esperado - produto) > tolerancias.produto_reais:
-        return [f"vProd R$ {produto:.2f} difere de qCom × vUnCom R$ {esperado:.2f}."]
-    return []
+        alertas.append(f"vProd R$ {produto:.2f} difere de qCom × vUnCom R$ {esperado:.2f}.")
+    # Unidade tributável (I13 a I14a): base das contas por unidade, como pauta e PMPF.
+    q_trib, unitario_trib = _dec(item.q_trib), _dec(item.v_un_trib)
+    if q_trib is not None and unitario_trib is not None:
+        tributavel = q_trib * unitario_trib
+        if abs(tributavel - produto) > tolerancias.produto_reais:
+            alertas.append(f"Unidade tributável: qTrib × vUnTrib R$ {tributavel:.2f} difere de vProd R$ {produto:.2f} "
+                           f"(qTrib {q_trib} {item.u_trib or ''}). Confira a unidade e a quantidade tributáveis, "
+                           "usadas na base por unidade (pauta, PMPF).")
+    return alertas
 
 
 def validar_cfop_uf(item: Item, uf_emitente: str, uf_destinatario: str, tipo_operacao: str | None = None) -> list[str]:

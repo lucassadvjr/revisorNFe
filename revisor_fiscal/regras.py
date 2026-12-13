@@ -171,7 +171,7 @@ REGRAS: dict[str, Regra] = {r.id: r for r in (
           MOC, "Leiaute 4.00 (grupos Y e YA; NT 2016.002 e NT 2020.006)",
           "Tolerância dos totais; tPag 90 (sem pagamento) dispensa a soma; não confronta pedido nem boleto.",
           "Confrontar parcelas com o pedido de compra e o boleto do fornecedor."),
-    Regra("PRODUTO", "qCom × vUnCom contra vProd", MOC, "Leiaute 4.00", "Tolerância de R$ 0,01."),
+    Regra("PRODUTO", "qCom × vUnCom e qTrib × vUnTrib contra vProd", MOC, "Leiaute 4.00", "Tolerância de R$ 0,01."),
     Regra("VIGENCIA", "Janela de cobertura do recorte local", "vigencias.json", "vigencias.json",
           "Janela do recorte, não prazo legal."),
     Regra("ESCOPO", "Escopo e pendências gerais da revisão", MOC, "—", ""),
@@ -331,6 +331,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("TOTAL_VNF_DIVERGE", "TOTAIS", r"^ICMSTot/vNF R\$"),
     _p("TOTAL_DIVERGE", "TOTAIS", r"^ICMSTot/"),
     _p("PRODUTO_QCOM_VUNCOM", "PRODUTO", r"^vProd R\$ \S+ difere de qCom"),
+    _p("PRODUTO_QTRIB_VUNTRIB", "PRODUTO", r"^Unidade tributável: qTrib × vUnTrib"),
 )
 
 _PREFIXO_ITEM = re.compile(r"^Item (\d+): (.*)$", re.S)

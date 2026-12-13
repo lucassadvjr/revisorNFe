@@ -60,3 +60,11 @@ def test_motor_inclui_o_alerta_da_nota():
     resultado = revisar(nota, Regime.NORMAL, Regime.LUCRO_REAL, hoje=date(2026, 12, 13))
     codigos = [a["codigo"] for a in resultado.achados]
     assert "DUPLICATAS_SOMA_DIVERGE" in codigos and "DUPLICATAS_ACIMA_VNF" in codigos
+
+
+def test_unidade_tributavel_confere_e_diverge():
+    from revisor_fiscal.integridade import conferir_produto
+    item = ler_nfe(AMBEV).itens[0]
+    assert conferir_produto(item) == []
+    (alerta,) = conferir_produto(replace(item, q_trib="12.0000"))
+    assert codigo_de(alerta) == "PRODUTO_QTRIB_VUNTRIB" and "qTrib 12.0000" in alerta
