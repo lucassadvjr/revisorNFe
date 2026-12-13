@@ -102,3 +102,19 @@ def test_vnf_segue_ind_deduz_deson_dos_itens():
     assert conferir_vnf(replace(nota, totais={**nota.totais, "vNF": "100.00"}))
     nao_deduz = replace(nota, itens=(replace(deduz, ind_deduz_deson="0"),))
     assert conferir_vnf(replace(nao_deduz, totais={**nota.totais, "vNF": "100.00"})) == []
+
+
+@pytest.mark.parametrize("campo, item_campos", [
+    ("vSeg", {"v_seg": "3.00"}), ("vOutro", {"v_outro": "3.00"}), ("vBCST", {"base_icms_st": "3.00"}),
+    ("vFCP", {"fcp": {"vFCP": "3.00"}}), ("vFCPST", {"fcp": {"vFCPST": "3.00"}}),
+    ("vFCPSTRet", {"fcp": {"vFCPSTRet": "3.00"}}),
+])
+def test_icmstot_soma_seguro_outras_base_st_e_fcp(campo, item_campos):
+    from revisor_fiscal.integridade import conferir_totais
+    item = replace(Item(1, "ITEM", "07108000", None, "00", None, None, "5102", v_prod="100.00", ind_tot="1"),
+                   **item_campos)
+    nota = replace(NOTA, itens=(item,), totais={"vProd": "100.00", campo: "5.00"})
+    (alerta,) = conferir_totais(nota)
+    assert alerta.startswith(f"ICMSTot/{campo} R$ 5.00 difere da soma dos itens R$ 3.00")
+    assert codigo_de(alerta) == "TOTAL_DIVERGE"
+    assert conferir_totais(replace(nota, totais={"vProd": "100.00", campo: "3.00"})) == []

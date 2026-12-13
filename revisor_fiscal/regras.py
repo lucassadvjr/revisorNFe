@@ -304,7 +304,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("PROTOCOLO_NAO_AUTORIZADO", "PROTOCOLO", r"^Protocolo com cStat"),
     _p("PROTOCOLO_VINCULO_INCONCLUSIVO", "PROTOCOLO", r"^Vínculo do protocolo inconclusivo"),
     _p("PROTOCOLO_CHAVE_DIVERGE", "PROTOCOLO", r"^A chave em infProt/chNFe diverge"),
-    _p("TOTAL_INCONCLUSIVO", "TOTAIS", r"^ICMSTot/(vProd|vBC|vICMS|vST|vIPI|vFrete|vDesc|vICMSDeson) inconclusivo"),
+    _p("TOTAL_INCONCLUSIVO", "TOTAIS", r"^ICMSTot/(vProd|vBC|vICMS|vST|vIPI|vFrete|vDesc|vICMSDeson|vSeg|vOutro|vBCST|vFCP|vFCPST|vFCPSTRet) inconclusivo"),
     _p("CREDITO_SIMPLES_DIVERGE", "CREDITO_SIMPLES", r"^Crédito do Simples: vCredICMSSN "),
     _p("CREDITO_SIMPLES_PERCENTUAL", "CREDITO_SIMPLES", r"^Crédito do Simples: pCredSN "),
     _p("CREDITO_SIMPLES_CSOSN", "CREDITO_SIMPLES", r"^Crédito do Simples: CSOSN "),

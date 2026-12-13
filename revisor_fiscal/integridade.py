@@ -114,7 +114,8 @@ def validar_autorizacao(nota: Nota) -> list[str]:
 
 
 def conferir_totais(nota: Nota, tolerancias: Tolerancias = PADRAO) -> list[str]:
-    """Compara a soma dos itens com ICMSTot (vProd, vBC, vICMS, vST, vIPI, vFrete, vDesc).
+    """Compara a soma dos itens com ICMSTot (vProd, vBC, vICMS, vST, vBCST, vIPI, vFrete, vSeg, vOutro,
+    vDesc, vICMSDeson, vFCP, vFCPST e vFCPSTRet; MOC Anexo I, grupo W02).
 
     MOC Anexo I, W07-10: só itens com indTot=1 compõem vProd.
     Nos demais campos, valores ausentes entram como zero. vNF segue fora do recorte.
@@ -127,6 +128,9 @@ def conferir_totais(nota: Nota, tolerancias: Tolerancias = PADRAO) -> list[str]:
         "vICMS": [i.valor_icms for i in nota.itens], "vST": [i.icms_st for i in nota.itens],
         "vIPI": [i.v_ipi for i in nota.itens], "vFrete": [i.v_frete for i in nota.itens],
         "vDesc": [i.v_desc for i in nota.itens], "vICMSDeson": [i.v_icms_deson for i in nota.itens],
+        "vSeg": [i.v_seg for i in nota.itens], "vOutro": [i.v_outro for i in nota.itens],
+        "vBCST": [i.base_icms_st for i in nota.itens],
+        **{campo: [i.fcp.get(campo) for i in nota.itens] for campo in ("vFCP", "vFCPST", "vFCPSTRet")},
     }
     alertas = []
     for campo, valores in soma_itens.items():
