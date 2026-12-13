@@ -125,6 +125,13 @@
     if (jogo?.disponivel || jogo?.drive) location.href = "/jogo";
     else abrir();
   });
+  // Botão KOF: abre o endereço posto em data-link do #abrir-kof (web/index.html). Vazio, avisa onde configurar.
+  const kof = document.getElementById("abrir-kof");
+  kof?.addEventListener("click", () => {
+    const link = kof.dataset.link?.trim();
+    if (link) window.open(link, "_blank", "noopener");
+    else alert("Link do KOF não configurado: preencha data-link do botão #abrir-kof em web/index.html.");
+  });
   abrirCircuito.addEventListener("click", () => arena.close(), {capture: true});
   circuito.addEventListener("close", () => { abrir(); abrirCircuito.focus(); });
   arena.addEventListener("close", () => {
