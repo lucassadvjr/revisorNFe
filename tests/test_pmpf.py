@@ -148,3 +148,11 @@ def test_base_st_por_mva_em_entrada_interestadual_para_sp():
     assert (mva["calculado"], mva["estado"]) == ("112.96", "verificado"), mva
     assert conferir_base_mva(nota, replace(item, base_icms_st="120.00"))["estado"] == "divergente"
     assert conferir_base_mva(replace(nota, uf_destinatario="RJ"), item)["estado"] == "inconclusivo"
+
+
+def test_cbenef_generico_sp099999_nao_e_avaliado():
+    from datetime import date
+    from revisor_fiscal.validators import alertas_item, validar_cbenef
+    item = replace(ler_nfe(BytesIO(XML.encode())).itens[0], cbenef="SP099999", cst="00")
+    assert validar_cbenef(item, "SP", date(2026, 11, 10)) == []
+    assert not [a for a in alertas_item(item, "SP", date(2026, 11, 10), {}, {}) if "cBenef" in a]

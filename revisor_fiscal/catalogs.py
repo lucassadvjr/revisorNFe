@@ -28,6 +28,10 @@ BENEFICIOS_SP: Mapping[str, Beneficio] = {
     "SP099999": Beneficio(frozenset({"41", "90"}), True),
 }
 
+# Códigos genéricos ("outros") da tabela paulista: o usuário pediu que não sejam avaliados, porque não
+# indicam um benefício específico. Pendente: confirmar com o contador o uso de SP099999 em cada operação.
+CBENEF_GENERICOS = frozenset({"SP099999"})
+
 
 def carregar_ncm_cest(caminho: Path) -> dict[str, frozenset[str]]:
     """Carrega pares normalizados de um CSV UTF-8 com cabeçalho ncm,cest."""

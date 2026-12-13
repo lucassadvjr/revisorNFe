@@ -3,7 +3,7 @@ import re
 from collections.abc import Mapping
 from datetime import date
 
-from .catalogs import BENEFICIOS_SP, NCM_CEST, Beneficio
+from .catalogs import BENEFICIOS_SP, CBENEF_GENERICOS, NCM_CEST, Beneficio
 from .cest import CatalogoCEST, avaliar_enquadramento_cest
 from .models import Item, Regime
 
@@ -106,6 +106,8 @@ def validar_cbenef(
         if item.cst is not None and item.cst not in CST_COM_CBENEF:
             return [f"SEM C BENEF incompatível com o CST {item.cst} na tabela paulista."]
         return []
+    if codigo in CBENEF_GENERICOS:
+        return []
     if not re.fullmatch(r"SP[0-9]{6}", codigo):
         return [f"Formato de cBenef paulista inválido: {codigo!r}."]
 
@@ -145,7 +147,8 @@ def alertas_item(
     if item.cest and item.ncm not in ncm_cest:
         alertas.append(f"NCM {item.ncm} sem cobertura no catálogo NCM/CEST.")
     if uf_emitente == "SP" and emissao >= INICIO_CBENEF_SP:
-        if item.cbenef and re.fullmatch(r"SP[0-9]{6}", item.cbenef) and item.cbenef not in beneficios:
+        if (item.cbenef and re.fullmatch(r"SP[0-9]{6}", item.cbenef) and item.cbenef not in beneficios
+                and item.cbenef not in CBENEF_GENERICOS):
             alertas.append(f"cBenef {item.cbenef} sem cobertura no catálogo paulista.")
         if item.csosn in {"103", "400"} and item.cbenef is None:
             alertas.append(f"CSOSN {item.csosn} sem cBenef. Confirme se a operação exige o código.")
