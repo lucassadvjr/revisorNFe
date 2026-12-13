@@ -15,12 +15,21 @@ ROTULOS_ESTADO = {"verificado": "confere", "coerente": "confere", "divergente": 
                   "predbc_invertido": "diverge", "inconclusivo": "inconclusivo"}
 
 
+_NUMERO = re.compile(r"-?[0-9]+(?:\.[0-9]+)?")
+
+
 def _dec(valor: Any) -> Decimal | None:
     """Número finito ou None: NaN, infinito e notação científica não entram nas contas."""
-    if valor is None or not re.fullmatch(r"-?[0-9]+(?:\.[0-9]+)?", str(valor).strip()):
+    if valor is None:
+        return None
+    if type(valor) is Decimal:
+        # Resultado de conta anterior: finito é aceito sem reformatar o texto.
+        return valor if valor.is_finite() and "E" not in str(valor) else None
+    texto = str(valor).strip()
+    if not _NUMERO.fullmatch(texto):
         return None
     try:
-        return Decimal(str(valor).strip())
+        return Decimal(texto)
     except InvalidOperation:
         return None
 

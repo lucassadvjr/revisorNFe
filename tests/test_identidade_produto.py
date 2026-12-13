@@ -58,3 +58,19 @@ def test_gtin_exige_digito_verificador_e_rejeita_codigo_interno_de_loja():
     assert not gtin_valido("7891000100104")      # dígito verificador errado
     assert not gtin_valido("2000001005149")      # faixa 2xx: uso restrito da loja
     assert not gtin_valido("375658") and not gtin_valido("4158")  # códigos internos curtos
+
+
+def test_gtin_formatado_no_historico_ainda_identifica():
+    assert identidade_produto({"gtin": GTIN}, {"gtin": f" {GTIN[:7]}-{GTIN[7:]} "}, False) == "GTIN"
+
+
+def test_similaridade_com_quadrados_precalculados_e_identica():
+    from revisor_fiscal.similaridade import quadrados, similaridade, vetor_descricao
+    a, b = vetor_descricao("Carne suína pernil congelado kg"), vetor_descricao("pernil suíno congelado")
+    assert similaridade(a, b, quadrados(a), quadrados(b)) == similaridade(a, b) == similaridade(b, a)
+    assert similaridade({}, b) == 0.0
+
+
+def test_indice_de_itens_mantem_o_primeiro_de_cada_numero():
+    resultado = {"itens": [{"numero": 1, "ncm": "A"}, {"numero": 2}, {"numero": 1, "ncm": "B"}]}
+    assert Historico._indice_itens(resultado)[1]["ncm"] == "A"

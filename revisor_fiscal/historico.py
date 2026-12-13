@@ -15,7 +15,7 @@ from .models import Item, Nota, Regime
 from .embeddings import cosseno_denso
 from .integridade import dv_cnpj_valido
 from .regras import REGRAS, NAO_CLASSIFICADO, classificar, codigo_de, separar_item
-from .similaridade import similaridade, vetor_descricao
+from .similaridade import quadrados, similaridade, vetor_descricao
 
 
 # Campos reaproveitáveis por CNPJ. O regime do destinatário e a finalidade usual da compra são do
@@ -44,8 +44,11 @@ class RevisaoDuplicada(Exception):
         self.identificador = identificador
 
 
+_NAO_DIGITO = re.compile(r"\D")
+
+
 def _digitos(valor: object) -> str:
-    return re.sub(r"\D", "", str(valor or ""))
+    return _NAO_DIGITO.sub("", str(valor or ""))
 
 
 def identidade_produto(atual: dict, anterior: dict, mesmo_emitente: bool) -> str | None:
@@ -56,10 +59,20 @@ def identidade_produto(atual: dict, anterior: dict, mesmo_emitente: bool) -> str
     ou um cProd reciclado pelo fornecedor ainda pareceria o mesmo produto; por isso a sugestão segue
     dependendo de confirmação do analista.
     """
-    gtin = _digitos(atual.get("gtin"))
-    if gtin_valido(gtin) and gtin == _digitos(anterior.get("gtin")):
+    return _identidade(*_chaves_produto(atual.get("gtin"), atual.get("codigo_produto")), anterior, mesmo_emitente)
+
+
+def _chaves_produto(gtin: object, codigo: object) -> tuple[str, str]:
+    """GTIN só com dígitos (vazio se inválido) e cProd normalizado do item atual, calculados uma vez."""
+    digitos = _digitos(gtin)
+    return (digitos if gtin_valido(digitos) else "", str(codigo or "").strip().casefold())
+
+
+def _identidade(gtin: str, codigo: str, anterior: dict, mesmo_emitente: bool) -> str | None:
+    """Mesma regra de `identidade_produto`, com as chaves do item atual já normalizadas."""
+    anterior_gtin = str(anterior.get("gtin") or "")
+    if gtin and (anterior_gtin == gtin or gtin == _digitos(anterior_gtin)):
         return "GTIN"
-    codigo = str(atual.get("codigo_produto") or "").strip().casefold()
     if mesmo_emitente and codigo and codigo == str(anterior.get("codigo_produto") or "").strip().casefold():
         return "código do fornecedor"
     return None
@@ -354,9 +367,17 @@ class Historico:
             conferencias: dict[tuple[int, int], list] = {}
             # Os vetores do histórico são somente leitura durante a busca.
             ler_vetor = cache(json.loads)
+
+            @cache
+            def ler_lexical(texto: str) -> tuple[dict[str, int], int]:
+                salvo = json.loads(texto)
+                return salvo, quadrados(salvo)
+
             cnpj_atual = _digitos(nota.cnpj_emitente)
             for item in nota.itens:
                 vetor = vetor_descricao(item.descricao)
+                quadrados_vetor = quadrados(vetor)
+                gtin_atual, codigo_atual = _chaves_produto(item.gtin, item.codigo_produto)
                 subposicao = item.ncm[:6] if len(item.ncm) == 8 and item.ncm.isascii() and item.ncm.isdigit() else None
                 minimo, maximo = (subposicao + "00", subposicao + "99") if subposicao else (item.ncm, item.ncm)
                 chave_consulta = (minimo, maximo, len(item.ncm), item.cfop, item.ncm)
@@ -375,16 +396,19 @@ class Historico:
                 for rid, numero, salvo, emissao, denso, ncm in candidatos:
                     embedding = ler_vetor(denso) if denso else None
                     usa_embedding = bool(semantico and embedding and len(embedding) == len(semantico))
-                    score = cosseno_denso(semantico, embedding) if usa_embedding else similaridade(vetor, ler_vetor(salvo))
+                    if usa_embedding:
+                        score = cosseno_denso(semantico, embedding)
+                    else:
+                        salvo_vetor, salvo_quadrados = ler_lexical(salvo)
+                        score = similaridade(vetor, salvo_vetor, quadrados_vetor, salvo_quadrados)
                     exato = ncm == item.ncm
                     if rid not in itens_anteriores:
                         linha = banco.execute("""SELECT json_extract(resultado, '$.itens'),
                             json_extract(resultado, '$.cnpj_emitente') FROM revisoes WHERE id = ?""", (rid,)).fetchone()
                         itens_anteriores[rid] = {i.get("numero"): i for i in json.loads(linha[0] or "[]")} if linha else {}
                         cnpjs_anteriores[rid] = _digitos(linha[1]) if linha else ""
-                    produto = identidade_produto(
-                        {"gtin": item.gtin, "codigo_produto": item.codigo_produto},
-                        itens_anteriores[rid].get(numero, {}),
+                    produto = _identidade(
+                        gtin_atual, codigo_atual, itens_anteriores[rid].get(numero, {}),
                         bool(cnpj_atual) and cnpj_atual == cnpjs_anteriores[rid])
                     limite = (0.65 if usa_embedding else 0.35) if exato else 0.80
                     if produto and exato:
@@ -464,12 +488,14 @@ class Historico:
         return hashlib.sha256(definicao.encode("utf-8")).hexdigest()
 
     @staticmethod
-    def _chave_memoria(resultado: dict, alerta: str) -> tuple | None:
+    def _chave_memoria(resultado: dict, alerta: str, itens_por_numero: dict[object, dict] | None = None) -> tuple | None:
         cnpj = re.sub(r"[^0-9A-Z]", "", str(resultado.get("cnpj_emitente") or "").upper())
         numero, _ = separar_item(alerta)
         if not dv_cnpj_valido(cnpj) or numero is None:
             return None
-        item = next((i for i in resultado.get("itens", []) if i.get("numero") == numero), None)
+        if itens_por_numero is None:
+            itens_por_numero = Historico._indice_itens(resultado)
+        item = itens_por_numero.get(numero)
         if not item:
             return None
         codigo, regra_id = classificar(alerta)
@@ -512,6 +538,14 @@ class Historico:
         versao = hashlib.sha256(assinatura.encode("utf-8")).hexdigest()
         return (cnpj, *campos, codigo, regra_id, versao, numero)
 
+    @staticmethod
+    def _indice_itens(resultado: dict) -> dict[object, dict]:
+        """Itens por número; o primeiro de cada número prevalece, como na busca sequencial."""
+        indice: dict[object, dict] = {}
+        for item in resultado.get("itens", []):
+            indice.setdefault(item.get("numero"), item)
+        return indice
+
     def sugestoes_memoria(self, resultado: dict, revisao_atual: int) -> list[dict]:
         """Decisões anteriores do mesmo fornecedor e produto para os alertas pendentes (não as aplica)."""
         return self._sugestoes_memoria(resultado, revisao_atual)
@@ -520,9 +554,10 @@ class Historico:
         confirmados = set(resultado.get("alertas_confirmados", []))
         pendentes = [alerta for alerta in resultado.get("alertas", []) if alerta not in confirmados]
         sugestoes = []
+        indice = self._indice_itens(resultado)
         with closing(conectar(self.caminho)) as banco:
             for alerta in pendentes:
-                chave = self._chave_memoria(resultado, alerta)
+                chave = self._chave_memoria(resultado, alerta, indice)
                 if chave is None:
                     continue
                 cnpj, ncm, cfop, cst, csosn, cbenef, codigo, regra_id, versao, item = chave
@@ -561,8 +596,9 @@ class Historico:
                 if decisao in ("correto", "divergente"):
                     criada_em = datetime.now(timezone.utc).isoformat(timespec="seconds")
                     memorias = []
+                    indice = self._indice_itens(resultado)
                     for alerta in alertas:
-                        chave = self._chave_memoria(resultado, alerta)
+                        chave = self._chave_memoria(resultado, alerta, indice)
                         if chave is None:
                             continue
                         cnpj, ncm, cfop, cst, csosn, cbenef, codigo, _regra_id, versao, item = chave
