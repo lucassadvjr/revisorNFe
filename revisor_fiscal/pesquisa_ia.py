@@ -41,6 +41,12 @@ PERGUNTAS_CRITERIO = {
         "valor da operação)? Com essa regra, o vICMSST do XML se sustenta?",
         ("csosn", "cfop", "v_prod", "v_frete", "v_seg", "v_outro", "v_desc", "v_ipi", "base_icms_st", "aliquota_st",
          "icms_st", "mva_st", "conferencia_st_simples")),
+    "DESONERACAO_LIMITE": (
+        "Pelo MOC da NF-e (Anexo I, N27a a N28b, NT 2023.004) e pela legislação da UF do emitente para o motivo "
+        "motDesICMS informado, como se calcula vICMSDeson e em quais CST ele pode constar? Com essa regra, os campos "
+        "de desoneração do XML se sustentam?",
+        ("cst", "csosn", "cfop", "v_icms_deson", "mot_des_icms", "ind_deduz_deson", "v_prod", "v_frete", "v_seg",
+         "v_outro", "v_desc", "aliquota", "conferencia_desoneracao")),
     "ST_RETIDO_DIVERGE": (
         "Pelo MOC da NF-e (Anexo I, campos N26 a N27d, NT 2016.002 e alterações), vICMSSTRet deve ser igual a "
         "vBCSTRet × pST − vICMSSubstituto (e pST inclui o FCP-ST)? Com essa regra, o vICMSSTRet do XML se sustenta?",

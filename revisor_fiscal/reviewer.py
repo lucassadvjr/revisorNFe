@@ -5,6 +5,7 @@ from .fcp import conferir_fcp
 from .memoria_calculo import montar_memoria
 from .credito_simples import alertas_credito_simples, conferir_credito_simples
 from .cobranca import conferir_cobranca
+from .desoneracao import alertas_desoneracao, conferir_desoneracao
 from .st_retido import alertas_st_retido, conferir_st_retido
 from .ibscbs import (alertas_enquadramento_ibscbs, conferir_enquadramento_ibscbs, conferir_ibscbs,
                      conferir_totais_ibscbs)
@@ -517,6 +518,10 @@ def _conferir_tributos_do_item(nota: Nota, item: Item, t: _Trabalho) -> None:
         t.dados["conferencia_credito_simples"] = credito
         t.dados["cobertura"]["Crédito do Simples (cálculo)"] = credito["estado"]
         t.alertas.extend(alertas_credito_simples(credito))
+    if deson := conferir_desoneracao(item):
+        t.dados["conferencia_desoneracao"] = deson
+        t.dados["cobertura"]["ICMS desonerado (limites)"] = deson["estado"]
+        t.alertas.extend(alertas_desoneracao(deson))
     if ipi := conferir_ipi(item):
         t.dados["conferencia_ipi"] = ipi
         t.dados["cobertura"]["IPI (cálculo)"] = ipi["estado"]

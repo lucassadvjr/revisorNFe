@@ -126,7 +126,7 @@ def conferir_totais(nota: Nota, tolerancias: Tolerancias = PADRAO) -> list[str]:
         "vProd": [i.v_prod for i in nota.itens if i.ind_tot == "1"], "vBC": [i.base_icms for i in nota.itens],
         "vICMS": [i.valor_icms for i in nota.itens], "vST": [i.icms_st for i in nota.itens],
         "vIPI": [i.v_ipi for i in nota.itens], "vFrete": [i.v_frete for i in nota.itens],
-        "vDesc": [i.v_desc for i in nota.itens],
+        "vDesc": [i.v_desc for i in nota.itens], "vICMSDeson": [i.v_icms_deson for i in nota.itens],
     }
     alertas = []
     for campo, valores in soma_itens.items():
