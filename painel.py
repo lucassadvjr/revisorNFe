@@ -1094,7 +1094,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
             dados["documento"] = {"numero": nota.numero_nota, "serie": nota.serie, "chave": nota.chave,
                                   "referencias": list(nota.referencias)}
             dados.update(
-                emissao=nota.emissao.isoformat(), uf_emitente=nota.uf_emitente, ind_final=nota.ind_final,
+                emissao=nota.emissao.isoformat(), uf_emitente=nota.uf_emitente, uf_fornecedor=nota.uf_fornecedor,
+                ind_final=nota.ind_final,
                 crt_emitente=nota.crt, finalidade_nfe=nota.finalidade_nfe,
                 origem_parecer="simulado" if demonstracao else "pendente",
                 modo_analise="demonstracao" if demonstracao else "real",

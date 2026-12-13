@@ -196,7 +196,9 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
     uf_origem = (_texto(inf, "emit/enderEmit/UF") or "").upper()
     itens = ()
     emissao = None
-    if modelo == "55" and uf_destino == "SP" and cnpj:
+    propria = _texto(inf, "ide/tpNF") == "0"  # nota de entrada emitida pela loja: ela é a emitente
+    uf_loja, loja_empresa = (uf_origem, _texto(inf, "emit/CNPJ") is not None) if propria else (uf_destino, cnpj)
+    if modelo == "55" and uf_loja == "SP" and loja_empresa:
         emissao = _data(inf)
         uf_origem = _obrigatorio(inf, "emit/enderEmit/UF").upper()
         itens = tuple(_item(det) for det in inf.findall("det"))
@@ -223,6 +225,10 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
                 informacoes_complementares=(_texto(inf, "infAdic/infCpl") or "")[:2000] or None,
                 nome_destinatario=_texto(inf, "dest/xNome"), ie_st_emitente=_texto(inf, "emit/IEST"),
                 avisos_leitura=avisos,
+                cpf_destinatario=_texto(inf, "dest/CPF"), ie_destinatario=_texto(inf, "dest/IE"),
+                referencias_produtor=tuple(
+                    {c.tag: (c.text or "").strip() for c in ref if (c.text or "").strip()}
+                    for ref in inf.findall("ide/NFref/refNFP"))[:50],
                 referencias=tuple(dict.fromkeys(
                     texto.strip() for ref in inf.findall("ide/NFref/refNFe")
                     if (texto := ref.text or "").strip().isdecimal() and len(texto.strip()) == 44))[:50])

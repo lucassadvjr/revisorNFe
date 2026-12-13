@@ -424,3 +424,16 @@ rejeitadas e 16 itens sem CFOP de entrada. Depois: 238 revisadas, 0 exceções, 
 - Conferidos e mantidos: IPI CST 01 em CFOP 5101 (37 itens; o código de saída seria 51) e PIS/COFINS de NCM
   1905.90.90 (40 itens; a alíquota zero depende do Ex 01 da TIPI, que o XML não informa).
 - Limite: em `tpNF 0` o motor ainda trata o emitente (a loja) como fornecedor nas demais conferências.
+
+## Rodada 18 — nota de entrada emitida pela loja (R22)
+Validação da operação nas notas de emissão própria (tpNF 0) do lote real: 3 compras de produtor rural.
+- [x] R22.1 Escopo pela loja: na tpNF 0 a loja é a emitente. Itens lidos com vendedor de outra UF ou com CPF;
+  `Nota.uf_loja`, `loja_empresa`, `uf_fornecedor`; a orientação de entrada usa a UF do vendedor.
+- [x] R22.2 `emissao_propria.py`: hipótese (produtor rural, art. 136, I, "a"; importação; devolução), CFOP de entrada,
+  referência ao documento do produtor (refNFe/refNFP contra o texto: número, série, mês e remetente), FUNRURAL
+  (1,50%/1,63% PF; 2,05%/2,23% PJ; LC 224/2025), isenção do art. 36 fora do estado natural e alho, CST de entrada
+  do PIS/COFINS. Códigos `EMISSAO_PROPRIA_*`.
+- Lote: FUNRURAL com dois valores (R$ 32,95 = 1,63%; R$ 46,50 = 2,30%), morango no NCM 0811 (congelado) com
+  isenção e gengibre (0910.11) com CST 73. Referências às NF-e dos produtores conferem.
+- Limites: a lista do art. 36 e as demais hipóteses do art. 136 não são conferidas; NCM × descrição (ex.: amendoim
+  no NCM 0804.40) segue sem verificação; faixa de FUNRURAL carregada até 28/02/2027.
