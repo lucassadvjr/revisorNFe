@@ -81,6 +81,26 @@ def _totais(inf: ET.Element) -> dict[str, str]:
     return valores
 
 
+def _cobranca(inf: ET.Element) -> dict[str, object]:
+    """Fatura, duplicatas e formas de pagamento (MOC, Anexo I, grupos Y e YA), sem interpretar valores."""
+    dados: dict[str, object] = {}
+    fat = inf.find("cobr/fat")
+    if fat is not None:
+        dados["fatura"] = {campo: valor for campo in ("nFat", "vOrig", "vDesc", "vLiq")
+                           if (valor := _texto(fat, campo)) is not None}
+    duplicatas = [{campo: valor for campo in ("nDup", "dVenc", "vDup") if (valor := _texto(dup, campo)) is not None}
+                  for dup in inf.findall("cobr/dup")[:120]]
+    if duplicatas:
+        dados["duplicatas"] = duplicatas
+    pagamentos = [{campo: valor for campo in ("indPag", "tPag", "vPag") if (valor := _texto(det, campo)) is not None}
+                  for det in inf.findall("pag/detPag")[:100]]
+    if pagamentos:
+        dados["pagamentos"] = pagamentos
+    if (troco := _texto(inf, "pag/vTroco")) is not None:
+        dados["troco"] = troco
+    return dados
+
+
 def _obrigatorio(elemento: ET.Element, caminho: str) -> str:
     valor = _texto(elemento, caminho)
     if valor is None:
@@ -324,6 +344,7 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
                 referencias_informacoes=extrair_referencias(_texto(inf, "infAdic/infCpl")),
                 nome_destinatario=_texto(inf, "dest/xNome"), ie_st_emitente=_texto(inf, "emit/IEST"),
                 avisos_leitura=avisos,
+                cobranca=_cobranca(inf),
                 referencias=tuple(dict.fromkeys(
                     texto.strip() for ref in inf.findall("ide/NFref/refNFe")
                     if (texto := ref.text or "").strip().isdecimal() and len(texto.strip()) == 44))[:50])

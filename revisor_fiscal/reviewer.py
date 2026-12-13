@@ -4,6 +4,7 @@ from .diferimento import conferir_diferimento
 from .fcp import conferir_fcp
 from .memoria_calculo import montar_memoria
 from .credito_simples import alertas_credito_simples, conferir_credito_simples
+from .cobranca import conferir_cobranca
 from .st_retido import alertas_st_retido, conferir_st_retido
 from .ibscbs import (alertas_enquadramento_ibscbs, conferir_enquadramento_ibscbs, conferir_ibscbs,
                      conferir_totais_ibscbs)
@@ -152,6 +153,7 @@ def revisar(
         erros_chave, alertas_chave = validar_chave(nota)
         resultado.erros.extend(erros_chave + validar_cnpjs(nota))
         resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota, tolerancias) + conferir_vnf(nota, tolerancias)
+                                 + conferir_cobranca(nota, tolerancias)
                                  + conferir_totais_ibscbs(nota) + conferir_totais_pis_cofins(nota))
     if nota.uf_emitente == "SP" and nota.emissao >= INICIO_CBENEF_SP:
         edicao = next((edicao for edicao in edicoes_cbenef if edicao.cobre(nota.emissao)), None)

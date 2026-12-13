@@ -121,6 +121,8 @@ class Nota:
     referencias: tuple[str, ...] = ()  # BA02: chaves refNFe (devolução, complementar, ajuste)
     ie_st_emitente: str | None = None  # IEST: inscrição do emitente como substituto tributário na UF de destino
     avisos_leitura: tuple[str, ...] = ()  # correções feitas ao ler um XML fora do padrão
+    # Grupos Y (cobr: fat e dup) e YA (pag: detPag e vTroco), valores como texto do XML.
+    cobranca: dict[str, object] = field(default_factory=dict)
     referencias_informacoes: tuple[str, ...] = ()
 
     def regime_emitente_xml(self) -> Regime:
