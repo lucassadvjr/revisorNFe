@@ -162,6 +162,10 @@ INSTRUCOES += (
     "PIS/COFINS, ST) e o dado ou documento que a confirma. Não atribua probabilidade nem invente valores. Com a "
     "conclusão sustentada pelos dados, deixe cenarios vazio."
 )
+INSTRUCOES += (
+    "\n\nSe o contexto trouxer contexto_reduzido, os blocos listados foram omitidos por limite de tamanho: não "
+    "conclua que eles não existem nem que estão vazios; quando a conclusão depender deles, declare-a pendente."
+)
 MODELO_GEMINI_PADRAO = "gemini-3.5-flash-lite"
 # Teto de saída por chamada. Um grupo de dois itens com fundamentos por regra costuma passar de 900
 # tokens; se ainda assim truncar, RespostaTruncada divide o grupo.
@@ -324,8 +328,59 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
         }
         for campo in ("erros", "alertas"):
             contexto[campo] = [msg for msg in contexto.get(campo, []) if not re.match(r"Item \d+: .+", msg, re.S)]
+    return _compactar(contexto)
+
+
+LIMITE_CONTEXTO = 12_000
+# Acima do limite, _compactar corta primeiro o que é apoio ou repetição do motor; apontamentos, dados do XML e
+# conferências nunca saem. Sem isso, um único item com muitas fontes travava o parecer inteiro.
+
+
+def _cortar(contexto: dict, campo: str) -> bool:
+    return contexto.pop(campo, None) is not None
+
+
+def _resumir_fontes(contexto: dict) -> bool:
+    fontes = contexto.get("fontes_legais")
+    if not fontes:
+        return False
+    contexto["fontes_legais"] = [{k: f[k] for k in ("titulo", "url", "dispositivo", "itens") if k in f} for f in fontes]
+    return True
+
+
+def _resumir_itens(contexto: dict, campos: tuple[str, ...]) -> bool:
+    cortou = False
+    for item in contexto.get("itens", []):
+        for campo in campos:
+            cortou |= item.pop(campo, None) is not None
+    return cortou
+
+
+def _compactar(contexto: dict, limite: int | None = None) -> str:
+    """Serializa o contexto; acima do limite, reduz em etapas e registra o que saiu para a IA não inferir ausência."""
+    limite = limite or LIMITE_CONTEXTO
+    etapas = (
+        ("casos semelhantes", lambda c: _cortar(c, "casos_semelhantes")),
+        ("decisões anteriores", lambda c: _cortar(c, "sugestoes_decisoes_anteriores")),
+        ("pesquisa prévia", lambda c: _cortar(c, "pesquisa_previa")),
+        ("detalhe das fontes legais", _resumir_fontes),
+        ("avisos de cobertura da nota", lambda c: _cortar(c, "avisos_cobertura")),
+        ("mapa de cobertura por item", lambda c: _resumir_itens(c, ("cobertura",))),
+        ("tabelas cBenef e CEST", lambda c: _cortar(c, "tabela_cbenef") | _cortar(c, "tabela_cest")),
+        ("referências CEST e comparação art. 39", lambda c: _resumir_itens(c, ("referencias_cest", "comparacao_art39"))),
+        ("pesquisa executada", lambda c: _cortar(c, "pesquisa_executada")),
+        ("parâmetros do analista", lambda c: _cortar(c, "parametros_analista")),
+    )
     prompt = json.dumps(contexto, ensure_ascii=False)
-    if len(prompt) > 12_000:
+    reduzido: list[str] = []
+    for nome, cortar in etapas:
+        if len(prompt) <= limite:
+            break
+        if cortar(contexto):
+            reduzido.append(nome)
+            contexto["contexto_reduzido"] = reduzido
+            prompt = json.dumps(contexto, ensure_ascii=False)
+    if len(prompt) > limite:
         raise ParecerIndisponivel("A revisão excede o limite de contexto do parecer.")
     return prompt
 

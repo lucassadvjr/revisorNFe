@@ -158,3 +158,20 @@ def test_xml_incompleto_sem_vbcst_fica_inconclusivo(nota):
     item = replace(nota.itens[14], base_icms_st=None)
     assert conferir_icms_st(item)["estado"] == "inconclusivo"
     assert indicio_modalidade_st(nota, item) is None
+
+
+def test_parecer_compacta_contexto_grande_em_vez_de_desistir(resultado, nota):
+    import json as _json
+    from revisor_fiscal.llm_analyzer import LIMITE_CONTEXTO, ParecerIndisponivel, _compactar, _preparar_contexto
+    dados = {**resultado.para_saida(nota), "emissao": "2026-12-12"}
+    dados["itens"] = dados["itens"][14:15]
+    dados["alertas"] = [a for a in dados["alertas"] if not a.startswith("Item ") or a.startswith("Item 15:")]
+    dados["casos_semelhantes"] = [{"item": 15, "texto": "x" * 6000}]
+    dados["pesquisa_previa"] = {"texto": "y" * 6000}
+    prompt = _preparar_contexto(dados)
+    contexto = _json.loads(prompt)
+    assert len(prompt) <= LIMITE_CONTEXTO
+    assert contexto["contexto_reduzido"] == ["casos semelhantes", "pesquisa prévia"]
+    assert contexto["itens"][0]["numero"] == 15 and "apontamentos" in contexto
+    with pytest.raises(ParecerIndisponivel):
+        _compactar({"itens": [{"numero": 1, "descricao": "z" * 20000}]})
