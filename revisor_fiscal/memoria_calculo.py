@@ -141,6 +141,23 @@ def passos_item(item: dict, nota: dict) -> list[dict[str, str]]:
             passos.append(_passo(nome, f"{moeda(valores[0])} × {pct(valores[1])}{deducao} = {moeda(fcp['calculado'])}",
                                  fcp["estado"], xml=valores[2], calculado=fcp.get("calculado"),
                                  diferenca=fcp.get("diferenca"), tolerancia="0.01"))
+    retido = item.get("conferencia_st_retido") or {}
+    if retido.get("estado") in ("verificado", "divergente"):
+        c = retido["campos"]
+        deducao = f" − {moeda(c['vFCPSTRet'])} (vFCPSTRet)" if retido.get("leitura") == "deduzindo vFCPSTRet" else ""
+        passos.append(_passo("ICMS-ST retido anteriormente", f"{moeda(c['vBCSTRet'])} × {pct(c['pST'])} − "
+                             f"{moeda(c['vICMSSubstituto'])} (vICMSSubstituto){deducao} = {moeda(retido['calculado'])}",
+                             retido["estado"], xml=c.get("vICMSSTRet"), calculado=retido.get("calculado"),
+                             diferenca=retido.get("diferenca"), tolerancia="0.01", fonte=retido.get("fonte", MOC),
+                             nota="Valores usados no ressarcimento ou complemento do ICMS-ST (Portaria CAT 42/2018)."))
+    credito = item.get("conferencia_credito_simples") or {}
+    if credito.get("calculado"):
+        passos.append(_passo(f"Crédito do Simples (CSOSN {credito.get('CSOSN')})",
+                             f"{moeda(credito['base'])} ({credito.get('base_usada')}) × {pct(credito['pCredSN'])} = "
+                             f"{moeda(credito['calculado'])}", credito["estado"], xml=credito.get("vCredICMSSN"),
+                             calculado=credito["calculado"], diferenca=credito.get("diferenca"), tolerancia="0.01",
+                             fonte=credito.get("fonte", MOC),
+                             nota="Só se transfere em compra para comercialização ou industrialização (LC 123/2006, art. 23)."))
     dif = item.get("conferencia_diferimento") or {}
     if dif.get("estado") in ("verificado", "divergente"):
         c = dif["campos"]

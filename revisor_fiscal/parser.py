@@ -140,6 +140,7 @@ def _item(det: ET.Element) -> Item:
          for tag in ("vICMSOp", "pDif", "vICMSDif", "vICMS")}
         if _texto(grupo, "CST") == "51" else {},
         modalidade_base_st=_texto(grupo, "modBCST"),
+        icms_substituto=_texto(grupo, "vICMSSubstituto"),
         ind_tot=_texto_declarado(prod, "indTot"),
         codigo_produto=_texto(prod, "cProd"),
         gtin=_texto(prod, "cEAN"),

@@ -284,7 +284,8 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
         enviado.update({campo: original[campo] for campo in (
             "base_icms", "valor_icms", "base_icms_st", "mva_st", "reducao_st", "aliquota_st",
             "modalidade_base_st", "ipi", "pis", "cofins", "ibscbs", "u_com", "u_trib",
-            "fcp", "diferimento", "conferencia_ibscbs",
+            "fcp", "diferimento", "conferencia_ibscbs", "base_st_retido", "aliquota_st_retido", "icms_substituto",
+            "conferencia_credito_simples", "conferencia_st_retido",
         ) if original.get(campo) not in (None, "", {})})
     achados = _apontamentos(dados)
     alertas_confirmados = set(dados.get("alertas_confirmados", []))

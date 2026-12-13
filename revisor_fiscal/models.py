@@ -84,6 +84,8 @@ class Item:
     # Grupo O (IPI): grupo (IPITrib/IPINT), cEnq, CST, vBC, pIPI, qUnid, vUnid e vIPI.
     ipi: dict[str, str] = field(default_factory=dict)
     n_fci: str | None = None  # I70: número da FCI (Convênio ICMS 38/2013), origens 3, 5 e 8
+    # N26b vICMSSubstituto: ICMS próprio do substituto, deduzido do retido (CST 60 e CSOSN 500).
+    icms_substituto: str | None = None
     referencias_informacoes: tuple[str, ...] = ()
 
 

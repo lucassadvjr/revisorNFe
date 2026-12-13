@@ -278,6 +278,11 @@ def _credito_simples(item: dict, finalidade: str) -> str:
         return (f"O XML informa crédito do Simples de {informado} (vCredICMSSN, CSOSN {csosn}) e ICMS-ST retido. São "
                 "questões separadas: a permissão no XML não basta, porque na revenda de mercadoria com ST a saída "
                 "seguinte não tem débito próprio. Confirme com o contador antes de apropriar o crédito.")
+    conferencia = item.get("conferencia_credito_simples") or {}
+    if conferencia.get("estado") == "divergente":
+        return (f"Crédito do Simples a confirmar: o XML informa {informado}, mas a conta não fecha "
+                f"({' '.join(conferencia.get('motivos') or [])}). Aproprie no máximo o valor informado e só depois "
+                "de o fornecedor confirmar o cálculo (LC 123/2006, art. 23, § 1º: limite do ICMS devido no Simples).")
     return f"Crédito do Simples permitido: {informado}."
 
 

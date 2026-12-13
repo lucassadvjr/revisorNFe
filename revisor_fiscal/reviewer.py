@@ -3,6 +3,8 @@ from datetime import date
 from .diferimento import conferir_diferimento
 from .fcp import conferir_fcp
 from .memoria_calculo import montar_memoria
+from .credito_simples import alertas_credito_simples, conferir_credito_simples
+from .st_retido import alertas_st_retido, conferir_st_retido
 from .ibscbs import (alertas_enquadramento_ibscbs, conferir_enquadramento_ibscbs, conferir_ibscbs,
                      conferir_totais_ibscbs)
 from .icms_pescado import alertas_icms_pescado, conferir_icms_pescado
@@ -509,6 +511,10 @@ def _conferir_pmpf(nota: Nota, item: Item, t: _Trabalho) -> None:
 def _conferir_tributos_do_item(nota: Nota, item: Item, t: _Trabalho) -> None:
     """GTIN, IPI, PIS/COFINS (cálculo e CST × NCM) e IBS/CBS."""
     t.alertas.extend(conferir_gtin(item.gtin, item.gtin_trib))
+    if credito := conferir_credito_simples(item):
+        t.dados["conferencia_credito_simples"] = credito
+        t.dados["cobertura"]["Crédito do Simples (cálculo)"] = credito["estado"]
+        t.alertas.extend(alertas_credito_simples(credito))
     if ipi := conferir_ipi(item):
         t.dados["conferencia_ipi"] = ipi
         t.dados["cobertura"]["IPI (cálculo)"] = ipi["estado"]
@@ -552,6 +558,10 @@ def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Conte
                                f"referência {iva['margem_referencia']}%. Confirme a aplicabilidade da portaria.")
             elif iva["estado"] == "inconclusivo":
                 t.alertas.append("IVA-ST de referência inconclusivo. " + iva["motivo"])
+    if retido := conferir_st_retido(item):
+        t.dados["conferencia_st_retido"] = retido
+        t.dados["cobertura"]["ICMS-ST retido anteriormente"] = retido["estado"]
+        t.alertas.extend(alertas_st_retido(retido))
     if item.diferimento:
         dif = t.dados["conferencia_diferimento"] = conferir_diferimento(item.diferimento)
         t.dados["cobertura"]["Diferimento ICMS"] = dif["estado"]

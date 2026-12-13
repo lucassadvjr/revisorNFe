@@ -18,6 +18,8 @@ COBERTURAS_DETERMINISTICAS = {
     "IBS/CBS (cálculo)": "IBSCBS",
     "PIS/COFINS (cálculo)": "PIS_COFINS",
     "IPI (cálculo)": "IPI",
+    "Crédito do Simples (cálculo)": "CREDITO_SIMPLES",
+    "ICMS-ST retido anteriormente": "ST_RETIDO",
     "Base ICMS-ST por PMPF": "PMPF",
     "Base ICMS-ST por MVA declarada": "BASE_MVA",
     "IVA-ST de referência": "IVA_REFERENCIA",
@@ -83,6 +85,17 @@ def _texto_evidencia(regra: str, item: dict[str, Any], dados: dict[str, Any]) ->
         conf = item.get("conferencia_ipi", {})
         return (f"IPI CST {conf.get('CST')} ({conf.get('grupo')}): XML R$ {conf.get('vIPI', '—')}, "
                 f"calculado R$ {conf.get('calculado', '—')} ({conf.get('formula', 'sem valores')}).")
+    if regra == "CREDITO_SIMPLES":
+        conf = item.get("conferencia_credito_simples", {})
+        contas = "; ".join(f"R$ {valor} sobre {nome}" for nome, valor in (conf.get("calculos") or {}).items())
+        return (f"CSOSN {conf.get('CSOSN')}: pCredSN {conf.get('pCredSN') or 'ausente'}%, vCredICMSSN R$ "
+                f"{conf.get('vCredICMSSN') or 'ausente'}" + (f"; calculado {contas}." if contas else ".")
+                + (f" {conf['motivo']}" if conf.get("motivo") else ""))
+    if regra == "ST_RETIDO":
+        conf = item.get("conferencia_st_retido", {})
+        campos = ", ".join(f"{nome}={valor}" for nome, valor in (conf.get("campos") or {}).items() if valor is not None)
+        return (f"{campos}" + (f"; calculado R$ {conf['calculado']} ({conf.get('leitura')})." if conf.get("calculado") else ".")
+                + (f" {conf['motivo']}" if conf.get("motivo") else ""))
     if regra == "IBSCBS":
         conf = item.get("conferencia_ibscbs", {})
         parcelas = "; ".join(f"{nome} {p['aliquota']}% = R$ {p['calculado']} (XML R$ {p['xml']})"

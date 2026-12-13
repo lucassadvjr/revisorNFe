@@ -476,3 +476,12 @@ Adicionado o provedor OpenRouter ao seletor de IA, com chave mantida em memória
 - Evidência independente: a pergunta não leva vBCST, quantidades nem valores; preço × unidades do XML fechando no centavo confirma. Travas: página oficial na busca, URL da SEFAZ-SP, CEST/embalagem/volume, vigência, alteração que revoga, linhas PACK** recusadas; preço que não fecha fica inconclusivo com o valor achado.
 - Retomada não repete a pesquisa (registro em `conferencia_pmpf.pesquisa`).
 - Não verificado: chamada real ao Gemini com Google Search (testes simulam a busca); qualidade da extração da linha numa página de 660 mil caracteres; o resultado não é guardado entre revisões (cada nota nova pesquisa de novo).
+
+## Desempenho e duas conferências fiscais (13/12/2026)
+
+- Desempenho (nota de 1.000 itens, `tests/test_desempenho.py`): casos semelhantes 0,85 s → 0,33 s. A similaridade lexical reaproveita a soma dos quadrados (resultado idêntico); GTIN e cProd do item atual são normalizados uma vez por item; sugestões e gravação da memória localizam o item por índice (antes, varredura de todos os itens a cada alerta); `_dec` da memória de cálculo com regex pré-compilada.
+- Crédito do Simples (`credito_simples.py`, regra `CREDITO_SIMPLES`): vCredICMSSN = pCredSN × vProd ou × valor da operação; pCredSN acima de 4,79% (maior parcela nominal de ICMS nos Anexos I e II da LC 123/2006, LC 155/2016) é alerta; CSOSN sem direito com campos de crédito é alerta. A entrada não mostra mais "Crédito do Simples permitido" quando a conta não fecha.
+- ICMS-ST retido anteriormente (`st_retido.py`, regra `ST_RETIDO`): parser lê vICMSSubstituto (N26b); vICMSSTRet = vBCSTRet × pST − vICMSSubstituto, com e sem dedução do vFCPSTRet. Campo ausente fica "sem dados" (não bloqueia a conclusão: o item não gera crédito próprio).
+- As duas regras são mecânicas no parecer (`fundamentos_deterministicos.py`), aparecem na memória de cálculo, vão à IA como dado e ficam fora da memória de decisões (dependem dos valores da nota).
+- Exemplo do README: saída igual à anterior, exceto o campo novo `icms_substituto: null`; gabarito com 9 critérios e 0 divergências.
+- Não verificado: URLs da Portaria CAT 42/2018 e da Resolução CGSN 140/2018 (portais bloqueados na rede desta sessão); base que os fornecedores usam no vCredICMSSN; uso dos valores retidos no ressarcimento (validar com contador); nenhuma NF-e real com CSOSN 101 ou CST 60 com esses campos foi testada.

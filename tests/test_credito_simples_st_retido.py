@@ -1,0 +1,154 @@
+"""Crédito do Simples (vCredICMSSN × pCredSN) e ICMS-ST retido anteriormente (CST 60 / CSOSN 500)."""
+from dataclasses import replace
+from datetime import date
+from io import BytesIO
+from pathlib import Path
+
+import pytest
+
+from revisor_fiscal.cadastro import Contexto
+from revisor_fiscal.credito_simples import alertas_credito_simples, conferir_credito_simples
+from revisor_fiscal.entrada import _credito
+from revisor_fiscal.models import Item, Regime
+from revisor_fiscal.parser import ler_nfe
+from revisor_fiscal.regras import codigo_de
+from revisor_fiscal.reviewer import revisar
+from revisor_fiscal.st_retido import alertas_st_retido, conferir_st_retido
+
+SINTETICOS = Path(__file__).parent / "fixtures" / "xml_sinteticos"
+HOJE = date(2026, 12, 13)
+
+
+def _item(**campos) -> Item:
+    return replace(Item(1, "ITEM", "07108000", None, None, None, None, "5102", v_prod="100.00"), **campos)
+
+
+@pytest.mark.parametrize("valor, base", [("2.56", "vProd"), ("2.69", "valor da operação")])
+def test_credito_confere_com_vprod_ou_com_o_valor_da_operacao(valor, base):
+    item = _item(csosn="101", percentual_credito="2.56", credito_simples=valor, v_frete="5.00")
+    conferencia = conferir_credito_simples(item)
+    assert conferencia["estado"] == "verificado" and conferencia["base_usada"] == base
+    assert alertas_credito_simples(conferencia) == []
+
+
+def test_credito_que_nao_fecha_vira_alerta_com_as_duas_contas():
+    item = _item(csosn="101", percentual_credito="2.56", credito_simples="3.00", v_desc="10.00")
+    conferencia = conferir_credito_simples(item)
+    assert conferencia["estado"] == "divergente"
+    assert conferencia["calculos"] == {"vProd": "2.56", "valor da operação": "2.30"}
+    (alerta,) = alertas_credito_simples(conferencia)
+    assert codigo_de(alerta) == "CREDITO_SIMPLES_DIVERGE"
+    assert "R$ 2.56 sobre vProd" in alerta and "R$ 2.30 sobre valor da operação" in alerta
+
+
+def test_percentual_acima_do_teto_do_simples():
+    conferencia = conferir_credito_simples(_item(csosn="101", percentual_credito="7.00", credito_simples="7.00"))
+    assert conferencia["estado"] == "divergente"
+    assert [codigo_de(a) for a in alertas_credito_simples(conferencia)] == ["CREDITO_SIMPLES_PERCENTUAL"]
+
+
+def test_credito_sem_valor_nao_bloqueia_e_sem_campos_nao_se_aplica():
+    parcial = conferir_credito_simples(_item(csosn="201", percentual_credito="2.00"))
+    assert parcial["estado"] == "sem dados" and "vCredICMSSN" in parcial["motivo"]
+    assert alertas_credito_simples(parcial) == []
+    assert conferir_credito_simples(_item(csosn="102")) is None
+    assert conferir_credito_simples(_item(cst="00", percentual_credito="2.00")) is None
+
+
+def test_csosn_sem_direito_a_credito_com_campos_de_credito():
+    conferencia = conferir_credito_simples(_item(csosn="102", percentual_credito="2.00", credito_simples="2.00"))
+    assert [codigo_de(a) for a in alertas_credito_simples(conferencia)] == ["CREDITO_SIMPLES_CSOSN"]
+
+
+def test_entrada_nao_chama_de_permitido_o_credito_que_diverge():
+    item = {"csosn": "101", "credito_simples": "3.00", "percentual_credito": "2.56",
+            "conferencia_credito_simples": {"estado": "divergente", "motivos": ["vCredICMSSN R$ 3.00 difere."]}}
+    texto = _credito(item, "revenda", "lucro_real")
+    assert texto.startswith("Crédito do Simples a confirmar") and "permitido" not in texto
+    item["conferencia_credito_simples"] = {"estado": "verificado", "motivos": []}
+    assert _credito(item, "revenda", "lucro_real").startswith("Crédito do Simples permitido")
+
+
+def _retido(**campos) -> Item:
+    padrao = {"cst": "60", "grupo_icms": "ICMS60", "base_st_retido": "120.00", "aliquota_st_retido": "20.00",
+              "icms_substituto": "12.00", "icms_st_retido": "12.00"}
+    return _item(**(padrao | campos))
+
+
+def test_st_retido_confere():
+    conferencia = conferir_st_retido(_retido())
+    assert conferencia["estado"] == "verificado" and conferencia["calculado"] == "12.00"
+
+
+def test_st_retido_aceita_pst_com_fcp_deduzindo_o_fcp_retido():
+    conferencia = conferir_st_retido(_retido(icms_st_retido="9.60", fcp={"vFCPSTRet": "2.40"}))
+    assert conferencia["estado"] == "verificado" and conferencia["leitura"] == "deduzindo vFCPSTRet"
+
+
+def test_st_retido_divergente_vira_alerta():
+    conferencia = conferir_st_retido(_retido(icms_st_retido="24.00"))
+    assert conferencia["estado"] == "divergente"
+    (alerta,) = alertas_st_retido(conferencia)
+    assert codigo_de(alerta) == "ST_RETIDO_DIVERGE" and "Portaria CAT 42/2018" in alerta
+
+
+def test_st_retido_sem_substituto_fica_sem_dados_e_fora_de_cst60_nao_se_aplica():
+    parcial = conferir_st_retido(_retido(icms_substituto=None))
+    assert parcial["estado"] == "sem dados" and parcial["ausentes"] == ["vICMSSubstituto"]
+    assert alertas_st_retido(parcial) == []
+    assert conferir_st_retido(_item(cst="60", grupo_icms="ICMS60")) is None
+    assert conferir_st_retido(_retido(cst="10", grupo_icms="ICMS10")) is None
+
+
+def _xml(arquivo: str, antigo: str, novo: str):
+    texto = (SINTETICOS / arquivo).read_text(encoding="utf-8")
+    assert antigo in texto
+    return ler_nfe(BytesIO(texto.replace(antigo, novo).encode()))
+
+
+def test_motor_le_e_confere_o_credito_do_simples_no_xml():
+    nota = _xml("csosn_101.xml", "<vICMS>18.00</vICMS></ICMSSN101>",
+                "<pCredSN>2.56</pCredSN><vCredICMSSN>3.00</vCredICMSSN></ICMSSN101>")
+    resultado = revisar(nota, Regime.SIMPLES_NACIONAL, Regime.LUCRO_REAL, hoje=HOJE)
+    item = resultado.itens[0]
+    assert item["cobertura"]["Crédito do Simples (cálculo)"] == "divergente"
+    assert "CREDITO_SIMPLES_DIVERGE" in [codigo_de(a) for a in resultado.alertas]
+
+
+def test_motor_le_vicmssubstituto_e_confere_o_st_retido_no_xml():
+    nota = _xml("cst_60.xml", "<vICMS>18.00</vICMS></ICMS60>",
+                "<vBCSTRet>120.00</vBCSTRet><pST>20.00</pST><vICMSSubstituto>12.00</vICMSSubstituto>"
+                "<vICMSSTRet>12.00</vICMSSTRet></ICMS60>")
+    assert nota.itens[0].icms_substituto == "12.00"
+    resultado = revisar(nota, Regime.NORMAL, Regime.LUCRO_REAL, hoje=HOJE)
+    item = resultado.itens[0]
+    assert item["conferencia_st_retido"]["estado"] == "verificado"
+    assert item["cobertura"]["ICMS-ST retido anteriormente"] == "verificado"
+    assert not [a for a in resultado.alertas if codigo_de(a) == "ST_RETIDO_DIVERGE"]
+
+
+def test_memoria_de_calculo_mostra_as_duas_contas():
+    from revisor_fiscal.memoria_calculo import passos_item
+    from revisor_fiscal.reviewer import _Trabalho, _conferir_st_e_valores, _conferir_tributos_do_item
+    item = _retido(csosn=None, icms_st_retido="24.00")
+    simples = _item(csosn="101", percentual_credito="2.56", credito_simples="2.56")
+    nota = ler_nfe(SINTETICOS / "cst_60.xml")
+    titulos = []
+    for alvo in (item, simples):
+        t = _Trabalho(alvo, {"cobertura": {}}, [], [], None)
+        _conferir_tributos_do_item(nota, alvo, t)
+        _conferir_st_e_valores(nota, alvo, t, Contexto())
+        titulos += [(p["titulo"], p["estado"], p.get("calculado")) for p in passos_item(t.dados, {})]
+    assert ("ICMS-ST retido anteriormente", "diverge", "R$ 12,00") in titulos
+    assert ("Crédito do Simples (CSOSN 101)", "confere", "R$ 2,56") in titulos
+
+
+def test_parecer_trata_as_duas_contas_como_mecanicas():
+    from revisor_fiscal.fundamentos_deterministicos import contexto_interpretativo, gerar_fundamentos
+    nota = _xml("cst_60.xml", "<vICMS>18.00</vICMS></ICMS60>",
+                "<vBCSTRet>120.00</vBCSTRet><pST>20.00</pST><vICMSSubstituto>12.00</vICMSSubstituto>"
+                "<vICMSSTRet>24.00</vICMSSTRet></ICMS60>")
+    dados = revisar(nota, Regime.NORMAL, Regime.LUCRO_REAL, hoje=HOJE).para_saida(nota)
+    texto = gerar_fundamentos(dados)
+    assert "ICMS-ST retido anteriormente (divergente)" in texto and "calculado R$ 12.00" in texto
+    assert not [a for a in contexto_interpretativo(dados)["alertas"] if codigo_de(a) == "ST_RETIDO_DIVERGE"]
