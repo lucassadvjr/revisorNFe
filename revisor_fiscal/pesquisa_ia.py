@@ -56,6 +56,11 @@ PERGUNTAS_CRITERIO = {
         "o que significa o cClassTrib do item, qual o percentual de redução de alíquota dele e ele se aplica a este "
         "produto (NCM)? A redução e as alíquotas efetivas do XML se sustentam?",
         ("ncm", "cfop", "ibscbs", "conferencia_ibscbs", "enquadramento_ibscbs")),
+    "ST_ENTRADA_SEM_RETENCAO": (
+        "Pelas regras de substituição tributária do RICMS/SP, pelo Convênio ICMS 142/2018 e pelo protocolo ou convênio entre a UF "
+        "do emitente e SP, esta mercadoria (NCM, CEST e descrição) está sujeita à ST na entrada em SP na data da "
+        "nota? Se o item é isento ou não tributado (CST 40 ou 41), a isenção afasta a ST? Quem recolhe o imposto?",
+        ("descricao", "ncm", "cest", "cfop", "cst", "csosn", "origem", "icms_st", "icms_st_retido")),
     "ST_RETIDO_DIVERGE": (
         "Pelo MOC da NF-e (Anexo I, campos N26 a N27d, NT 2016.002 e alterações), vICMSSTRet deve ser igual a "
         "vBCSTRet × pST − vICMSSubstituto (e pST inclui o FCP-ST)? Com essa regra, o vICMSSTRet do XML se sustenta?",

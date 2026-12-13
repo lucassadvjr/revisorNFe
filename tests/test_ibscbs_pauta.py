@@ -127,3 +127,9 @@ def test_cst_410_sem_valor_fecha_e_com_valor_diverge():
 def test_classificacao_pendente_vai_ao_gemini():
     from revisor_fiscal.pesquisa_ia import CODIGOS_PESQUISAVEIS
     assert "IBSCBS_ENQUADRAMENTO_PENDENTE" in CODIGOS_PESQUISAVEIS
+
+
+def test_st_sem_retencao_vai_ao_gemini_com_pergunta_sobre_isencao():
+    from revisor_fiscal.pesquisa_ia import PERGUNTAS_CRITERIO
+    pergunta, campos = PERGUNTAS_CRITERIO["ST_ENTRADA_SEM_RETENCAO"]
+    assert "CST 40 ou 41" in pergunta and {"cst", "cest", "descricao"} <= set(campos)
