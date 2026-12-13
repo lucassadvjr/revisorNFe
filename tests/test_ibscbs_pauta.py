@@ -151,3 +151,15 @@ def test_classe_fora_da_tabela_confere_coerencia_da_reducao():
     assert ruim["estado"] == "divergente"
     assert any("Redução diferente" in e for e in ruim["divergencias"])
     assert any("CBS: alíquota efetiva 0.3600%" in e for e in ruim["divergencias"])
+
+
+def test_alerta_de_st_avisa_cest_que_nao_corresponde_ao_ncm():
+    from types import SimpleNamespace
+    from revisor_fiscal.reviewer import AVISO_CEST_ST, _cest_errado_no_alerta_de_st
+    st = "Item com CEST 1708900 recebido de MG sem ICMS-ST retido. Confirme."
+    t = SimpleNamespace(alertas=[st, "O NCM não coincide com as linhas do snapshot local para o CEST 1708900."])
+    _cest_errado_no_alerta_de_st(t)
+    assert t.alertas[0] == st + AVISO_CEST_ST and codigo_de(t.alertas[0]) == "ST_ENTRADA_SEM_RETENCAO"
+    t = SimpleNamespace(alertas=[st])
+    _cest_errado_no_alerta_de_st(t)
+    assert t.alertas == [st]

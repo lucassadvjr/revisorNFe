@@ -223,6 +223,7 @@ def revisar(
             if pescado:
                 t.alertas.extend(alertas_icms_pescado(pescado))
             _consultar_cest(item, t, catalogo_cest, nota.emissao)
+            _cest_errado_no_alerta_de_st(t)
             _cobertura(nota, item, t, estados, resultado)
             if pescado:
                 dados["diagnostico_icms_pescado"] = pescado
@@ -481,8 +482,21 @@ def _conferir_interestadual(nota: Nota, item: Item, t: _Trabalho) -> dict | None
             f"Item com CEST {item.cest} recebido de {nota.uf_emitente} sem ICMS-ST retido. Confirme se a "
             "mercadoria está sujeita à ST em SP na data da entrada e, se estiver, quem recolhe o imposto."
             + (f" O emitente informa IEST {nota.ie_st_emitente} (substituto tributário na UF de destino): "
-               "pergunte por que este item veio sem ST retido." if nota.ie_st_emitente else ""))
+               "pergunte por que este item veio sem ST retido." if nota.ie_st_emitente else "")
+)
     return interestadual
+
+
+AVISO_CEST_ST = (" O NCM não coincide com o CEST informado no snapshot do Convênio ICMS 142/18: o indício de ST "
+                 "pode vir de CEST errado do fornecedor; confira o CEST antes de concluir pela ST.")
+
+
+def _cest_errado_no_alerta_de_st(t: _Trabalho) -> None:
+    """Quando o CEST não corresponde ao NCM, o alerta de ST sem retenção avisa que o indício pode ser o CEST errado."""
+    if not any(a.startswith("O NCM não coincide com as linhas do snapshot local") for a in t.alertas):
+        return
+    t.alertas[:] = [a + AVISO_CEST_ST if a.startswith("Item com CEST ") and "sem ICMS-ST retido" in a else a
+                    for a in t.alertas]
 
 
 def _cest_pela_pauta(item: Item, t: _Trabalho, pmpf: dict) -> None:
