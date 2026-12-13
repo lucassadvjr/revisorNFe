@@ -42,3 +42,23 @@ def conferir_fcp(campos: dict[str, str], cst: str | None,
         resultado[nome] = dict(evidencia, calculado=str(esperado), diferenca=str(diferenca),
                               estado="verificado" if abs(diferenca) <= Decimal("0.01") else "divergente")
     return resultado
+
+
+TETO_PERCENTUAL = Decimal("2")
+
+
+def alertas_percentual_fcp(campos: dict[str, str]) -> list[str]:
+    """Alerta pFCP, pFCPST e pFCPSTRet acima de 2 pontos percentuais.
+
+    Fonte: Constituição Federal, ADCT, art. 82, § 1º (adicional de até dois pontos percentuais na
+    alíquota do ICMS para os fundos de combate à pobreza). Limite: há fundos estaduais com regra
+    própria anterior à EC 31/2000 ou ressalvada (ADCT, art. 83), por isso o alerta pede confirmação
+    da legislação da UF (o Gemini pesquisa). Pendente: tabela de percentuais por UF e produto.
+    """
+    alertas = []
+    for tag in ("pFCP", "pFCPST", "pFCPSTRet"):
+        texto = campos.get(tag)
+        if texto and re.fullmatch(r"[0-9]{1,3}(?:\.[0-9]{1,4})?", texto) and Decimal(texto) > TETO_PERCENTUAL:
+            alertas.append(f"FCP: {tag} {texto}% acima de 2 pontos percentuais (CF, ADCT, art. 82, § 1º). "
+                           "Confirme na legislação da UF se há fundo com percentual maior.")
+    return alertas

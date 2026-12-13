@@ -1,7 +1,7 @@
 """Orquestra a revisão sem depender da interface de linha de comando."""
 from datetime import date
 from .diferimento import conferir_diferimento
-from .fcp import conferir_fcp
+from .fcp import alertas_percentual_fcp, conferir_fcp
 from .memoria_calculo import montar_memoria
 from .credito_simples import alertas_credito_simples, conferir_credito_simples
 from .cobranca import conferir_cobranca
@@ -586,6 +586,7 @@ def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Conte
             t.alertas.append(f"Cálculo do diferimento do ICMS diverge: esperado vICMSDif={dif['vICMSDif_calculado']} e vICMS={dif['vICMS_calculado']}.")
     if item.fcp:
         t.dados["conferencia_fcp"] = conferir_fcp(item.fcp, item.cst, item.base_icms)
+        t.alertas.extend(alertas_percentual_fcp(item.fcp))
         for nome, evidencia_fcp in t.dados["conferencia_fcp"].items():
             estado = evidencia_fcp["estado"]
             t.dados["cobertura"][nome] = estado

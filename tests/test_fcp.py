@@ -40,3 +40,13 @@ def test_fcp_st_desconta_fcp_proprio():
                               "vFCPST": "3.00", "vFCP": "1.00"}, "10", None)
     assert evidencia["FCP-ST"]["calculado"] == "3.00"
     assert evidencia["FCP-ST"]["estado"] == "verificado"
+
+
+def test_percentual_de_fcp_acima_de_dois_pontos_vira_alerta_pesquisavel():
+    from revisor_fiscal.fcp import alertas_percentual_fcp
+    from revisor_fiscal.pesquisa_ia import CODIGOS_PESQUISAVEIS
+    from revisor_fiscal.regras import codigo_de
+    assert alertas_percentual_fcp({"pFCP": "2.00", "pFCPST": "1.5000"}) == []
+    (alerta,) = alertas_percentual_fcp({"pFCP": "2.00", "pFCPST": "4.0000", "pFCPSTRet": "x"})
+    assert alerta.startswith("FCP: pFCPST 4.0000% acima de 2 pontos")
+    assert codigo_de(alerta) == "FCP_PERCENTUAL" and "FCP_PERCENTUAL" in CODIGOS_PESQUISAVEIS
