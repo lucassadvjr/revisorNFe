@@ -116,7 +116,20 @@ def conferir_enquadramento_ibscbs(item: Item, emissao: date | None) -> dict[str,
         if positivos:
             evidencias.append(f"CST 410 (sem incidência) com valor em {', '.join(positivos)}.")
     if campos and esperado is None and not sem_tributo:
-        pendencias.append("O cClassTrib não está coberto pelo recorte da tabela oficial para a data de emissão.")
+        # Fora da tabela local: confere só a coerência interna (mesma redução nas três parcelas e alíquota efetiva
+        # = alíquota × (1 − redução)); o percentual legal da classe fica para a pesquisa (Gemini).
+        reducoes = {nome: _dec(campos.get(f"pRedAliq{sufixo}")) for nome, _, _, sufixo in PARES
+                    if f"pRedAliq{sufixo}" in campos}
+        if len({r for r in reducoes.values() if r is not None}) > 1:
+            evidencias.append("Redução diferente entre as parcelas do mesmo cClassTrib: "
+                              + ", ".join(f"{nome} {valor}%" for nome, valor in reducoes.items()) + ".")
+        for nome, aliquota, _, sufixo in PARES:
+            base, reducao, efetiva = (_dec(campos.get(c)) for c in (aliquota, f"pRedAliq{sufixo}", f"pAliqEfet{sufixo}"))
+            if None not in (base, reducao, efetiva) and abs(base * (100 - reducao) / 100 - efetiva) > Decimal("0.0001"):
+                evidencias.append(f"{nome}: alíquota efetiva {efetiva}% difere de {base}% × (1 − {reducao}%).")
+        pendencias.append("O cClassTrib não está coberto pelo recorte da tabela oficial para a data de emissão"
+                          + (f"; redução declarada de {next(iter(reducoes.values()))}%, coerente entre as parcelas."
+                             if reducoes and not evidencias else "."))
     if hipotese:
         pendencias.append("A hipótese de alíquota zero da cesta básica depende de comprovação do enquadramento.")
     elif classe == "200003":

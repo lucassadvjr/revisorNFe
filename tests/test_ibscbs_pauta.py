@@ -133,3 +133,21 @@ def test_st_sem_retencao_vai_ao_gemini_com_pergunta_sobre_isencao():
     from revisor_fiscal.pesquisa_ia import PERGUNTAS_CRITERIO
     pergunta, campos = PERGUNTAS_CRITERIO["ST_ENTRADA_SEM_RETENCAO"]
     assert "CST 40 ou 41" in pergunta and {"cst", "cest", "descricao"} <= set(campos)
+
+
+def test_classe_fora_da_tabela_confere_coerencia_da_reducao():
+    from datetime import date as _date
+    from revisor_fiscal.ibscbs import conferir_enquadramento_ibscbs
+    from revisor_fiscal.models import Item as _Item
+    campos = {"CST": "200", "cClassTrib": "200034", "pIBSUF": "0.1000", "pIBSMun": "0.0000", "pCBS": "0.9000",
+              "pRedAliqIBSUF": "60.0000", "pAliqEfetIBSUF": "0.0400", "pRedAliqIBSMun": "60.0000",
+              "pAliqEfetIBSMun": "0.0000", "pRedAliqCBS": "60.0000", "pAliqEfetCBS": "0.3600"}
+    item = _Item(1, "IOGURTE", "04032000", None, "10", None, None, "6401", ibscbs=campos)
+    ok = conferir_enquadramento_ibscbs(item, _date(2026, 11, 10))
+    assert ok["estado"] == "inconclusivo" and "coerente entre as parcelas" in ok["pendencias"][0]
+    ruim = conferir_enquadramento_ibscbs(item.__class__(**{**item.__dict__, "ibscbs": {**campos, "pRedAliqCBS": "40.0000",
+                                                                                         "pAliqEfetCBS": "0.3600"}}),
+                                         _date(2026, 11, 10))
+    assert ruim["estado"] == "divergente"
+    assert any("Redução diferente" in e for e in ruim["divergencias"])
+    assert any("CBS: alíquota efetiva 0.3600%" in e for e in ruim["divergencias"])
