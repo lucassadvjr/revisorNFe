@@ -340,6 +340,8 @@ function iniciar() {
   // Esc, foco preso e conteúdo inerte atrás ficam por conta do <dialog> modal.
   visualizadorDanfe.addEventListener("close", aoFecharDanfe);
   el("arquivo").addEventListener("change", atualizarBotoesDanfe);
+  // XML colado também habilita o DANFE; o atraso deixa formulario.js gravar o conteúdo antes.
+  el("xml-colado").addEventListener("input", () => setTimeout(atualizarBotoesDanfe));
   atualizarBotoesDanfe();
 }
 

@@ -65,6 +65,8 @@ function camposIA() {
 }
 
 function mostrarConfiguracao(config) {
+  // Aviso fixo no topo enquanto não houver provedor real: sem chave, o parecer é só demonstração.
+  el("aviso-chave-ia").hidden = Boolean(config.provedor) && config.provedor !== "simulado";
   provedorIA.value = config.provedor;
   modeloIA.value = config.modelo;
   portaIA.value = config.porta;
@@ -264,3 +266,5 @@ el("modelo-tabela-loja").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 });
 carregarTabelaLoja();
+
+el("ir-configuracao-ia").addEventListener("click", () => { el("configuracao-ia").open = true; });

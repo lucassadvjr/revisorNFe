@@ -1485,3 +1485,8 @@ table.memoria tr[data-estado="inconclusivo"] { background: var(--aviso-fundo); }
 .arena-vida progress { display: block; width: 100%; accent-color: #6bf0c4; }
 #arena-vida-rival { accent-color: #ff834f; }
 .arena-comandos button { flex: 1 1 auto; }
+
+/* Aviso de chave de IA ausente: informação de configuração, não erro fiscal (âmbar, nunca vermelho). */
+.aviso-chave-ia { margin: 12px 0; padding: 10px 14px; border: 1px solid #d9a441; border-left-width: 4px;
+  border-radius: 6px; background: color-mix(in srgb, #d9a441 12%, transparent); font-size: 14px; }
+.aviso-chave-ia a { color: inherit; font-weight: 700; }
