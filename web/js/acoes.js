@@ -231,6 +231,12 @@ function prepararEspelho() {
       if (pmpf) folha.append(pmpf);
     }
     if (!r.parecer && item.conferencia_base_mva) folha.append(conferenciaMvaSt(item));
+    const modalidade = item.conferencia_modalidade_st;
+    if (modalidade) escrever("p", "Modalidade ST · operação R$ " + modalidade.valor_operacao + " ÷ base declarada R$ "
+      + modalidade.referencia_implicita + " = " + modalidade.proporcao + "% (limite " + modalidade.limite + "%) · " + modalidade.estado);
+    const st = item.conferencia_icms_st;
+    if (st?.resultado_negativo) escrever("p", "ICMS-ST · presumido R$ " + st.icms_presumido + " − próprio R$ "
+      + st.icms_proprio_deduzido + " = R$ " + st.st_bruto + " → devido R$ 0,00");
     const contas = r.memoria_calculo?.itens?.find(m => m.numero === item.numero)?.passos ?? [];
     for (const passo of contas) {
       escrever("p", passo.titulo + " · " + passo.formula + (passo.xml ? " · XML " + passo.xml : "") + " · " + passo.estado);
@@ -242,6 +248,17 @@ function prepararEspelho() {
   if (r.memoria_calculo?.nota?.length) {
     escrever("h2", "Totais da nota");
     for (const passo of r.memoria_calculo.nota) escrever("p", passo.titulo + " · " + passo.formula + " · XML " + (passo.xml ?? "—") + " · " + passo.estado);
+  }
+  const consolidacao = r.consolidacao;
+  if (consolidacao?.causas?.length) {
+    escrever("h2", "Causas consolidadas");
+    escrever("p", consolidacao.ocorrencias + " ocorrência(s) · " + consolidacao.causas_distintas + " causa(s) distinta(s) · "
+      + consolidacao.irregularidades_comprovadas + " irregularidade(s) comprovada(s) · " + consolidacao.itens_inconclusivos
+      + " item(ns) inconclusivo(s) · impacto confirmado R$ " + consolidacao.impacto_confirmado);
+    for (const causa of consolidacao.causas) {
+      escrever("p", causa.classe + " · " + causa.codigo + " · " + causa.ocorrencias + "×"
+        + (causa.itens.length ? " · itens " + causa.itens.join(", ") : ""));
+    }
   }
   if (r.avisos_cobertura?.length) {
     escrever("h2", "Limites desta revisão");

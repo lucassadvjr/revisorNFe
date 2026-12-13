@@ -246,3 +246,56 @@ def conferir_iva_refrigerante(nota: Nota, item: Item, atividade: str) -> dict[st
     return {**dados, "estado": "verificado" if margem == 66 else "divergente",
             "ato_iva": ATO_IVA, "margem_xml": item.mva_st, "margem_referencia": "66.00",
             "atividade_declarada": atividade}
+
+
+MODALIDADES_BCST = {
+    "0": "preço tabelado ou máximo sugerido", "1": "lista negativa (valor)", "2": "lista positiva (valor)",
+    "3": "lista neutra (valor)", "4": "margem de valor agregado (%)", "5": "pauta (valor)", "6": "valor da operação",
+}  # MOC 7.0, Anexo I, campo N18 (modBCST); o código 6 entrou pela NT 2019.001.
+MODALIDADES_POR_REFERENCIA = frozenset({"0", "5"})
+NCM_RECORTE_IVA = frozenset({"22021000", "22030000"})
+
+
+def recalcular_por_iva(valor_operacao: Decimal, iva_percentual: Decimal, aliquota_st: Decimal,
+                       icms_proprio: Decimal, aliquota_fcp_st: Decimal = Decimal(0)) -> dict[str, str]:
+    """Memória determinística da base ST por IVA-ST: base = valor × (1 + IVA); ST = max(0, base × alíq − próprio).
+
+    Não decide se o IVA se aplica: o percentual deve vir de fonte verificada para a data de emissão.
+    """
+    base = (valor_operacao * (1 + iva_percentual / 100)).quantize(CENTAVO, rounding=ROUND_HALF_UP)
+    presumido = (base * aliquota_st / 100).quantize(CENTAVO, rounding=ROUND_HALF_UP)
+    st = max(Decimal("0.00"), presumido - icms_proprio)
+    fcp = (base * aliquota_fcp_st / 100).quantize(CENTAVO, rounding=ROUND_HALF_UP)
+    return {"valor_operacao": f"{valor_operacao:.2f}", "iva_st": f"{iva_percentual:.2f}", "base_st": f"{base:.2f}",
+            "icms_presumido": f"{presumido:.2f}", "icms_proprio": f"{icms_proprio:.2f}", "icms_st": f"{st:.2f}",
+            "fcp_st": f"{fcp:.2f}", "st_mais_fcp": f"{st + fcp:.2f}"}
+
+
+def indicio_modalidade_st(nota: Nota, item: Item) -> dict[str, str] | None:
+    """Art. 2º, III, da Portaria SRE 27/2026 sem linha de preço na tabela local: compara o valor da operação
+    com a base ST declarada, usada apenas como referência implícita (não prova o preço oficial).
+
+    Proporção ≥ 90% é indício de que a base por preço de referência não se aplica e o IVA-ST deve ser conferido.
+    Recorte: saída interna SP com CFOP 5401/5403, NCM 2202.10.00 ou 2203.00.00, modBCST 0 ou 5 e emissão
+    na vigência local. Pendente: preço oficial da linha, condição do substituto e IVA-ST do segmento.
+    """
+    if item.modalidade_base_st not in MODALIDADES_POR_REFERENCIA or item.ncm not in NCM_RECORTE_IVA:
+        return None
+    if (nota.uf_emitente, nota.uf_destinatario) != ("SP", "SP") or item.cfop not in {"5401", "5403"}:
+        return None
+    if nota.emissao is None or not INICIO <= nota.emissao <= FIM or _linha_unidade(item) is not None:
+        return None
+    base_xml, valor = _decimal(item.base_icms_st), _valor_operacao_maximo(item)
+    if base_xml is None or base_xml <= 0 or valor is None or valor <= 0:
+        return None
+    proporcao = valor / base_xml
+    dados = {"estado": "inconclusivo" if proporcao >= PERCENTUAL_LIMITE_OPERACAO else "verificado",
+             "ato": "Portaria SRE 27/2026, art. 2º, III", "fonte": FONTE, "modBCST": item.modalidade_base_st,
+             "modalidade": MODALIDADES_BCST[item.modalidade_base_st], "valor_operacao": f"{valor:.2f}",
+             "composicao_valor": "vProd + vOutro + vIPI + vFrete + vSeg do item",
+             "referencia_implicita": f"{base_xml:.2f}", "origem_referencia": "vBCST declarado (preço oficial não verificado)",
+             "proporcao": f"{proporcao * 100:.2f}", "limite": f"{PERCENTUAL_LIMITE_OPERACAO * 100:.2f}"}
+    unidades = _decimal(item.q_trib, 4)
+    if unidades and unidades > 0:
+        dados["referencia_unitaria_implicita"] = f"{base_xml / unidades:.4f}"
+    return dados

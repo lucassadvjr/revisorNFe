@@ -6,6 +6,7 @@ padrão aqui, e o restante do projeto (filtros do revisor, gabaritos, memória d
 passa a depender do código, não do texto.
 """
 import re
+from decimal import Decimal
 from .pmpf import FONTE as FONTE_PMPF
 from dataclasses import dataclass, field
 from .orientacao import orientacao_de
@@ -139,7 +140,7 @@ REGRAS: dict[str, Regra] = {r.id: r for r in (
           "Recorte de supermercado em mapa-pis-cofins-ncm.json; Ex TIPI e tipos de leite ou queijo viram conferência; "
           "emitente do Simples fora; autopeças, combustíveis e demais regimes não mapeados.",
           "Validar o mapa com o contador e ampliar para outros regimes concentrados."),
-    Regra("ICMS_ST", "Passo final do ICMS-ST (vBCST × pICMSST − ICMS próprio)", MOC, "Leiaute 4.00",
+    Regra("ICMS_ST", "Passo final do ICMS-ST: max(0, vBCST × pICMSST − ICMS próprio)", MOC, "Leiaute 4.00",
           "Não verifica MVA, pauta, protocolo nem FCP-ST; CSOSN 201/202/203 fora.", "Recalcular a base de ST."),
     Regra("PMPF", "Comparação da base de ST com o preço de referência", FONTE_PMPF, "01/07 a 31/12/2026",
           "Recorte de packs do Anexo I. Tolerância local de R$ 0,01.",
@@ -269,6 +270,8 @@ PADROES: tuple[_Padrao, ...] = (
     _p("PMPF_BASE_DIVERGE", "PMPF", r"^PMPF: vBCST"),
     _p("PMPF_INCONCLUSIVO", "PMPF", r"^PMPF inconclusivo"),
     _p("PMPF_FORA_RECORTE", "PMPF", r"^PMPF/pauta: \d+ item"),
+    _p("ST_MODALIDADE_INDICIO", "IVA_REFERENCIA", r"^Modalidade ST: valor da operação"),
+    _p("MODBCST_INVALIDO", "ICMS_ST", r"^modBCST \S+ fora da tabela"),
     _p("BASE_MVA_MG_DIVERGE", "BASE_MVA_MG", r"^Base ST por MVA em MG diverge"),
     _p("BASE_MVA_MG_INCONCLUSIVA", "BASE_MVA_MG", r"^Base ST por MVA em MG inconclusiva"),
     _p("BASE_MVA_DIVERGE", "BASE_MVA", r"^Base ST por MVA diverge"),
@@ -427,3 +430,66 @@ def montar_achados(erros: list[str], alertas: list[str], cobertura: list[str] = 
                                   definicao.fonte, definicao.vigencia, categoria,
                                   orientacao_de(categoria, separar_item(mensagem)[1])))
     return achados
+
+
+CLASSES_ACHADO = (
+    "irregularidade fiscal comprovada", "divergência matemática", "divergência estrutural",
+    "indício de irregularidade jurídica", "enquadramento inconclusivo", "cobertura legislativa insuficiente",
+    "informação complementar necessária", "alerta informativo", "validação aprovada",
+)
+_ESTRUTURAIS = ("CHAVE_", "GRUPO_", "MODBCST_", "NCM_FORMATO", "CFOP_FORMATO", "GTIN_", "TOTAL_")
+_INDICIOS = ("ST_MODALIDADE_INDICIO", "ST_ENTRADA_SEM_RETENCAO", "PMPF_BASE_DIVERGE", "ALIQUOTA_INTERESTADUAL_DIVERGE")
+
+
+def classe_de(codigo: str, severidade: str) -> str:
+    """Classe do achado para consolidação. O motor nunca classifica sozinho como irregularidade comprovada:
+    isso exige preço oficial, modalidade legal e condição do contribuinte confirmados por revisão humana."""
+    if severidade == "cobertura" or "FORA_RECORTE" in codigo or "SEM_COBERTURA" in codigo or "CATALOGO" in codigo:
+        return "cobertura legislativa insuficiente"
+    if codigo.startswith(_ESTRUTURAIS):
+        return "divergência estrutural"
+    if codigo in _INDICIOS or "INDICIO" in codigo:
+        return "indício de irregularidade jurídica"
+    if severidade == "erro" and ("DIVERG" in codigo or codigo.endswith("_CALCULO")):
+        return "divergência matemática"
+    if "INCONCLUSIVO" in codigo or "HIPOTESE" in codigo or "ENQUADRAMENTO" in codigo:
+        return "enquadramento inconclusivo"
+    if "PENDENTE" in codigo or "CONDICAO" in codigo or "DADOS_INSUFICIENTES" in codigo:
+        return "informação complementar necessária"
+    if severidade == "erro":
+        return "divergência estrutural"
+    return "alerta informativo"
+
+
+def consolidar_achados(achados: list[dict], itens: list[dict] = ()) -> dict[str, object]:
+    """Agrupa achados pela causa raiz (código estável) sem descartar ocorrências.
+
+    Impacto confirmado: soma das diferenças de ICMS-ST divergentes já recalculadas pelo motor. O impacto potencial
+    de modalidade alternativa fica nulo enquanto o preço oficial e o IVA-ST não forem verificados.
+    """
+    grupos: dict[str, dict[str, object]] = {}
+    for achado in achados:
+        codigo = str(achado["codigo"])
+        grupo = grupos.setdefault(codigo, {"codigo": codigo, "regra": achado["regra"],
+                                           "classe": classe_de(codigo, str(achado["severidade"])),
+                                           "ocorrencias": 0, "itens": [], "exemplo": achado["mensagem"]})
+        grupo["ocorrencias"] += 1
+        if achado.get("item") is not None:
+            grupo["itens"].append(achado["item"])
+    por_classe = {classe: 0 for classe in CLASSES_ACHADO}
+    for grupo in grupos.values():
+        por_classe[grupo["classe"]] += grupo["ocorrencias"]
+    confirmado = sum((abs(Decimal(str((i.get("conferencia_icms_st") or {}).get("diferenca", "0"))))
+                      for i in itens if (i.get("conferencia_icms_st") or {}).get("estado") == "divergente"), Decimal(0))
+    inconclusivos = {g_item for g in grupos.values()
+                     if g["classe"] in ("enquadramento inconclusivo", "indício de irregularidade jurídica")
+                     for g_item in g["itens"]}
+    return {
+        "ocorrencias": len(achados), "causas_distintas": len(grupos),
+        "irregularidades_comprovadas": por_classe["irregularidade fiscal comprovada"],
+        "itens_inconclusivos": len(inconclusivos),
+        "limitacoes_motor": por_classe["cobertura legislativa insuficiente"],
+        "impacto_confirmado": f"{confirmado:.2f}", "impacto_potencial": None,
+        "por_classe": por_classe,
+        "causas": sorted(grupos.values(), key=lambda g: (-g["ocorrencias"], g["codigo"])),
+    }

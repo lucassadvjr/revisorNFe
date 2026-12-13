@@ -32,7 +32,7 @@ from .st_exclusoes import conferir_exclusao_st
 from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml
 from .validators import CST_COM_CBENEF, GRUPOS_CST, GRUPOS_CSOSN, validar_grupo_icms
 from .fichas import aplicar_ficha, validar_fichas
-from .regras import codigo_de, montar_achados
+from .regras import codigo_de, consolidar_achados, montar_achados
 from .icms import (
     conferir_aliquota_interestadual, conferir_base_icms, conferir_base_mva, conferir_carga, conferir_icms,
     conferir_icms_st, conferir_st_simples, conferir_aliquota_interna_mg, inconsistencias_rota_mg, FONTE_ST_MG,
@@ -43,7 +43,7 @@ from .integridade import (
 )
 from .models import UFS_DESTINO_REVISADAS, Item, Nota, Regime
 from .tolerancias import PADRAO, Tolerancias
-from .pmpf import conferir_iva_refrigerante, conferir_pmpf
+from .pmpf import MODALIDADES_BCST, conferir_iva_refrigerante, conferir_pmpf, indicio_modalidade_st
 from .validators import (
     INICIO_CBENEF_SP, alertas_cest, conferir_enquadramento_cest, indica_st, alertas_item, validar_cbenef, validar_crt,
     validar_ncm_cest, validar_regime, validar_st, validar_cfop,
@@ -76,6 +76,8 @@ class Resultado:
     tolerancias: dict[str, object] | None = None
     # Nota de entrada emitida pela própria loja (tpNF 0): hipótese, referência, FUNRURAL e isenção.
     emissao_propria: dict[str, object] | None = None
+    # Achados agrupados por causa raiz e classe (irregularidade, divergência, indício, cobertura...).
+    consolidacao: dict[str, object] | None = None
 
     def para_saida(self, nota: Nota, *, demonstracao: bool = False) -> dict[str, object]:
         """Serializa o resultado fiscal comum ao CLI e à API."""
@@ -277,6 +279,7 @@ def revisar(
         resultado.memoria_calculo = montar_memoria(resultado.itens, nota.totais, tolerancias)
     resultado.achados = [asdict(achado) for achado in montar_achados(
         resultado.erros, resultado.alertas, resultado.avisos_cobertura)]
+    resultado.consolidacao = consolidar_achados(resultado.achados, resultado.itens)
     motor = analisador if analisador is not None else (AnalisadorSimulado() if demonstracao else None)
     if motor:
         resultado.parecer = motor.gerar(tuple(resultado.erros), tuple(resultado.alertas))
@@ -529,6 +532,17 @@ def _conferir_pmpf(nota: Nota, item: Item, t: _Trabalho) -> None:
             )
         elif not fora and pmpf["estado"] == "inconclusivo":
             t.alertas.append("PMPF inconclusivo. " + pmpf["motivo"])
+    if indicio := indicio_modalidade_st(nota, item):
+        t.dados["conferencia_modalidade_st"] = indicio
+        t.dados["cobertura"]["Modalidade da base ST (art. 2º, III)"] = indicio["estado"]
+        if indicio["estado"] == "inconclusivo":
+            t.alertas.append(
+                f"Modalidade ST: valor da operação R$ {indicio['valor_operacao']} é {indicio['proporcao']}% da base ST "
+                f"declarada R$ {indicio['referencia_implicita']} (modBCST {indicio['modBCST']}, {indicio['modalidade']}). "
+                "Proporção igual ou acima de 90% indica conferir o IVA-ST pelo art. 2º, III, da Portaria SRE 27/2026; "
+                "o preço oficial da linha não está na tabela local e a base declarada não o comprova.")
+    if item.modalidade_base_st is not None and item.modalidade_base_st not in MODALIDADES_BCST:
+        t.alertas.append(f"modBCST {item.modalidade_base_st} fora da tabela do leiaute (0 a 6; MOC 7.0, Anexo I, N18).")
 
 
 def _conferir_tributos_do_item(nota: Nota, item: Item, t: _Trabalho) -> None:

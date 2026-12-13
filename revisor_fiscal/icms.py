@@ -95,7 +95,7 @@ def conferir_base_icms(item: Item, finalidade: str | None, ind_final: str | None
 
 
 def conferir_icms_st(item: Item, tolerancias: Tolerancias = PADRAO) -> dict[str, str]:
-    """Recalcula somente o passo final do ICMS-ST: vBCST × pICMSST − ICMS próprio.
+    """Recalcula o passo final do ICMS-ST: max(0, vBCST × pICMSST − ICMS próprio), com o resultado bruto na memória.
 
     Abrange CST 10, 30 e 70. No CST 30 o ICMS próprio é zero. Limites: a formação da base
     (MVA, pauta, protocolo/convênio, FCP-ST) não é verificada, e CSOSN 201/202/203 ficam
@@ -111,12 +111,21 @@ def conferir_icms_st(item: Item, tolerancias: Tolerancias = PADRAO) -> dict[str,
     if faltas:
         return {**base, "estado": "inconclusivo", "motivo": "Ausente ou inválido: " + ", ".join(faltas)}
     proprio = Decimal(0) if item.cst == "30" else Decimal(item.valor_icms)
-    esperado = (Decimal(item.base_icms_st) * Decimal(item.aliquota_st) / 100 - proprio).quantize(
+    presumido = (Decimal(item.base_icms_st) * Decimal(item.aliquota_st) / 100).quantize(
         Decimal("0.01"), rounding=ROUND_HALF_UP)
+    bruto = presumido - proprio
+    # ST devido não é negativo: o ICMS próprio maior que o presumido não gera ST a recolher (nem crédito).
+    esperado = max(Decimal("0.00"), bruto)
     diferenca = Decimal(item.icms_st) - esperado
     limite = tolerancias.valor_reais
-    return {**base, **valores, "calculado": str(esperado), "diferenca": f"{diferenca:.2f}", "tolerancia": f"{limite:.2f}",
-            "estado": "verificado" if abs(diferenca) <= limite else "divergente"}
+    memoria = {"icms_presumido": f"{presumido:.2f}", "icms_proprio_deduzido": f"{proprio:.2f}",
+               "st_bruto": f"{bruto:.2f}", "formula": "max(0, vBCST × pICMSST − ICMS próprio)"}
+    resultado = {**base, **valores, **memoria, "calculado": f"{esperado:.2f}", "diferenca": f"{diferenca:.2f}",
+                 "tolerancia": f"{limite:.2f}", "estado": "verificado" if abs(diferenca) <= limite else "divergente"}
+    if bruto < 0:
+        # Matemática fechada, mas base ST abaixo da base própria pede conferir modalidade e preço de referência.
+        resultado["resultado_negativo"] = "sim"
+    return resultado
 
 
 CSOSN_COM_ST = frozenset({"201", "202", "203"})
