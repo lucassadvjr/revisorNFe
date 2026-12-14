@@ -37,11 +37,10 @@ similaridade, com citação controlada, sem mover as regras determinísticas par
 5. **Recuperador** — `rag/recuperador.py`: filtro exato por UF de destino, vigência na data de emissão e
    modelo; a similaridade só ordena. 3 a 5 trechos por item, nota mínima, sem duplicar a base exata.
 6. **Cópia local de reserva** — SQLite em `%LOCALAPPDATA%\RevisorFiscalSP\rag\`, baixada quando a versão
-   do alias muda (endpoint `scroll`). *Pendente.*
+   do alias muda (endpoint `scroll`). *Feito na fase 2.*
 7. **Prompt/parecer** — trechos entram em `fontes_legais` com `origem: "rag"`, texto limitado; as
    instruções já tratam fontes como "referências candidatas".
-8. **Configuração** — fase 1 por variáveis de ambiente; tela no painel com chave protegida pelo DPAPI.
-   *Tela pendente.*
+8. **Configuração** — variáveis de ambiente ou tela no painel com chave protegida pelo DPAPI. *Feito na fase 2.*
 9. **Avaliação** — 30 a 50 perguntas com dispositivo esperado; métrica: acerto entre os 5 primeiros.
    *Pendente (depende do corpus).*
 10. **Documentação** — README e lista do que já foi ingerido / falta ingerir.
@@ -85,12 +84,23 @@ Ingestão:
 python -m revisor_fiscal.rag.ingestao --pasta corpus/ --versao 1
 ```
 
+## Fase 2 (implementada)
+
+- `revisor_fiscal/rag/cache.py`: `CacheLocal` (SQLite; troca atômica da cópia; busca local com o mesmo filtro do
+  Qdrant e cosseno) e `ClienteComReserva` (remoto primeiro; em falha, cópia local, com `usou_reserva`).
+- `ClienteQdrant.colecao_do_alias` e `percorrer` (endpoint `scroll`, paginado).
+- `credenciais.salvar_qdrant` / `carregar_qdrant`: URL em claro, chave de leitura protegida pelo DPAPI
+  (`%LOCALAPPDATA%\RevisorFiscalSP\qdrant.json`).
+- Painel: `GET/POST /api/configuracao-qdrant` (testa o alias antes de salvar; nunca devolve a chave), seção
+  "Base de legislação (Qdrant)" em Configurações, sincronização da cópia local em segundo plano ao abrir o painel e
+  ao salvar, aviso `aviso_rag` quando a revisão usou a cópia local. Variáveis de ambiente têm prioridade.
+- Cópia local fora do Windows: `~/.cache/revisor-fiscal/rag/legislacao.sqlite3`.
+- Evidência TDD: `docs/tdd/rag-fase-2.tdd.md`.
+
 ## Pendências
 
 - Corpus: Anexos I a III do RICMS/SP já em `corpus/ricms-sp/` (374 trechos, ver `corpus/README.md`).
   Faltam o corpo da ST (arts. 262 a 313-Z), o Anexo VI, as portarias CAT e os convênios.
 - Conjunto de avaliação (etapa 9).
-- Cópia local de reserva (etapa 6).
-- Tela de configuração e chave do Qdrant no perfil Windows (etapa 8).
 - Teste contra um cluster real: a rede desta sessão de desenvolvimento não alcança `cloud.qdrant.io`;
   os testes usam respostas HTTP simuladas.

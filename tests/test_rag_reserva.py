@@ -145,3 +145,25 @@ def test_cliente_rest_resolve_alias_e_percorre_paginas(monkeypatch):
     assert pedidos[1][2]["with_vector"] is True and pedidos[1][2]["with_payload"] is True
     with pytest.raises(QdrantIndisponivel, match="alias"):
         cliente.colecao_do_alias("inexistente")
+
+
+def test_erros_de_rede_do_qdrant_viram_mensagem_legivel(monkeypatch):
+    import socket
+    from revisor_fiscal.rag import qdrant
+
+    class Conexao:
+        def __init__(self, *a, **k):
+            pass
+
+        def request(self, *a):
+            raise self.erro
+
+        def close(self):
+            pass
+
+    for erro, trecho in ((socket.gaierror(-2, "Name or service not known"), "confira a URL"),
+                         (ConnectionRefusedError(), "recusou a conexão")):
+        Conexao.erro = erro
+        monkeypatch.setattr(qdrant, "HTTPSConnection", Conexao)
+        with pytest.raises(QdrantIndisponivel, match=trecho):
+            qdrant.ClienteQdrant("https://c.cloud.qdrant.io", "k").colecao_do_alias("legislacao")

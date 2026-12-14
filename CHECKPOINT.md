@@ -578,7 +578,7 @@ Esta seção basta para outra pessoa (ou outra conta do Claude Code) continuar s
 4. **Acordos de ST** (`acordos-st-sp.json`, vazio): preencher com o contador. Os Protocolos ICMS 7/08, 10/08, 12/07,
    36/09, 55/11, 95/08, 104/12, 164/10, 215/12 e 98/09 foram **revogados a partir de 01/04/2026** (corpus
    `protocolos-icms/`): entram com `fim: 2026-03-31`.
-5. RAG fase 2: cópia local de reserva, tela de configuração do Qdrant no painel com chave no DPAPI.
+5. ~~RAG fase 2~~ **feito**: cópia local de reserva e configuração do Qdrant no painel (chave no DPAPI); ver `docs/tdd/rag-fase-2.tdd.md`.
 6. 19 cBenef SP01/SP02 sem vínculo automático (lista em `corpus/README.md`): conferência manual.
 7. Testar no Windows real: salvar a chave Gemini e reabrir pelo `Iniciar-Revisor.cmd` (DPAPI só foi simulado).
 8. Conferência parcial (item desmarcado): não reproduzida no navegador; aguarda mensagem/passos do usuário.

@@ -128,6 +128,49 @@ el("testar-ia").addEventListener("click", async () => {
   }
 });
 
+function mostrarQdrant(dados) {
+  const origem = {ambiente: "variáveis de ambiente", perfil: "perfil Windows"}[dados.origem];
+  const copia = dados.versao_local
+    ? `Cópia local: ${dados.versao_local}, ${dados.trechos_locais} trechos.`
+    : "Sem cópia local ainda.";
+  el("estado-qdrant").textContent = dados.configurado
+    ? `Configurado (${origem}): ${dados.url}. ${copia}`
+    : "Não configurado: o parecer usa só a base legal local.";
+  if (dados.url) el("url-qdrant").value = dados.url;
+}
+
+async function carregarQdrant() {
+  try {
+    const resposta = await fetch("/api/configuracao-qdrant");
+    if (!resposta.ok) throw new Error();
+    mostrarQdrant(await resposta.json());
+  } catch {
+    el("estado-qdrant").textContent = "Não foi possível consultar a base de legislação.";
+  }
+}
+
+el("form-qdrant").addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const botao = el("salvar-qdrant");
+  botao.disabled = true;
+  el("estado-qdrant").textContent = "Testando a conexão com o Qdrant…";
+  try {
+    const resposta = await fetch("/api/configuracao-qdrant", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({url: el("url-qdrant").value, chave: el("chave-qdrant").value}),
+    });
+    const dados = await resposta.json();
+    if (!resposta.ok) throw new Error(dados.mensagem);
+    el("chave-qdrant").value = "";
+    mostrarQdrant(dados);
+    el("estado-qdrant").textContent += ` Versão publicada: ${dados.versao_remota}; a cópia local é atualizada em segundo plano.`;
+  } catch (falha) {
+    el("estado-qdrant").textContent = falha instanceof TypeError ? "Painel indisponível." : falha.message;
+  } finally {
+    botao.disabled = false;
+  }
+});
+
 async function carregarConfiguracao() {
   try {
     const resposta = await fetch("/api/configuracao-ia");
@@ -163,6 +206,7 @@ tentarParecer.addEventListener("click", async () => {
 });
 
 carregarConfiguracao();
+carregarQdrant();
 const historicoEstado = el("historico-estado");
 const historicoLista = el("historico-lista");
 

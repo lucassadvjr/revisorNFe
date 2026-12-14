@@ -6,6 +6,7 @@ Fonte: https://api.qdrant.tech (collections, points/query/batch, aliases). Auten
 from __future__ import annotations
 
 import json
+import socket
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from urllib.parse import urlsplit
 
@@ -49,6 +50,10 @@ class ClienteQdrant:
             raise
         except TimeoutError:
             raise QdrantIndisponivel("O Qdrant não respondeu a tempo.") from None
+        except socket.gaierror:
+            raise QdrantIndisponivel("endereço do Qdrant não encontrado; confira a URL do cluster.") from None
+        except ConnectionRefusedError:
+            raise QdrantIndisponivel("o Qdrant recusou a conexão; confira a URL e a porta.") from None
         except (OSError, HTTPException, ValueError) as exc:
             raise QdrantIndisponivel(f"Qdrant indisponível: {exc.__class__.__name__}.") from None
         finally:

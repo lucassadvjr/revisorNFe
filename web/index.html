@@ -388,6 +388,20 @@
         <p class="hint" id="estado-ia-reserva" hidden></p>
       </form>
     </details>
+    <details class="sheet history" id="configuracao-qdrant">
+      <summary>Base de legislação (Qdrant)</summary>
+      <form id="form-qdrant">
+        <p class="hint">Trechos de legislação recuperados por similaridade para o parecer. Funciona com o Gemini ativo. A consulta envia só descrição, NCM, CEST e CFOP do item; nenhum dado da nota é gravado no Qdrant. Uma cópia local é mantida neste computador e usada quando o Qdrant não responde.</p>
+        <label class="field" for="url-qdrant">URL do cluster
+          <input id="url-qdrant" type="url" maxlength="300" placeholder="https://xxxx.cloud.qdrant.io:6333" spellcheck="false">
+        </label>
+        <label class="field" for="chave-qdrant">Chave somente leitura
+          <input id="chave-qdrant" type="password" autocomplete="off" spellcheck="false">
+        </label>
+        <button type="submit" class="subtle" id="salvar-qdrant">Testar e salvar no meu perfil Windows</button>
+        <p class="hint" id="estado-qdrant" role="status"></p>
+      </form>
+    </details>
     <details class="sheet history" id="parametros-parecer">
       <summary>Parâmetros do parecer</summary>
       <p class="hint">Orientações da empresa enviadas à IA junto com cada parecer. Elas não substituem as regras do Revisor: a IA continua obrigada a citar só fontes vinculadas e a apontar o dado que falta. O conteúdo entra no SHA-256 das premissas do parecer.</p>
