@@ -1,36 +1,54 @@
-"""Persistência da chave Gemini com DPAPI do usuário Windows."""
+"""Persistência da chave Gemini com DPAPI do usuário Windows.
+
+A proteção usa ``CryptProtectData``/``CryptUnprotectData`` (crypt32.dll) via ``ctypes``, sem PowerShell:
+em máquinas corporativas o PowerShell costuma rodar em modo de linguagem restrita ou ser bloqueado
+(AppLocker), o que impedia salvar a chave. Nenhuma dependência nova.
+"""
+import base64
+import ctypes
 import json
 import os
 from pathlib import Path
-import subprocess
 from tempfile import NamedTemporaryFile
 
 
 def _arquivo() -> Path:
     if os.name != "nt":
         raise OSError("Salvar a chave neste computador requer Windows.")
-    return Path(os.environ["LOCALAPPDATA"]) / "RevisorFiscalSP" / "gemini.json"
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+    return Path(base) / "RevisorFiscalSP" / "gemini.json"
 
 
-def _dpapi(valor: str, *, proteger: bool) -> str:
-    comando = ("[Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Protect("
-               "[Text.Encoding]::UTF8.GetBytes($v), $null, 'CurrentUser'))" if proteger else
-               "[Text.Encoding]::UTF8.GetString([Security.Cryptography.ProtectedData]::Unprotect("
-               "[Convert]::FromBase64String($v), $null, 'CurrentUser'))")
-    resultado = subprocess.run(
-        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-         "$ErrorActionPreference='Stop'; [void][Reflection.Assembly]::LoadWithPartialName('System.Security'); $v=[Console]::In.ReadToEnd(); " + comando],
-        input=valor, capture_output=True, text=True, timeout=15, creationflags=subprocess.CREATE_NO_WINDOW,
-    )
-    if resultado.returncode or not resultado.stdout.strip():
+class _Blob(ctypes.Structure):
+    _fields_ = [("cbData", ctypes.c_uint32), ("pbData", ctypes.POINTER(ctypes.c_char))]
+
+
+def _dpapi(dados: bytes, *, proteger: bool) -> bytes:
+    """Protege ou recupera bytes com a chave do usuário Windows atual."""
+    crypt32, kernel32 = ctypes.windll.crypt32, ctypes.windll.kernel32  # type: ignore[attr-defined]
+    buffer = ctypes.create_string_buffer(dados, len(dados))
+    entrada = _Blob(len(dados), ctypes.cast(buffer, ctypes.POINTER(ctypes.c_char)))
+    saida = _Blob()
+    funcao = crypt32.CryptProtectData if proteger else crypt32.CryptUnprotectData
+    # CRYPTPROTECT_UI_FORBIDDEN (0x1): nunca abre diálogo.
+    if not funcao(ctypes.byref(entrada), None, None, None, None, 0x1, ctypes.byref(saida)):
         raise OSError("Falha ao acessar a chave protegida do usuário Windows.")
-    return resultado.stdout.strip()
+    try:
+        return ctypes.string_at(saida.pbData, saida.cbData)
+    finally:
+        kernel32.LocalFree(saida.pbData)
 
 
 def salvar(chave: str, modelo: str) -> None:
-    """Protege a chave antes de gravar e substitui o arquivo atomicamente."""
+    """Protege a chave antes de gravar e substitui o arquivo atomicamente.
+
+    Só é chamada depois do consentimento de envio externo dado no painel; o arquivo registra esse
+    consentimento para que o painel reabra já com o Gemini configurado.
+    """
     destino = _arquivo()
-    conteudo = json.dumps({"protegida": _dpapi(chave, proteger=True), "modelo": modelo})
+    protegida = base64.b64encode(_dpapi(chave.encode("utf-8"), proteger=True)).decode("ascii")
+    conteudo = json.dumps({"versao": 2, "protegida": protegida, "modelo": modelo,
+                           "envio_externo_autorizado": True})
     destino.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=destino.parent, delete=False, mode="w", encoding="utf8") as tmp:
         tmp.write(conteudo)
@@ -41,8 +59,12 @@ def salvar(chave: str, modelo: str) -> None:
 
 
 def carregar() -> tuple[str, str] | None:
-    """Recupera chave e modelo salvos pelo mesmo usuário Windows."""
+    """Recupera chave e modelo salvos pelo mesmo usuário Windows (None se não houver).
+
+    Arquivos da versão anterior (gravados via PowerShell) usam o mesmo DPAPI em base64 e continuam legíveis.
+    """
     if os.name != "nt" or not _arquivo().exists():
         return None
     dados = json.loads(_arquivo().read_text(encoding="utf8"))
-    return _dpapi(dados["protegida"], proteger=False), dados["modelo"]
+    chave = _dpapi(base64.b64decode(dados["protegida"]), proteger=False).decode("utf-8")
+    return chave, dados["modelo"]

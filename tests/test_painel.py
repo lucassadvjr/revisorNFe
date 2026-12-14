@@ -960,3 +960,91 @@ def test_render_restringe_painel_e_informa_versao(monkeypatch):
             cliente.close()
             servidor.shutdown()
             thread.join()
+
+
+def test_inicializacao_sem_opcoes_reabre_gemini_salvo(tmp_path, monkeypatch):
+    """Quem salvou a chave no perfil Windows não precisa reconfigurar a IA a cada abertura do painel."""
+    import sys
+    import painel
+
+    class Verificado(Exception):
+        pass
+
+    configuracoes = []
+
+    def servidor(endereco, handler):
+        configuracoes.append(handler.keywords["configuracao"].publica())
+        raise Verificado
+
+    monkeypatch.delenv("RENDER_EXTERNAL_HOSTNAME", raising=False)
+    monkeypatch.setattr(sys, "argv", ["painel.py", "--banco", str(tmp_path / "banco.db")])
+    monkeypatch.setattr(painel.credenciais, "carregar", lambda: ("credencial-ficticia", "gemini-salvo"))
+    monkeypatch.setattr(painel, "ThreadingHTTPServer", servidor)
+    monkeypatch.setattr(painel.parametros, "caminho", tmp_path / "parametros-parecer.json")
+    monkeypatch.setattr(painel.tabela_loja, "caminho", tmp_path / "tabela-fiscal-loja.json")
+    with pytest.raises(Verificado):
+        painel.main()
+    assert configuracoes[0]["provedor"] == "gemini" and configuracoes[0]["modelo"] == "gemini-salvo"
+
+
+def test_inicializacao_com_chave_salva_ilegivel_segue_sem_ia(monkeypatch, capsys):
+    import painel
+
+    def falha():
+        raise OSError("DPAPI recusou")
+
+    monkeypatch.setattr(painel.credenciais, "carregar", falha)
+    assert painel._gemini_salvo() is None
+    assert "Configure a IA no painel" in capsys.readouterr().out
+
+
+def test_salvar_chave_sem_redigitar_usa_a_chave_ativa(tmp_path, monkeypatch):
+    import painel
+
+    salvas = []
+    monkeypatch.setattr(painel.credenciais, "salvar", lambda chave, modelo: salvas.append((chave, modelo)))
+    handler = partial(PainelHTTP, historico=Historico(tmp_path / "h.sqlite3"), configuracao=painel.ConfiguracaoIA())
+    base = {"provedor": "gemini", "autorizar_envio_externo": True}
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as servidor:
+        thread = Thread(target=servidor.serve_forever, kwargs={"poll_interval": 0.01})
+        thread.start()
+        cliente = HTTPConnection("127.0.0.1", servidor.server_port, timeout=5)
+        try:
+            for corpo in ({**base, "chave": "credencial-ficticia"}, {**base, "lembrar": True}):
+                cliente.request("POST", "/api/configuracao-ia", json.dumps(corpo), {"Content-Type": "application/json"})
+                resposta = cliente.getresponse()
+                assert resposta.status == 200 and "credencial-ficticia" not in resposta.read().decode()
+        finally:
+            cliente.close()
+            servidor.shutdown()
+            thread.join()
+    assert salvas == [("credencial-ficticia", painel.MODELO_GEMINI_PADRAO)]
+
+
+def test_falha_ao_salvar_chave_explica_o_motivo(conexao_real, monkeypatch):
+    import painel
+
+    def falha(chave, modelo):
+        raise OSError("Salvar a chave neste computador requer Windows.")
+
+    monkeypatch.setattr(painel.credenciais, "salvar", falha)
+    conexao_real.request("POST", "/api/configuracao-ia", json.dumps(
+        {"provedor": "gemini", "autorizar_envio_externo": True, "chave": "credencial-ficticia", "lembrar": True}),
+        {"Content-Type": "application/json"})
+    resposta = conexao_real.getresponse()
+    assert resposta.status == 400 and "requer Windows" in json.loads(resposta.read())["mensagem"]
+
+
+def test_credenciais_gravam_e_recuperam_sem_powershell(tmp_path, monkeypatch):
+    """O formato do arquivo e o consentimento registrado, com o DPAPI simulado fora do Windows."""
+    import os
+    import types
+    from revisor_fiscal import credenciais
+
+    monkeypatch.setattr(credenciais, "os", types.SimpleNamespace(name="nt", environ={"LOCALAPPDATA": str(tmp_path)},
+                                                                 replace=os.replace))
+    monkeypatch.setattr(credenciais, "_dpapi", lambda dados, proteger: dados[::-1])
+    credenciais.salvar("credencial-ficticia", "gemini-salvo")
+    gravado = json.loads((tmp_path / "RevisorFiscalSP" / "gemini.json").read_text(encoding="utf8"))
+    assert "credencial-ficticia" not in json.dumps(gravado) and gravado["envio_externo_autorizado"] is True
+    assert credenciais.carregar() == ("credencial-ficticia", "gemini-salvo")

@@ -251,7 +251,7 @@ Se a consulta cadastral falhar, o painel mostra o erro e oferece **Consultar est
 
 Ao selecionar a NF-e, o painel usa o CRT do emitente quando disponível. CRT 3 aparece como regime normal. Selecione o regime do destinatário conforme a situação na emissão ou mantenha **A confirmar** para revisar os demais dados e registrar essa pendência. Para manter o painel disponível, deixe aberta a janela do PowerShell que executa painel.py.
 
-Em Configuração de IA, marque **Salvar chave e modelo no meu perfil Windows** ao cadastrar a chave. A proteção usa a DPAPI do Windows. A variável GEMINI_API_KEY tem prioridade sobre a chave salva.
+Em Configuração de IA, marque **Salvar chave e modelo no meu perfil Windows** ao cadastrar a chave (ou ao reaplicar a configuração ativa, sem redigitá-la). A proteção usa a DPAPI do Windows diretamente (crypt32, sem PowerShell, que costuma estar restrito em máquinas corporativas). Salvar exige a autorização de envio externo; por isso, ao abrir o painel sem opções de IA (por exemplo, pelo `Iniciar-Revisor.cmd`), o Gemini salvo é reativado automaticamente. Se a chave salva não puder ser lida, o terminal avisa e o painel abre sem IA. A variável GEMINI_API_KEY tem prioridade sobre a chave salva.
 
 No Windows, abra **Iniciar-Revisor.cmd** com dois cliques e mantenha a janela aberta. Acesse http://127.0.0.1:8771/. O iniciador usa o banco piloto.sqlite3 ao lado de painel.py e reutiliza o painel caso já esteja ativo.
 

@@ -12,7 +12,6 @@ import re
 from secrets import token_hex
 import sqlite3
 import socket
-import subprocess
 import traceback
 from dataclasses import asdict, dataclass, field
 from http import HTTPStatus
@@ -130,7 +129,7 @@ def _analisador_externo(provedor: str, modelo: str | None = None) -> AnalisadorC
         if not chave:
             try:
                 salvo = credenciais.carregar()
-            except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+            except (OSError, ValueError, KeyError, UnicodeError):
                 raise ValueError("Chave salva indisponível. Informe a chave da API Gemini no painel.") from None
             if salvo:
                 chave, modelo_salvo = salvo
@@ -144,6 +143,24 @@ def _analisador_externo(provedor: str, modelo: str | None = None) -> AnalisadorC
         return AnalisadorEazyData(_chave_configurada("EAZYDATA_API_KEY"),
                                   _chave_configurada("EAZYDATA_MODEL") or AnalisadorEazyData.modelo_padrao)
     return AnalisadorOpenRouter(_chave_configurada("OPENROUTER_API_KEY"))
+
+
+def _gemini_salvo() -> AnalisadorContextual | None:
+    """Reabre o Gemini salvo no perfil Windows: salvar exigiu o consentimento de envio externo no painel."""
+    try:
+        salvo = credenciais.carregar()
+    except (OSError, ValueError, KeyError, UnicodeError) as exc:
+        print(f"Chave Gemini salva indisponível ({exc}). Configure a IA no painel.")
+        return None
+    if not salvo:
+        return None
+    chave, modelo = salvo
+    try:
+        analisador = AnalisadorGemini(chave, modelo or MODELO_GEMINI_PADRAO)
+    except ValueError:
+        analisador = AnalisadorGemini(chave)
+    print(f"IA: Gemini ({analisador.modelo}) carregado da chave salva no perfil Windows.")
+    return analisador
 
 
 @dataclass
@@ -1079,12 +1096,14 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 else:
                     analisador = AnalisadorGemini(chave, modelo or MODELO_GEMINI_PADRAO)
                 if dados.get("lembrar") is True:
+                    # Reaplicar sem redigitar também salva: usa a chave já carregada nesta execução.
+                    chave = chave or getattr(analisador, "_chave", "")
                     if not chave:
                         raise ValueError("Para salvar neste computador, preencha a chave uma vez.")
                     try:
                         credenciais.salvar(chave, analisador.modelo)
-                    except (OSError, TimeoutError, subprocess.SubprocessError):
-                        raise ValueError("Falha ao salvar a chave protegida no perfil Windows.") from None
+                    except (OSError, AttributeError) as exc:
+                        raise ValueError(f"Falha ao salvar a chave protegida no perfil Windows: {exc}") from None
             elif provedor == "eazydata":
                 chave = dados.get("chave", "").strip()
                 if not chave and isinstance(atual, AnalisadorEazyData):
@@ -1254,8 +1273,11 @@ class PainelHTTP(BaseHTTPRequestHandler):
             if self.headers.get("Content-Type") == "application/json":
                 try:
                     tamanho = int(self.headers.get("Content-Length", 0))
-                    if not 0 < tamanho <= LIMITE_XML or not self.configuracao.analisador:
-                        raise ValueError("Selecione um provedor de IA e informe as respostas.")
+                    if not self.configuracao.analisador:
+                        raise ValueError("Nenhum provedor de IA ativo nesta execução do painel. Aplique a "
+                                         "configuração em Configuração da IA (ou salve a chave Gemini no perfil Windows).")
+                    if not 0 < tamanho <= LIMITE_XML:
+                        raise ValueError("Respostas inválidas.")
                     respostas = json.loads(self.rfile.read(tamanho))
                     if not isinstance(respostas, dict):
                         raise ValueError("Respostas inválidas.")
@@ -1470,7 +1492,8 @@ class PainelHTTP(BaseHTTPRequestHandler):
                     "Configure um provedor de IA para explicar as verificações documentais desta NF-e."
                 )
             elif not demonstracao:
-                dados["aviso_parecer"] = "Parecer pendente. Configure um provedor de IA para gerar."
+                dados["aviso_parecer"] = ("Parecer pendente." if self.configuracao.analisador
+                                          else "Parecer pendente. Configure um provedor de IA para gerar.")
         if resultado.status == "revisada" and not demonstracao:
             dados["orientacao_entrada"] = orientar_entrada(dados)
         if resultado.status == "revisada" and not demonstracao:
@@ -1600,6 +1623,8 @@ def main() -> None:
             analisador = _analisador_externo(principal, args.modelo_gemini)
             if reserva:
                 analisador = AnalisadorComReserva(analisador, _analisador_externo(reserva))
+        else:
+            analisador = _gemini_salvo()
         tolerancias = carregar_tolerancias(args.tolerancias_json) if args.tolerancias_json else None
         edicoes = carregar_edicoes(args.cbenef_json) if args.cbenef_json else ()
         catalogo_cest = CatalogoCEST.carregar(RAIZ / "cest-confaz.json", args.validade_cest_dias)
