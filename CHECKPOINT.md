@@ -477,7 +477,6 @@ Adicionado o provedor OpenRouter ao seletor de IA, com chave mantida em memória
 - Retomada não repete a pesquisa (registro em `conferencia_pmpf.pesquisa`).
 - Não verificado: chamada real ao Gemini com Google Search (testes simulam a busca); qualidade da extração da linha numa página de 660 mil caracteres; o resultado não é guardado entre revisões (cada nota nova pesquisa de novo).
 
-<<<<<<< HEAD
 ## Desempenho e duas conferências fiscais (13/12/2026)
 
 - Desempenho (nota de 1.000 itens, `tests/test_desempenho.py`): casos semelhantes 0,85 s → 0,33 s. A similaridade lexical reaproveita a soma dos quadrados (resultado idêntico); GTIN e cProd do item atual são normalizados uma vez por item; sugestões e gravação da memória localizam o item por índice (antes, varredura de todos os itens a cada alerta); `_dec` da memória de cálculo com regex pré-compilada.
@@ -500,7 +499,7 @@ Adicionado o provedor OpenRouter ao seletor de IA, com chave mantida em memória
 - IBS/CBS: CST 410 (sem incidência) sem valores fecha como verificado; com vBC/vIBS/vCBS positivo diverge. cClassTrib fora da tabela local (ex.: 200034) vai ao Gemini (`IBSCBS_ENQUADRAMENTO_PENDENTE`). Golden: só a nota anonimizada com CST 410 mudou.
 - ST sem retenção na entrada (`ST_ENTRADA_SEM_RETENCAO`) ganhou pergunta própria ao Gemini, incluindo se a isenção (CST 40/41) afasta a ST. O alerta não foi silenciado (decisão pendente do usuário/contador).
 - IBS/CBS: cClassTrib fora da tabela local confere coerência interna (mesma pRedAliq nas parcelas; pAliqEfet = alíquota × (1 − redução)); incoerência diverge, coerência fica pendente só do percentual legal (Gemini). No modo --real, SP010360 (art. 36 do Anexo I) já está na tabela cBenef versionada; as 10 NF-e reais enviadas (não versionadas) só deixam pendentes o laticínio (classes 200003/200034, ST sem retenção do cottage) e os morangos (ST + CEST 1708900 sem correspondência com NCM 08101000).
-=======
+
 ## Rodada 18 — nota de entrada emitida pela loja (R22)
 Validação da operação nas notas de emissão própria (tpNF 0) do lote real: 3 compras de produtor rural.
 - [x] R22.1 Escopo pela loja: na tpNF 0 a loja é a emitente. Itens lidos com vendedor de outra UF ou com CPF;
@@ -513,7 +512,78 @@ Validação da operação nas notas de emissão própria (tpNF 0) do lote real: 
   isenção e gengibre (0910.11) com CST 73. Referências às NF-e dos produtores conferem.
 - Limites: a lista do art. 36 e as demais hipóteses do art. 136 não são conferidas; NCM × descrição (ex.: amendoim
   no NCM 0804.40) segue sem verificação; faixa de FUNRURAL carregada até 28/02/2027.
->>>>>>> origin/main
 - Regressão NF-e 120551 (bebidas SP→SP, modBCST 5): fixture anonimizada gerada por `tools/gerar_fixture_120551.py`. ICMS-ST passa a registrar presumido, próprio e bruto e compara o XML com max(0, bruto): item 15 (bruto −0,29, ST 0,00) deixa de ser divergência. Novo indício `ST_MODALIDADE_INDICIO` (Portaria SRE 27/2026, art. 2º, III) quando a operação (vProd+vOutro+IPI+frete+seguro) atinge 90% da base ST declarada sem linha na tabela local; a base declarada é só referência implícita. `recalcular_por_iva` produz a memória alternativa só com IVA informado (140% de cervejas não verificado em fonte oficial nesta sessão). `modBCST` fora de 0–6 gera `MODBCST_INVALIDO`. `consolidacao` agrupa achados por causa raiz e classe; o motor nunca marca "irregularidade comprovada". Pendente: preço oficial das linhas de cerveja (Anexo III), IVA-ST por segmento, condição do substituto.
 - Identificação de apresentação (`embalagem.identificar_apresentacao`): ONE WAY/OW, LONG NECK/LN, LATA/LT (LT após número = litro), PET, volume em mL, agrupamentos (CXPAP12, SH C15, SIX-PACK × C/4) conferidos contra qTrib ÷ qCom, variante ZERO/CERO/DIET. Entra no indício de modalidade ST com o motivo da inconclusão. Testes de XXE, XML malformado e incompleto. Portal legislacao.fazenda.sp.gov.br bloqueado nesta sessão: preço oficial e IVA-ST de cervejas seguem pendentes.
 - Parecer de IA: contexto acima de 12.000 caracteres deixa de abortar o grupo; `_compactar` corta em etapas casos semelhantes, decisões anteriores, pesquisa prévia, detalhe das fontes, avisos de cobertura, mapa de cobertura, tabelas, referências CEST/art. 39, pesquisa executada e parâmetros do analista, registrando `contexto_reduzido` (a IA é instruída a não tratar o omitido como ausente). Só falha se nem os apontamentos e dados do XML couberem.
+
+## Passagem de bastão (14/12/2026) — retomar em outra conta
+
+Esta seção basta para outra pessoa (ou outra conta do Claude Code) continuar sem o histórico da conversa.
+
+### Onde está o trabalho
+- Repositório `lucassadvjr/revisorNFe`, branch **`claude/blissful-heisenberg-xsb3sz`** (tudo enviado; nenhum PR aberto).
+- Regras do projeto em `AGENTS.md` (Python 3.11+, validadores puros, ElementTree, segredos fora do código, fonte
+  oficial e pendência em cada regra simplificada, `pytest -v` e exemplo do README antes de concluir).
+- Verificação: `pytest -q` → **2881 passed, 1 skipped**; `python main.py --real --xml exemplo.xml` → `revisada`, `real`.
+- Sem dependência de runtime nova nesta rodada (Qdrant e Gemini por REST com `http.client`).
+
+### Entregue nesta rodada (commits em ordem)
+| Commit | O quê |
+|---|---|
+| `6bf80f8` | Observações do rodapé (infCpl, infAdFisco, obsCont, obsFisco) conferidas com o XML |
+| `9fcf220` | ICMS-ST sem retenção: tabela de acordos entre UFs (`acordos-st-sp.json`, vazia), ações, NF complementar, prazo |
+| `585cd00` | Chave Gemini: DPAPI via ctypes (sem PowerShell), recarga automática da chave salva, avisos de provedor corrigidos |
+| `65c02be` | RAG fase 1: `revisor_fiscal/rag/` (cliente Qdrant REST, ingestão, recuperador), `EmbeddingsGemini`, integração no painel |
+| `2460865` | Corpus: RICMS/SP Anexos I–III (374 trechos) e divisão de artigos longos em fim de linha |
+| `a256385` | Corpus: Portaria SRE 52/2026 (texto do DOE) |
+| `6364024` | Corpus: 19 protocolos ICMS do Despacho CONFAZ 10/2026 que envolvem SP |
+| `0f69038` | cBenef "SEM CBENEF" em qualquer grafia (vedado desde 01/07/2026) |
+| `167a4b5` | `base-legal-cbenef-sp.json`: 142 cBenef SP01/SP02 → artigo dos Anexos I/II (título **e** número) |
+| (este) | Lacuna SRE 52/Anexo XXII registrada; conflito de merge antigo deste arquivo resolvido; esta seção |
+
+### Como as peças se encaixam
+- **Regras exatas** (código + JSON versionado) decidem; a IA só redige o parecer e só cita códigos de `fontes_legais`.
+- **Base legal exata** (`base_legal.py`, SQLite): o painel importa `exemplo-base-legal.json` e
+  `base-legal-cbenef-sp.json` ao iniciar. Regerar o segundo: `python -m revisor_fiscal.rag.vincular_cbenef`
+  (um teste falha se o arquivo versionado divergir do gerador).
+- **RAG** (`docs/rag-qdrant.md`): ativo só com `QDRANT_URL` + `QDRANT_CHAVE_LEITURA` no ambiente e Gemini como
+  provedor. Publicar corpus: `python -m revisor_fiscal.rag.ingestao --pasta corpus/<pasta> --versao N`
+  (`QDRANT_CHAVE_ESCRITA`, `GEMINI_API_KEY`); `--validar` não envia nada. Coleção `legislacao_vN` + alias `legislacao`.
+- **Corpus** (`corpus/README.md`): 396 trechos — `ricms-sp/` (374), `portarias-sp/` (3), `protocolos-icms/` (19).
+
+### Segredos e credenciais (nada disso está no repositório)
+- Chave Gemini: salva pelo painel no perfil Windows de cada usuário (`%LOCALAPPDATA%\RevisorFiscalSP\gemini.json`,
+  DPAPI — só abre na mesma conta Windows). Quem assumir salva a própria chave.
+- Qdrant: **cluster ainda não criado**. URL e chaves vão em variáveis de ambiente, nunca no código.
+
+### Ambiente de nuvem do Claude Code
+- O ambiente "revisornfe" é **pessoal** da conta atual; outra conta não o herda. Hosts liberados nele (recriar se
+  precisar baixar legislação): `legislacao.fazenda.sp.gov.br`, `www.legisweb.com.br`, `www.normaslegais.com.br`,
+  `sincomavialerta.org.br`, `buscadorncm.com.br`, `www.tributa.net`, `www.sindcontsp.org.br`,
+  `lsinteligenciatributaria.com`, `www.coad.com.br`, `www.afiscom.com.br`, `impostosnobrasil.blogspot.com`.
+- O que funcionou: LegisWeb (só a página dos Anexos, id=166962), Normas Legais (despachos CONFAZ), Sincomavi
+  (PDFs do DOE). Não funcionou a partir da nuvem: Sefaz-SP (derruba a conexão), COAD (anti-robô), AFISCOM (TLS),
+  LegisWeb Livros I/II ("Falha de Acesso"). Esses abrem no computador do usuário.
+
+### Pendências, em ordem de ganho
+1. **Corpo do RICMS/SP** (arts. 262 a 313-Z, ST, e artigos de diferimento/suspensão): fecha a fundamentação de ST
+   e os 148 cBenef SP05/SP07 sem artigo. Baixar no computador local → `.txt` + `.meta.json` em `corpus/ricms-sp/`.
+2. **Lacuna da SRE 52/2026**: itens 1, 23, 44, 88, 98, 103 e 104 do Anexo XXII (eletrônicos) sem regra entre
+   01/02/2027 e 31/03/2027. Precisa do CEST de cada item no texto da Portaria CAT 68/2019, Anexo XXII; então
+   acrescentar a linha em `st-exclusoes-sp.json` e o caso em `tests/test_st_exclusoes.py`. **Não deduzir** CEST pelo
+   número do item (no Anexo XVI, item 25 ↔ CEST 17.026.00).
+3. **Qdrant**: criar cluster, publicar `corpus/*`, testar a busca real (testes atuais simulam HTTP) e montar 30–50
+   perguntas com dispositivo esperado (acerto no top-5).
+4. **Acordos de ST** (`acordos-st-sp.json`, vazio): preencher com o contador. Os Protocolos ICMS 7/08, 10/08, 12/07,
+   36/09, 55/11, 95/08, 104/12, 164/10, 215/12 e 98/09 foram **revogados a partir de 01/04/2026** (corpus
+   `protocolos-icms/`): entram com `fim: 2026-03-31`.
+5. RAG fase 2: cópia local de reserva, tela de configuração do Qdrant no painel com chave no DPAPI.
+6. 19 cBenef SP01/SP02 sem vínculo automático (lista em `corpus/README.md`): conferência manual.
+7. Testar no Windows real: salvar a chave Gemini e reabrir pelo `Iniciar-Revisor.cmd` (DPAPI só foi simulado).
+8. Conferência parcial (item desmarcado): não reproduzida no navegador; aguarda mensagem/passos do usuário.
+
+### Decisões tomadas
+- Supabase fora: regras exatas ficam no código; Qdrant só para texto legal (público, sem dados de NF-e).
+- Consulta ao RAG envia só descrição, NCM, CEST e CFOP do item.
+- Trecho recuperado nunca muda o estado de uma regra; a IA o trata como referência candidata.
+- Corpus só com texto integral; trechos parafraseados ou cortados ("...") não entram.
