@@ -32,6 +32,15 @@ python -m revisor_fiscal.rag.ingestao --pasta corpus/ricms-sp --versao 1 --valid
 - **Origem:** PDF do Diário Oficial de SP (edição de 29/10/2026), reproduzido pelo Sincomavi-Alerta;
   autenticidade verificável em doe.sp.gov.br pelo código 2026.10.28.1.1.28.3.214.2241631.
 
+## protocolos-icms/
+
+| Arquivo | Conteúdo |
+|---|---|
+| `despacho_confaz_10_2026.json` | 19 protocolos ICMS de 23/02/2026 assinados por SP (DOU de 24/02/2026): os nº 8 a 14, 26 e 27 alteram protocolos de ST; os nº 15 a 21 e 23 a 25 **revogam** os Protocolos ICMS 7/08, 10/08, 12/07, 36/09, 55/11, 95/08, 104/12, 164/10, 215/12 e 98/09 a partir de 01/04/2026 |
+
+- **Origem:** transcrição integral do Despacho CONFAZ 10/2026 no Normas Legais. O protocolo nº 22 não
+  envolve SP e ficou de fora. Vigência de cada trecho: a data de efeitos da sua cláusula final.
+
 ## Pendências
 
 - Corpo do RICMS/SP com a ST (arts. 262 a 313-Z) e o Anexo VI: as páginas do LegisWeb para os Livros I e
@@ -39,6 +48,6 @@ python -m revisor_fiscal.rag.ingestao --pasta corpus/ricms-sp --versao 1 --valid
   da Sefaz, e salvar como `.txt` com `.meta.json`.
 - A vigência de cada trecho é a do decreto inteiro (desde 01/12/2000). Prazos próprios de um artigo
   ("vigorará até 31/12/2026") ficam no texto, não no filtro.
-- Portaria SRE 32/2026, Portaria CAT 10/2026 e Protocolo ICMS 8/2026: COAD bloqueia acesso automatizado,
+- Portaria SRE 32/2026 e Portaria CAT 10/2026: COAD bloqueia acesso automatizado,
   AFISCOM falha na conexão segura e o Normas Legais não achou pela busca. Baixar na máquina local.
 - Artigos revogados continuam no texto com a anotação de revogação.
