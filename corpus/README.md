@@ -23,6 +23,15 @@ python -m revisor_fiscal.rag.ingestao --pasta corpus/ricms-sp --versao 1 --valid
 - **Fonte oficial:** a citação aponta para a página do LegisWeb; confira o texto vigente no site da
   Sefaz-SP antes de aplicar.
 
+## portarias-sp/
+
+| Arquivo | Conteúdo | Vigência |
+|---|---|---|
+| `portaria_sre_52_2026.txt` | Portaria SRE 52/2026: revoga itens dos Anexos XVI e XXII e todo o Anexo XVII da Portaria CAT 68/19 (exclusão da ST) | a partir de 01/02/2027 |
+
+- **Origem:** PDF do Diário Oficial de SP (edição de 29/10/2026), reproduzido pelo Sincomavi-Alerta;
+  autenticidade verificável em doe.sp.gov.br pelo código 2026.10.28.1.1.28.3.214.2241631.
+
 ## Pendências
 
 - Corpo do RICMS/SP com a ST (arts. 262 a 313-Z) e o Anexo VI: as páginas do LegisWeb para os Livros I e
@@ -30,4 +39,6 @@ python -m revisor_fiscal.rag.ingestao --pasta corpus/ricms-sp --versao 1 --valid
   da Sefaz, e salvar como `.txt` com `.meta.json`.
 - A vigência de cada trecho é a do decreto inteiro (desde 01/12/2000). Prazos próprios de um artigo
   ("vigorará até 31/12/2026") ficam no texto, não no filtro.
+- Portaria SRE 32/2026, Portaria CAT 10/2026 e Protocolo ICMS 8/2026: COAD bloqueia acesso automatizado,
+  AFISCOM falha na conexão segura e o Normas Legais não achou pela busca. Baixar na máquina local.
 - Artigos revogados continuam no texto com a anotação de revogação.
