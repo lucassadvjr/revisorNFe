@@ -267,3 +267,16 @@ def test_revisao_parcial_de_notas_com_destino_mg(tmp_path):
         assert resultado.itens[0]["conferencia_icms"]
         assert resultado.tabela_cbenef is None
         assert any("MG:" in aviso for aviso in resultado.avisos_cobertura)
+
+
+@pytest.mark.parametrize("grafia", ["SEM CBENEF", "SEM C BENEF", "sem cbenef", " SEM  CBENEF "])
+def test_sem_cbenef_em_qualquer_grafia_vedado_a_partir_de_julho_2026(item, grafia):
+    """A tabela paulista desativou o preenchimento sem cBenef em 01/07/2026."""
+    from revisor_fiscal.regras import codigo_de
+    marcador = replace(item, cbenef=grafia)
+    assert validar_cbenef(marcador, "SP", date(2026, 6, 30)) == []
+    erros = validar_cbenef(marcador, "SP", date(2026, 7, 1))
+    assert len(erros) == 1 and "01/07/2026" in erros[0] and "Formato" not in erros[0]
+    assert codigo_de(erros[0]) == "CBENEF_SEM_BENEF_VEDADO"
+    incompativel = validar_cbenef(replace(marcador, cst="00"), "SP", date(2026, 6, 30))
+    assert codigo_de(incompativel[0]) == "CBENEF_SEM_BENEF_INCOMPATIVEL"

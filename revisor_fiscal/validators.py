@@ -100,11 +100,11 @@ def validar_cbenef(
     codigo = item.cbenef
     if codigo is None:
         return [f"cBenef ausente para CST {item.cst}."] if exigir_ausente and item.cst in CST_COM_CBENEF else []
-    if codigo == "SEM C BENEF":
+    if re.sub(r"[\s_]", "", codigo.upper()) == "SEMCBENEF":  # "SEM CBENEF", "SEM C BENEF" e variações de espaço
         if emissao >= FIM_SEM_C_BENEF:
-            return ["O preenchimento SEM C BENEF deixou de ser permitido em 01/07/2026."]
+            return [f"O preenchimento {codigo.strip()!r} (sem cBenef) deixou de ser permitido em 01/07/2026."]
         if item.cst is not None and item.cst not in CST_COM_CBENEF:
-            return [f"SEM C BENEF incompatível com o CST {item.cst} na tabela paulista."]
+            return [f"{codigo.strip()!r} (sem cBenef) incompatível com o CST {item.cst} na tabela paulista."]
         return []
     if codigo in CBENEF_GENERICOS:
         return []
