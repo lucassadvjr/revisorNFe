@@ -245,6 +245,14 @@ function prepararEspelho() {
   }
   if (observacoes.has("")) escrever("h2", "Observações gerais e compartilhadas");
   for (const obs of observacoes.get("") ?? []) escrever("p", obs);
+  const declaracoes = r.observacoes_nota?.declaracoes ?? [];
+  if (declaracoes.length) {
+    escrever("h2", "Observações da nota conferidas com o XML");
+    for (const dec of declaracoes) {
+      escrever("p", (ESTADOS_OBSERVACAO[dec.estado]?.[0] ?? dec.estado) + " · " + dec.descricao + " · " + dec.origem
+        + " · XML: " + dec.encontrado + " · \u201c" + dec.trecho + "\u201d");
+    }
+  }
   if (r.memoria_calculo?.nota?.length) {
     escrever("h2", "Totais da nota");
     for (const passo of r.memoria_calculo.nota) escrever("p", passo.titulo + " · " + passo.formula + " · XML " + (passo.xml ?? "—") + " · " + passo.estado);

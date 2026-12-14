@@ -328,6 +328,10 @@ dd { margin: 2px 0 0; font: 650 28px/1.15 var(--sans); }
 .cobertura summary { color: var(--suave); font-weight: 600; }
 .cobertura ul { margin: 8px 0 2px; padding-left: 18px; color: var(--suave); }
 .cobertura li + li { margin-top: 4px; }
+.observacoes-nota ul { color: var(--tinta); }
+.observacoes-nota q { color: var(--suave); font-size: 13px; }
+.observacoes-nota .texto-observacoes { margin-top: 6px; }
+.observacoes-nota .texto-observacoes p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Entrada no Bluesoft */
 .entrada-acao { margin: 0 0 10px; padding: 10px 12px; border-radius: var(--raio-p); font-weight: 600; }

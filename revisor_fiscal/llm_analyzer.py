@@ -270,6 +270,13 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
             for registro in dados["pesquisa_web"].get("perguntas", [])
             if numeros.intersection(registro["itens"])
         ]
+    # Declarações do rodapé e o confronto com o XML: só os trechos reconhecidos, não o texto integral.
+    if declaracoes := (dados.get("observacoes_nota") or {}).get("declaracoes"):
+        contexto["observacoes_nota"] = [
+            {campo: dec[campo] for campo in ("descricao", "origem", "trecho", "estado", "esperado", "encontrado", "itens")
+             if dec.get(campo) not in (None, "", [])}
+            for dec in declaracoes
+        ]
     operacao = dados.get("operacao") or {}
     if campos_operacao := {campo: operacao[campo] for campo in ("tipo", "natureza", "destino", "ind_ie_destinatario")
                            if operacao.get(campo)}:

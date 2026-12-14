@@ -156,6 +156,52 @@ function exibirCobertura(resultado) {
   }));
 }
 
+const ESTADOS_OBSERVACAO = {
+  confirmado: ["Confirmado", "ok"], divergente: ["Divergente", "erro"],
+  a_verificar: ["A verificar", "aviso"], informado: ["Informado", "neutro"],
+};
+
+function exibirObservacoes(resultado) {
+  const conferencia = resultado.observacoes_nota;
+  const declaracoes = conferencia?.declaracoes ?? [];
+  el("secao-observacoes").hidden = !conferencia;
+  el("qtd-observacoes").textContent = declaracoes.length;
+  if (!conferencia) return;
+  el("secao-observacoes").open = declaracoes.some(d => d.estado === "divergente");
+  el("lista-observacoes").replaceChildren(...declaracoes.map(dec => {
+    const li = document.createElement("li");
+    const [rotulo, tom] = ESTADOS_OBSERVACAO[dec.estado] ?? [dec.estado, "neutro"];
+    const selo = document.createElement("span");
+    selo.className = "selo";
+    selo.dataset.tom = tom;
+    selo.textContent = rotulo;
+    const titulo = document.createElement("strong");
+    titulo.textContent = " " + dec.descricao + " ";
+    const detalhe = document.createElement("span");
+    detalhe.textContent = "· " + dec.origem + " · XML: " + dec.encontrado
+      + (dec.esperado && dec.esperado !== "—" ? " (esperado: " + dec.esperado + ")" : "");
+    const trecho = document.createElement("q");
+    trecho.textContent = dec.trecho;
+    li.append(selo, titulo, detalhe, document.createElement("br"), trecho);
+    return li;
+  }));
+  if (!declaracoes.length) {
+    const li = document.createElement("li");
+    li.textContent = "Nenhuma declaração reconhecida no texto. Leia o texto integral.";
+    el("lista-observacoes").append(li);
+  }
+  const referencias = conferencia.referencias_legais ?? [];
+  el("limites-observacoes").textContent = (referencias.length ? "Atos citados: " + referencias.join("; ") + ". " : "")
+    + (conferencia.limites ?? "");
+  el("texto-observacoes").replaceChildren(...(conferencia.textos ?? []).map(registro => {
+    const p = document.createElement("p");
+    const origem = document.createElement("strong");
+    origem.textContent = registro.origem + ": ";
+    p.append(origem, registro.texto);
+    return p;
+  }));
+}
+
 const ESTADOS_DIAGNOSTICO = {
   confere: ["Conferido", "ok"], validado: ["Validado", "ok"], dispensado: ["Dispensado", "neutro"],
   verificado: ["Verificado", "ok"], "sem cobertura": ["Cobertura insuficiente", "aviso"],

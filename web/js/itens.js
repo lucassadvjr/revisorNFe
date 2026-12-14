@@ -158,6 +158,7 @@ function exibirResultado(resultado, nome) {
   exibirEntrada(resultado);
   exibirConclusao(resultado);
   exibirCobertura(resultado);
+  exibirObservacoes(resultado);
   exibirFontesLegais(resultado);
   const casos = resultado.casos_semelhantes ?? [];
   el("secao-semelhantes").hidden = !resultado.casos_semelhantes && !resultado.aviso_similaridade;

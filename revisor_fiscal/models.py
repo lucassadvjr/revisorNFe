@@ -129,6 +129,11 @@ class Nota:
     ie_destinatario: str | None = None
     # BA10 refNFP: documento do produtor rural referenciado (cUF, AAMM, CNPJ ou CPF, IE, mod, serie, nNF).
     referencias_produtor: tuple[dict[str, str], ...] = ()
+    # Grupo Z: infAdFisco (Z02) e obsCont/obsFisco (Z04, Z07: grupo, xCampo, xTexto). Lidos para o confronto
+    # das observações do rodapé com os dados da nota (``observacoes.py``).
+    informacoes_fisco: str | None = None
+    observacoes_campos: tuple[dict[str, str], ...] = ()
+    referencias_fisco: tuple[str, ...] = ()
 
     @property
     def emissao_propria(self) -> bool:

@@ -11,6 +11,7 @@ from .ibscbs import (alertas_enquadramento_ibscbs, conferir_enquadramento_ibscbs
                      conferir_totais_ibscbs)
 from .icms_pescado import alertas_icms_pescado, conferir_icms_pescado
 from .referencias_declaradas import referencias_declaradas
+from .observacoes import conferir_observacoes
 from .embalagem import conferir_gtin
 from .ipi import alertas_ipi, conferir_ipi
 from .interestadual import mva_equivalentes
@@ -78,6 +79,8 @@ class Resultado:
     emissao_propria: dict[str, object] | None = None
     # Achados agrupados por causa raiz e classe (irregularidade, divergência, indício, cobertura...).
     consolidacao: dict[str, object] | None = None
+    # Declarações do rodapé (infCpl, infAdFisco, obsCont, obsFisco) confrontadas com os campos do XML.
+    observacoes_nota: dict[str, object] | None = None
 
     def para_saida(self, nota: Nota, *, demonstracao: bool = False) -> dict[str, object]:
         """Serializa o resultado fiscal comum ao CLI e à API."""
@@ -164,6 +167,8 @@ def revisar(
                                  + conferir_totais_ibscbs(nota) + conferir_totais_pis_cofins(nota))
         resultado.emissao_propria, alertas_emissao = conferir_emissao_propria(nota)
         resultado.alertas.extend(alertas_emissao)
+        resultado.observacoes_nota, alertas_observacoes = conferir_observacoes(nota)
+        resultado.alertas.extend(alertas_observacoes)
     if nota.uf_emitente == "SP" and nota.emissao >= INICIO_CBENEF_SP:
         edicao = next((edicao for edicao in edicoes_cbenef if edicao.cobre(nota.emissao)), None)
         if edicao:

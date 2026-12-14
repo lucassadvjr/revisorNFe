@@ -55,11 +55,29 @@ Na coluna NCM, clique em **Pesquisar base legal** para abrir uma busca no Google
 
 O painel usa `cest-confaz.json`, um snapshot local com 1.475 registros numéricos dos Anexos II a XXVI do Convênio ICMS 142/18. A revisão consulta somente esse arquivo e não acessa a rede. O hash SHA-256 do conteúdo normalizado e a data conhecida da consulta ficam no JSON da revisão. O snapshot de 29/11/2026 registra o hash da fonte e 123 linhas fora da extração. Algumas referências têm anexo não identificado. Para atualizar, execute `python -m revisor_fiscal.atualizar_cest`. O comando baixa a página oficial, registra o hash do HTML e informa as linhas normalizadas e não extraídas. A validade padrão é de 90 dias e pode ser alterada com `--validade-cest-dias` no painel ou no CLI real. Snapshot ausente, sem data, fora da validade ou com lacunas de extração gera alerta. Cada registro guarda `vigencia_inicio` e `vigencia_fim` quando a fonte os fornecer; a página consolidada consultada não os expõe em formato estruturado, então ficam nulos e a quantidade é mostrada no alerta do snapshot. A tabela informa anexo e item quando disponíveis. Confira descrição, segmento e redação aplicável à data da nota. A incidência de ST segue para conferência. [Convênio ICMS 142/18](https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18)
 
+### Observações do rodapé da nota
+
+O revisor lê os textos livres do grupo Z da NF-e: informações complementares (`infCpl`), informações ao fisco (`infAdFisco`) e os campos `obsCont` e `obsFisco`. Neles o emitente costuma declarar o embasamento do faturamento. O módulo `revisor_fiscal/observacoes.py` reconhece essas declarações e confronta cada uma com os campos do XML:
+
+| Declaração no texto | Campo conferido no XML |
+|---|---|
+| ICMS retido ou recolhido por substituição tributária (ou "não sujeito à ST") | CST 10/30/60/70, CSOSN 201/202/203/500, vICMSST ou vICMSSTRet |
+| Optante (ou não optante) pelo Simples Nacional, ME ou EPP | CRT |
+| Crédito de ICMS do Simples "no valor de R$ … alíquota de …%" | Soma de vCredICMSSN e pCredSN dos itens |
+| Isenção, suspensão, diferimento, redução da base de cálculo | CST/CSOSN do ICMS (ou pRedBC), CST do IPI ou do PIS/COFINS conforme o tributo citado mais perto |
+| Alíquota zero e incidência monofásica | CST do PIS/COFINS (ou do IPI, se citado) |
+| Chave de NF-e citada | refNFe |
+| Pedido de compra citado | xPed dos itens |
+
+Cada declaração recebe um estado: **confirmado**, **divergente**, **a verificar** ou **informado**. Uma divergência vira alerta com o código `OBSERVACAO_DIVERGE`, classificado como indício. Chave fora de refNFe vira alerta `OBSERVACAO_CHAVE`, e pedido diferente do xPed vira `OBSERVACAO_PEDIDO`. O painel mostra a seção **Observações da nota** na conclusão, com o trecho de cada declaração e o texto integral. O JSON traz a conferência em `observacoes_nota`, e os atos citados no `infAdFisco` entram também em `referencias_declaradas`.
+
+A regra é simplificada. O reconhecimento usa expressões usuais, e redação fora do padrão passa sem ser lida. A declaração vale para a nota inteira: basta um item compatível para confirmar. A negação só é tratada para ST e Simples, e o mérito do dispositivo citado não é avaliado. Leia o texto integral antes de decidir. Trabalho pendente: validar as expressões e os códigos esperados com o contador e ampliar para DIFAL, FCP e imunidade. Fontes: [MOC 7.0, Anexo I, grupo Z](https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf) e [LC 123/2006, art. 23](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm).
+
 ### Parecer com Gemini
 
 Provedores externos vêm desativados. No painel, marque **Autorizo o envio de contexto fiscal ao provedor selecionado nesta execução** ao aplicar a configuração. Credenciais no ambiente, no `.env` ou no perfil Windows ficam disponíveis para autenticação. A ativação no terminal exige `--autorizar-ia-externa` com o nome do provedor. Uma reserva entre Gemini e FreeLLMAPI exige também `--reserva-ia-externa` com o segundo provedor. Aplicar uma configuração pelo painel substitui a configuração anterior, incluindo a reserva.
 
-Com a IA externa ativa, o contexto de parecer, sugestões e pesquisa pode incluir descrições, valores e instruções livres. O transporte suprime padrões reconhecíveis de CPF, CNPJ, chave de NF-e e e-mail. Evite nomes, endereços e outros dados pessoais em campos livres, pois essa supressão tem alcance limitado. O fluxo determinístico continua disponível sem IA externa.
+Com a IA externa ativa, o contexto de parecer, sugestões e pesquisa pode incluir descrições, valores, instruções livres e os trechos reconhecidos nas observações do rodapé (não o texto integral). O transporte suprime padrões reconhecíveis de CPF, CNPJ, chave de NF-e e e-mail. Evite nomes, endereços e outros dados pessoais em campos livres, pois essa supressão tem alcance limitado. O fluxo determinístico continua disponível sem IA externa.
 
 Ao enviar um XML pelo formulário, o painel roda a revisão real. Por padrão, usa o catálogo cBenef da SEFAZ-SP, edição 20260901, com 315 códigos convertidos da planilha oficial, e a referência inicial à Portaria SRE 70/2025. A versão do catálogo cobre notas a partir de setembro de 2026 neste projeto. Para datas anteriores, importe a edição correspondente com `--cbenef-json`. A compatibilidade de códigos é uma parte da revisão. O enquadramento do produto e da operação requer conferência. [Tabela oficial cBenef SP](https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cBenef.aspx)
 

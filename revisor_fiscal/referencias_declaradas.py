@@ -33,7 +33,7 @@ _NOMES_ATOS = {"decreto": "Decreto", "lei": "Lei", "lei complementar": "Lei Comp
 
 
 def extrair_referencias(texto: str | None) -> tuple[str, ...]:
-    """Extrai identificadores, sem manter o texto livre de infCpl ou infAdProd."""
+    """Extrai identificadores, sem manter o texto livre de infCpl, infAdFisco ou infAdProd."""
     texto = texto or ""
     referencias = []
     for tipo, numero, ano in _ATO.findall(texto):
@@ -49,7 +49,8 @@ def extrair_referencias(texto: str | None) -> tuple[str, ...]:
 def referencias_declaradas(nota: Nota, item: Item) -> list[dict[str, str]]:
     """Classifica a edição citada na data da emissão, sem endossar seu enquadramento."""
     registros = []
-    for origem, referencias in (("infCpl", nota.referencias_informacoes), ("infAdProd", item.referencias_informacoes)):
+    for origem, referencias in (("infCpl", nota.referencias_informacoes), ("infAdFisco", nota.referencias_fisco),
+                                ("infAdProd", item.referencias_informacoes)):
         for referencia in referencias:
             entrada = {"origem": origem, "referencia": referencia, "estado": "a_verificar",
                        "motivo": "Confirme o dispositivo aplicável e sua redação na data da emissão."}

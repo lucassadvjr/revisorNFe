@@ -344,7 +344,10 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
                 chave_protocolo=chave_protocolo,
                 tipo_operacao=_texto(inf, "ide/tpNF"), natureza_operacao=_texto(inf, "ide/natOp"),
                 destino_operacao=_texto(inf, "ide/idDest"), ind_ie_destinatario=_texto(inf, "dest/indIEDest"),
-                informacoes_complementares=(_texto(inf, "infAdic/infCpl") or "")[:2000] or None,
+                informacoes_complementares=(_texto(inf, "infAdic/infCpl") or "")[:5000] or None,
+                informacoes_fisco=(_texto(inf, "infAdic/infAdFisco") or "")[:2000] or None,
+                observacoes_campos=_observacoes(inf),
+                referencias_fisco=extrair_referencias(_texto(inf, "infAdic/infAdFisco")),
                 referencias_informacoes=extrair_referencias(_texto(inf, "infAdic/infCpl")),
                 nome_destinatario=_texto(inf, "dest/xNome"), ie_st_emitente=_texto(inf, "emit/IEST"),
                 avisos_leitura=avisos,
@@ -357,6 +360,16 @@ def ler_nfe(caminho: Path | BinaryIO) -> Nota:
                     texto.strip() for ref in inf.findall("ide/NFref/refNFe")
                     if (texto := ref.text or "").strip().isdecimal() and len(texto.strip()) == 44))[:50])
 
+
+def _observacoes(inf: ET.Element) -> tuple[dict[str, str], ...]:
+    """obsCont e obsFisco (MOC Z04 e Z07): até 10 de cada, xCampo como atributo e xTexto até 60 caracteres."""
+    registros = []
+    for grupo in ("obsCont", "obsFisco"):
+        for obs in inf.findall(f"infAdic/{grupo}")[:10]:
+            texto = (obs.findtext("xTexto") or "").strip()[:60]
+            if texto:
+                registros.append({"grupo": grupo, "campo": (obs.get("xCampo") or "").strip()[:20], "texto": texto})
+    return tuple(registros)
 
 def _data(inf: ET.Element) -> date:
     valor = _texto(inf, "ide/dhEmi") or _obrigatorio(inf, "ide/dEmi")

@@ -40,6 +40,14 @@ REGRAS: dict[str, Regra] = {r.id: r for r in (
           "Sucessão conhecida de edições da TIPI",
           "A revisão temporal da citação não determina a tributação do produto.",
           "Ampliar o catálogo temporal e resolver referências ambíguas."),
+    Regra("OBSERVACOES", "Declarações do rodapé (infCpl, infAdFisco, obsCont, obsFisco) contra os campos do XML: "
+          "ST, Simples Nacional, crédito do Simples, isenção, suspensão, diferimento, redução de base, alíquota zero, "
+          "monofásico, chave referenciada e pedido",
+          "https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf",
+          "Leiaute 4.00 (grupo Z); LC 123/2006, art. 23",
+          "Expressões usuais do texto livre; a declaração vale para a nota inteira; negação tratada só para ST e "
+          "Simples; o mérito do dispositivo citado não é avaliado.",
+          "Validar as expressões e os códigos esperados com o contador; ampliar para DIFAL, FCP e imunidade."),
     Regra("NCM_CEST", "Formato de NCM e CEST e pares do snapshot local", CV142, "Snapshot datado e identificado por SHA-256",
           "Recorte local; hash de origem e vigência por registro podem estar ausentes.",
           "Atualizar snapshot e importar vigências por registro quando publicadas."),
@@ -205,6 +213,9 @@ def _p(codigo: str, regra: str, expressao: str) -> _Padrao:
 PADROES: tuple[_Padrao, ...] = (
     _p("ICMS_PESCADO_ENQUADRAMENTO", "ICMS_PESCADO", r"^ICMS do pescado . enquadramento jurídico:"),
     _p("REFERENCIA_DECLARADA_REVOGADA", "REFERENCIA_DECLARADA", r"^Referência declarada revogada:"),
+    _p("OBSERVACAO_DIVERGE", "OBSERVACOES", r"^Observações da nota: .+ declara "),
+    _p("OBSERVACAO_CHAVE", "OBSERVACOES", r"^Observações da nota: chave \d{44} "),
+    _p("OBSERVACAO_PEDIDO", "OBSERVACOES", r"^Observações da nota: pedido "),
     _p("NCM_FORMATO", "NCM_CEST", r"^NCM deve conter oito dígitos"),
     _p("CEST_FORMATO", "NCM_CEST", r"^CEST deve conter sete dígitos"),
     _p("CEST_INCOMPATIVEL_NCM", "NCM_CEST", r"^CEST \d+ incompatível com NCM"),
@@ -438,7 +449,8 @@ CLASSES_ACHADO = (
     "informação complementar necessária", "alerta informativo", "validação aprovada",
 )
 _ESTRUTURAIS = ("CHAVE_", "GRUPO_", "MODBCST_", "NCM_FORMATO", "CFOP_FORMATO", "GTIN_", "TOTAL_")
-_INDICIOS = ("ST_MODALIDADE_INDICIO", "ST_ENTRADA_SEM_RETENCAO", "PMPF_BASE_DIVERGE", "ALIQUOTA_INTERESTADUAL_DIVERGE")
+_INDICIOS = ("ST_MODALIDADE_INDICIO", "ST_ENTRADA_SEM_RETENCAO", "PMPF_BASE_DIVERGE", "ALIQUOTA_INTERESTADUAL_DIVERGE",
+             "OBSERVACAO_DIVERGE")
 
 
 def classe_de(codigo: str, severidade: str) -> str:
