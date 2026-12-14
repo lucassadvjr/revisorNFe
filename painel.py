@@ -31,6 +31,8 @@ from revisor_fiscal import credenciais
 from revisor_fiscal.models import Nota, Regime
 from revisor_fiscal.historico import Historico, RevisaoDuplicada
 from revisor_fiscal.embeddings import EmbeddingsGemini, EmbeddingsIndisponiveis, EmbeddingsOllama
+from revisor_fiscal.rag.cache import CacheLocal, ClienteComReserva
+from revisor_fiscal.rag.ingestao import COLECAO_ALIAS
 from revisor_fiscal.rag.qdrant import ClienteQdrant, QdrantIndisponivel
 from revisor_fiscal.rag.recuperador import RecuperadorLegislacao
 from revisor_fiscal.llm_analyzer import (
@@ -165,17 +167,60 @@ def _gemini_salvo() -> AnalisadorContextual | None:
     return analisador
 
 
+def _caminho_cache_rag() -> Path:
+    """Cópia local do índice: %LOCALAPPDATA%\\RevisorFiscalSP\\rag no Windows; ~/.cache/revisor-fiscal/rag fora dele."""
+    if os.name == "nt":
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "RevisorFiscalSP"
+    else:
+        base = Path.home() / ".cache" / "revisor-fiscal"
+    return base / "rag" / "legislacao.sqlite3"
+
+
+def _configuracao_qdrant() -> tuple[str, str, str] | None:
+    """(URL, chave de leitura, origem): variáveis de ambiente têm prioridade sobre o perfil Windows."""
+    url, chave = os.environ.get("QDRANT_URL"), os.environ.get("QDRANT_CHAVE_LEITURA")
+    if url and chave:
+        return url, chave, "ambiente"
+    try:
+        salvo = credenciais.carregar_qdrant()
+    except (OSError, ValueError, KeyError, UnicodeError):
+        salvo = None
+    return (*salvo, "perfil") if salvo else None
+
+
+def _cliente_rag() -> ClienteComReserva | None:
+    """Qdrant remoto com a cópia local como reserva; None sem configuração ou com URL inválida."""
+    configuracao = _configuracao_qdrant()
+    if configuracao is None:
+        return None
+    try:
+        return ClienteComReserva(ClienteQdrant(configuracao[0], configuracao[1]), CacheLocal(_caminho_cache_rag()))
+    except (ValueError, OSError, sqlite3.Error):
+        return None
+
+
+def _sincronizar_rag_em_segundo_plano() -> None:
+    """Atualiza a cópia local sem atrasar a abertura do painel; falha só mantém a cópia anterior."""
+    def tarefa() -> None:
+        cliente = _cliente_rag()
+        if cliente and cliente.sincronizar(COLECAO_ALIAS):
+            print(f"Base de legislação: cópia local atualizada ({cliente.cache.versao()}, {cliente.cache.total()} trechos).")
+    Thread(target=tarefa, daemon=True).start()
+
+
 def _recuperador_legislacao(analisador) -> RecuperadorLegislacao | None:
-    """RAG de legislação (docs/rag-qdrant.md): ativo com QDRANT_URL e QDRANT_CHAVE_LEITURA e um Gemini ativo.
+    """RAG de legislação (docs/rag-qdrant.md): ativo com o Qdrant configurado e um Gemini ativo.
 
     A consulta usa a chave do Gemini já autorizada para envio externo; sem Gemini, não há RAG.
     """
-    url, chave = os.environ.get("QDRANT_URL"), os.environ.get("QDRANT_CHAVE_LEITURA")
     gemini = getattr(analisador, "principal", analisador)
-    if not url or not chave or not isinstance(gemini, AnalisadorGemini):
+    if not isinstance(gemini, AnalisadorGemini):
+        return None
+    cliente = _cliente_rag()
+    if cliente is None:
         return None
     try:
-        return RecuperadorLegislacao(ClienteQdrant(url, chave), EmbeddingsGemini(gemini._chave))
+        return RecuperadorLegislacao(cliente, EmbeddingsGemini(gemini._chave))
     except ValueError:
         return None
 
@@ -706,6 +751,9 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if self.path == "/api/configuracao-ia":
             self._json(HTTPStatus.OK, self.configuracao.publica())
             return
+        if self.path == "/api/configuracao-qdrant":
+            self._json(HTTPStatus.OK, self._estado_qdrant())
+            return
         if self.path == "/api/configuracao-tolerancias":
             self._responder_tolerancias()
             return
@@ -1161,6 +1209,50 @@ class PainelHTTP(BaseHTTPRequestHandler):
         self.configuracao.analisador = analisador
         self._json(HTTPStatus.OK, self.configuracao.publica())
 
+    def _estado_qdrant(self) -> dict[str, object]:
+        """Estado público da base de legislação; nunca inclui a chave."""
+        configuracao = _configuracao_qdrant()
+        estado: dict[str, object] = {"configurado": configuracao is not None, "url": None, "origem": None,
+                                     "versao_local": None, "trechos_locais": 0}
+        if configuracao:
+            estado.update(url=configuracao[0], origem=configuracao[2])
+        try:
+            cache = CacheLocal(_caminho_cache_rag())
+            estado.update(versao_local=cache.versao(), trechos_locais=cache.total())
+        except (OSError, sqlite3.Error):
+            pass
+        return estado
+
+    def _salvar_qdrant(self) -> None:
+        """Testa a URL e a chave de leitura no Qdrant e, se responder, guarda no perfil Windows."""
+        if self.headers.get("Content-Type") != "application/json":
+            self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"mensagem": "Envie a configuração em JSON."})
+            return
+        try:
+            tamanho = int(self.headers.get("Content-Length", "0"))
+            if not 0 < tamanho <= 4096:
+                raise ValueError("Tamanho da configuração inválido.")
+            dados = json.loads(self.rfile.read(tamanho))
+            url, chave = str(dados.get("url") or "").strip(), str(dados.get("chave") or "").strip()
+            if not chave or not re.fullmatch(r"[!-~]+", chave):
+                raise ValueError("Informe a chave somente leitura do Qdrant.")
+            versao = ClienteQdrant(url, chave).colecao_do_alias(COLECAO_ALIAS)
+            try:
+                credenciais.salvar_qdrant(url, chave)
+            except OSError as exc:
+                raise ValueError(f"Falha ao salvar a chave protegida no perfil Windows: {exc}") from None
+        except (json.JSONDecodeError, UnicodeError, TypeError, AttributeError):
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "Configuração inválida."})
+            return
+        except QdrantIndisponivel as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": f"Não foi possível usar o Qdrant: {exc}"})
+            return
+        except ValueError as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": str(exc)})
+            return
+        _sincronizar_rag_em_segundo_plano()
+        self._json(HTTPStatus.OK, {**self._estado_qdrant(), "versao_remota": versao})
+
     def _testar_ia(self) -> None:
         """Exercita a configuração ativa com dados sintéticos e o esquema de produção."""
         analisador = self.configuracao.analisador
@@ -1397,6 +1489,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
         simples = {"/api/parametros-parecer": self._salvar_parametros, "/api/tabela-loja": self._importar_tabela_loja,
                    "/api/cenarios": self._sugerir_cenarios, "/api/testar-ia": self._testar_ia,
                    "/api/configuracao-ia": self._salvar_configuracao,
+                   "/api/configuracao-qdrant": self._salvar_qdrant,
                    "/api/configuracao-tolerancias": self._salvar_tolerancias,
                    "/api/bluesoft/importar": self._importar_bluesoft}
         if destino.path in simples:
@@ -1526,6 +1619,10 @@ class PainelHTTP(BaseHTTPRequestHandler):
             try:
                 presentes = {f["codigo"] for f in dados.get("fontes_legais", [])}
                 dados.setdefault("fontes_legais", []).extend(recuperador.buscar(nota, presentes))
+                cliente_rag = getattr(recuperador, "cliente", None)
+                if getattr(cliente_rag, "usou_reserva", False):
+                    dados["aviso_rag"] = ("Qdrant indisponível: trechos de legislação vindos da cópia local "
+                                          f"({cliente_rag.cache.versao()}).")
             except (QdrantIndisponivel, EmbeddingsIndisponiveis) as exc:
                 dados["aviso_rag"] = f"Base de legislação (Qdrant) indisponível: {exc}"
         salvar_historico = self.historico and destino.path == "/api/revisar" and nota.emissao and resultado.status == "revisada"
@@ -1668,6 +1765,7 @@ def main() -> None:
     except (OSError, ValueError, sqlite3.Error) as exc:
         cli.error(str(exc))
     configuracao = ConfiguracaoIA(analisador)
+    _sincronizar_rag_em_segundo_plano()  # cópia local de reserva da base de legislação, se o Qdrant estiver configurado
     handler = partial(
         PainelHTTP, edicoes_cbenef=edicoes, historico=historico,
         base_legal=base_legal, configuracao=configuracao, vetorizador=vetorizador,

@@ -153,7 +153,7 @@ def test_api_configuracao_qdrant_recusa_dados_invalidos(tmp_path, monkeypatch, c
     monkeypatch.setattr(painel.credenciais, "salvar_qdrant", lambda *a: pytest.fail("não deveria salvar"))
     with _painel(tmp_path) as cliente:
         status, resposta = _pedir(cliente, "POST", "/api/configuracao-qdrant", corpo)
-    assert status == 400 and trecho in resposta["erro"]
+    assert status == 400 and trecho in resposta["mensagem"]
 
 
 def test_api_configuracao_qdrant_nao_salva_se_a_conexao_falha(tmp_path, monkeypatch):
@@ -165,4 +165,4 @@ def test_api_configuracao_qdrant_nao_salva_se_a_conexao_falha(tmp_path, monkeypa
     with _painel(tmp_path) as cliente:
         status, resposta = _pedir(cliente, "POST", "/api/configuracao-qdrant",
                                   {"url": "https://c.cloud.qdrant.io", "chave": "k"})
-    assert status == 400 and "recusou a chave" in resposta["erro"]
+    assert status == 400 and "recusou a chave" in resposta["mensagem"]

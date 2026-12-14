@@ -12,11 +12,22 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 
-def _arquivo() -> Path:
+def _arquivo(nome: str = "gemini.json") -> Path:
     if os.name != "nt":
         raise OSError("Salvar a chave neste computador requer Windows.")
     base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(base) / "RevisorFiscalSP" / "gemini.json"
+    return Path(base) / "RevisorFiscalSP" / nome
+
+
+def _gravar(destino: Path, conteudo: str) -> None:
+    """Substitui o arquivo atomicamente."""
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=destino.parent, delete=False, mode="w", encoding="utf8") as tmp:
+        tmp.write(conteudo)
+    try:
+        os.replace(tmp.name, destino)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
 
 
 class _Blob(ctypes.Structure):
@@ -49,13 +60,7 @@ def salvar(chave: str, modelo: str) -> None:
     protegida = base64.b64encode(_dpapi(chave.encode("utf-8"), proteger=True)).decode("ascii")
     conteudo = json.dumps({"versao": 2, "protegida": protegida, "modelo": modelo,
                            "envio_externo_autorizado": True})
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(dir=destino.parent, delete=False, mode="w", encoding="utf8") as tmp:
-        tmp.write(conteudo)
-    try:
-        os.replace(tmp.name, destino)
-    finally:
-        Path(tmp.name).unlink(missing_ok=True)
+    _gravar(destino, conteudo)
 
 
 def carregar() -> tuple[str, str] | None:
@@ -68,3 +73,18 @@ def carregar() -> tuple[str, str] | None:
     dados = json.loads(_arquivo().read_text(encoding="utf8"))
     chave = _dpapi(base64.b64decode(dados["protegida"]), proteger=False).decode("utf-8")
     return chave, dados["modelo"]
+
+
+def salvar_qdrant(url: str, chave: str) -> None:
+    """Guarda a URL do Qdrant e a chave **somente leitura**; só a chave é protegida pelo DPAPI."""
+    destino = _arquivo("qdrant.json")
+    protegida = base64.b64encode(_dpapi(chave.encode("utf-8"), proteger=True)).decode("ascii")
+    _gravar(destino, json.dumps({"versao": 1, "url": url, "protegida": protegida}))
+
+
+def carregar_qdrant() -> tuple[str, str] | None:
+    """Recupera (URL, chave de leitura) salvos pelo mesmo usuário Windows (None se não houver)."""
+    if os.name != "nt" or not _arquivo("qdrant.json").exists():
+        return None
+    dados = json.loads(_arquivo("qdrant.json").read_text(encoding="utf8"))
+    return dados["url"], _dpapi(base64.b64decode(dados["protegida"]), proteger=False).decode("utf-8")
