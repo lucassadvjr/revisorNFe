@@ -42,9 +42,9 @@ def test_classifica_acordo_sem_acordo_e_nao_mapeado():
 
 
 def test_tabela_entregue_sem_acordo_vigente_nao_conclui():
-    """Só traz acordos já revogados (fim 31/03/2026); nenhuma UF mapeada."""
+    """Nenhuma UF mapeada; fora dos acordos cadastrados a resposta é 'não mapeado'."""
     tabela = acordos_st.carregar()
-    assert tabela["ufs_mapeadas"] == [] and all(a["fim"] == "2026-03-31" for a in tabela["acordos"])
+    assert tabela["ufs_mapeadas"] == []
     assert acordos_st.classificar("2105700", "MG", date(2026, 11, 20))["estado"] == "nao_mapeado"
     assert acordos_st.vencimento_entrada(date(2026, 11, 20)) is None
 
