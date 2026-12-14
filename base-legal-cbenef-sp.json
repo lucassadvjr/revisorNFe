@@ -1969,6 +1969,17 @@
   "uf_destinatario": "*"
  },
  {
+  "codigo": "cbenef-SP053500",
+  "cbenef": "SP053500",
+  "dispositivo": "RICMS/SP, Livro II (ST, suspensão, diferimento e pagamento antecipado), art. 350 — cBenef SP053500",
+  "url": "https://www.legisweb.com.br/legislacao/?id=166958",
+  "resumo": "Dispositivo indicado na Tabela cBenef SP para SP053500 (Diferimento · Saídas de produtos agropecuários relacionados no artigo 350 do RICMS): Artigo 3​50 do RICMS. Confira condições e vigência no texto: Art. 350 - O lançamento do imposto incidente nas sucessivas saídas dos produtos a seguir indicados, com exceção das operações previstas no artigo 351-B, fica diferido para o m​​​​​​omento em que ocorrer: (Redação do caput dada pelo Decreto Nº 69366 DE 19/02/2025).",
+  "inicio": "2026-04-06",
+  "fim": null,
+  "uf_emitente": "SP",
+  "uf_destinatario": "*"
+ },
+ {
   "codigo": "cbenef-SP053512",
   "cbenef": "SP053512",
   "dispositivo": "RICMS/SP, Livro II (ST, suspensão, diferimento e pagamento antecipado), art. 351-B — cBenef SP053512",
@@ -2849,6 +2860,39 @@
   "uf_destinatario": "*"
  },
  {
+  "codigo": "cbenef-SP054501",
+  "cbenef": "SP054501",
+  "dispositivo": "RICMS/SP, Livro III (diversas atividades e regimes especiais), art. 450-B — cBenef SP054501",
+  "url": "https://www.legisweb.com.br/legislacao/?id=166959",
+  "resumo": "Dispositivo indicado na Tabela cBenef SP para SP054501 (Diferimento · Saída interna de matéria-prima, produto intermediário e material de embalagem, com destino…): Artigo 450-B do RICMS. Confira condições e vigência no texto: Art. 450-B. O lançamento do imposto incidente na saída interna de matéria-prima, produto intermediário e material de embalagem, com destino a contribuinte beneficiário do Regime Especial Simplificado de Exportação para fabricação de mercadoria a ser exportada, quando o contribuinte fornecedor constar do despacho relativo ao credenciamento, fica diferido para o momento em que ocorrer a entrada no estabelecimento do contribuinte beneficiário (Lei 6.374/1989, art. 8º, XXIV",
+  "inicio": "2026-04-06",
+  "fim": null,
+  "uf_emitente": "SP",
+  "uf_destinatario": "*"
+ },
+ {
+  "codigo": "cbenef-SP054502",
+  "cbenef": "SP054502",
+  "dispositivo": "RICMS/SP, Livro III (diversas atividades e regimes especiais), art. 450-C — cBenef SP054502",
+  "url": "https://www.legisweb.com.br/legislacao/?id=166959",
+  "resumo": "Dispositivo indicado na Tabela cBenef SP para SP054502 (Suspensão · Desembaraço aduaneiro de matéria-prima, produto intermediário e material de embalagem…): Artigo 450-C do RICMS. Confira condições e vigência no texto: Art. 450-C. O lançamento do imposto incidente no desembaraço aduaneiro de matéria-prima, produto intermediário e material de embalagem empregados na fabricação de mercadoria destinada à exportação, quando a importação seja promovida por contribuinte beneficiário do Regime Especial Simplificado de Exportação, fica suspenso por período idêntico ao previsto no regime aduaneiro especial administrado pela Secretaria da Receita Federal, no qual o contribuinte esteja habilitado (Lei ",
+  "inicio": "2026-04-06",
+  "fim": null,
+  "uf_emitente": "SP",
+  "uf_destinatario": "*"
+ },
+ {
+  "codigo": "cbenef-SP054890",
+  "cbenef": "SP054890",
+  "dispositivo": "RICMS/SP, Livro III (diversas atividades e regimes especiais), art. 489 — cBenef SP054890",
+  "url": "https://www.legisweb.com.br/legislacao/?id=166959",
+  "resumo": "Dispositivo indicado na Tabela cBenef SP para SP054890 (Diferimento ou suspensão com amparo em regime especial de ofício no interesse do contribuinte ou do…): Artigo 489 do RICMS. Confira condições e vigência no texto: Art. 489. O Coordenador da Administração Tributária da Secretaria da Fazenda, no interesse do contribuinte ou do fisco, poderá determinar regime especial para o pagamento do imposto, bem como para a emissão de documentos e a escrituração de livros fiscais, aplicável a contribuintes, determinadas categorias, grupos ou setores de quaisquer atividades econômicas ou, ainda, em relação a determinada espécie de fato gerador (Lei 6.374/1989, art. 71). (Redação do artigo dada pelo Dec",
+  "inicio": "2026-04-06",
+  "fim": null,
+  "uf_emitente": "SP",
+  "uf_destinatario": "*"
+ },
+ {
   "codigo": "cbenef-SP058270",
   "cbenef": "SP058270",
   "dispositivo": "RICMS/SP, Livro I (disposições básicas: incidência, não incidência, base de cálculo, alíquotas, crédito), art. 27 — cBenef SP058270",
@@ -2986,6 +3030,17 @@
   "dispositivo": "RICMS/SP, Livro I (disposições básicas: incidência, não incidência, base de cálculo, alíquotas, crédito), art. 7 — cBenef SP070050",
   "url": "https://www.legisweb.com.br/legislacao/?id=166957",
   "resumo": "Dispositivo indicado na Tabela cBenef SP para SP070050 (Não incidência · Saída de mercadoria com destino ao exterior e a prestação que destine serviço ao…): Artigo 7º, V do RICMS. Confira condições e vigência no texto: Art. 7º O imposto não incide sobre (Lei Complementar federal Nº 87/1996, art. 3º, Lei Nº 6.374/1989, art. 4º, na redação da Lei Nº 10.619/2000, art. 1º, III; Convênios ICM Nº 12/1975, ICMS Nº 37/1990, ICMS Nº 124/1993, cláusula primeira, V, 1, e ICMS Nº 113/1996, cláusula primeira, parágrafo único):",
+  "inicio": "2026-04-06",
+  "fim": null,
+  "uf_emitente": "SP",
+  "uf_destinatario": "*"
+ },
+ {
+  "codigo": "cbenef-SP070051",
+  "cbenef": "SP070051",
+  "dispositivo": "RICMS/SP, Livro III (diversas atividades e regimes especiais), art. 447 — cBenef SP070051",
+  "url": "https://www.legisweb.com.br/legislacao/?id=166959",
+  "resumo": "Dispositivo indicado na Tabela cBenef SP para SP070051 (Não incidência · Remessa de mercadoria de produção nacional com destino a armazém alfandegado, para…): Artigos 447 e 448 do RICMS. Confira condições e vigência no texto: Art. 447. À remessa de mercadoria de produção nacional com destino a armazém alfandegado, para depósito sob o regime de Depósito Alfandegado Certificado, nos termos da legislação federal, aplicam-se as disposições da legislação estadual tributária relativas à exportação para o exterior (Convênio ICM nº 2/88, cláusula primeira, \"caput\").",
   "inicio": "2026-04-06",
   "fim": null,
   "uf_emitente": "SP",

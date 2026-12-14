@@ -23,7 +23,7 @@ _DISPOSITIVO = re.compile(
 
 def artigo_do_dispositivo(dispositivo: str) -> str | None:
     """Converte o dispositivo da tabela no código do trecho (RICMS-SP-AnexoII-art39, RICMS-SP-art313-Z20)."""
-    marca = _DISPOSITIVO.match(dispositivo.strip())
+    marca = _DISPOSITIVO.match(re.sub(r"[\u200b\u200c\u200d\ufeff]", "", dispositivo).strip())
     if not marca:
         return None
     numero, anexo = marca.group(1).upper(), marca.group(2)

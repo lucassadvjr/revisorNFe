@@ -18,3 +18,9 @@ def test_livro_iii_sem_notas_editoriais_nem_rodape():
 
 def test_sp070051_vinculado_na_base_legal():
     assert "SP070051" in (RAIZ / "base-legal-cbenef-sp.json").read_text(encoding="utf-8")
+
+
+def test_dispositivo_com_espaco_invisivel():
+    """A Tabela cBenef SP traz 'Artigo 3\\u200b50 do RICMS' no SP053500."""
+    from revisor_fiscal.rag.vincular_cbenef import artigo_do_dispositivo
+    assert artigo_do_dispositivo("Artigo 3​50 do RICMS") == "RICMS-SP-art350"

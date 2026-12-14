@@ -599,3 +599,6 @@ Esta seção basta para outra pessoa (ou outra conta do Claude Code) continuar s
 
 ### Exclusões da ST de 2026 (14/12/2026)
 - `st-exclusoes-sp.json` ganhou 19 linhas extraídas das anotações de revogação do PDF da Portaria CAT 68/2019: anexos inteiros VII, IX, X, XI, XII, XIII, XIV, XV, XVIII, XIX, XX e XXI, e itens avulsos dos Anexos III, XVI, XVII e XXII (SRE 64/2025, 94/2025, 9, 19, 20 e 34/2026; de 01/01 a 01/10/2026). Testes: `tests/test_st_exclusoes_2026.py`. Correção: os CEST 21.044.00, 21.088.00 e 21.098.01 saíram em 01/08/2026 (SRE 19/2026), não em 2027. Pendente: conferir cada ato no DOE; revogações anteriores a 2026 fora do catálogo.
+
+### Livro III do RICMS (14/12/2026)
+- `corpus/ricms-sp/livro_III.txt` (arts. 433 a 489, LegisWeb `?id=166959`): corpus com 1201 trechos; cBenef vinculados 290 de 315 (SP07 completo; SP053500 corrigido — a tabela oficial tem espaço invisível em "Artigo 3​50"). Faltam decretos 63.208/18, 51.597/07, 46.082/01 e Anexos XVII e XXI do RICMS. Avaliação lexical: pass@5 80,0% em 290 perguntas. Reingerir no Qdrant com versão nova.

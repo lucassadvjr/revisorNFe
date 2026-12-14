@@ -1,0 +1,408 @@
+LIVRO III - DAS DIVERSAS ATIVIDADES E DOS REGIMES ESPECIAIS
+TÍTULO I - DO PROCEDIMENTO APLICÁVEL A DIVERSAS ATIVIDADES
+CAPÍTULO I - DAS OPERAÇÕES REALIZADAS FORA DO ESTABELECIMENTO, INCLUSIVE POR MEIO DE VEÍCULO
+SEÇÃO I - DAS OPERAÇÕES REALIZADAS POR CONTRIBUINTE DE OUTRO ESTADO
+Art. 433. Na entrega, a ser realizada em território paulista, de mercadoria proveniente de outro Estado, sem destinatário certo, o imposto será calculado mediante aplicação da alíquota vigente para as operações internas sobre o valor da mercadoria transportada, e recolhido no primeiro município paulista por onde transitar, deduzido o valor do imposto cobrado na origem até a importância resultante da aplicação da alíquota vigente para as operações interestaduais realizadas entre contribuintes sobre o valor da mercadoria indicado no documento fiscal (Lei nº 6.374/1989, arts. 60, I, e 61, e V Convênio do Rio de Janeiro, de 16.10.68, cláusula 1ª).
+§ 1º Esse recolhimento poderá ser feito antecipadamente em outro Estado por meio de guia nacional de recolhimento, aprovada por acordo celebrado entre os Estados.
+§ 2º A mercadoria proveniente de outro Estado, sem documentação comprobatória de seu destino, presume-se destinada a entrega neste Estado, hipótese em que o imposto será devido pelo seu valor total, sem qualquer dedução.
+§ 3º Na entrega de mercadoria por preço superior ao que tiver servido de base de cálculo, será devido o imposto sobre a diferença, a ser pago em qualquer município paulista.
+§ 4º Poderá a Secretaria da Fazenda determinar que o imposto a ser recolhido seja calculado com base em valor estimado, dispensada, nesta hipótese, a aplicação do disposto no parágrafo anterior.
+SEÇÃO II - DAS OPERAÇÕES REALIZADAS POR CONTRIBUINTE DESTE ESTADO
+Art. 434. As operações realizadas fora do estabelecimento, por contribuinte deste Estado, com mercadorias não sujeitas à substituição tributária, deverão ser efetuadas conforme disciplina específica estabelecida pela Secretaria da Fazenda, que também será aplicada, no que couber, às operações internas realizadas por contribuintes optantes pelo Regime Especial Unificado de Arrecadação de Tributos e Contribuições devidos pelas Microempresas e Empresas de Pequeno Porte - "Simples Nacional". (Redação do artigo dada pelo Decreto Nº 61084 DE 29/01/2015).
+(Revogado pelo Decreto Nº 61084 DE 29/01/2015):
+Art. 434-A. O disposto nesta seção aplica-se, no que couber, às operações internas efetuadas por contribuintes optantes do Regime Especial Unificado de Arrecadação de Tributos e Contribuições devidos pelas Microempresas e Empresas de Pequeno Porte - "Simples Nacional". (Artigo acrescentado pelo Decreto Nº 52104 DE 29/08/2007).
+CAPÍTULO II - DOS FEIRANTES E AMBULANTES
+Art. 435. O feirante e o ambulante manterão em seu poder, onde estiverem exercendo atividade comercial (Lei nº 6.374/1989, art. 67, § 1º):
+I - as 1ªs vias dos documentos fiscais relativos à aquisição das mercadorias que detiver;
+II - os impressos de documentos fiscais em uso.
+Parágrafo único. O disposto neste artigo, salvo disposição em contrário, não dispensa o contribuinte do cumprimento das demais obrigações.
+Art. 436. Os livros fiscais, bem como os documentos e papéis relacionados com o imposto, não arrolados no artigo anterior, poderão permanecer na residência do contribuinte (Lei nº 6.374/1989, art. 67, § 5º).
+CAPÍTULO III - DAS VENDAS A PRAZO
+Art. 437. A pessoa que apresentar duplicata ou promissória rural a qualquer estabelecimento de crédito para cobrança, desconto, caução, custódia ou apresentação a quem o deva assinar, fica obrigada a extrair uma relação, em 2 (duas) vias, em que conste, com respeito a cada título:
+I - o número e a data da emissão;
+II - o nome e o endereço do emitente e os do sacado;
+III - o valor do título e a data do vencimento.
+§ 1º Uma das vias da relação será entregue ao estabelecimento de crédito, ficando a outra, visada por este, em poder do interessado para exibição ao Fisco.
+§ 2º A relação poderá ser feita em impresso do próprio estabelecimento de crédito, desde que contenha os requisitos mínimos previstos neste artigo.
+Art. 438. A duplicata ou triplicata deverá conter o número de inscrição do contribuinte que a emitir e na fatura constará, ainda, o número do documento fiscal correspondente à operação realizada.
+CAPÍTULO IV - DAS OPERAÇÕES QUE ANTECEDEM A EXPORTAÇÃO
+(Redação da seção dada pelo Decreto Nº 68706 DE 23/07/2024):
+SEÇÃO I - DOS PROCEDIMENTOS DO ESTABELECIMENTO REMETENTE
+Art. 439. Na remessa de mercadoria com fim específico de exportação, nos termos do item 1 do § 1º do artigo 7º, o estabelecimento remetente deverá emitir Nota Fiscal Eletrônica - NF-e, modelo 55, contendo, além dos demais requisitos previstos na legislação, as seguintes indicações (Convênio ICMS 84/09):
+I - no campo “CFOP”, o código 5.501, 5.502, 6.501 ou 6.502, conforme o caso;
+II - nos campos próprios, os dados do local da entrega, quando o adquirente determinar a entrega da mercadoria em local diverso de seu estabelecimento;
+III - o código de classificação da mercadoria na Nomenclatura Comum do Mercosul - NCM/SH e a correspondente quantidade na unidade de medida adotada no comércio exterior.
+Art. 440. Na remessa de mercadoria para formação de lote em recintos alfandegados localizados neste ou em outro Estado para posterior exportação, o estabelecimento remetente deverá emitir Nota Fiscal Eletrônica - NF-e, modelo 55, em seu próprio nome, sem destaque do valor do imposto, contendo, além dos demais requisitos previstos na legislação (Convênio ICMS 83/06):
+I - a indicação, como natureza da operação, “Remessa para Formação de Lote para Posterior Exportação”;
+II - a indicação de não-incidência do imposto, por se tratar de saída de mercadoria com destino ao exterior;
+III - nos campos próprios destinados ao local de entrega, a identificação e o endereço do recinto alfandegado onde serão formados os lotes para posterior exportação;
+IV - no campo “CFOP”, o código 5.504, 5.505, 6.504 ou 6.505, conforme o caso;
+V - o código de classificação da mercadoria na Nomenclatura Comum do Mercosul - NCM/SH e a correspondente quantidade na unidade de medida adotada no comércio exterior.
+(Redação da seção dada pelo Decreto Nº 68706 DE 23/07/2024):
+SEÇÃO II - DOS PROCEDIMENTOS NA EXPORTAÇÃO
+Art. 441. O estabelecimento que promover exportação direta de mercadoria ao exterior deverá, por ocasião da exportação:
+I - emitir Nota Fiscal Eletrônica - NF-e, modelo 55, em nome do adquirente situado no exterior, na qual deverá constar, além dos demais requisitos previstos na legislação:
+a) no campo “Natureza da Operação”: “Exportação Direta”;
+b) a indicação de não-incidência do imposto, por se tratar de saída de mercadoria com destino ao exterior;
+c) nos campos próprios destinados ao local de entrega, a indicação do local de onde sairão fisicamente as mercadorias para o exterior;
+d) no campo identificador de local de destino da operação: “operação com exterior”;
+e) no campo “CFOP”, o código específico para a operação de exportação direta, conforme o caso;
+f) o código de classificação da mercadoria na Nomenclatura Comum do Mercosul - NCM/SH e a correspondente quantidade na unidade de medida adotada no comércio exterior;
+II - informar nos campos específicos da Declaração Única de Exportação - DU-E, se for o caso:
+a) a chave de acesso das Notas Fiscais Eletrônicas - NF-es relativas à exportação;
+b) a quantidade, na unidade de medida adotada no comércio exterior, da mercadoria que estiver sendo efetivamente exportada.
+Art. 442. Na exportação direta em que o adquirente da mercadoria, situado no exterior, determinar que essa mercadoria seja destinada diretamente a outra empresa, situada em país diverso, o estabelecimento exportador deverá, por ocasião da exportação da mercadoria, emitir a Nota Fiscal Eletrônica - NF-e, modelo 55, que documentará a remessa da mercadoria para o exterior em nome do adquirente, situado no exterior, na qual deverá constar, além dos demais requisitos previstos na legislação (Convênio ICMS 59/07):
+I - no campo “Natureza da Operação”: "Operação de exportação direta";
+II - no campo “CFOP”: o código 7.101 ou 7.102, conforme o caso;
+III - no campo “Informações Complementares”: dados do destinatário onde será entregue a mercadoria por solicitação do adquirente.
+Parágrafo único - Por ocasião do transporte, o estabelecimento exportador deverá emitir Nota Fiscal Eletrônica - NF-e, modelo 55, relativa à saída de remessa de exportação em nome do destinatário situado em país diverso daquele do adquirente, na qual deverá constar, além dos demais requisitos previstos na legislação:
+1 - no campo “Natureza da Operação”: "Remessa por conta e ordem";
+2 - no campo “CFOP”: o código 7.949;
+3 - no campo destinado à NF-e referenciada, a chave de acesso da Nota Fiscal Eletrônica - NF-e emitida nos termos do “caput” deste artigo.
+Art. 443. Por ocasião da exportação, o estabelecimento que receber mercadoria com fim específico de exportação, nos termos do item 1 do § 1º do artigo 7º, ao remeter essa mercadoria para o exterior deverá (Convênio ICMS 84/09):
+I - emitir Nota Fiscal Eletrônica - NF-e, modelo 55, relativa à saída para o exterior, na qual deverá conter, além dos demais requisitos previstos na legislação:
+a) no campo “CFOP”, o código 7.501;
+b) o mesmo código de classificação da mercadoria na Nomenclatura Comum do Mercosul - NCM/SH constante no documento fiscal emitido pelo estabelecimento remetente;
+c) a mesma unidade de medida constante no documento fiscal emitido pelo estabelecimento remetente da mercadoria com fim específico de exportação;
+d) nos campos destinados ao controle de exportação, individualizado por item de mercadoria, a chave de acesso da Nota Fiscal Eletrônica - NF-e relativa à remessa com fim específico de exportação e a quantidade da mercadoria a ser efetivamente exportada, na unidade de medida adotada no comércio exterior;
+e) no campo destinado a documentos fiscais referenciados, a chave de acesso da Nota Fiscal Eletrônica - NF-e relativa às mercadorias recebidas com fim específico de exportação;
+II - informar nos campos específicos da Declaração Única de Exportação - DU-E, se for o caso:
+a) a chave de acesso das Notas Fiscais Eletrônicas - NF-es relativas às mercadorias recebidas com fim específico de exportação;
+b) a quantidade, na unidade de medida adotada no comércio exterior, da mercadoria que estiver sendo efetivamente exportada.
+Art. 444. Por ocasião da exportação de mercadoria remetida para formação de lote em recintos alfandegados localizados neste ou em outro Estado, o estabelecimento remetente de que trata o artigo 440 deverá (Convênio ICMS 83/06):
+I - emitir Nota Fiscal Eletrônica - NF-e, modelo 55, relativa à entrada simbólica em seu próprio nome, sem destaque do valor do imposto, na qual deverá constar, além dos demais requisitos previstos na legislação:
+a) como natureza da operação, “Retorno Simbólico de Mercadoria Remetida para Formação de Lote e Posterior Exportação”;
+b) no campo “CFOP”, o código 1.505, 1.506, 2.505 ou 2.506, conforme o caso;
+c) o código de classificação da mercadoria na Nomenclatura Comum do Mercosul - NCM/SH e a quantidade a ser efetivamente exportada na unidade de medida adotada no comércio exterior;
+d) no campo destinado à NF-e referenciada, a chave de acesso das Notas Fiscais Eletrônicas - NF-es emitidas nos termos do artigo 440 relativas às remessas para formação de lote;
+II - emitir Nota Fiscal Eletrônica - NF-e, modelo 55, relativa à saída para o exterior, na qual deverá constar, além dos demais requisitos previstos na legislação:
+a) a indicação de não-incidência do imposto, por se tratar de saída de mercadoria com destino ao exterior;
+b) o local de onde sairão fisicamente as mercadorias;
+c) no campo destinado à NF-e referenciada, a chave de acesso das Notas Fiscais Eletrônicas - NF-es emitidas nos termos do artigo 440, relativas às remessas para formação de lote.
+d) o código de classificação da mercadoria na Nomenclatura Comum do Mercosul - NCM/SH e a quantidade a ser efetivamente exportada na unidade de medida adotada no comércio exterior;
+e) no campo “CFOP”, o código 7.504;
+III - informar nos campos específicos da Declaração Única de Exportação - DU-E, se for o caso:
+a) a chave de acesso das Notas Fiscais Eletrônicas - NF-es relativas à remessa para formação de lote;
+b) a quantidade, na unidade de medida adotada no comércio exterior, da mercadoria que estiver sendo efetivamente exportada.
+Parágrafo único - Na hipótese de formação de lote com mercadorias remetidas com fim específico de exportação deverá ser informado:
+1 - na Nota Fiscal Eletrônica - NF-e relativa à saída para o exterior, prevista no inciso II:
+a) no campo destinado à NF-e referenciada, também a chave de acesso das Notas Fiscais Eletrônicas - NF-es relativas à remessa das mercadorias com fim específico de exportação;
+b) no campo “CFOP”, o código 7.501;
+2 - nos campos específicos da Declaração Única de Exportação - DU-E, se for o caso, também a chave de acesso das Notas Fiscais Eletrônicas - NF-es relativas à remessa das mercadorias com fim específico de exportação.
+(Artigo acrescentado pelo Decreto Nº 68743 DE 06/08/2024):
+Art. 444-A - No momento da saída de produtos destinada a uso ou consumo de bordo, em embarcações ou aeronaves exclusivamente em tráfego internacional com destino ao exterior, nos termos do item 2 do § 1º do artigo 7º, o estabelecimento exportador, responsável pela saída equiparada à exportação, deverá (Convênio ICMS 55/21):
+I - emitir Nota Fiscal Eletrônica - NF-e, modelo 55, contendo, além dos demais requisitos exigidos pela legislação, no campo CFOP, o código 7.552, exceto quando se tratar de operações com combustíveis, hipótese em que o código será o 7.667, e, no campo de dados adicionais, a expressão “Procedimento previsto no Convênio ICM 12/75”;
+II - registrar a Declaração Única de Exportação - DU-E para o correspondente despacho aduaneiro da operação junto à Receita Federal do Brasil - RFB.
+Art. 444-B - Nas operações de exportação em consignação, realizadas via e-commerce e destinadas a instituições e intermediadores comerciais situados no exterior, o exportador deverá observar os procedimentos estabelecidos no Ajuste SINIEF 25/24, de 6 de dezembro de 2024. (Artigo acrescentado pelo Decreto Nº 70220 DE 17/12/2025).
+(Redação da seção dada pelo Decreto Nº 68706 DE 23/07/2024):
+SEÇÃO III - DA NÃO EFETIVAÇÃO DA EXPORTAÇÃO
+Art. 445. O estabelecimento remetente deste Estado fica obrigado ao recolhimento do imposto devido, com observância do disposto no artigo 5º, em relação às saídas previstas nos itens 1 e 3 do § 1º do artigo 7º e no artigo 440 nos casos em que não se efetivar a exportação, ressalvada a hipótese do § 4º (Lei 6.374/89, arts. 6°e 59, Convênio ICMS 83/06 e Convênio ICMS 84/09):
+I – no prazo máximo de 180 (cento e oitenta) dias contados:
+a) da data da saída da mercadoria do seu estabelecimento, tratando-se de saídas previstas nos itens 1 e 3 do § 1° do artigo 7°;
+b) da data da emissão da primeira Nota Fiscal Eletrônica - NF-e, modelo 55, relativa à remessa para formação do lote, tratando-se de saídas previstas no artigo 440;
+II - em razão de perda, extravio, furto, roubo, ou perecimento da mercadoria, qualquer que seja a causa;
+III - em virtude de reintrodução da mercadoria no mercado interno, ressalvado o disposto no § 2°;
+IV - em razão de descaracterização da mercadoria remetida, por ter sido submetida a novo processo de industrialização.
+§ 1º - O recolhimento por guia de recolhimentos especiais será efetuado:
+1 - dentro do prazo de 15 (quinze) dias, contados da data da ocorrência do fato, nas hipóteses dos incisos I, II e IV;
+2 - na data em que for efetuada a operação, na hipótese do inciso III.
+§ 2º - O recolhimento do imposto não será exigido:
+1 - quando comprovado o efetivo retorno da mercadoria ao estabelecimento remetente, no prazo previsto no inciso I;
+2 - na transmissão da propriedade de mercadoria depositada sob regime aduaneiro de exportação, efetuada pelo estabelecimento remetente para qualquer das pessoas mencionadas no § 1º do artigo 7º, desde que a mercadoria permaneça em entreposto até a efetiva exportação e seja respeitado o prazo previsto no inciso I;
+3 - se o pagamento do débito fiscal tiver sido efetuado pelo destinatário que tiver recebido a mercadoria com fim específico de exportação.
+§ 3º - O armazém alfandegado ou o entreposto aduaneiro deverão exigir o comprovante do recolhimento do imposto para a liberação da mercadoria, sempre que ocorrer hipótese prevista no “caput”, devendo manter cópia à disposição do fisco, observado o prazo fixado no artigo 202.
+§ 4º - A empresa comercial exportadora que houver adquirido mercadorias com fim específico de exportação de contribuinte sujeito às normas do Regime Especial Unificado de Arrecadação de Tributos e Contribuições devidos pelas Microempresas e Empresas de Pequeno Porte - Simples Nacional fica obrigado ao recolhimento do imposto devido pelo estabelecimento remetente, com observância do disposto no artigo 5º, na hipótese de não se efetivar a exportação no prazo previsto na alínea “a” do inciso I.
+Art. 446. O estabelecimento exportador deste Estado fica obrigado ao recolhimento do imposto devido, com observância do disposto no artigo 5º, em relação às saídas previstas no inciso V do artigo 7º, nos casos em que não se efetivar a exportação:
+I – no prazo máximo de 180 (cento e oitenta) dias contados da emissão do documento fiscal de que trata o inciso I do artigo 441;
+II - em razão de perda, extravio, furto, roubo, ou perecimento da mercadoria, qualquer que seja a causa;
+III - em virtude de reintrodução da mercadoria no mercado interno, ressalvado o disposto no § 2°.
+§ 1º - O recolhimento por guia de recolhimentos especiais será efetuado:
+1 - dentro do prazo de 15 (quinze) dias, contados da data da ocorrência do fato, nas hipóteses dos incisos I e II;
+2 - na data em que for efetuada a operação, na hipótese do inciso III.
+§ 2º - O recolhimento do imposto não será exigido quando comprovado o efetivo retorno da mercadoria ao estabelecimento exportador no prazo previsto no inciso I.
+§ 3º - Tratando-se das saídas referidas no item 2 do §1º do artigo 7º, aplica-se o disposto neste artigo na hipótese da falta do registro do evento de averbação na NF-e de que trata o inciso I do artigo 444-A, após o prazo de 60 (sessenta dias) a contar da sua emissão (Convênio ICMS 55/21). (Parágrafo acrescentado pelo Decreto Nº 68743 DE 06/08/2024).
+Art. 446-A. Sem prejuízo da verificação, a qualquer tempo, da regularidade das operações realizadas, somente se considera:
+I - efetivada a exportação, quando, cumulativamente, houver:
+a) a efetiva transposição de fronteira das mercadorias exportadas;
+b) a averbação da exportação das mercadorias pela autoridade competente, em respectiva declaração de exportação e, na hipótese de exportação processada por meio da Declaração Única de Exportação - DU-E, o registro do evento de averbação nos documentos fiscais relativos à operação;
+II - efetivamente exportada, apenas a quantidade e os itens de mercadorias constantes na averbação e, no caso de exportação processada por meio da Declaração Única de Exportação - DU-E, contemplados no evento de averbação registrado nos documentos fiscais relativos à exportação.
+Art. 446-B - Será admitida a diferença a menor no volume, até o limite de 0,5% (cinco décimos por cento), apurada em conferência física realizada antes e após o transporte para formação de lote para exportação, constatada nos despachos aduaneiros de operações com sucos de frutas, classificados na posição 2009 da Nomenclatura Comum do Mercosul - NCM. (Artigo acrescentado pelo Decreto Nº 70619 DE 13/05/2026).
+SEÇÃO IV - A MERCADORIA SOB REGIME DE DEPÓSITO ALFANDEGADO CERTIFICADO
+Art. 447. À remessa de mercadoria de produção nacional com destino a armazém alfandegado, para depósito sob o regime de Depósito Alfandegado Certificado, nos termos da legislação federal, aplicam-se as disposições da legislação estadual tributária relativas à exportação para o exterior (Convênio ICM nº 2/88, cláusula primeira, "caput").
+Art. 448. Considerar-se-á efetivado o embarque e ocorrida a exportação no momento em que a mercadoria for admitida no regime, com a emissão do Certificado de Depósito Alfandegado (CDA) (Convênio ICM nº 2/88, cláusula primeira, § 1º).
+Art. 449. Sem prejuízo das demais exigências deste Regulamento, deverá o remetente (Lei nº 6.374/1989, art. 67, § 1º, e Convênio ICM nº 2/88, cláusula terceira):
+I - fazer constar na Nota Fiscal:
+a) os dados identificativos do estabelecimento depositário;
+b) a expressão "Depósito Alfandegado Certificado - Convênio ICM nº 2/88";
+(Revogado pelo Decreto Nº 68706 DE 23/07/2024):
+II - obter, na repartição fiscal a que estiver vinculado, visto na Nota Fiscal, mediante exibição do comprovante de exportação, antes de iniciada a remessa para o armazém alfandegado.
+Art. 450. As disposições desta seção não prevalecerão no caso de reintrodução no mercado interno, por abandono, da mercadoria que tiver saído do estabelecimento vendedor com isenção ou não-incidência (Lei nº 6.374/1989, arts. 36 e 59, e Convênio ICM nº 2/88, cláusula primeira, §§ 2º e 3º).
+§ 1º O adquirente da mercadoria recolherá, mediante guia de recolhimentos especiais, o imposto devido a este Estado sobre o valor de saída do estabelecimento vendedor, com aplicação da alíquota que seria utilizada naquela saída.
+§ 2º O comprovante do pagamento previsto no parágrafo anterior será exibido à repartição aduaneira, por ocasião do desembaraço.
+§ 3º Realizado o leilão da mercadoria abandonada, o imposto recolhido nos termos deste artigo será abatido do imposto devido pelo arrematante na aquisição.
+(Seção acrescentada pelo Decreto Nº 48957 DE 21/09/2004):
+SEÇÃO V - DO REGIME ESPECIAL SIMPLIFICADO DE EXPORTAÇÃO
+(Redação do artigo dada pelo Decreto Nº 49778 DE 18/07/2005):
+Art. 450-A. O Regime Especial Simplificado de Exportação, previsto nesta seção, poderá ser concedido a contribuinte localizado neste Estado que, devidamente credenciado perante a Secretaria da Fazenda, adquirir matéria-prima, produto intermediário e material de embalagem para serem integrados no processo de fabricação de mercadoria destinada à exportação (Lei 6.374/1989, artigos 8º, XXIV, § 10, e 59)
+§ 1º O regime especial a que se refere o "caput" deste artigo aplica-se, alternativamente, a contribuinte:
+1 - habilitado em um dos seguintes regimes aduaneiros especiais administrados pela Secretaria da Receita Federal, que prevêem a suspensão do pagamento de tributos federais:
+a) Regime Aduaneiro Especial de Entreposto Industrial sob Controle Informatizado (RECOF);
+b) Regime Especial de Entreposto Aduaneiro na Importação e na Exportação, na modalidade de regime comum, restrito às operações de industrialização;
+c) Regime Aduaneiro Especial de Entreposto Industrial sob Controle Informatizado do Sistema Público de Escrituração Digital (RECOF-SPED). (Alínea acrescentada pelo Decreto Nº 68706 DE 23/07/2024).
+2 - qualificado como empresa preponderantemente exportadora mediante ato declaratório executivo, expedido pela Secretaria da Receita Federal, que possibilite a suspensão do pagamento dos tributos federais.
+§ 2º O Regime Especial Simplificado de Exportação condiciona-se a que:
+1 - o contribuinte interessado:
+a) esteja habilitado em um dos regimes aduaneiros especiais administrados pela Secretaria da Receita Federal, indicados no item 1 do § 1º ou registrado como empresa preponderantemente exportadora;
+b) esteja previamente credenciado perante a Secretaria da Fazenda, nos termos de disciplina por ela estabelecida;
+c) integre a matéria-prima, produto intermediário e material de embalagem adquiridos com suspensão ou diferimento do imposto na fabricação de mercadoria a ser por ele exportada;
+2 - a Secretaria da Fazenda tenha livre e permanente acesso a sistema informatizado de controle exigido pela Secretaria da Receita Federal;
+3 - sejam regularmente cumpridos os procedimentos de controle estabelecidos pela Secretaria da Fazenda.
+Art. 450-B. O lançamento do imposto incidente na saída interna de matéria-prima, produto intermediário e material de embalagem, com destino a contribuinte beneficiário do Regime Especial Simplificado de Exportação para fabricação de mercadoria a ser exportada, quando o contribuinte fornecedor constar do despacho relativo ao credenciamento, fica diferido para o momento em que ocorrer a entrada no estabelecimento do contribuinte beneficiário (Lei 6.374/1989, art. 8º, XXIV, e § 10, na redação da Lei 9.176/95, art. 1º, I). (Redação do artigo dada pelo Decreto Nº 52016 DE 27/07/2007).
+Art. 450-C. O lançamento do imposto incidente no desembaraço aduaneiro de matéria-prima, produto intermediário e material de embalagem empregados na fabricação de mercadoria destinada à exportação, quando a importação seja promovida por contribuinte beneficiário do Regime Especial Simplificado de Exportação, fica suspenso por período idêntico ao previsto no regime aduaneiro especial administrado pela Secretaria da Receita Federal, no qual o contribuinte esteja habilitado (Lei 6.374/1989, art. 59).
+Parágrafo único. A suspensão prevista neste artigo condiciona-se a que o desembarque e o desembaraço da matéria-prima, do produto intermediário e do material de embalagem importados do exterior sejam realizados neste Estado.
+Art. 450-D. O lançamento do imposto deverá ser efetuado pelo estabelecimento quando ocorrerem as seguintes hipóteses:
+I - exportação:
+a) da mercadoria resultante do processo de fabricação no qual tenham sido integrados a matéria-prima, produto intermediário e material de embalagem adquiridos sob amparo do regime previsto nesta seção;
+b) da matéria-prima, produto intermediário ou material de embalagem no mesmo estado em que foram importados ou adquiridos no mercado interno;
+c) de resíduo ou subproduto do processo industrial. (Inciso acrescentado pelo Decreto Nº 48957 DE 21/09/2004).
+II - saída interna ou interestadual:
+a) da mercadoria resultante do processo de fabricação no qual tenham sido integrados a matéria-prima, produto intermediário e material de embalagem adquiridos sob amparo do regime previsto nesta seção;
+b) da matéria-prima, produto intermediário ou material de embalagem no estado em que foram importados;
+c) de resíduo ou subproduto do processo industrial;
+III - perecimento, roubo, furto ou extravio da matéria-prima, produto intermediário ou material de embalagem, adquiridos sob amparo do regime ou da mercadoria resultante do processo de fabricação no qual tenham sido integrados a matéria-prima, produto intermediário ou material de embalagem; (Redação do inciso dada pelo Decreto Nº 49909 DE 22/08/2005).
+IV - decurso do prazo previsto no regime aduaneiro especial administrado pela Secretaria da Receita Federal, caso o contribuinte beneficiário do regime não promova a saída da mercadoria fabricada ou da matéria-prima, produto intermediário ou material de embalagem no mesmo estado em que foram adquiridos;
+V - cancelamento da habilitação ou desabilitação do contribuinte do regime aduaneiro especial administrado pela Secretaria da Receita Federal; (Redação do inciso dada pelo Decreto Nº 49909 DE 22/08/2005).
+VI - descredenciamento do contribuinte do Regime Especial Simplificado de Exportação pela Secretaria da Fazenda.
+(Redação do parágrafo dada pelo Decreto Nº 49909 DE 22/08/2005):
+Parágrafo único. O imposto devido deverá ser lançado na data de ocorrência das hipóteses previstas no "caput", sendo que:
+1 - na hipótese do inciso I, deverá ser observado o disposto nos artigos 428 e 429 deste regulamento;
+2 - nas hipóteses dos incisos II e III, deverá ser recolhido por meio de Guia de Arrecadação Estadual - GARE-ICMS;
+3 - nas hipóteses dos incisos IV, V e VI deverá ser recolhido por meio de Guia de Arrecadação Estadual - GARE-ICMS, acrescido de multa e demais acréscimos legais calculados desde a data do desembaraço aduaneiro.
+(Redação do artigo dada pelo Decreto Nº 49909 DE 22/08/2005):
+Art. 450-E. Relativamente a resíduos, subprodutos e perdas do processo industrial, deverá ser observado o seguinte, para fins desta seção: (Redação dada pelo Decreto Nº 61720 DE 17/12/2015).
+(Redação do inciso dada pelo Decreto Nº 61720 DE 17/12/2015):
+I - os resíduos e subprodutos do processo industrial que se prestarem à utilização econômica deverão ser:
+a) exportados;
+b) destinados para consumo no mercado interno, hipótese em que será devido o imposto relativo à operação de saída;
+c) destruídos, às expensas do beneficiário do regime;
+II - para a perda do processo industrial, assim entendida a redução quantitativa de estoque de matéria-prima, produto intermediário ou material de embalagem que, por motivo de deterioração ou defeito de fabricação, tornaram-se inúteis para utilização produtiva, ou que foram inutilizadas acidentalmente no processo produtivo, fica estabelecido o percentual máximo de tolerância de 1% (um por cento). (Redação do inciso dada pelo Decreto Nº 61720 DE 17/12/2015).
+Parágrafo único. O imposto devido, correspondente às perdas que excederem o percentual de tolerância fixado no inciso II, deverá ser recolhido por meio de Guia de Arrecadação Estadual - GARE-ICMS.
+Art. 450-F. Será descredenciado do Regime Especial Simplificado de Exportação, nos termos de disciplina estabelecida pela Secretaria da Fazenda e a partir da data da ocorrência das hipóteses a seguir indicadas, o contribuinte que:
+I - for desabilitado do regime aduaneiro especial administrado pelo Secretaria da Receita Federal ou deixar de atender as condições previstas no § 2º do artigo 450-A;
+II - não efetuar a entrega de declarações e informações econômico - fiscais ou deixar de cumprir qualquer outro controle estabelecido pela Secretaria da Fazenda;
+III - deixar de observar o disposto nesta seção e na disciplina estabelecida pela Secretaria da Fazenda;
+IV - deixar de cumprir a obrigação principal.
+Parágrafo único. O contribuinte descredenciado poderá voltar a ser beneficiário do regime, a critério do fisco, decorrido o prazo de 1 (um) ano da data do ato do descredenciamento, desde que:
+1 - tenha cumprido todas as obrigações principal e acessórias relativas às operações realizadas durante o período de descredenciamento;
+2 - atenda as condições previstas no § 2º do artigo 450-A.
+Art. 450-G. A Nota Fiscal relativa à entrada da mercadoria importada com suspensão do imposto deverá ser emitida sem destaque do imposto e conterá, além dos demais requisitos, a referência ao número do ato concessivo do regime e a expressão "Importação amparada pelo Regime Especial Simplificado de Exportação", no campo "Informações Complementares".
+Art. 450-H. A Nota Fiscal relativa à saída de mercadoria destinada a contribuinte beneficiário do regime, sob amparo do diferimento, deverá ser emitida sem destaque do imposto e conter, além dos demais requisitos, os seguintes dados no campo "Informações Complementares":
+I - o número do ato concessivo do regime de que é titular o destinatário da mercadoria;
+II - a expressão "Operação sujeita ao diferimento do ICMS com amparo no Regime Especial Simplificado de Exportação - artigo 450-B do RICMS. (Redação do inciso dada pelo Decreto Nº 49909 DE 22/08/2005).
+Art. 450-I. A Nota Fiscal relativa à saída da mercadoria para o exterior deverá conter, no campo "Informações Complementares", a expressão "Operação amparada pelo Regime Especial Simplificado de Exportação" e o número do ato concessivo.
+CAPÍTULO V - DOS ARMAZÉNS GERAIS E DOS DEPÓSITOS FECHADOS
+Art. 451. Nas operações realizadas com armazém-geral e depósito fechado, será observada a disciplina estabelecida no Anexo VII.
+CAPÍTULO VI - DA DEVOLUÇÃO E DO RETORNO DE MERCADORIA
+Art. 452. O estabelecimento que receber, inclusive em virtude de garantia ou troca, mercadoria devolvida por produtor ou por qualquer pessoa natural ou jurídica não contribuinte ou não obrigada à emissão de documento fiscal poderá creditar-se do imposto debitado por ocasião da saída da mercadoria, desde que haja prova cabal da devolução, devendo ser observado o disposto em disciplina estabelecida pela Secretaria da Fazenda e Planejamento (Lei nº 6.374/1989 , arts. 38 , § 4º, e 67, § 1º, e Convênio de 15.12.1970 - SINIEF, art. 54, § 3º). (Redação do caput dada pelo Decreto Nº 67761 DE 20/06/2023).
+I - haja prova cabal da devolução;
+II - o retorno se verifique:
+a) dentro do prazo de 45 (quarenta e cinco) dias, contados da data de saída da mercadoria, tratando-se de devolução para troca;
+b) dentro do prazo determinado no documento respectivo, tratando-se de devolução em virtude de garantia.
+§ 1º Para efeito do disposto neste artigo, considera-se:
+1 - garantia, a obrigação assumida pelo remetente ou fabricante de substituir ou consertar a mercadoria, se esta apresentar defeito;
+2 - troca, a substituição de mercadoria por uma ou mais da mesma espécie ou de espécie diversa, desde que de valor não inferior ao da substituída.
+§ 2º O estabelecimento recebedor deverá:
+1 - emitir Nota Fiscal, mencionando o número e a série, a data da emissão e valor do documento fiscal original, bem como a identificação da pessoa que promover a devolução, mencionando a espécie e o número do respectivo documento de identidade;
+2 - registrar a Nota Fiscal prevista no item anterior no livro Registro de Entradas, consignando os respectivos valores nas colunas "ICMS - Valores Fiscais - Operações ou Prestações com Crédito do Imposto.
+§ 3º A Nota Fiscal prevista no parágrafo anterior servirá para acompanhar a mercadoria em seu retorno ao estabelecimento de origem.
+§ 4º Na devolução efetuada por produtor, será emitida Nota Fiscal de Produtor para acompanhar a mercadoria em seu transporte, hipótese em que o estabelecimento de origem emitirá Nota Fiscal relativa à entrada da mercadoria em seu estabelecimento para o registro da operação.
+Art. 453. O estabelecimento que receber, em retorno, mercadoria por qualquer motivo não entregue ao destinatário, deverá (Lei nº 6.374/1989, art. 67, § 1º, e Convênio de 15.12.70 - SINIEF, art. 54, § 3º, na redação do Ajuste SINIEF nº 3/94, cláusula primeira, XII);
+I - emitir Nota Fiscal pela entrada da mercadoria no estabelecimento, com menção dos dados identificativos do documento fiscal original, registrando-a no livro Registro de Entradas, e consignando os respectivos valores na coluna "ICMS - Valores Fiscais - Operações ou Prestações com Crédito do Imposto" ou "ICMS - Valores Fiscais - Operações ou Prestações sem Crédito do Imposto", conforme o caso;
+II - manter arquivada a 1ª via da Nota Fiscal emitida por ocasião da saída, que deverá conter a indicação prevista no parágrafo único;
+III - mencionar a ocorrência na via presa ao bloco ou em documento equivalente;
+IV - exibir ao Fisco, quando exigido, todos os elementos, inclusive os contábeis, comprobatórios de que a importância eventualmente debitada ao destinatário não tenha sido recebida.
+Parágrafo único. O transporte da mercadoria em retorno será acompanhado pela própria Nota Fiscal emitida pelo remetente, cuja 1ª via deverá conter indicação, no verso, efetuada pelo destinatário ou pelo transportador, do motivo de não ter sido entregue a mercadoria.
+Art. 454. O estabelecimento que receber mercadoria devolvida por estabelecimento de contribuinte sujeito às normas do Regime Especial Unificado de Arrecadação de Tributos e Contribuições devidos pelas Microempresas e Empresas de Pequeno Porte - "Simples Nacional" poderá, quando admitido, creditar-se do valor do imposto debitado por ocasião da saída, desde que registre a Nota Fiscal emitida pela microempresa ou pela empresa de pequeno porte no livro Registro de Entradas, consignando os respectivos valores nas colunas "ICMS - Valores Fiscais - Operações ou Prestações com Crédito do Imposto" (Lei nº 6.374/1989 , art. 38 , § 1º). (Redação do caput dada pelo Decreto Nº 67761 DE 20/06/2023).
+I - emita Nota Fiscal, relativa à entrada da mercadoria em seu estabelecimento, mencionando o número, a data da emissão do documento fiscal pela microempresa ou pela empresa de pequeno porte e o valor do imposto a ser creditado;
+II - registre a Nota Fiscal no livro Registro de Entradas, consignando os respectivos valores nas colunas "ICMS - Valores Fiscais - Operações ou Prestações com Crédito do Imposto";
+III - arquive a 1ª via da Nota Fiscal juntamente com a 1ª via do documento fiscal emitido pela microempresa ou pela empresa de pequeno porte.
+Parágrafo único. É facultado ao estabelecimento recebedor emitir a Nota Fiscal referida neste artigo englobando as devoluções ocorridas no dia.
+Art. 454-A. Por opção do remetente original, tratando-se de operação interna, a devolução da mercadoria poderá ser efetuada para outro estabelecimento do mesmo titular situado em território paulista, tanto por contribuinte quanto por produtor ou pessoa natural ou jurídica não contribuinte ou não obrigada à emissão de documentos fiscais, hipótese em que, para cumprimento das obrigações acessórias, deverá ser observado o disposto em disciplina estabelecida pela Secretaria da Fazenda e Planejamento (Lei nº 6.374/1989 , art. 67 , § 1º). (Redação do artigo dada pelo Decreto Nº 67761 DE 20/06/2023).
+CAPÍTULO VII - DOS BRINDES OU PRESENTES
+SEÇÃO I - DA DISTRIBUIÇÃO DE BRINDES POR CONTA PRÓPRIA
+Art. 455. Considera-se brinde a mercadoria que, não constituindo objeto normal da atividade do contribuinte, tiver sido adquirida para distribuição gratuita a consumidor ou usuário final.
+Art. 456. O contribuinte que adquirir brindes para distribuição direta a consumidor ou usuário final ou para distribuição por intermédio de outro estabelecimento, deverá observar o disposto em disciplina estabelecida pela Secretaria da Fazenda e Planejamento (Lei nº 6.374/1989 , art. 67 , § 1º). (Redação do artigo dada pelo Decreto Nº 67761 DE 20/06/2023).
+Art. 456-A. Nas operações com mercadorias que, sendo alheias à atividade do estabelecimento, são adquiridas com a finalidade exclusiva de distribuição a qualquer título a seus empregados, para consumo final, deverá ser observado o disposto em disciplina estabelecida pela Secretaria da Fazenda e Planejamento (Lei nº 6.374/1989 , art. 67 , § 1º). (Artigo acrescentado pelo Decreto Nº 67761 DE 20/06/2023).
+(Revogado pelo Decreto Nº 67761 DE 20/06/2023):
+Art. 457. Quando o contribuinte adquirir brindes para distribuição por intermédio de outro estabelecimento, seja este filial, sucursal, agência, concessionário ou outro qualquer, cumulada ou não com distribuição direta a consumidor ou usuário final, observar-se- á o seguinte (Lei nº 6.374/1989, art. 67, § 1º):
+I - o estabelecimento adquirente deverá:
+a) registrar a Nota Fiscal emitida pelo fornecedor no livro Registro de Entradas, com direito a crédito do imposto destacado no documento fiscal;
+b) emitir, em remessa a estabelecimento referido no "caput", Nota Fiscal com destaque do valor do imposto, incluindo no valor da mercadoria adquirida a parcela do Imposto sobre Produtos Industrializados (IPI) lançado pelo fornecedor;
+c) emitir, no final do dia, relativamente às entregas efetuadas a consumidores ou usuários finais, Nota Fiscal com destaque do valor do imposto, incluindo no valor da mercadoria adquirida o montante do IPI lançado pelo fornecedor, e fazendo constar no local reservado à indicação do destinatário a expressão "Emitida nos Termos do Art. 457 do RICMS";
+d) registrar as Notas Fiscais previstas nas alíneas "b" e "c" no livro Registro de Saídas, na forma prevista neste Regulamento;
+II - o estabelecimento destinatário referido no "caput" deverá:
+a) proceder na forma do artigo anterior, se apenas efetuar distribuição direta a consumidores ou usuários finais;
+b) observar o disposto no inciso I, se, também, remeter a mercadoria a outro estabelecimento para distribuição.
+Parágrafo único. Os estabelecimentos referidos neste artigo observarão, também, o disposto nos §§ 1º e 2º do artigo anterior.
+SEÇÃO II - DA ENTREGA DE BRINDES OU PRESENTES POR CONTA E ORDEM DE TERCEIRO
+Art. 458. O estabelecimento fornecedor poderá proceder à entrega de brindes ou presentes em endereço de pessoa diversa da do adquirente, sem consignar o valor da operação no documento de entrega, desde que observado o disposto em disciplina estabelecida pela Secretaria da Fazenda e Planejamento (Lei 6.374/1989 , art. 67 , § 1º). (Redação do artigo dada pelo Decreto Nº 67761 DE 20/06/2023).
+CAPÍTULO VIII - DO PORTE DE MERCADORIA E DO TRANSPORTE POR CONTA PRÓPRIA OU DE TERCEIRO
+Art. 459. Salvo disposição em contrário, a mercadoria deverá estar acompanhada das vias do documento fiscal exigido pela legislação, bem como da guia de recolhimento nos casos em que o imposto deva ser recolhido por ocasião da saída da mercadoria (Lei nº 6.374/1989, art. 75, § 2º, e Convênio de 15.12.70 - SINIEF, art. 15).
+§ 1º Todo aquele que, por conta própria ou de terceiro, transportar mercadoria responderá pela falta das vias do documento fiscal ou da guia de recolhimento que deva acompanhá-la, bem como pela entrega do documento ao estabelecimento nele indicado.
+§ 2º Qualquer pessoa que estiver portando mercadoria adquirida em estabelecimento comercial ou industrial, em momento imediatamente anterior, é obrigada a exibir à fiscalização, quando exigido, o correspondente documento fiscal, devendo, na ausência deste, declarar formalmente o preço e o local onde a mercadoria tiver sido adquirida, sob pena de sua apreensão.
+Art. 460. As empresas de transporte, excetuadas as rodoviárias, por ocasião da retirada de mercadoria de seus armazéns ou estações, exigirão do destinatário a exibição das vias do documento fiscal emitido no ato da remessa da mercadoria que se encontrem em seu poder (Lei nº 6.374/1989, art. 67, § 1º).
+§ 1º Na falta do documento fiscal, a mercadoria poderá ser entregue mediante a apresentação de memorando ou declaração do destinatário, com emissão em 2 (duas) vias, onde constarão, no mínimo, a indicação do número de volumes, o nome e o endereço do remetente e a assinatura do destinatário.
+§ 2º O original do memorando ou da declaração será retido pela empresa e remetido, até o dia 15 (quinze) do mês seguinte, à repartição fiscal local, e a cópia, depois de visada pela empresa, será restituída ao interessado, para acompanhar a mercadoria até o lugar de destino.
+§ 3º Na hipótese do § 1º, dentro de 15 (quinze) dias, contados da data da retirada da mercadoria, o destinatário deverá entregar à repartição fiscal a 3ª. via da Nota Fiscal com a cópia do respectivo memorando ou declaração. (Redação do parágrafo dada pelo Decreto Nº 48294 DE 02/12/2003).
+§ 4º Poderá ser prorrogado o prazo previsto no parágrafo anterior, bem como autorizada a adoção de outro sistema de controle que concilie os interesses das empresas de transporte com os do fisco.
+Art. 461. Quando o transporte de mercadoria exigir dois ou mais veículos, observar-se-á o seguinte (Lei nº 6.374/1989, art. 67, § 1º):
+I - a cada veículo corresponderá um documento fiscal se a mercadoria, por sua quantidade e volume, comportar divisão cômoda;
+II - será facultada a emissão de um único documento fiscal em relação à mercadoria cuja unidade exigir o transporte por mais de um veículo, desde que todos trafeguem juntos para efeito de fiscalização.
+Art. 462. Na prestação de serviço de transporte de carga, com início em território paulista, realizada por transportador autônomo, qualquer que seja o seu domicílio, ou por empresa transportadora estabelecida fora do território paulista e não inscrita no Cadastro de Contribuintes do ICMS deste Estado, na hipótese de inaplicabilidade da sujeição passiva por substituição prevista no artigo 316 - fica dispensada a emissão de conhecimento de transporte no momento do início da prestação, observado o disposto nos §§ 3º e 5º do artigo 115.
+CAPÍTULO IX - DOS SÍNDICOS, COMISSÁRIOS E INVENTARIANTES
+Art. 463. O imposto devido pela alienação de bens em falência, concordata ou inventário será arrecadado na forma prevista no inciso V do artigo 115, sob responsabilidade do síndico, comissário ou inventariante, cujas contas não poderão ser aprovadas sem a exibição da guia de recolhimento ou de declaração do Fisco de ter sido o tributo regularmente pago (Lei nº 6.374/1989, art. 59).
+CAPÍTULO X - DOS LEILOEIROS
+Art. 464. Para efetuar o pagamento do imposto na forma prevista no inciso V do artigo 115, os leiloeiros deverão obter visto fiscal prévio na guia de recolhimento, que conterá a indicação da mercadoria vendida, o valor da venda, os nomes e endereços, do vendedor e do comprador de cada lote ou peça vendida (Lei nº 6.374/1989, art. 59).
+Parágrafo único. Os dados exigidos neste artigo poderão ser discriminados em relação apartada, assinada e datilografada em tantas vias quantas forem as da guia de recolhimento, complementando-a.
+CAPÍTULO XI - DAS OPERAÇÕES EM CONSIGNAÇÃO
+SEÇÃO I - CONSIGNAÇÃO MERCANTIL
+Art. 465. Nas operações com mercadoria realizadas a título de consignação mercantil, deverá ser observado o disposto em disciplina estabelecida pela Secretaria da Fazenda e Planejamento (Lei nº 6.374/1989 , art. 67 , § 1º, e Ajuste SINIEF 02/1993 ). (Redação do artigo dada pelo Decreto Nº 67761 DE 20/06/2023).
+(Revogado pelo Decreto Nº 67761 DE 20/06/2023):
+Art. 466. Havendo reajuste do preço contratado por ocasião da remessa em consignação mercantil (Lei nº 6.374/1989, art. 67, § 1º, e Ajuste SINIEF nº 2/93, cláusula segunda):
+I - o consignante emitirá Nota Fiscal complementar, contendo, além dos demais requisitos:
+a) natureza da operação: "Reajuste de Preço de Mercadoria em Consignação";
+b) base de cálculo: o valor do reajuste;
+c) destaque dos valores do ICMS e do IPI, quando devidos;
+d) a indicação dos dados da Nota Fiscal prevista no artigo anterior, com a expressão "Reajuste de Preço de Mercadoria em Consignação - NF nº ..., de .../.../...";
+II - o consignatário registrará a Nota Fiscal no livro Registro de Entradas, creditando- se do valor do imposto, quando permitido.
+(Revogado pelo Decreto Nº 67761 DE 20/06/2023):
+Art. 467. Na venda da mercadoria recebida a título de consignação mercantil (Lei nº 6.374/1989, art. 67, § 1º, e Ajuste SINIEF nº 2/93, cláusula terceira):
+(Redação do inciso dada pelo Decreto Nº 53480 DE 25/09/2008):
+I - o consignatário deverá (Ajuste SINIEF-2/93, cláusula terceira, com alteração do Ajuste SINIEF-9/08):
+a) emitir Nota Fiscal relativa à venda da mercadoria contendo, além dos demais requisitos, no campo natureza da operação, a expressão "Venda de Mercadoria Recebida em Consignação" e, no campo do CFOP, o código 5.115 ou 6.115, conforme o caso;
+b) emitir Nota Fiscal relativa à devolução simbólica da mercadoria contendo, além dos demais requisitos, no campo natureza da operação, a expressão "Devolução simbólica de mercadoria recebida em consignação", no campo do CFOP, o código 5.919 ou 6.919, conforme o caso, e, no campo Informações Complementares, a expressão "Nota fiscal emitida em função de venda de mercadoria recebida em consignação pela NF nº ..., de.../.../...;
+c) registrar a Nota Fiscal de que trata o inciso II, no livro Registro de Entradas, apenas nas colunas "Documento Fiscal" e "Observações", apondo nesta a expressão "Compra em Consignação - NF nº ... de .../.../..."; ;
+II - o consignante emitirá Nota Fiscal, sem destaque dos valores do ICMS e do IPI, contendo, além dos demais requisitos:
+a) natureza da operação: "Venda";
+b) valor da operação: o valor correspondente ao preço da mercadoria efetivamente vendida, neste incluído, quando for o caso, o valor relativo ao reajuste do preço;
+c) a expressão "Simples Faturamento de Mercadoria em Consignação - NF nº ..., de .../.../... (e, se for o caso) Reajuste de Preço - NF nº ..., de .../.../...".
+Parágrafo único. O consignante registrará a Nota Fiscal prevista no inciso II, no livro Registro de Saídas, apenas nas colunas "Documento Fiscal" e "Observações", apondo nesta a expressão "Venda em Consignação - NF nº ..., de .../.../...".
+(Revogado pelo Decreto Nº 67761 DE 20/06/2023):
+Art. 468. Na devolução de mercadoria recebida em consignação mercantil (Lei nº 6.374/1989, art. 67, § 1º, e Ajuste SINIEF nº 2/93, cláusula quarta):
+I - o consignatário emitirá Nota Fiscal contendo, além dos demais requisitos:
+a) natureza da operação: "Devolução de Mercadoria Recebida em Consignação";
+b) base de cálculo: o valor da mercadoria efetivamente devolvida, sobre o qual foi pago o imposto;
+c) destaque do ICMS e indicação do IPI nos valores debitados, por ocasião da remessa em consignação;
+d) a expressão "Devolução (Parcial ou Total) de Mercadoria em Consignação - NF nº ..., de .../.../...";
+II - o consignante registrará a Nota Fiscal, no livro Registro de Entradas, creditando- se do valor do imposto, quando permitido.
+(Revogado pelo Decreto Nº 67761 DE 20/06/2023):
+Art. 469. As disposições desta seção não se aplicam às mercadorias sujeitas ao regime de substituição tributária (Ajuste SINIEF nº 2/93, cláusula quinta).
+SEÇÃO II - DA CONSIGNAÇÃO INDUSTRIAL
+Art. 470. Para efeito desta seção, entende-se por consignação industrial a operação na qual ocorre remessa, com preço fixado, de mercadoria com finalidade de integração ou consumo em processo industrial, em que o faturamento dar-se-á quando da utilização desta mercadoria pelo destinatário.
+Art. 471. Nas operações com mercadoria realizadas a título de consignação industrial, deverá ser observado o disposto em disciplina estabelecida pela Secretaria da Fazenda e Planejamento (Lei nº 6.374/1989 , art. 67 , § 1º e Protocolo ICMS 52/2000 ). (Redação do artigo dada pelo Decreto Nº 67761 DE 20/06/2023).
+(Revogado pelo Decreto Nº 67761 DE 20/06/2023):
+Art. 472. Havendo reajuste do preço contratado após a remessa em consignação industrial (Lei nº 6.374/1989, art. 67, § 1º):
+I - o consignante emitirá Nota Fiscal complementar, contendo, além dos demais requisitos:
+a) natureza da operação: "Reajuste de Preço - Consignação Industrial";
+b) base de cálculo: o valor do reajuste;
+c) destaque dos valores do ICMS e do IPI, quando devidos;
+d) a indicação dos dados da Nota Fiscal prevista no artigo anterior, com a expressão "Reajuste de Preço - Consignação Industrial - NF nº ..., de .../.../...";
+II - o consignatário registrará a Nota Fiscal no livro Registro de Entradas, creditando-se do valor do imposto, quando permitido, indicando os seus dados na coluna "Observações" da linha onde foi registrada a Nota Fiscal prevista no artigo anterior.
+(Revogado pelo Decreto Nº 67761 DE 20/06/2023):
+Art. 473. Até o último dia do período de apuração (Lei 6.374/1989, art. 67, § 1º): (Redação do caput dada pelo Decreto Nº 46027 DE 22/08/2001).
+I - o consignatário:
+a) poderá emitir Nota Fiscal globalizada, com os mesmos valores atribuídos por ocasião do recebimento das mercadorias efetivamente utilizadas ou consumidas no seu processo produtivo, sem destaque do valor do ICMS, contendo, além dos demais requisitos, como natureza da operação, a expressão "Devolução Simbólica - Mercadorias em Consignação Industrial";
+b) deverá registrar a Nota Fiscal de que trata o inciso seguinte, no livro Registro de Entradas, apenas nas colunas "Documento Fiscal" e "Observações", apondo nesta a expressão "Compra em Consignação Industrial - NF nº ... de .../.../...";
+II - o consignante emitirá Nota Fiscal, sem destaque do valor do ICMS, contendo, além dos demais requisitos:
+a) natureza da operação: "Venda";
+b) valor da operação: o valor correspondente ao preço da mercadoria efetivamente vendida, neste incluído, quando for o caso, o valor relativo ao reajuste do preço;
+c) no campo "Informações Complementares", a expressão "Simples Faturamento - Consignação Industrial - NF nº ..., de .../.../... (e, se for o caso) Reajuste de Preço - NF nº ..., de .../.../...".
+§ 1º O consignante registrará a Nota Fiscal prevista no inciso II no livro Registro de Saídas, apenas nas colunas "Documento Fiscal" e "Observações", apondo nesta a expressão "Venda em Consignação Industrial - NF nº ..., de .../.../...".
+(Revogado pelo Decreto Nº 46295 DE 23/11/2001):
+§ 2º Se o consignatário optar pela emissão da Nota Fiscal de retorno simbólico, facultada pela alínea "a" do inciso I, indicará no livro Registro de Entradas, na coluna "Observações", na linha em que foi registrada a Nota Fiscal de remessa em consignação, prevista no artigo 471, os dados da Nota Fiscal de venda emitida nos termos do inciso II do "caput", com a expressão "Venda - NF nº ..., de .../.../...".
+(Revogado pelo Decreto Nº 67761 DE 20/06/2023):
+Art. 474. Na devolução de mercadoria recebida em consignação industrial (Lei nº 6.374/1989, art. 67, § 1º):
+I - o consignatário emitirá Nota Fiscal contendo, além dos demais requisitos:
+a) natureza da operação: "Devolução de Mercadoria - Consignação Industrial";
+b) valor: o valor da mercadoria efetivamente devolvida, sobre o qual foi pago o imposto;
+c) destaque do ICMS e indicação do IPI nos mesmos valores debitados, por ocasião da remessa em consignação;
+d) no campo "Informações Complementares", a expressão "Devolução (Parcial ou Total) - Consignação Industrial - NF nº ..., de .../.../...";
+II - o consignante registrará a Nota Fiscal, no livro Registro de Entradas, creditando-se do valor do imposto.
+(Revogado pelo Decreto Nº 67761 DE 20/06/2023):
+(Redação do artigo dada pelo Decreto Nº 55438 DE 17/02/2010):
+Art. 474-A. O disposto nesta seção estende-se às operações interestaduais realizadas com contribuintes estabelecidos nos Estados de Alagoas, Bahia, Ceará, Espírito Santo, Goiás, Maranhão, Mato Grosso do Sul, Minas Gerais, Paraíba, Paraná, Pernambuco, Rio de Janeiro, Rio Grande do Norte, Rio Grande do Sul, Santa Catarina e Sergipe, observado o que segue (Protocolos ICMS nº 52/2000, com alteração dos Protocolos ICMS nº 14/2001, ICMS nº 08/2001, ICMS nº 25/2001, ICMS nº 34/2001, ICMS nº 12/2002, ICMS nº 17/2002, ICMS nº 27/2003, ICMS nº 12/2004, ICMS nº 21/2005 e ICMS nº 182/2009).
+I - a emissão da Nota Fiscal de retorno simbólico, prevista no inciso I do art. 473, será obrigatória;
+II - o consignante deverá entregar à repartição fiscal a que estiver vinculado, em meio magnético, até o dia 10 do mês subseqüente ao da realização das operações, demonstrativo de todas as remessas interestaduais efetuadas em consignação e das correspondentes devoluções, com a identificação das mercadorias;
+III - o disposto neste artigo não se aplica às mercadorias sujeitas ao regime de substituição tributária.
+CAPÍTULO XII - DAS OPERAÇÕES COM METAL NÃO- FERROSO
+(Revogado pelo Decreto Nº 52379 DE 19/11/2007):
+Art. 475. Na saída para outro Estado de lingotes e tarugos de cobre da posição 7403, de níquel da posição 7502, de alumínio da posição 7601, de chumbo da posição 7801, de zinco da posição 7901 e de estanho da posição 8001, todas da Nomenclatura Brasileira de Mercadorias - Sistema Harmonizado - NBM/SH, o imposto será recolhido pelo remetente, por ocasião da remessa, mediante guia de recolhimentos especiais que acompanhará a mercadoria para ser entregue ao destinatário com o documento fiscal (Lei nº 6.374/1989, art. 59, Convênios ICM nº 9/76 e ICM nº 17/82, este na redação do Convênio ICM nº 30/82, e Protocolo ICM nº 7/77).
+§ 1º Nessa guia de recolhimento, além dos demais requisitos, deverão constar, ainda que no verso, o número, a série e a data da emissão do documento fiscal.
+§ 2º Nos termos do artigo 480, poderá ser dada autorização, por regime especial, para que os recolhimentos sejam feitos até o dia 8 (oito) de cada mês, emitindo-se uma guia para cada destinatário, que englobe as operações efetuadas no mês anterior.
+§ 3º A critério do Fisco, as indústrias que produzem metais a partir do minério poderão ser dispensadas das obrigações impostas por este artigo.
+(Revogado pelo Decreto Nº 52379 DE 19/11/2007):
+Art. 476. Na entrada de mercadoria referida no artigo anterior, proveniente de outro Estado, o destinatário, para fazer jus ao crédito do imposto, quando admitido, deverá possuir o documento de arrecadação do imposto recolhido em outro Estado (Lei nº 6.374/1989, art. 38, § 1º, Convênio de 15.12.70 - SINIEF, art. 54, na redação do Ajuste SINIEF nº 3/94, cláusula primeira, XII, Convênios ICM nº 9/76 e ICM nº 17/82, este na redação do Convênio ICM nº 30/82).
+§ 1º Na hipótese de o valor do imposto recolhido, constante no documento de arrecadação, ser inferior àquele destacado no documento fiscal, o crédito ficará limitado ao valor efetivamente recolhido. (Antigo parágrafo único renomeado pelo Decreto Nº 45.824 DE 25/05/2001).
+§ 2º O disposto neste artigo não se aplica às operações efetuadas por produtores primários, assim considerados aqueles que produzem metais a partir de minérios e que estejam expressamente indicados em ato normativo editado pela unidade federada onde estiverem estabelecidos. (Parágrafo acrescentado pelo Decreto Nº 45.824 DE 25/05/2001).
+CAPÍTULO XIII - DAS MICROEMPRESAS E DAS EMPRESAS DE PEQUENO PORTE
+(Revogado pelo Decreto Nº 52104 DE 29/08/2007):
+Art. 477. Para o cumprimento das obrigações tributárias relacionadas com o imposto, as microempresas e as empresas de pequeno porte deverão observar a disciplina constante no Anexo XX deste regulamento.
+CAPÍTULO XIV - DOS SISTEMAS APLICADOS A OUTRAS OPERAÇÕES, PRESTAÇÕES E ATIVIDADES ECONÔMICAS
+Art. 478. As obrigações tributárias relacionadas com as operações, prestações ou atividades econômicas adiante enumeradas são disciplinadas nos seguintes anexos deste Regulamento:
+I - Operações Realizadas por Intermédio de Bolsa - Anexo VIII;
+II - Empresas de Construção Civil - Anexo XI;
+III - Operações Realizadas por Fabricante de Veículos e seus Concessionários - Anexo XII;
+IV - Operações Realizadas por Oficinas de Veículos Automotores - Anexo XIII;
+V - Operações Realizadas por Empresa Seguradora - Anexo XIV;
+VI - Transporte de Mercadoria Decorrente de Encomenda Aérea Internacional por Empresa de "Courier" ou a ela Equiparada - Anexo XV;
+VII - Empresas de Transporte Aéreo, exceto Táxi Aéreo e Congêneres - Anexo XVI;
+VIII - Empresas de Comunicações - Anexo XVII; (Redação do inciso dada pelo Decreto Nº 53835 DE 17/12/2008).
+(Revogado pelo Decreto Nº 67761 DE 20/06/2023):
+IX - Operações com Energia Elétrica - Anexo XVIII; (Redação do inciso dada pelo Decreto Nº 54177 DE 30/03/2009).
+X - Operações Realizadas pela Companhia Nacional de Abastecimento (CONAB) - Anexo XIX;
+Parágrafo único. A disciplina relacionada com a comprovação de internamento de mercadoria nos municípios da Zona Franca de Manaus consta no artigo 84 do Anexo I.
+CAPÍTULO XV DAS OPERAÇÕES COM BENS E MERCADORIAS DIGITAIS (Capítulo acrescentado pelo Decreto Nº 63099 DE 22/12/2017, efeitos a partir de 01/04/2018).
+Art. 478-A. Tratando-se de saídas com bens ou mercadorias digitais realizadas pelo estabelecimento a que se refere o inciso IV do artigo 16 deste Regulamento, por meio de transferência eletrônica de dados, destinadas a consumidor final, o imposto deverá ser recolhido, quando da referida transferência, a favor da unidade federada onde estiver domiciliado ou estabelecido o adquirente, na forma e condições estabelecidas pela Secretaria da Fazenda (Lei 6.374/1989 , artigos 1º , 2º e 23 ). (Artigo acrescentado pelo Decreto Nº 63099 DE 22/12/2017, efeitos a partir de 01/04/2018).
+Art. 478-B. A Secretaria da Fazenda poderá estabelecer procedimento simplificado para a inscrição dos estabelecimentos que comercializem exclusivamente mercadorias digitais, assim como poderá conceder regimes especiais com o objetivo de facilitar ao contribuinte o cumprimento das obrigações fiscais, tais como a emissão de documentos e a escrituração de livros fiscais (Lei 6.374/1989 , artigo 71 ). (Artigo acrescentado pelo Decreto Nº 63099 DE 22/12/2017, efeitos a partir de 01/04/2018).
+TÍTULO II - DOS REGIMES ESPECIAIS
+CAPÍTULO I - DOS REGIMES ESPECIAIS DE INTERESSE DO CONTRIBUINTE
+SEÇÃO I - DOS OBJETIVOS
+(Revogado pelo Decreto Nº 51520 DE 29/01/2007):
+Art. 479. Com o objetivo de facilitar ao contribuinte o cumprimento das obrigações fiscais, poderá ser permitida, a critério do fisco, a adoção de regime especial para o pagamento do imposto, bem como para a emissão de documentos e a escrituração de livros fiscais (Lei 6.374/1989, art. 71, e Convênio AE nº 9/1972).
+§ 1º O despacho que conceder o regime estabelecerá as normas especiais a serem observadas pelo contribuinte.
+§ 2º Caberá ao Coordenador da Administração Tributária da Secretaria da Fazenda decidir sobre os pedidos relativos à matéria tratada neste capítulo, bem como delegar a outras autoridades, em situações determinadas, essa atribuição.
+(Artigo acrescentado pelo Decreto Nº 51633 DE 07/03/2007):
+Art. 479-A. Com o objetivo de facilitar ao contribuinte o cumprimento das obrigações fiscais, poderá ser permitida, a critério do fisco, a adoção de regime especial para a emissão de documentos e a escrituração de livros fiscais (Lei 6.374/1989, artigo 71, e Convênio AE nº 9/1972).
+§ 1º O despacho que conceder o regime estabelecerá as normas especiais a serem observadas pelos contribuintes.
+§ 2º Caberá ao Coordenador da Administração Tributária da Secretaria da Fazenda decidir sobre os pedidos relativos à matéria tratada neste capítulo, bem como delegar a outras autoridades, em situações determinadas, essa atribuição.
+SEÇÃO II - DO PEDIDO E SEU ENCAMINHAMENTO
+Art. 480. O pedido de concessão de regime especial será apresentado pelo estabelecimento -matriz à repartição fiscal a que estiver vinculado, e conterá, além de outros requisitos fixados pela Secretaria da Fazenda (Convênio AE nº 9/72, art. 1º):
+I - a identificação do requerente: nome, endereço, números de inscrição, estadual e no CNPJ, e a Classificação Nacional de Atividades Econômicas - Fiscal (CNAE-Fiscal);
+II - a identificação de cada um dos demais estabelecimentos envolvidos: endereço, números de inscrição, estadual e no CNPJ, e a CNAE-Fiscal.
+Parágrafo único. O pedido será instruído com:
+1 - fac-símile de modelos relativos ao sistema previsto;
+2 - cópia reprográfica do ato concessivo de regime especial, por outro Estado, quando se tratar de pedido de aplicação neste Estado.
+Art. 481. Situando-se o estabelecimento-matriz em outro Estado e ocorrendo a hipótese de serem os estabelecimentos filiais localizados neste Estado os únicos interessados em determinado benefício, o pedido será formulado pelo estabelecimento principal deste Estado, assim eleito pelo contribuinte, tornando-se prevento em relação a pedidos de averbação e alteração.
+Art. 482. O pedido de regime especial será apreciado pelo Fisco estadual, que dará ao interessado ciência do despacho, entregando, na hipótese de ser ele concessivo, cópia de seu inteiro teor, acompanhada das vias autenticadas dos modelos e sistemas aprovados, quando for o caso (Convênio AE nº 9/72, arts. 1º, parágrafo único, e 2º).
+§ 1º Quando o regime pleiteado abranger estabelecimento de contribuinte do Imposto sobre Produtos Industrializados (IPI), o pedido será examinado pelo Fisco estadual no que se relacionar à legislação do Imposto de Circulação de Mercadorias e de Prestação de Serviços e, se favorável, emitirá parecer, encaminhando o procedimento ao fisco federal para decisão.
+§ 2º Quando o pedido se referir a matéria não sujeita à legislação do IPI, o Fisco estadual decidirá autonomamente, ainda que, em razão de outras operações, o requerente seja contribuinte do tributo federal.
+§ 3º A decisão concessória será publicada, em resumo ou na íntegra, no Diário Oficial do Estado.
+SEÇÃO III - DA AVERBAÇÃO
+Art. 483. A utilização do regime especial pelos demais estabelecimentos não abrangidos pela concessão fica condicionada a averbação (Convênio AE nº 9/72, arts. 3º e 4º, parágrafo único).
+Parágrafo único. A averbação consistirá em despacho de autoridade competente do Fisco estadual com declaração de estarem os estabelecimentos nele especificados autorizados à utilização do regime especial.
+Art. 484. O pedido de averbação de regime especial obedecerá aos mesmos procedimentos previstos nos artigos 480 a 482 (Convênio AE nº 9/72, art. 4º).
+SEÇÃO IV - DA ALTERAÇÃO, DA CASSAÇÃO E DA EXTINÇÃO
+Art. 485. O regime especial concedido poderá ser alterado ou cassado a qualquer tempo (Convênio AE nº 9/72, arts. 5º e 6º).
+§ 1º Em caso de alteração, o estabelecimento que tiver solicitado a concessão ou averbação deverá apresentar, devidamente instruído, pedido na forma prescrita no artigo 480, que seguirá os mesmos trâmites da concessão original.
+§ 2º É competente para determinar a cassação ou alteração do regime a mesma autoridade que o tiver concedido, na forma do artigo 482.
+§ 3º A cassação ou alteração do regime especial poderá ser solicitada à autoridade concedente pelo Fisco de outro Estado.
+§ 4º Ocorrendo a cassação ou alteração, será dada ciência ao Fisco do Estado onde houver estabelecimento beneficiário do regime especial.
+Art. 486. O beneficiário do regime especial poderá requerer a sua cessação à autoridade fiscal concedente (Convênio AE nº 9/72, art. 7º).
+Parágrafo único. Decorrido o prazo de 30 (trinta) dias sem que tenha havido manifestação do Fisco, considerar-se-á extinto o regime especial.
+SEÇÃO V - DO RECURSO
+Art. 487. Do ato que indeferir o pedido ou determinar a cassação ou alteração do regime especial caberá recurso, sem efeito suspensivo (Convênio AE nº 9/72, art. 8º, na redação do Convênio ICM nº 17/80):
+I - se do Fisco estadual, para a autoridade imediatamente superior;
+II - se do Fisco federal, para o Coordenador do Sistema de Tributação.
+CAPÍTULO II - DOS REGIMES ESPECIAIS DE OFÍCIO
+Art. 488. Quando o contribuinte deixar reiteradamente de cumprir as obrigações fiscais, a autoridade fiscal, nos termos do § 2º do artigo 479, poderá impor-lhe regime especial para o cumprimento dessas obrigações (Lei nº 6.374/1989, art. 71).
+Art. 489. O Coordenador da Administração Tributária da Secretaria da Fazenda, no interesse do contribuinte ou do fisco, poderá determinar regime especial para o pagamento do imposto, bem como para a emissão de documentos e a escrituração de livros fiscais, aplicável a contribuintes, determinadas categorias, grupos ou setores de quaisquer atividades econômicas ou, ainda, em relação a determinada espécie de fato gerador (Lei 6.374/1989, art. 71). (Redação do artigo dada pelo Decreto Nº 51633 DE 07/03/2007).
