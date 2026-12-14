@@ -22,10 +22,20 @@ def test_sai_da_st_em_fevereiro_de_2027(cest):
     assert "Portaria SRE 52/2026" in mensagem
 
 
-@pytest.mark.parametrize("cest", ["2104400", "2108800", "2109801"])
-def test_vizinhos_continuam_na_st_ate_abril(cest):
-    """Itens vizinhos (e o 21.098.01, excetuado no item 98) só saem com a SRE 54/2026."""
+@pytest.mark.parametrize("cest", ["2108600", "2108500"])
+def test_itens_ainda_na_st_saem_em_abril(cest):
+    """Itens do Anexo XXII sem revogação anterior (antenas, item 87) só saem com a SRE 54/2026.
+
+    Os vizinhos 21.044.00, 21.088.00 e 21.098.01 saíram antes, em 01/08/2026 (SRE 19/2026).
+    """
     item = replace(ITEM, ncm="85165000", cest=cest, cst="60", csosn=None, cfop="5405", cbenef=None)
     assert conferir_exclusao_st(_nota(date(2027, 3, 15)), item) == []
     [mensagem] = conferir_exclusao_st(_nota(date(2027, 4, 1)), item)
     assert "Portaria SRE 54/2026" in mensagem
+
+
+@pytest.mark.parametrize("cest", ["2104400", "2108800", "2109801"])
+def test_vizinhos_ja_sairam_em_agosto_de_2026(cest):
+    item = replace(ITEM, ncm="85165000", cest=cest, cst="60", csosn=None, cfop="5405", cbenef=None)
+    [mensagem] = conferir_exclusao_st(_nota(date(2026, 8, 1)), item)
+    assert "Portaria SRE 19/2026" in mensagem
