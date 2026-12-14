@@ -53,6 +53,10 @@ def test_divide_texto_legal_por_artigo():
 def test_artigo_longo_vira_partes_numeradas():
     trechos = dividir_por_artigo("Artigo 1 - " + "x" * 9000, META)
     assert [t.codigo for t in trechos] == ["RICMS-SP-art1-p1", "RICMS-SP-art1-p2", "RICMS-SP-art1-p3"]
+    linhas = "Artigo 2 - Caput\n" + "\n".join(f"{i} - inciso " + "y" * 90 for i in range(80))
+    partes = dividir_por_artigo(linhas, META)
+    assert len(partes) == 3 and all(len(t.texto) <= 4100 for t in partes)
+    assert partes[1].texto.startswith("[RICMS/SP, art. 2, continuação]\n") and " - inciso " in partes[1].texto.split("\n")[1]
 
 
 def test_corpus_le_json_e_txt_e_recusa_duplicados_e_http(tmp_path):

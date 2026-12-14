@@ -87,7 +87,9 @@ python -m revisor_fiscal.rag.ingestao --pasta corpus/ --versao 1
 
 ## Pendências
 
-- Corpus real de SP e conjunto de avaliação (etapa 1 e 9).
+- Corpus: Anexos I a III do RICMS/SP já em `corpus/ricms-sp/` (374 trechos, ver `corpus/README.md`).
+  Faltam o corpo da ST (arts. 262 a 313-Z), o Anexo VI, as portarias CAT e os convênios.
+- Conjunto de avaliação (etapa 9).
 - Cópia local de reserva (etapa 6).
 - Tela de configuração e chave do Qdrant no perfil Windows (etapa 8).
 - Teste contra um cluster real: a rede desta sessão de desenvolvimento não alcança `cloud.qdrant.io`;

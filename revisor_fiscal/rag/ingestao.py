@@ -69,6 +69,26 @@ def validar(trecho: Trecho) -> Trecho:
     return trecho
 
 
+def _partes(corpo: str) -> list[str]:
+    """Corta um artigo longo em partes de até ``LIMITE_TEXTO`` caracteres, sempre em fim de linha."""
+    partes, atual = [], ""
+    for linha in corpo.split("\n"):
+        while len(linha) > LIMITE_TEXTO:  # linha única gigante (tabela achatada): corte duro
+            if atual:
+                partes.append(atual)
+                atual = ""
+            partes.append(linha[:LIMITE_TEXTO])
+            linha = linha[LIMITE_TEXTO:]
+        if atual and len(atual) + 1 + len(linha) > LIMITE_TEXTO:
+            partes.append(atual)
+            atual = linha
+        else:
+            atual = f"{atual}\n{linha}" if atual else linha
+    if atual:
+        partes.append(atual)
+    return partes
+
+
 def dividir_por_artigo(texto: str, meta: dict) -> list[Trecho]:
     """Divide um texto legal integral em um trecho por artigo, usando os metadados do ``.meta.json``."""
     marcas = list(_ARTIGO.finditer(texto))
@@ -77,9 +97,11 @@ def dividir_por_artigo(texto: str, meta: dict) -> list[Trecho]:
         fim = marcas[indice + 1].start() if indice + 1 < len(marcas) else len(texto)
         corpo = re.sub(r"[ \t]+", " ", texto[marca.start():fim]).strip()
         numero = marca.group(1)
-        partes = [corpo[i:i + LIMITE_TEXTO] for i in range(0, len(corpo), LIMITE_TEXTO)]
+        partes = _partes(corpo)
         for parte_n, parte in enumerate(partes, 1):
             sufixo = f"-p{parte_n}" if len(partes) > 1 else ""
+            if parte_n > 1:
+                parte = f"[{meta['titulo']}, art. {numero}, continuação]\n{parte}"
             trechos.append(Trecho(
                 codigo=f"{meta['prefixo']}-art{numero}{sufixo}",
                 dispositivo=f"{meta['titulo']}, art. {numero}" + (f" (parte {parte_n})" if sufixo else ""),
