@@ -595,3 +595,6 @@ Esta seção basta para outra pessoa (ou outra conta do Claude Code) continuar s
 ### Acordos de ST revogados (14/12/2026)
 - `acordos-st-sp.json` recebeu os 10 protocolos de cosméticos (segmento 20) revogados pelo Despacho CONFAZ 10/2026 (MT, AL, MS, MG, AP, PE, RJ, PR, DF, RS), com fim 31/03/2026. Notas até essa data com CEST 20.xxx.xx dessas UFs viram "acordo"; depois, continuam "não mapeado". Pendente com o contador: acordos vigentes, `ufs_mapeadas`, vigência inicial exata e prazo do art. 426-A. Testes: `tests/test_acordos_st_revogados.py`.
 - Acordos vigentes de alimentos (segmento 17) com MG, PR, AP e SC, na redação dos Protocolos ICMS 8, 10, 11 e 12/2026 (efeitos a partir de 01/03/2026), com as exceções de CEST de cada protocolo (campo novo `excecoes`, faixas "inicio-fim"). `acordos_st.excecoes_do_texto` extrai a lista do texto; o erro de redação do Protocolo 10/2026 ("17.042.00 a 17.044.00 a 17.046.16") é lido como faixa única. Testes: `tests/test_acordos_st_alimentos.py`.
+
+### Livro I do RICMS no corpus (14/12/2026)
+- `corpus/ricms-sp/livro_I.txt` (arts. 1 a 259, LegisWeb `?id=166957`, que desta vez respondeu): +357 trechos, corpus agora com 1124. cBenef vinculados: 285 de 315 (SP07: 18 de 19). `base-legal-cbenef-sp.json` regenerado. Avaliação lexical: pass@5 80,7% em 285 perguntas. Reingerir no Qdrant com `--versao` nova na máquina com chaves.

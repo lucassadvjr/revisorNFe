@@ -49,3 +49,8 @@ Na máquina com chaves:
 GEMINI_API_KEY=... python -m revisor_fiscal.rag.avaliacao --motor gemini --minimo 0.90
 GEMINI_API_KEY=... QDRANT_URL=... QDRANT_CHAVE_LEITURA=... python -m revisor_fiscal.rag.avaliacao --motor gemini --via qdrant --minimo 0.90
 ```
+
+### Reavaliação com o Livro I (14/12/2026)
+Corpus de 767 para 1124 trechos; conjunto de 264 para 285 perguntas (entram as SP07 do art. 7º).
+Lexical: pass@1 57,9%, pass@5 80,7%, MRR@5 0,667 — queda esperada: mais trechos concorrendo e perguntas SP07 com
+descrições curtas ("Não incidência · ..."). Mesma meta para o motor Gemini.

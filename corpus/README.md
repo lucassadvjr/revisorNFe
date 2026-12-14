@@ -13,9 +13,10 @@ python -m revisor_fiscal.rag.ingestao --pasta corpus/ricms-sp --versao 1 --valid
 | `anexo_I.txt` | RICMS/SP (Decreto 45.490/2000), Anexo I — Isenções | 221 |
 | `anexo_II.txt` | Anexo II — Reduções de base de cálculo | 96 |
 | `anexo_III.txt` | Anexo III — Créditos outorgados | 57 |
+| `livro_I.txt` | Livro I, arts. 1 a 259 — incidência, não incidência (art. 7º), base de cálculo, alíquotas, crédito, obrigações | 357 |
 | `livro_II.txt` | Livro II, arts. 260 a 432 — ST (inclui 313-A a 313-Z20), suspensão, diferimento, pagamento antecipado (426-A) | 393 |
 
-- **Origem:** texto consolidado do LegisWeb (Anexos: `?id=166962`; Livro II: `?id=166958`), baixado em
+- **Origem:** texto consolidado do LegisWeb (Anexos: `?id=166962`; Livro I: `?id=166957`; Livro II: `?id=166958`), baixado em
   14/12/2026, com alterações até o Decreto 70.842/2026. O site da Sefaz-SP
   (`legislacao.fazenda.sp.gov.br`) recusa conexões do ambiente de desenvolvimento.
   O texto de lei não tem proteção autoral (Lei 9.610/1998, art. 8º, IV).
@@ -46,7 +47,7 @@ python -m revisor_fiscal.rag.ingestao --pasta corpus/ricms-sp --versao 1 --valid
 
 Gerado por `python -m revisor_fiscal.rag.vincular_cbenef`: cada código é ligado ao artigo que a **própria Tabela
 cBenef SP** (v20260901) indica no campo `dispositivo` ("Artigo 9 do Anexo I do RICMS", "Artigo 313-Z20 do RICMS"),
-desde que o artigo esteja no corpus. Resultado: **264 de 315** (SP01: 118, SP02: 38, SP05: 108). Conferência: os
+desde que o artigo esteja no corpus. Resultado: **285 de 315** (SP01: 118, SP02: 38, SP05: 108, SP07: 18 de 19 — o SP070051 cita os arts. 447/448, fora do corpus). Conferência: os
 142 vínculos feitos antes pelo título do artigo coincidem todos com o dispositivo da tabela. O painel importa o
 arquivo na base legal exata ao iniciar; o item que declara o cBenef recebe o artigo.
 
