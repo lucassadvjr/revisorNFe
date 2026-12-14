@@ -588,3 +588,6 @@ Esta seção basta para outra pessoa (ou outra conta do Claude Code) continuar s
 - Consulta ao RAG envia só descrição, NCM, CEST e CFOP do item.
 - Trecho recuperado nunca muda o estado de uma regra; a IA o trata como referência candidata.
 - Corpus só com texto integral; trechos parafraseados ou cortados ("...") não entram.
+
+### Avaliação do RAG (14/12/2026)
+- `python -m revisor_fiscal.rag.avaliacao`: 264 perguntas da Tabela cBenef → artigo esperado. Linha de base lexical: pass@1 60,2%, pass@5 83,0%, MRR@5 0,686. Próximo passo na máquina com chaves: `--motor gemini [--via qdrant] --minimo 0.90`. Detalhes em `.claude/evals/rag-legislacao.md`.

@@ -28,3 +28,24 @@ primeiros trechos devolvidos.
 ## Metas
 - Lexical offline: linha de base (sem meta; serve de piso).
 - Gemini `gemini-embedding-001` (máquina do usuário): pass@5 ≥ 0,90.
+
+## Relatório — 14/12/2026 (linha de base offline)
+
+```
+python -m revisor_fiscal.rag.avaliacao            # lexical, corpus/ricms-sp, Tabela cBenef 01/09/2026
+264 perguntas | pass@1 60.2% | pass@5 83.0% | MRR@5 0.686
+```
+
+- Status: **linha de base registrada**; meta (pass@5 ≥ 0.90) vale para o motor Gemini e ainda não foi medida, porque a
+  nuvem não alcança a API do Gemini nem um cluster Qdrant.
+- Falhas típicas: descrições curtas e genéricas ("ENERGIA ELÉTRICA", "HORTIFRUTIGRANJEIROS", "ZONA FRANCA DE MANAUS")
+  perdem para artigos vizinhos que repetem os mesmos termos; é o caso em que embeddings semânticos devem ganhar.
+- Viés: a descrição do cBenef costuma repetir o título do artigo, então o número é um teto otimista para perguntas
+  vindas de itens de NF-e. Pendente: conjunto "itens" anotado com o contador.
+
+Na máquina com chaves:
+
+```
+GEMINI_API_KEY=... python -m revisor_fiscal.rag.avaliacao --motor gemini --minimo 0.90
+GEMINI_API_KEY=... QDRANT_URL=... QDRANT_CHAVE_LEITURA=... python -m revisor_fiscal.rag.avaliacao --motor gemini --via qdrant --minimo 0.90
+```

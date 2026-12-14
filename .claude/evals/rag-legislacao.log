@@ -1,0 +1,1 @@
+{"data": "2026-12-14T22:15:20+00:00", "motor": "lexical", "via": "local", "modelo": "lexical-hash", "corpus": "ricms-sp", "trechos": 767, "total": 264, "pass@1": 0.6022727272727273, "pass@5": 0.8295454545454546, "mrr@5": 0.6863005050505049}

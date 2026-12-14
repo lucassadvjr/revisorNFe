@@ -104,3 +104,10 @@ python -m revisor_fiscal.rag.ingestao --pasta corpus/ --versao 1
 - Conjunto de avaliação (etapa 9).
 - Teste contra um cluster real: a rede desta sessão de desenvolvimento não alcança `cloud.qdrant.io`;
   os testes usam respostas HTTP simuladas.
+
+## Etapa 9 — avaliação (feita em 14/12/2026)
+
+`revisor_fiscal/rag/avaliacao.py` mede a busca com 264 perguntas tiradas da Tabela cBenef SP (descrição → artigo
+indicado no campo dispositivo). Linha de base lexical offline: pass@1 60,2%, pass@5 83,0%, MRR@5 0,686. Definição,
+comandos para o motor Gemini/Qdrant e falhas em `.claude/evals/rag-legislacao.md`; histórico em
+`.claude/evals/rag-legislacao.log`. Pendente: rodar com Gemini (meta pass@5 ≥ 90%) e criar perguntas a partir de itens reais.
