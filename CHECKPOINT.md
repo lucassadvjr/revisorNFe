@@ -549,7 +549,7 @@ Esta seção basta para outra pessoa (ou outra conta do Claude Code) continuar s
 - **RAG** (`docs/rag-qdrant.md`): ativo só com `QDRANT_URL` + `QDRANT_CHAVE_LEITURA` no ambiente e Gemini como
   provedor. Publicar corpus: `python -m revisor_fiscal.rag.ingestao --pasta corpus/<pasta> --versao N`
   (`QDRANT_CHAVE_ESCRITA`, `GEMINI_API_KEY`); `--validar` não envia nada. Coleção `legislacao_vN` + alias `legislacao`.
-- **Corpus** (`corpus/README.md`): 396 trechos — `ricms-sp/` (374), `portarias-sp/` (3), `protocolos-icms/` (19).
+- **Corpus** (`corpus/README.md`): 789 trechos — `ricms-sp/` (767: Anexos I–III e Livro II), `portarias-sp/` (3), `protocolos-icms/` (19).
 
 ### Segredos e credenciais (nada disso está no repositório)
 - Chave Gemini: salva pelo painel no perfil Windows de cada usuário (`%LOCALAPPDATA%\RevisorFiscalSP\gemini.json`,
@@ -566,8 +566,9 @@ Esta seção basta para outra pessoa (ou outra conta do Claude Code) continuar s
   LegisWeb Livros I/II ("Falha de Acesso"). Esses abrem no computador do usuário.
 
 ### Pendências, em ordem de ganho
-1. **Corpo do RICMS/SP** (arts. 262 a 313-Z, ST, e artigos de diferimento/suspensão): fecha a fundamentação de ST
-   e os 148 cBenef SP05/SP07 sem artigo. Baixar no computador local → `.txt` + `.meta.json` em `corpus/ricms-sp/`.
+1. ~~Corpo do RICMS, Livro II~~ **feito** (arts. 260 a 432, 393 trechos; cBenef ligados: 264 de 315 pelo
+   dispositivo da tabela oficial). Falta o **Livro I** (arts. 1 a 259; inclui o art. 7º dos 19 SP07): o LegisWeb
+   (`?id=166957`) responde "Falha de Acesso" a partir da nuvem. Baixar no computador local.
 2. **Lacuna da SRE 52/2026**: itens 1, 23, 44, 88, 98, 103 e 104 do Anexo XXII (eletrônicos) sem regra entre
    01/02/2027 e 31/03/2027. Precisa do CEST de cada item no texto da Portaria CAT 68/2019, Anexo XXII; então
    acrescentar a linha em `st-exclusoes-sp.json` e o caso em `tests/test_st_exclusoes.py`. **Não deduzir** CEST pelo

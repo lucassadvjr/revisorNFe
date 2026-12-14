@@ -48,6 +48,8 @@ def test_divide_texto_legal_por_artigo():
     assert [t.codigo for t in trechos] == ["RICMS-SP-art313-A", "RICMS-SP-art314"]
     assert "§ 1º" in trechos[0].texto and "Preâmbulo" not in trechos[0].texto
     assert trechos[0].dispositivo == "RICMS/SP, art. 313-A"
+    com_sufixo = dividir_por_artigo("Artigo 313-Z20 - Eletrônicos.\nArt. 313-AA. Outro.", META)
+    assert [t.codigo for t in com_sufixo] == ["RICMS-SP-art313-Z20", "RICMS-SP-art313-AA"]
 
 
 def test_artigo_longo_vira_partes_numeradas():
@@ -333,22 +335,26 @@ def test_revisao_no_painel_soma_trechos_ou_avisa_sem_travar(tmp_path, monkeypatc
         assert any(f["codigo"] == "RICMS-SP-art1" for f in corpo["fontes_legais"])
 
 
-def test_vinculo_cbenef_exige_titulo_e_numero_do_artigo():
-    from revisor_fiscal.rag.vincular_cbenef import vincular
-    trechos = dividir_por_artigo(
-        "Artigo 9º (BANCO DE ALIMENTOS) - Saída, por doação...\nArtigo 10 (CARNE) - x\nArtigo 12 (CARNE) - y",
-        {**META, "prefixo": "RICMS-SP-AnexoI", "titulo": "RICMS/SP, Anexo I"})
+def test_vinculo_cbenef_usa_o_dispositivo_da_tabela_oficial():
+    from revisor_fiscal.rag.vincular_cbenef import artigo_do_dispositivo, vincular
+    assert artigo_do_dispositivo("Artigo 071 do Anexo II do RICMS, § 1º") == "RICMS-SP-AnexoII-art71"
+    assert artigo_do_dispositivo("Artigo 313-Z20 do RICMS") == "RICMS-SP-art313-Z20"
+    assert artigo_do_dispositivo("Artigo 7º, I do RICMS") == "RICMS-SP-art7"
+    assert artigo_do_dispositivo("Decreto 65.255/2020") is None
+    anexo = dividir_por_artigo("Artigo 9º (BANCO DE ALIMENTOS) - Saída...",
+                               {**META, "prefixo": "RICMS-SP-AnexoI", "titulo": "RICMS/SP, Anexo I"})
+    corpo = dividir_por_artigo("Artigo 313-Z20 - Eletrônicos " + "z" * 5000, META)
     codigos = {
-        "SP010090": {"descricao_abreviada": "Isenção · Banco de Alimentos"},
-        "SP010120": {"descricao_abreviada": "Isenção · CARNE"},
-        "SP010110": {"descricao_abreviada": "Isenção · CARNE"},  # título existe, mas não no art. 11
-        "SP050010": {"descricao_abreviada": "Diferimento · X"},  # fora dos Anexos I e II
+        "SP010090": {"descricao_abreviada": "Isenção · BANCO DE ALIMENTOS", "dispositivo": "Artigo 009 do Anexo I do RICMS"},
+        "SP053132": {"descricao_abreviada": "Diferimento · X", "dispositivo": "Artigo 313-Z20 do RICMS"},
+        "SP070010": {"descricao_abreviada": "Não incidência · Y", "dispositivo": "Artigo 7º, I do RICMS"},
+        "SP040100": {"descricao_abreviada": "Receita bruta", "dispositivo": "Decreto 1/2000"},
     }
-    fontes, sem_vinculo = vincular(codigos, trechos)
+    fontes, sem_vinculo = vincular(codigos, anexo + corpo)
     assert {f["cbenef"]: f["dispositivo"] for f in fontes} == {
         "SP010090": "RICMS/SP, Anexo I, art. 9 — cBenef SP010090",
-        "SP010120": "RICMS/SP, Anexo I, art. 12 — cBenef SP010120"}
-    assert sem_vinculo == ["SP010110"]
+        "SP053132": "RICMS/SP, art. 313-Z20 — cBenef SP053132"}
+    assert sem_vinculo == ["SP040100", "SP070010"]
 
 
 def test_arquivo_de_vinculos_cbenef_esta_atualizado_e_importa(tmp_path):

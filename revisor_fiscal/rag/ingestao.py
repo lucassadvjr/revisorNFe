@@ -23,7 +23,7 @@ from urllib.parse import urlsplit
 COLECAO_ALIAS = "legislacao"
 LIMITE_TEXTO = 4000
 FIM_ABERTO = 99_999_999
-_ARTIGO = re.compile(r"^\s*(?:Artigo|Art\.)\s+(\d+(?:-[A-Z])?)[º°o.]?", re.MULTILINE)
+_ARTIGO = re.compile(r"^\s*(?:Artigo|Art\.)\s+(\d+(?:-[A-Z]{1,2}\d{0,3})?)[º°o.]?", re.MULTILINE)
 
 
 @dataclass(frozen=True)
