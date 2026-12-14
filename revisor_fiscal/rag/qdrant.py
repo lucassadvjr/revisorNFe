@@ -85,3 +85,23 @@ class ClienteQdrant:
         if len(resultados) != len(consultas):
             raise QdrantIndisponivel("O Qdrant devolveu um número de resultados diferente das consultas.")
         return resultados
+
+    def colecao_do_alias(self, alias: str) -> str:
+        """Nome da coleção para a qual o alias aponta (identifica a versão publicada do corpus)."""
+        for item in self._pedir("GET", "/aliases").get("result", {}).get("aliases", []):
+            if item.get("alias_name") == alias and isinstance(item.get("collection_name"), str):
+                return item["collection_name"]
+        raise QdrantIndisponivel(f"O alias '{alias}' não existe no Qdrant.")
+
+    def percorrer(self, nome: str, pagina: int = 256):
+        """Percorre todos os pontos da coleção (com vetor e payload) pelo endpoint ``scroll``."""
+        deslocamento = None
+        while True:
+            corpo = {"limit": pagina, "with_payload": True, "with_vector": True}
+            if deslocamento is not None:
+                corpo["offset"] = deslocamento
+            resultado = self._pedir("POST", f"/collections/{nome}/points/scroll", corpo).get("result") or {}
+            yield from resultado.get("points") or []
+            deslocamento = resultado.get("next_page_offset")
+            if deslocamento is None:
+                return
