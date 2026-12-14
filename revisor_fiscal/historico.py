@@ -465,6 +465,19 @@ class Historico:
                 registros.append(registro)
             return registros
 
+    def por_chave(self, chave: str) -> dict[str, object] | None:
+        """Revisão mais recente da NF-e com esta chave de acesso, sem conferências nem derivados; None se não houver."""
+        if not (len(chave) == 44 and chave.isascii() and chave.isdecimal()):
+            return None
+        with closing(conectar(self.caminho)) as banco:
+            linha = banco.execute(
+                "SELECT id, resultado FROM revisoes WHERE json_extract(resultado, '$.documento.chave')=? "
+                "ORDER BY id DESC LIMIT 1", (chave,),
+            ).fetchone()
+        if linha is None:
+            return None
+        return {**json.loads(linha[1]), "id_historico": linha[0]}
+
     def obter(self, id_revisao: int) -> dict[str, object] | None:
         """Recupera o resultado original sem rodar a validação novamente."""
         with closing(conectar(self.caminho)) as banco:

@@ -12,6 +12,8 @@ from .ibscbs import (alertas_enquadramento_ibscbs, conferir_enquadramento_ibscbs
 from .icms_pescado import alertas_icms_pescado, conferir_icms_pescado
 from .referencias_declaradas import referencias_declaradas
 from .observacoes import conferir_observacoes
+from .acordos_st import classificar as classificar_acordo_st
+from .complementar_st import conferir_complementar
 from .embalagem import conferir_gtin
 from .ipi import alertas_ipi, conferir_ipi
 from .interestadual import mva_equivalentes
@@ -81,6 +83,8 @@ class Resultado:
     consolidacao: dict[str, object] | None = None
     # Declarações do rodapé (infCpl, infAdFisco, obsCont, obsFisco) confrontadas com os campos do XML.
     observacoes_nota: dict[str, object] | None = None
+    # NF complementar (finNFe 2): ICMS-ST complementado contra a ST a menor apurada na revisão da original.
+    complementar_st: dict[str, object] | None = None
 
     def para_saida(self, nota: Nota, *, demonstracao: bool = False) -> dict[str, object]:
         """Serializa o resultado fiscal comum ao CLI e à API."""
@@ -100,8 +104,12 @@ def revisar(
     catalogo_cest: CatalogoCEST | None = None,
     hoje: date | None = None,
     tolerancias: Tolerancias = PADRAO,
+    originais: Mapping[str, Mapping] | None = None,
 ) -> Resultado:
-    """Filtra o escopo, agrega os achados por item e solicita o parecer."""
+    """Filtra o escopo, agrega os achados por item e solicita o parecer.
+
+    ``originais``: revisões já gravadas das NF-e referenciadas (refNFe), por chave, para conferir a NF complementar.
+    """
     resultado = Resultado(regime_emitente, regime_destinatario, nota.uf_loja)
     catalogo_ncm_cest = ncm_cest if ncm_cest is not None else (NCM_CEST if demonstracao else {})
     resultado.catalogo_ncm_cest = {
@@ -169,6 +177,8 @@ def revisar(
         resultado.alertas.extend(alertas_emissao)
         resultado.observacoes_nota, alertas_observacoes = conferir_observacoes(nota)
         resultado.alertas.extend(alertas_observacoes)
+        resultado.complementar_st, alertas_complementar = conferir_complementar(nota, originais)
+        resultado.alertas.extend(alertas_complementar)
     if nota.uf_emitente == "SP" and nota.emissao >= INICIO_CBENEF_SP:
         edicao = next((edicao for edicao in edicoes_cbenef if edicao.cobre(nota.emissao)), None)
         if edicao:
@@ -486,14 +496,35 @@ def _conferir_interestadual(nota: Nota, item: Item, t: _Trabalho) -> dict | None
                          "interna de cada UF. Confirme o CST com o fornecedor antes da entrada.")
     if (nota.uf_emitente != "SP" and nota.uf_destinatario == "SP" and item.cest
             and item.cfop.startswith("6") and not indica_st(item)):
-        t.alertas.append(
-            f"Item com CEST {item.cest} recebido de {nota.uf_emitente} sem ICMS-ST retido. Confirme se a "
-            "mercadoria está sujeita à ST em SP na data da entrada e, se estiver, quem recolhe o imposto."
-            + (f" O emitente informa IEST {nota.ie_st_emitente} (substituto tributário na UF de destino): "
-               "pergunte por que este item veio sem ST retido." if nota.ie_st_emitente else "")
-)
+        acordo = classificar_acordo_st(item.cest, nota.uf_emitente, nota.emissao)
+        t.dados["acordo_st"] = acordo
+        iest = (f" O emitente informa IEST {nota.ie_st_emitente} (substituto tributário na UF de destino): "
+                "pergunte por que este item veio sem ST retido." if nota.ie_st_emitente else "")
+        if acordo["estado"] == "acordo":
+            t.alertas.append(
+                f"Item com CEST {item.cest} recebido de {nota.uf_emitente} sem ICMS-ST retido, embora {acordo['ato']} "
+                "atribua a retenção ao remetente. " + ACAO_RETENCAO_OMITIDA + iest + f" {acordo['fonte']}")
+        else:
+            leitura = (f" Pela tabela de acordos (consulta {acordo['consultado_em']}), {nota.uf_emitente} não tem "
+                       "convênio ou protocolo com SP para este item: se a mercadoria estiver na ST em SP, o "
+                       "recolhimento cabe à loja na entrada (RICMS/SP, art. 426-A)."
+                       if acordo["estado"] == "sem_acordo" else
+                       f" {acordo['motivo']} Com convênio ou protocolo, a retenção cabia ao fornecedor: "
+                       "peça a NF complementar. Sem acordo, a loja recolhe na entrada (RICMS/SP, art. 426-A).")
+            t.alertas.append(
+                f"Item com CEST {item.cest} recebido de {nota.uf_emitente} sem ICMS-ST retido. Confirme se a "
+                "mercadoria está sujeita à ST em SP na data da entrada e, se estiver, quem recolhe o imposto."
+                + leitura + iest)
     return interestadual
 
+
+# Ação quando a retenção cabia ao fornecedor. A CC-e não corrige variáveis que determinam o valor do imposto
+# (Convênio SINIEF s/nº de 1970, art. 7º, § 1º-A, I); a correção é a NF complementar do emitente. A responsabilidade
+# da loja enquanto a complementar não vem depende da legislação de SP: confirmar o dispositivo com o contador.
+ACAO_RETENCAO_OMITIDA = (
+    "Peça ao fornecedor a NF complementar com o ICMS-ST (finalidade 2, referenciando esta NF-e); a carta de correção "
+    "não corrige valor de imposto. Registre o pedido por escrito. Enquanto a complementar não vier, a loja pode "
+    "responder pelo imposto: confirme com o contador se deve recolher na entrada.")
 
 AVISO_CEST_ST = (" O NCM não coincide com o CEST informado no snapshot do Convênio ICMS 142/18: o indício de ST "
                  "pode vir de CEST errado do fornecedor; confira o CEST antes de concluir pela ST.")

@@ -1,0 +1,93 @@
+"""Acordos de ICMS-ST (convênios e protocolos) entre a UF de origem e SP, e prazo do recolhimento na entrada.
+
+Separa as duas leituras de um item com CEST vindo de outra UF sem ICMS-ST retido:
+- ``acordo``: há convênio ou protocolo vigente que atribui a retenção ao remetente. O fornecedor deveria ter
+  retido; a correção é a NF complementar dele, e a loja pode responder pelo imposto enquanto ela não vier.
+- ``sem_acordo``: a UF de origem foi mapeada e não há acordo para o segmento ou CEST. Se a mercadoria estiver na
+  ST em SP, o recolhimento cabe à loja na entrada (RICMS/SP, art. 426-A).
+- ``nao_mapeado``: a tabela não cobre a UF de origem. O motor não conclui.
+
+Funções puras sobre a tabela local ``acordos-st-sp.json``, preenchida e datada pelo revisor com o contador:
+``ufs_mapeadas`` lista as UFs cujos acordos com SP foram levantados por inteiro; só para elas a ausência de linha
+significa ``sem_acordo``. Cada acordo traz ato, UFs, segmentos (dois dígitos do CEST) ou CESTs, vigência e fonte.
+O prazo do recolhimento na entrada (``prazos.entrada_426a``) só é calculado quando o dia e a fonte estão
+preenchidos.
+Fontes de referência: Convênio ICMS 142/2018 (regras gerais e segmentos do CEST),
+https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18; RICMS/SP, art. 426-A,
+https://legislacao.fazenda.sp.gov.br/Paginas/art426a.aspx.
+Pendente: a tabela é entregue vazia. Não há acesso aos portais oficiais nesta sessão e nenhum acordo ou prazo foi
+presumido; o levantamento por segmento e UF, com vigência, fica com o contador.
+"""
+from __future__ import annotations
+
+import calendar
+import json
+from datetime import date
+from functools import lru_cache
+from pathlib import Path
+
+ARQUIVO = Path(__file__).resolve().parents[1] / "acordos-st-sp.json"
+UFS = frozenset("AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE TO".split())
+
+
+def validar(tabela: dict) -> dict:
+    """Confere formato, datas ISO, UFs e fonte https de cada acordo; devolve a própria tabela."""
+    for uf in tabela.get("ufs_mapeadas", []):
+        if uf not in UFS:
+            raise ValueError(f"UF mapeada inválida: {uf!r}.")
+    for acordo in tabela.get("acordos", []):
+        alvos = acordo.get("segmentos") or acordo.get("cest")
+        if (not acordo.get("ato") or not alvos or not acordo.get("ufs") or not set(acordo["ufs"]) <= UFS
+                or not str(acordo.get("fonte", "")).startswith("https://")):
+            raise ValueError(f"Acordo de ST malformado: {acordo}")
+        if any(len(s) != 2 or not s.isdigit() for s in acordo.get("segmentos", [])) or any(
+                len(c) != 7 or not c.isdigit() for c in acordo.get("cest", [])):
+            raise ValueError(f"Segmento ou CEST inválido no acordo {acordo['ato']}.")
+        date.fromisoformat(acordo["inicio"])
+        if acordo.get("fim"):
+            date.fromisoformat(acordo["fim"])
+    prazo = (tabela.get("prazos") or {}).get("entrada_426a") or {}
+    if prazo.get("dia_mes_seguinte") is not None:
+        if not 1 <= int(prazo["dia_mes_seguinte"]) <= 31 or not str(prazo.get("fonte") or "").startswith("https://"):
+            raise ValueError("Prazo de recolhimento exige dia entre 1 e 31 e fonte https.")
+    return tabela
+
+
+@lru_cache(maxsize=1)
+def carregar() -> dict:
+    """Lê a tabela local; ausente, devolve tabela vazia (todas as UFs ficam não mapeadas)."""
+    if not ARQUIVO.exists():
+        return {"ufs_mapeadas": [], "acordos": [], "prazos": {}}
+    return validar(json.loads(ARQUIVO.read_text(encoding="utf-8")))
+
+
+def classificar(cest: str | None, uf_origem: str, emissao: date | None, tabela: dict | None = None) -> dict[str, str]:
+    """Estado do acordo de ST entre a UF de origem e SP para o CEST na data da emissão."""
+    tabela = carregar() if tabela is None else tabela
+    cest = "".join(c for c in (cest or "") if c.isdigit())
+    if len(cest) != 7 or emissao is None:
+        return {"estado": "nao_mapeado", "motivo": "CEST ou data de emissão ausente."}
+    for acordo in tabela.get("acordos", []):
+        vigente = (date.fromisoformat(acordo["inicio"]) <= emissao
+                   and (not acordo.get("fim") or emissao <= date.fromisoformat(acordo["fim"])))
+        alcanca = cest in acordo.get("cest", ()) or cest[:2] in acordo.get("segmentos", ())
+        if vigente and alcanca and uf_origem in acordo["ufs"]:
+            return {"estado": "acordo", "ato": acordo["ato"], "fonte": acordo["fonte"]}
+    if uf_origem in tabela.get("ufs_mapeadas", []):
+        return {"estado": "sem_acordo", "consultado_em": str(tabela.get("consultado_em") or "data não informada")}
+    return {"estado": "nao_mapeado", "motivo": f"A tabela de acordos de ST não mapeia {uf_origem}."}
+
+
+def vencimento_entrada(referencia: date | None, tabela: dict | None = None) -> dict[str, str] | None:
+    """Vencimento do ICMS-ST recolhido na entrada: dia configurado do mês seguinte ao da data de referência.
+
+    Devolve None quando o prazo não está configurado na tabela (dia e fonte).
+    """
+    tabela = carregar() if tabela is None else tabela
+    prazo = (tabela.get("prazos") or {}).get("entrada_426a") or {}
+    if referencia is None or prazo.get("dia_mes_seguinte") is None:
+        return None
+    ano, mes = (referencia.year + 1, 1) if referencia.month == 12 else (referencia.year, referencia.month + 1)
+    dia = min(int(prazo["dia_mes_seguinte"]), calendar.monthrange(ano, mes)[1])
+    return {"data": date(ano, mes, dia).isoformat(), "regra": f"dia {prazo['dia_mes_seguinte']} do mês seguinte",
+            "base": str(prazo.get("base") or "emissão"), "fonte": prazo["fonte"]}

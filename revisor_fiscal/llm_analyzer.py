@@ -270,6 +270,8 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
             for registro in dados["pesquisa_web"].get("perguntas", [])
             if numeros.intersection(registro["itens"])
         ]
+    if dados.get("complementar_st"):
+        contexto["complementar_st"] = dados["complementar_st"]
     # Declarações do rodapé e o confronto com o XML: só os trechos reconhecidos, não o texto integral.
     if declaracoes := (dados.get("observacoes_nota") or {}).get("declaracoes"):
         contexto["observacoes_nota"] = [
@@ -296,7 +298,7 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
             "base_icms", "valor_icms", "base_icms_st", "mva_st", "reducao_st", "aliquota_st",
             "modalidade_base_st", "ipi", "pis", "cofins", "ibscbs", "u_com", "u_trib",
             "fcp", "diferimento", "conferencia_ibscbs", "base_st_retido", "aliquota_st_retido", "icms_substituto",
-            "conferencia_credito_simples", "conferencia_st_retido", "conferencia_desoneracao",
+            "conferencia_credito_simples", "conferencia_st_retido", "conferencia_desoneracao", "acordo_st",
         ) if original.get(campo) not in (None, "", {})})
     achados = _apontamentos(dados)
     alertas_confirmados = set(dados.get("alertas_confirmados", []))

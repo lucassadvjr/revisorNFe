@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
+from .acordos_st import vencimento_entrada
 from .interestadual import ALIQUOTA_INTERNA_PADRAO, difal_contribuinte, st_na_entrada
 from .tabela_loja import carregar, consultar, resumo
 from .embalagem import analisar_embalagem, observacoes_gtin
@@ -388,6 +389,13 @@ def _impostos_na_entrada(item: dict, ctx: _Contexto, linha: dict | None, detalhe
               and na_st is True
               and (st_entrada := st_na_entrada(item, aliquota, iva, referencia))):
             detalhes.append(st_entrada["texto"])
+            if venc := vencimento_entrada(ctx.emissao):
+                st_entrada["vencimento"] = venc
+                detalhes.append(f"Vencimento do ICMS-ST na entrada: {_data_br(venc['data'])} ({venc['regra']}, "
+                                f"contado da {venc['base']}; {venc['fonte']}).")
+            else:
+                detalhes.append("Prazo de recolhimento do ICMS-ST na entrada não configurado (acordos-st-sp.json, "
+                                "prazos.entrada_426a): confirme o vencimento com o contador.")
             if cfop and cfop.endswith(".102"):
                 cfop = cfop[:2] + "403"
                 motivo = "Compra para comercialização de mercadoria na ST em SP (pela tabela da loja), operação interestadual."
@@ -396,9 +404,16 @@ def _impostos_na_entrada(item: dict, ctx: _Contexto, linha: dict | None, detalhe
                             "antes de orientar o recolhimento (Convênio ICMS 142/18 e RICMS/SP, art. 426-A).")
     elif ctx.interna and na_st and revenda and not _com_st(item):
         detalhes.append("Tabela da loja indica ST em SP, mas o fornecedor paulista não reteve o ICMS-ST: confirme "
-                        "se ele é o substituto tributário ou se a retenção ocorreu em etapa anterior (CST 60).")
+                        "se ele é o substituto tributário ou se a retenção ocorreu em etapa anterior (CST 60). "
+                        "Se ele era o substituto, peça a NF complementar com o ICMS-ST; enquanto ela não vier, "
+                        "confirme com o contador se a loja deve recolher.")
     return difal, st_entrada, cfop, motivo
 
+
+
+def _data_br(iso: str) -> str:
+    ano, mes, dia = iso.split("-")
+    return f"{dia}/{mes}/{ano}"
 
 def _orientar_item(item: dict, ctx: _Contexto) -> dict[str, Any]:
     """Orientação de entrada de um item: CFOP, créditos, confrontos e detalhes próprios."""

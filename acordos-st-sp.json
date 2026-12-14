@@ -1,0 +1,15 @@
+{
+  "_aviso": "Acordos de ICMS-ST (convênios e protocolos) entre outras UFs e SP, por segmento ou CEST, e prazo do recolhimento na entrada (RICMS/SP, art. 426-A). Tabela entregue vazia: preencha com o contador a partir dos atos oficiais e registre a data da consulta. Só as UFs em ufs_mapeadas têm a ausência de acordo tratada como 'sem acordo'; as demais ficam 'não mapeadas'.",
+  "_formato_acordo": {"ato": "Protocolo ICMS NN/AAAA", "ufs": ["UF de origem"], "segmentos": ["dois dígitos do CEST"], "cest": ["sete dígitos, opcional"], "inicio": "AAAA-MM-DD", "fim": "AAAA-MM-DD ou null", "fonte": "https://..."},
+  "consultado_em": null,
+  "ufs_mapeadas": [],
+  "acordos": [],
+  "prazos": {
+    "entrada_426a": {
+      "dia_mes_seguinte": null,
+      "base": "emissão",
+      "fonte": null,
+      "_aviso": "Preencha o dia e a fonte oficial do prazo de recolhimento do ICMS-ST na entrada em SP. Sem esses dois campos o vencimento não é calculado."
+    }
+  }
+}

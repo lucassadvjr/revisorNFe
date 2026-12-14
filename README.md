@@ -73,6 +73,20 @@ Cada declaração recebe um estado: **confirmado**, **divergente**, **a verifica
 
 A regra é simplificada. O reconhecimento usa expressões usuais, e redação fora do padrão passa sem ser lida. A declaração vale para a nota inteira: basta um item compatível para confirmar. A negação só é tratada para ST e Simples, e o mérito do dispositivo citado não é avaliado. Leia o texto integral antes de decidir. Trabalho pendente: validar as expressões e os códigos esperados com o contador e ampliar para DIFAL, FCP e imunidade. Fontes: [MOC 7.0, Anexo I, grupo Z](https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf) e [LC 123/2006, art. 23](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm).
 
+### ICMS-ST sem retenção, acordos entre UFs e NF complementar
+
+Item com CEST recebido de outra UF sem ICMS-ST retido é classificado pela tabela local `acordos-st-sp.json` (`revisor_fiscal/acordos_st.py`):
+
+- **Com acordo** (convênio ou protocolo vigente com SP para o segmento ou CEST): a retenção cabia ao fornecedor. O alerta `ST_ENTRADA_RETENCAO_OMITIDA`, classificado como indício, pede a NF complementar com o ICMS-ST (a carta de correção não corrige valor de imposto) e avisa que a loja pode responder pelo imposto enquanto ela não vier.
+- **Sem acordo** (UF listada em `ufs_mapeadas`, sem linha para o item): se a mercadoria estiver na ST em SP, o recolhimento cabe à loja na entrada (RICMS/SP, art. 426-A). O alerta continua `ST_ENTRADA_SEM_RETENCAO`.
+- **Não mapeado**: a tabela não cobre a UF; o alerta explica as duas hipóteses.
+
+Numa nota com acordo para alguns itens e não para outros, cada item recebe a sua leitura. A tabela é entregue **vazia**: preencha com o contador cada acordo (`ato`, `ufs`, `segmentos` de dois dígitos ou `cest`, `inicio`, `fim`, `fonte` https) e a lista `ufs_mapeadas`, e registre `consultado_em`. Os atos citados não foram conferidos nesta implementação.
+
+O prazo do recolhimento na entrada também vem da tabela (`prazos.entrada_426a`: `dia_mes_seguinte` e `fonte`). Configurado, a orientação de entrada mostra o vencimento; sem ele, avisa que o prazo não está configurado. Nenhum prazo é presumido.
+
+**NF complementar (finNFe 2).** O painel busca no histórico a revisão das NF-e referenciadas (refNFe) e confere o emitente e o ICMS-ST complementado contra a ST a menor apurada na original (diferenças negativas da conferência do ICMS-ST e ST estimada na entrada para itens sem retenção), com tolerância de R$ 0,01 por item. Códigos: `COMPLEMENTAR_SEM_REFERENCIA`, `COMPLEMENTAR_EMITENTE`, `COMPLEMENTAR_ST_DIVERGE` e `COMPLEMENTAR_ST_SEM_BASE`. Sem a original no histórico, a conta não é refeita. Multa e juros não aparecem no XML e não são conferidos. O resultado fica em `complementar_st` no JSON.
+
 ### Parecer com Gemini
 
 Provedores externos vêm desativados. No painel, marque **Autorizo o envio de contexto fiscal ao provedor selecionado nesta execução** ao aplicar a configuração. Credenciais no ambiente, no `.env` ou no perfil Windows ficam disponíveis para autenticação. A ativação no terminal exige `--autorizar-ia-externa` com o nome do provedor. Uma reserva entre Gemini e FreeLLMAPI exige também `--reserva-ia-externa` com o segundo provedor. Aplicar uma configuração pelo painel substitui a configuração anterior, incluindo a reserva.

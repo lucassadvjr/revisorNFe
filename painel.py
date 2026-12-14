@@ -29,7 +29,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from revisor_fiscal.cadastro import Contexto, consultar_cadastro
 from revisor_fiscal import credenciais
-from revisor_fiscal.models import Regime
+from revisor_fiscal.models import Nota, Regime
 from revisor_fiscal.historico import Historico, RevisaoDuplicada
 from revisor_fiscal.embeddings import EmbeddingsIndisponiveis, EmbeddingsOllama
 from revisor_fiscal.llm_analyzer import (
@@ -494,6 +494,15 @@ class PainelHTTP(BaseHTTPRequestHandler):
     def log_request(self, code: int | str = "-", size: int | str = "-") -> None:
         """Registra apenas o status e o tamanho da resposta HTTP."""
         self.log_message("HTTP %s (%s bytes)", code, size)
+
+    def _originais_referenciadas(self, nota: Nota) -> dict[str, dict]:
+        """Revisões gravadas das NF-e referenciadas por uma NF complementar (finNFe 2), por chave."""
+        if self.historico is None or nota.finalidade_nfe != "2":
+            return {}
+        try:
+            return {chave: original for chave in nota.referencias if (original := self.historico.por_chave(chave))}
+        except sqlite3.Error:
+            return {}
 
     def _aplicar_perfis(self, nota, destinatario: Regime, contexto: Contexto, finalidade: str
                         ) -> tuple[Regime, Contexto, str, dict[str, dict]]:
@@ -1410,9 +1419,10 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 destinatario, contexto, finalidade, perfis_aplicados = self._aplicar_perfis(
                     nota, destinatario, contexto, finalidade)
             fichas = json.loads(unquote(self.headers.get("X-Fichas", "{}")))
+            originais = self._originais_referenciadas(nota) if not demonstracao else {}
             inicio_motor = perf_counter()
             resultado = revisar(
-                nota, emitente, destinatario,
+                nota, emitente, destinatario, originais=originais,
                 edicoes_cbenef=self.edicoes_cbenef if destino.path != "/api/exemplo" else (),
                 demonstracao=demonstracao,
                 catalogo_cest=self.catalogo_cest, contexto=contexto, fichas=fichas,

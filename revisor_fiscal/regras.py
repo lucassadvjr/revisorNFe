@@ -102,6 +102,16 @@ REGRAS: dict[str, Regra] = {r.id: r for r in (
           "RICMS/SP vigente; FUNRURAL até 28/02/2027",
           "Só a hipótese de produtor rural é classificada; a lista do art. 36 não é conferida; FUNRURAL lido do infCpl.",
           "Confirmar a hipótese do art. 136 e o enquadramento do produto com o contador."),
+    Regra("ACORDO_ST", "Convênio ou protocolo de ST entre a UF de origem e SP para item recebido sem retenção",
+          "https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18",
+          "acordos-st-sp.json: vigência por acordo",
+          "Só UFs listadas em ufs_mapeadas concluem 'sem acordo'; a tabela é preenchida pelo revisor com o contador.",
+          "Levantar os protocolos e convênios vigentes por segmento e UF; confirmar a responsabilidade da loja."),
+    Regra("COMPLEMENTAR_ST", "NF complementar (finNFe 2): refNFe, emitente e ICMS-ST complementado contra a ST a menor "
+          "apurada na revisão da original", "https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf",
+          "Leiaute 4.00 (B25 finNFe, BA02 refNFe)",
+          "Depende da revisão da original no histórico; tolerância de R$ 0,01 por item; multa e juros fora.",
+          "Validar com o contador o tratamento de multa, juros e ST a maior."),
     Regra("ST_ENTRADA", "Mercadoria com CEST recebida de outra UF sem ST retido", CV142, "Legislação de SP vigente",
           "Só ponto de conferência; não afirma que a ST é devida.",
           "Mapear as hipóteses de recolhimento na entrada previstas no RICMS/SP."),
@@ -275,6 +285,11 @@ PADROES: tuple[_Padrao, ...] = (
     _p("XML_RECONSTRUIDO", "LEITURA_EXPORTACAO", r"^XML reconstruído por sistema"),
     _p("XML_TEXTO_FORA_TAGS", "LEITURA_XML", r"^Texto fora das tags do XML"),
     _p("XML_CORRIGIDO", "LEITURA_XML", r'^O XML recebido tem \d+ "&" sem escape'),
+    _p("COMPLEMENTAR_SEM_REFERENCIA", "COMPLEMENTAR_ST", r"^NF complementar \(finNFe 2\) sem refNFe"),
+    _p("COMPLEMENTAR_EMITENTE", "COMPLEMENTAR_ST", r"^NF complementar: a NF-e referenciada \d+ foi emitida por outro CNPJ"),
+    _p("COMPLEMENTAR_ST_DIVERGE", "COMPLEMENTAR_ST", r"^NF complementar: ICMS-ST complementado R\$"),
+    _p("COMPLEMENTAR_ST_SEM_BASE", "COMPLEMENTAR_ST", r"^NF complementar com ICMS-ST de R\$ .* não apurou ST a menor"),
+    _p("ST_ENTRADA_RETENCAO_OMITIDA", "ACORDO_ST", r"^Item com CEST \d+ recebido de \S+ sem ICMS-ST retido, embora "),
     _p("ST_ENTRADA_SEM_RETENCAO", "ST_ENTRADA", r"^Item com CEST \d+ recebido de \S+ sem ICMS-ST retido"),
     _p("ICMS_ST_DIVERGENTE", "ICMS_ST", r"^ICMS-ST destacado"),
     _p("ICMS_ST_INCONCLUSIVO", "ICMS_ST", r"^ICMS-ST inconclusivo"),
@@ -396,7 +411,7 @@ def categoria_de(codigo: str) -> str:
         return "predbc"
     if codigo == "ALIQUOTA_INTERESTADUAL_DIVERGE":
         return "origem"
-    if codigo == "ST_ENTRADA_SEM_RETENCAO":
+    if codigo in ("ST_ENTRADA_SEM_RETENCAO", "ST_ENTRADA_RETENCAO_OMITIDA"):
         return "st_entrada"
     if codigo.startswith("CEST"):
         return "cest"
@@ -450,7 +465,7 @@ CLASSES_ACHADO = (
 )
 _ESTRUTURAIS = ("CHAVE_", "GRUPO_", "MODBCST_", "NCM_FORMATO", "CFOP_FORMATO", "GTIN_", "TOTAL_")
 _INDICIOS = ("ST_MODALIDADE_INDICIO", "ST_ENTRADA_SEM_RETENCAO", "PMPF_BASE_DIVERGE", "ALIQUOTA_INTERESTADUAL_DIVERGE",
-             "OBSERVACAO_DIVERGE")
+             "OBSERVACAO_DIVERGE", "ST_ENTRADA_RETENCAO_OMITIDA")
 
 
 def classe_de(codigo: str, severidade: str) -> str:
