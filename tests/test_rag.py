@@ -331,3 +331,35 @@ def test_revisao_no_painel_soma_trechos_ou_avisa_sem_travar(tmp_path, monkeypatc
         assert not any(f.get("origem") == "rag" for f in corpo.get("fontes_legais", []))
     else:
         assert any(f["codigo"] == "RICMS-SP-art1" for f in corpo["fontes_legais"])
+
+
+def test_vinculo_cbenef_exige_titulo_e_numero_do_artigo():
+    from revisor_fiscal.rag.vincular_cbenef import vincular
+    trechos = dividir_por_artigo(
+        "Artigo 9º (BANCO DE ALIMENTOS) - Saída, por doação...\nArtigo 10 (CARNE) - x\nArtigo 12 (CARNE) - y",
+        {**META, "prefixo": "RICMS-SP-AnexoI", "titulo": "RICMS/SP, Anexo I"})
+    codigos = {
+        "SP010090": {"descricao_abreviada": "Isenção · Banco de Alimentos"},
+        "SP010120": {"descricao_abreviada": "Isenção · CARNE"},
+        "SP010110": {"descricao_abreviada": "Isenção · CARNE"},  # título existe, mas não no art. 11
+        "SP050010": {"descricao_abreviada": "Diferimento · X"},  # fora dos Anexos I e II
+    }
+    fontes, sem_vinculo = vincular(codigos, trechos)
+    assert {f["cbenef"]: f["dispositivo"] for f in fontes} == {
+        "SP010090": "RICMS/SP, Anexo I, art. 9 — cBenef SP010090",
+        "SP010120": "RICMS/SP, Anexo I, art. 12 — cBenef SP010120"}
+    assert sem_vinculo == ["SP010110"]
+
+
+def test_arquivo_de_vinculos_cbenef_esta_atualizado_e_importa(tmp_path):
+    from revisor_fiscal.base_legal import BaseLegal
+    from revisor_fiscal.rag.vincular_cbenef import main as gerar
+    raiz = Path(__file__).resolve().parents[1]
+    gerar(["--saida", str(tmp_path / "v.json")])
+    assert (tmp_path / "v.json").read_text(encoding="utf-8") == (raiz / "base-legal-cbenef-sp.json").read_text(encoding="utf-8")
+    base = BaseLegal(tmp_path / "b.sqlite3")
+    base.importar(raiz / "base-legal-cbenef-sp.json")
+    item = _item(1)
+    nota = replace(_nota(replace(item, cbenef="SP020030")), uf_emitente="SP")
+    codigos = {f["codigo"] for f in base.buscar(nota)}
+    assert "cbenef-SP020030" in codigos and "cbenef-SP020390" not in codigos

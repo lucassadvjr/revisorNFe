@@ -1663,6 +1663,8 @@ def main() -> None:
         vetorizador = EmbeddingsOllama(args.modelo_embeddings, args.porta_ollama) if args.modelo_embeddings else None
         if args.base_legal_json:
             base_legal.importar(args.base_legal_json)
+        if (RAIZ / "base-legal-cbenef-sp.json").exists():  # cBenef → artigo dos Anexos I/II (rag/vincular_cbenef.py)
+            base_legal.importar(RAIZ / "base-legal-cbenef-sp.json")
     except (OSError, ValueError, sqlite3.Error) as exc:
         cli.error(str(exc))
     configuracao = ConfiguracaoIA(analisador)

@@ -41,6 +41,18 @@ python -m revisor_fiscal.rag.ingestao --pasta corpus/ricms-sp --versao 1 --valid
 - **Origem:** transcrição integral do Despacho CONFAZ 10/2026 no Normas Legais. O protocolo nº 22 não
   envolve SP e ficou de fora. Vigência de cada trecho: a data de efeitos da sua cláusula final.
 
+## Vínculo cBenef → artigo (`base-legal-cbenef-sp.json`)
+
+Gerado por `python -m revisor_fiscal.rag.vincular_cbenef` a partir da Tabela cBenef SP (v20260901) e dos
+Anexos I e II. Um vínculo só é gravado quando o título do cBenef é igual ao título do artigo **e** o número do
+artigo é o dos dígitos 5 a 7 do código (SP020390 → Anexo II, art. 39). Resultado: 142 de 161 códigos SP01/SP02.
+O painel importa o arquivo na base legal exata ao iniciar; o item que declara o cBenef recebe o artigo.
+
+Sem vínculo automático (conferir à mão): SP010340, SP010520, SP010750, SP010910, SP011090, SP011130, SP011400,
+SP011520, SP011590, SP011830, SP018000, SP019010, SP019090, SP020100, SP020300, SP020650, SP020710, SP028000,
+SP029000 — na maioria benefícios que vigoraram até 30/04/2026 ou com título diferente no RICMS.
+Diferimento, suspensão e não incidência (SP05, SP07) dependem do corpo do RICMS, ainda fora do corpus.
+
 ## Pendências
 
 - Corpo do RICMS/SP com a ST (arts. 262 a 313-Z) e o Anexo VI: as páginas do LegisWeb para os Livros I e
