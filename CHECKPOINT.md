@@ -591,3 +591,6 @@ Esta seção basta para outra pessoa (ou outra conta do Claude Code) continuar s
 
 ### Avaliação do RAG (14/12/2026)
 - `python -m revisor_fiscal.rag.avaliacao`: 264 perguntas da Tabela cBenef → artigo esperado. Linha de base lexical: pass@1 60,2%, pass@5 83,0%, MRR@5 0,686. Próximo passo na máquina com chaves: `--motor gemini [--via qdrant] --minimo 0.90`. Detalhes em `.claude/evals/rag-legislacao.md`.
+
+### Acordos de ST revogados (14/12/2026)
+- `acordos-st-sp.json` recebeu os 10 protocolos de cosméticos (segmento 20) revogados pelo Despacho CONFAZ 10/2026 (MT, AL, MS, MG, AP, PE, RJ, PR, DF, RS), com fim 31/03/2026. Notas até essa data com CEST 20.xxx.xx dessas UFs viram "acordo"; depois, continuam "não mapeado". Pendente com o contador: acordos vigentes, `ufs_mapeadas`, vigência inicial exata e prazo do art. 426-A. Testes: `tests/test_acordos_st_revogados.py`.

@@ -15,7 +15,9 @@ preenchidos.
 Fontes de referência: Convênio ICMS 142/2018 (regras gerais e segmentos do CEST),
 https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18; RICMS/SP, art. 426-A,
 https://legislacao.fazenda.sp.gov.br/Paginas/art426a.aspx.
-Pendente: a tabela é entregue vazia. Não há acesso aos portais oficiais nesta sessão e nenhum acordo ou prazo foi
+Preenchido: os 10 protocolos de cosméticos (segmento 20) revogados pelo Despacho CONFAZ 10/2026 a partir de
+01/04/2026, com fim em 31/03/2026 (início = data de assinatura, simplificação a conferir).
+Pendente: os acordos vigentes. Não há acesso aos portais oficiais nesta sessão e nenhum acordo ou prazo foi
 presumido; o levantamento por segmento e UF, com vigência, fica com o contador.
 """
 from __future__ import annotations

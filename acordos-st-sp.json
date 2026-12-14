@@ -1,9 +1,155 @@
 {
   "_aviso": "Acordos de ICMS-ST (convênios e protocolos) entre outras UFs e SP, por segmento ou CEST, e prazo do recolhimento na entrada (RICMS/SP, art. 426-A). Tabela entregue vazia: preencha com o contador a partir dos atos oficiais e registre a data da consulta. Só as UFs em ufs_mapeadas têm a ausência de acordo tratada como 'sem acordo'; as demais ficam 'não mapeadas'.",
-  "_formato_acordo": {"ato": "Protocolo ICMS NN/AAAA", "ufs": ["UF de origem"], "segmentos": ["dois dígitos do CEST"], "cest": ["sete dígitos, opcional"], "inicio": "AAAA-MM-DD", "fim": "AAAA-MM-DD ou null", "fonte": "https://..."},
+  "_formato_acordo": {
+    "ato": "Protocolo ICMS NN/AAAA",
+    "ufs": [
+      "UF de origem"
+    ],
+    "segmentos": [
+      "dois dígitos do CEST"
+    ],
+    "cest": [
+      "sete dígitos, opcional"
+    ],
+    "inicio": "AAAA-MM-DD",
+    "fim": "AAAA-MM-DD ou null",
+    "fonte": "https://..."
+  },
   "consultado_em": null,
   "ufs_mapeadas": [],
-  "acordos": [],
+  "acordos": [
+    {
+      "ato": "Protocolo ICMS 7/2008",
+      "ufs": [
+        "MT"
+      ],
+      "segmentos": [
+        "20"
+      ],
+      "inicio": "2008-03-05",
+      "fim": "2026-03-31",
+      "fonte": "https://www.normaslegais.com.br/legislacao/despacho-confaz-10-2026.htm",
+      "observacao": "Revogado pelo Protocolo ICMS 15/2026 com efeitos a partir de 01/04/2026. Início = data de assinatura (simplificação; pendente conferir a vigência inicial e eventuais exclusões de CEST no texto original)."
+    },
+    {
+      "ato": "Protocolo ICMS 10/2008",
+      "ufs": [
+        "MT"
+      ],
+      "segmentos": [
+        "20"
+      ],
+      "inicio": "2008-03-05",
+      "fim": "2026-03-31",
+      "fonte": "https://www.normaslegais.com.br/legislacao/despacho-confaz-10-2026.htm",
+      "observacao": "Revogado pelo Protocolo ICMS 16/2026 com efeitos a partir de 01/04/2026. Início = data de assinatura (simplificação; pendente conferir a vigência inicial e eventuais exclusões de CEST no texto original)."
+    },
+    {
+      "ato": "Protocolo ICMS 12/2007",
+      "ufs": [
+        "AL",
+        "MS"
+      ],
+      "segmentos": [
+        "20"
+      ],
+      "inicio": "2007-04-23",
+      "fim": "2026-03-31",
+      "fonte": "https://www.normaslegais.com.br/legislacao/despacho-confaz-10-2026.htm",
+      "observacao": "Revogado pelo Protocolo ICMS 17/2026 com efeitos a partir de 01/04/2026. Início = data de assinatura (simplificação; pendente conferir a vigência inicial e eventuais exclusões de CEST no texto original)."
+    },
+    {
+      "ato": "Protocolo ICMS 36/2009",
+      "ufs": [
+        "MG"
+      ],
+      "segmentos": [
+        "20"
+      ],
+      "inicio": "2009-06-05",
+      "fim": "2026-03-31",
+      "fonte": "https://www.normaslegais.com.br/legislacao/despacho-confaz-10-2026.htm",
+      "observacao": "Revogado pelo Protocolo ICMS 18/2026 com efeitos a partir de 01/04/2026. Início = data de assinatura (simplificação; pendente conferir a vigência inicial e eventuais exclusões de CEST no texto original)."
+    },
+    {
+      "ato": "Protocolo ICMS 55/2011",
+      "ufs": [
+        "AP"
+      ],
+      "segmentos": [
+        "20"
+      ],
+      "inicio": "2011-08-11",
+      "fim": "2026-03-31",
+      "fonte": "https://www.normaslegais.com.br/legislacao/despacho-confaz-10-2026.htm",
+      "observacao": "Revogado pelo Protocolo ICMS 19/2026 com efeitos a partir de 01/04/2026. Início = data de assinatura (simplificação; pendente conferir a vigência inicial e eventuais exclusões de CEST no texto original)."
+    },
+    {
+      "ato": "Protocolo ICMS 95/2008",
+      "ufs": [
+        "PE"
+      ],
+      "segmentos": [
+        "20"
+      ],
+      "inicio": "2008-09-30",
+      "fim": "2026-03-31",
+      "fonte": "https://www.normaslegais.com.br/legislacao/despacho-confaz-10-2026.htm",
+      "observacao": "Revogado pelo Protocolo ICMS 20/2026 com efeitos a partir de 01/04/2026. Início = data de assinatura (simplificação; pendente conferir a vigência inicial e eventuais exclusões de CEST no texto original)."
+    },
+    {
+      "ato": "Protocolo ICMS 104/2012",
+      "ufs": [
+        "RJ"
+      ],
+      "segmentos": [
+        "20"
+      ],
+      "inicio": "2012-08-24",
+      "fim": "2026-03-31",
+      "fonte": "https://www.normaslegais.com.br/legislacao/despacho-confaz-10-2026.htm",
+      "observacao": "Revogado pelo Protocolo ICMS 21/2026 com efeitos a partir de 01/04/2026. Início = data de assinatura (simplificação; pendente conferir a vigência inicial e eventuais exclusões de CEST no texto original)."
+    },
+    {
+      "ato": "Protocolo ICMS 164/2010",
+      "ufs": [
+        "PR"
+      ],
+      "segmentos": [
+        "20"
+      ],
+      "inicio": "2010-09-24",
+      "fim": "2026-03-31",
+      "fonte": "https://www.normaslegais.com.br/legislacao/despacho-confaz-10-2026.htm",
+      "observacao": "Revogado pelo Protocolo ICMS 23/2026 com efeitos a partir de 01/04/2026. Início = data de assinatura (simplificação; pendente conferir a vigência inicial e eventuais exclusões de CEST no texto original)."
+    },
+    {
+      "ato": "Protocolo ICMS 215/2012",
+      "ufs": [
+        "DF"
+      ],
+      "segmentos": [
+        "20"
+      ],
+      "inicio": "2012-12-18",
+      "fim": "2026-03-31",
+      "fonte": "https://www.normaslegais.com.br/legislacao/despacho-confaz-10-2026.htm",
+      "observacao": "Revogado pelo Protocolo ICMS 24/2026 com efeitos a partir de 01/04/2026. Início = data de assinatura (simplificação; pendente conferir a vigência inicial e eventuais exclusões de CEST no texto original)."
+    },
+    {
+      "ato": "Protocolo ICMS 98/2009",
+      "ufs": [
+        "RS"
+      ],
+      "segmentos": [
+        "20"
+      ],
+      "inicio": "2009-07-23",
+      "fim": "2026-03-31",
+      "fonte": "https://www.normaslegais.com.br/legislacao/despacho-confaz-10-2026.htm",
+      "observacao": "Revogado pelo Protocolo ICMS 25/2026 com efeitos a partir de 01/04/2026. Início = data de assinatura (simplificação; pendente conferir a vigência inicial e eventuais exclusões de CEST no texto original)."
+    }
+  ],
   "prazos": {
     "entrada_426a": {
       "dia_mes_seguinte": null,
@@ -11,5 +157,6 @@
       "fonte": null,
       "_aviso": "Preencha o dia e a fonte oficial do prazo de recolhimento do ICMS-ST na entrada em SP. Sem esses dois campos o vencimento não é calculado."
     }
-  }
+  },
+  "_aviso_revogados": "Acordos de cosméticos (segmento 20 do CEST) revogados pelo Despacho CONFAZ 10/2026 (DOU 24/02/2026). Servem só a notas emitidas até 31/03/2026; nenhuma UF foi marcada como mapeada."
 }
