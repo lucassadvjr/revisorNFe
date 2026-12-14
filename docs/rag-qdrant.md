@@ -1,0 +1,94 @@
+# RAG de legislação no Qdrant
+
+Levantamento e plano (14/12/2026). Objetivo: dar à IA do parecer trechos de legislação recuperados por
+similaridade, com citação controlada, sem mover as regras determinísticas para fora do código.
+
+## Princípios
+
+- As regras exatas continuam no código (`validators`, tabelas versionadas). O RAG só fornece fundamentação
+  textual; um trecho recuperado nunca muda o estado de uma regra.
+- O índice guarda **somente legislação pública**. Nenhum dado de NF-e é gravado no Qdrant; só o texto da
+  consulta (descrição, NCM, CEST, CFOP do item) é vetorizado pelo Gemini e enviado na busca.
+- Fonte única na nuvem (Qdrant Cloud) para uso em casa e na empresa; cópia local automática como reserva.
+- Sem dependência nova: Qdrant e Gemini são acessados por REST com `http.client`.
+- Se o Qdrant falhar, a revisão segue normalmente, só sem os trechos (aviso no resultado).
+
+## O que já existia e é reaproveitado
+
+| Peça | Onde | Uso no RAG |
+|---|---|---|
+| Catálogo de fontes | `base_legal.py` (`FonteLegal`) | Mesmo formato de metadados dos trechos |
+| Citação controlada | `llm_analyzer._formato` (enum de códigos de `fontes_legais`) | Trechos entram em `fontes_legais`; a IA não cita fonte fora da lista |
+| Ponto de integração | `painel.py`, após `base_legal.buscar(nota)` | Soma os trechos do Qdrant às fontes da busca exata |
+| Embeddings | `embeddings.py` | Novo `EmbeddingsGemini`; `EmbeddingsOllama` fica como alternativa local |
+| Chave protegida | `credenciais.py` (DPAPI) | Futuro: guardar URL e chave de leitura do Qdrant |
+
+## Etapas
+
+1. **Corpus** (manual, o mais demorado): RICMS/SP (ST, Anexos I, II), Portarias CAT de ST/MVA,
+   Conv. ICMS 142/2018 e protocolos de ST de SP, Conv. 52/2017, Ajuste SINIEF 07/2005, NTs da NF-e,
+   tabela cBenef; depois RICMS/MG e LC 214/2025. A rede de desenvolvimento bloqueia `*.gov.br`: os textos
+   são baixados à mão e colocados numa pasta.
+2. **Chunking por dispositivo** (artigo/parágrafo/item), não por tamanho fixo — `rag/ingestao.py`.
+3. **Embeddings Gemini** (`gemini-embedding-001`, 768 dimensões) — o nome do modelo vai em cada ponto e a
+   busca filtra por ele, para nunca misturar vetores de modelos diferentes.
+4. **Cliente Qdrant REST** — `rag/qdrant.py`: coleção versionada (`legislacao_vN`) e alias `legislacao`
+   apontando a versão ativa; troca e reversão atômicas.
+5. **Recuperador** — `rag/recuperador.py`: filtro exato por UF de destino, vigência na data de emissão e
+   modelo; a similaridade só ordena. 3 a 5 trechos por item, nota mínima, sem duplicar a base exata.
+6. **Cópia local de reserva** — SQLite em `%LOCALAPPDATA%\RevisorFiscalSP\rag\`, baixada quando a versão
+   do alias muda (endpoint `scroll`). *Pendente.*
+7. **Prompt/parecer** — trechos entram em `fontes_legais` com `origem: "rag"`, texto limitado; as
+   instruções já tratam fontes como "referências candidatas".
+8. **Configuração** — fase 1 por variáveis de ambiente; tela no painel com chave protegida pelo DPAPI.
+   *Tela pendente.*
+9. **Avaliação** — 30 a 50 perguntas com dispositivo esperado; métrica: acerto entre os 5 primeiros.
+   *Pendente (depende do corpus).*
+10. **Documentação** — README e lista do que já foi ingerido / falta ingerir.
+
+## Fase 1 (implementada)
+
+- `revisor_fiscal/embeddings.py`: `EmbeddingsGemini` (lotes de 100, `taskType` de documento/consulta).
+- `revisor_fiscal/rag/qdrant.py`: cliente REST mínimo (coleção, índices, upsert, busca em lote, alias).
+- `revisor_fiscal/rag/ingestao.py`: leitura do corpus, divisão por artigo, validação e CLI.
+- `revisor_fiscal/rag/recuperador.py`: consulta por item e conversão para `fontes_legais`.
+- `painel.py`: ativa o RAG quando `QDRANT_URL` e `QDRANT_CHAVE_LEITURA` existem e o Gemini está ativo.
+
+### Configuração (fase 1)
+
+| Variável | Onde | Uso |
+|---|---|---|
+| `QDRANT_URL` | painel e ingestão | ex.: `https://xxxx.cloud.qdrant.io:6333` |
+| `QDRANT_CHAVE_LEITURA` | painel | chave somente leitura (busca) |
+| `QDRANT_CHAVE_ESCRITA` | só na ingestão | cria coleção e grava trechos |
+| `GEMINI_API_KEY` | só na ingestão | gera os vetores dos trechos |
+
+No painel, os vetores da consulta usam a chave do Gemini já ativa.
+
+### Formato do corpus
+
+Uma pasta com arquivos `.json` (lista de trechos prontos) e/ou pares `.txt` + `.meta.json`:
+
+```json
+{"prefixo": "RICMS-SP", "titulo": "RICMS/SP (Decreto 45.490/2000)",
+ "url": "https://legislacao.fazenda.sp.gov.br/...", "inicio": "2000-12-01", "fim": null,
+ "uf_destinatario": "SP", "regra": null}
+```
+
+O `.txt` é dividido em cada linha que começa com `Artigo N` ou `Art. N`; o código vira
+`RICMS-SP-art313-A`. Trechos `.json` levam: `codigo, dispositivo, url, texto, inicio, fim,
+uf_destinatario` e opcionais `ncm`, `cest`, `regra`.
+
+Ingestão:
+
+```bash
+python -m revisor_fiscal.rag.ingestao --pasta corpus/ --versao 1
+```
+
+## Pendências
+
+- Corpus real de SP e conjunto de avaliação (etapa 1 e 9).
+- Cópia local de reserva (etapa 6).
+- Tela de configuração e chave do Qdrant no perfil Windows (etapa 8).
+- Teste contra um cluster real: a rede desta sessão de desenvolvimento não alcança `cloud.qdrant.io`;
+  os testes usam respostas HTTP simuladas.

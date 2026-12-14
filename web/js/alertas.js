@@ -580,11 +580,12 @@ function exibirFontesLegais(resultado) {
     "provedor sem pesquisa web": "O provedor configurado não oferece busca web para o parecer.",
     "sem perguntas elegíveis": "Nenhuma pendência desta revisão gerou consulta web automática."
   }[resultado.estado_pesquisa_fiscal];
-  el("secao-fontes-legais").hidden = !resultado.fontes_legais && !resultado.aviso_base_legal &&
+  el("secao-fontes-legais").hidden = !resultado.fontes_legais && !resultado.aviso_base_legal && !resultado.aviso_rag &&
     !resultado.pesquisa_web && !statusPesquisa;
   el("fontes-legais-estado").textContent = resultado.aviso_base_legal ??
     (fontes.length ? "Confira as condições de cada dispositivo antes de aplicá-lo." :
       "Nenhuma referência encontrada na base local para esta nota.");
+  if (resultado.aviso_rag) el("fontes-legais-estado").textContent += " " + resultado.aviso_rag;
   for (const fonte of fontes) {
     const item = document.createElement("li");
     const link = document.createElement("a");
@@ -595,6 +596,7 @@ function exibirFontesLegais(resultado) {
     const citada = resultado.fontes_citadas?.includes(fonte.codigo) ? " · Citada no parecer" : "";
     item.append(link);
     if (fonte.origem === "pesquisa_web") item.append(" ", selo("Pesquisa web", "aviso"));
+    if (fonte.origem === "rag") item.append(" ", selo("Trecho recuperado (Qdrant)", "aviso"));
     if (fonte.geral) item.append(" ", selo("Fundamentação geral", "ok"));
     item.append(citada, ` · Itens ${fonte.itens.join(", ")}. ${fonte.resumo}`);
     lista.append(item);

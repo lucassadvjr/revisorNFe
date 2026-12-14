@@ -30,7 +30,9 @@ from revisor_fiscal.cadastro import Contexto, consultar_cadastro
 from revisor_fiscal import credenciais
 from revisor_fiscal.models import Nota, Regime
 from revisor_fiscal.historico import Historico, RevisaoDuplicada
-from revisor_fiscal.embeddings import EmbeddingsIndisponiveis, EmbeddingsOllama
+from revisor_fiscal.embeddings import EmbeddingsGemini, EmbeddingsIndisponiveis, EmbeddingsOllama
+from revisor_fiscal.rag.qdrant import ClienteQdrant, QdrantIndisponivel
+from revisor_fiscal.rag.recuperador import RecuperadorLegislacao
 from revisor_fiscal.llm_analyzer import (
     MODELO_GEMINI_PADRAO, AnalisadorEazyData, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, AnalisadorOpenRouter, FalhaTemporaria, ParecerIndisponivel, ParecerInconsistente,
 )
@@ -161,6 +163,21 @@ def _gemini_salvo() -> AnalisadorContextual | None:
         analisador = AnalisadorGemini(chave)
     print(f"IA: Gemini ({analisador.modelo}) carregado da chave salva no perfil Windows.")
     return analisador
+
+
+def _recuperador_legislacao(analisador) -> RecuperadorLegislacao | None:
+    """RAG de legislação (docs/rag-qdrant.md): ativo com QDRANT_URL e QDRANT_CHAVE_LEITURA e um Gemini ativo.
+
+    A consulta usa a chave do Gemini já autorizada para envio externo; sem Gemini, não há RAG.
+    """
+    url, chave = os.environ.get("QDRANT_URL"), os.environ.get("QDRANT_CHAVE_LEITURA")
+    gemini = getattr(analisador, "principal", analisador)
+    if not url or not chave or not isinstance(gemini, AnalisadorGemini):
+        return None
+    try:
+        return RecuperadorLegislacao(ClienteQdrant(url, chave), EmbeddingsGemini(gemini._chave))
+    except ValueError:
+        return None
 
 
 @dataclass
@@ -1503,6 +1520,14 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 dados["fontes_legais"] = self.base_legal.buscar(nota)
             except sqlite3.Error:
                 dados["aviso_base_legal"] = "Consulta à base legal indisponível."
+        recuperador = (_recuperador_legislacao(self.configuracao.analisador)
+                       if resultado.status == "revisada" and not demonstracao else None)
+        if recuperador:
+            try:
+                presentes = {f["codigo"] for f in dados.get("fontes_legais", [])}
+                dados.setdefault("fontes_legais", []).extend(recuperador.buscar(nota, presentes))
+            except (QdrantIndisponivel, EmbeddingsIndisponiveis) as exc:
+                dados["aviso_rag"] = f"Base de legislação (Qdrant) indisponível: {exc}"
         salvar_historico = self.historico and destino.path == "/api/revisar" and nota.emissao and resultado.status == "revisada"
         hash_xml = hashlib.sha256(xml).hexdigest() if salvar_historico or not demonstracao else None
         persistencia = "sem_registro"

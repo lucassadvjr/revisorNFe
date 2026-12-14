@@ -2,7 +2,7 @@
 import json
 import math
 from collections.abc import Sequence
-from http.client import HTTPConnection, HTTPException
+from http.client import HTTPConnection, HTTPException, HTTPSConnection
 
 
 class EmbeddingsIndisponiveis(ValueError):
@@ -57,5 +57,57 @@ class EmbeddingsOllama:
             raise
         except (OSError, HTTPException, ValueError, TypeError, KeyError, OverflowError) as exc:
             raise EmbeddingsIndisponiveis("Serviço local de embeddings indisponível ou resposta inválida.") from exc
+        finally:
+            conexao.close()
+
+
+MODELO_EMBEDDINGS_GEMINI = "gemini-embedding-001"
+
+
+class EmbeddingsGemini:
+    """Embeddings da API Gemini para o RAG de legislação.
+
+    Fonte: https://ai.google.dev/gemini-api/docs/embeddings (``batchEmbedContents``, ``taskType``,
+    ``outputDimensionality``). Envia só o texto recebido; o chamador decide o que pode sair da máquina.
+    """
+
+    def __init__(self, chave: str, modelo: str = MODELO_EMBEDDINGS_GEMINI, dimensao: int = 768) -> None:
+        if not chave:
+            raise ValueError("Informe a chave da API Gemini.")
+        self._chave = chave
+        self.modelo = modelo
+        self.dimensao = dimensao
+
+    def gerar(self, textos: Sequence[str], tarefa: str = "RETRIEVAL_DOCUMENT") -> list[list[float]]:
+        """Gera vetores em lotes de até 100 textos, na ordem de entrada."""
+        vetores: list[list[float]] = []
+        for inicio in range(0, len(textos), 100):
+            vetores.extend(self._lote(textos[inicio:inicio + 100], tarefa))
+        return vetores
+
+    def _lote(self, textos: Sequence[str], tarefa: str) -> list[list[float]]:
+        corpo = {"requests": [{
+            "model": f"models/{self.modelo}", "content": {"parts": [{"text": texto}]},
+            "taskType": tarefa, "outputDimensionality": self.dimensao,
+        } for texto in textos]}
+        conexao = HTTPSConnection("generativelanguage.googleapis.com", timeout=30)
+        try:
+            conexao.request("POST", f"/v1beta/models/{self.modelo}:batchEmbedContents",
+                            json.dumps(corpo).encode("utf-8"),
+                            {"Content-Type": "application/json", "x-goog-api-key": self._chave})
+            resposta = conexao.getresponse()
+            if resposta.status != 200:
+                raise EmbeddingsIndisponiveis(f"Gemini embeddings respondeu com HTTP {resposta.status}.")
+            vetores = [e["values"] for e in json.loads(resposta.read(16_777_216))["embeddings"]]
+            if len(vetores) != len(textos) or any(
+                    not isinstance(v, list) or len(v) != self.dimensao
+                    or not all(type(x) in (int, float) and math.isfinite(x) for x in v)
+                    or not math.hypot(*v) for v in vetores):
+                raise EmbeddingsIndisponiveis("O Gemini retornou embeddings inválidos.")
+            return vetores
+        except EmbeddingsIndisponiveis:
+            raise
+        except (OSError, HTTPException, ValueError, TypeError, KeyError, OverflowError) as exc:
+            raise EmbeddingsIndisponiveis("Gemini embeddings indisponível ou resposta inválida.") from exc
         finally:
             conexao.close()

@@ -233,6 +233,10 @@ Em "Alertas pendentes", o botão "Pesquisar pendências com IA" pede ao provedor
 
 Tutoriais curtos de como conferir a entrada no Bluesoft, em `http://127.0.0.1:8771/blueajuda`. O conteúdo vem de `revisor_fiscal/blueajuda_conteudo.json` (fontes e grau de confiança por passo). Com IA configurada, o botão "Simplificar com IA" reescreve o tema em linguagem simples e a caixa de pergunta responde só com base no material; sem IA, o conteúdo curado aparece igual. Para corrigir um passo, edite o JSON: o hash muda e tutoriais antigos deixam de valer. A ajuda orienta; não lança nada no ERP.
 
+## Legislação por RAG (Qdrant)
+
+Fase 1, opcional. Quando o painel tem um Gemini ativo e as variáveis `QDRANT_URL` e `QDRANT_CHAVE_LEITURA` estão definidas, cada revisão busca no Qdrant trechos de legislação próximos de cada item. A busca filtra por UF de destino, vigência na data de emissão e modelo de embeddings. Os trechos entram em `fontes_legais` com o selo "Trecho recuperado (Qdrant)". A IA só pode citá-los como referência candidata; eles não alteram nenhuma regra. A consulta envia apenas descrição, NCM, CEST e CFOP do item. Se o Qdrant falhar, a revisão segue e mostra o aviso. Para publicar o corpus, use `python -m revisor_fiscal.rag.ingestao --pasta corpus/ --versao N`, com `QDRANT_CHAVE_ESCRITA` e `GEMINI_API_KEY` no ambiente; `--validar` só confere os arquivos. Sem dependência nova: Qdrant e Gemini são acessados por REST. Formato do corpus, arquitetura e pendências (cópia local, tela de configuração, avaliação) estão em `docs/rag-qdrant.md`.
+
 ## Como trocar as tabelas e o parecer
 
 1. Extraia dos anexos vigentes do Convênio ICMS 142/18 os pares aplicáveis ao seu recorte. Transforme a fonte em CSV UTF-8 com cabeçalho `ncm,cest`, uma linha por par e códigos com oito e sete dígitos, respectivamente. Preserve zeros à esquerda e expanda prefixos dos anexos para NCMs completos.
