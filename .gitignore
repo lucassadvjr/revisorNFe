@@ -24,3 +24,4 @@ tabela-fiscal-loja.json
 /relatorios/
 /.vscode/
 /UsersLucas.copilotsession-state*pytest*/
+.coverage
