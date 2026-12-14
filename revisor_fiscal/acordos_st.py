@@ -17,13 +17,16 @@ https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18; RICMS/SP, 
 https://legislacao.fazenda.sp.gov.br/Paginas/art426a.aspx.
 Preenchido: os 10 protocolos de cosméticos (segmento 20) revogados pelo Despacho CONFAZ 10/2026 a partir de
 01/04/2026, com fim em 31/03/2026 (início = data de assinatura, simplificação a conferir).
-Pendente: os acordos vigentes. Não há acesso aos portais oficiais nesta sessão e nenhum acordo ou prazo foi
+Preenchido também: ST de alimentos (segmento 17, com CESTs excetuados em ``excecoes``) com MG, PR, AP e SC, na
+redação dos Protocolos ICMS 8, 10, 11 e 12/2026, a partir de 01/03/2026.
+Pendente: demais segmentos e UFs, a redação anterior a 03/2026 e a conferência no portal do CONFAZ. Não há acesso aos portais oficiais nesta sessão e nenhum acordo ou prazo foi
 presumido; o levantamento por segmento e UF, com vigência, fica com o contador.
 """
 from __future__ import annotations
 
 import calendar
 import json
+import re
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -45,6 +48,8 @@ def validar(tabela: dict) -> dict:
         if any(len(s) != 2 or not s.isdigit() for s in acordo.get("segmentos", [])) or any(
                 len(c) != 7 or not c.isdigit() for c in acordo.get("cest", [])):
             raise ValueError(f"Segmento ou CEST inválido no acordo {acordo['ato']}.")
+        if any(not re.fullmatch(r"\d{7}(?:-\d{7})?", e) for e in acordo.get("excecoes", [])):
+            raise ValueError(f"Exceção de CEST inválida no acordo {acordo['ato']}.")
         date.fromisoformat(acordo["inicio"])
         if acordo.get("fim"):
             date.fromisoformat(acordo["fim"])
@@ -63,6 +68,38 @@ def carregar() -> dict:
     return validar(json.loads(ARQUIVO.read_text(encoding="utf-8")))
 
 
+def excecoes_do_texto(texto: str) -> list[str]:
+    """Lista de CESTs excluídos ("com exceção aos ... CEST - X, Y a Z e W, destinadas") em códigos e faixas.
+
+    Faixas viram "inicio-fim" com sete dígitos. Uma faixa encadeada por erro de redação ("A a B a C") vale de A a C.
+    """
+    trecho = re.search(r"CEST\s*[-–]\s*(.*?),\s*destinad", texto, re.S)
+    if not trecho:
+        return []
+    codigos = re.findall(r"\d{2}\.\d{3}\.\d{2}|\ba\b", trecho.group(1))
+    saida: list[str] = []
+    faixa = False
+    for item in codigos:
+        if item == "a":
+            faixa = True
+            continue
+        codigo = item.replace(".", "")
+        if faixa and saida:
+            saida[-1] = f"{saida[-1].split('-')[0]}-{codigo}"
+        else:
+            saida.append(codigo)
+        faixa = False
+    return saida
+
+
+def _excluido(cest: str, excecoes) -> bool:
+    for excecao in excecoes:
+        inicio, _, fim = excecao.partition("-")
+        if inicio <= cest <= (fim or inicio):
+            return True
+    return False
+
+
 def classificar(cest: str | None, uf_origem: str, emissao: date | None, tabela: dict | None = None) -> dict[str, str]:
     """Estado do acordo de ST entre a UF de origem e SP para o CEST na data da emissão."""
     tabela = carregar() if tabela is None else tabela
@@ -72,7 +109,8 @@ def classificar(cest: str | None, uf_origem: str, emissao: date | None, tabela: 
     for acordo in tabela.get("acordos", []):
         vigente = (date.fromisoformat(acordo["inicio"]) <= emissao
                    and (not acordo.get("fim") or emissao <= date.fromisoformat(acordo["fim"])))
-        alcanca = cest in acordo.get("cest", ()) or cest[:2] in acordo.get("segmentos", ())
+        alcanca = ((cest in acordo.get("cest", ()) or cest[:2] in acordo.get("segmentos", ()))
+                   and not _excluido(cest, acordo.get("excecoes", ())))
         if vigente and alcanca and uf_origem in acordo["ufs"]:
             return {"estado": "acordo", "ato": acordo["ato"], "fonte": acordo["fonte"]}
     if uf_origem in tabela.get("ufs_mapeadas", []):
