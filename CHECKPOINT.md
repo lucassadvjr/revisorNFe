@@ -567,12 +567,10 @@ Esta seção basta para outra pessoa (ou outra conta do Claude Code) continuar s
 
 ### Pendências, em ordem de ganho
 1. ~~Corpo do RICMS, Livro II~~ **feito** (arts. 260 a 432, 393 trechos; cBenef ligados: 264 de 315 pelo
-   dispositivo da tabela oficial). Falta o **Livro I** (arts. 1 a 259; inclui o art. 7º dos 19 SP07): o LegisWeb
-   (`?id=166957`) responde "Falha de Acesso" a partir da nuvem. Baixar no computador local.
-2. **Lacuna da SRE 52/2026**: itens 1, 23, 44, 88, 98, 103 e 104 do Anexo XXII (eletrônicos) sem regra entre
-   01/02/2027 e 31/03/2027. Precisa do CEST de cada item no texto da Portaria CAT 68/2019, Anexo XXII; então
-   acrescentar a linha em `st-exclusoes-sp.json` e o caso em `tests/test_st_exclusoes.py`. **Não deduzir** CEST pelo
-   número do item (no Anexo XVI, item 25 ↔ CEST 17.026.00).
+   dispositivo da tabela oficial). Livro I incluído em 14/12/2026.
+2. ~~Lacuna da SRE 52/2026~~ **feito em 14/12/2026**: CEST dos itens 1, 23, 44, 88, 98, 103 e 104 do Anexo XXII
+   conferido no PDF da Portaria CAT 68/2019 (21.001.00, 21.023.00, 21.045.00, 21.087.00, 21.098.00, 21.102.00,
+   21.103.00); linha em `st-exclusoes-sp.json`, testes em `tests/test_st_exclusoes_anexo_xxii.py`.
 3. **Qdrant**: criar cluster, publicar `corpus/*`, testar a busca real (testes atuais simulam HTTP) e montar 30–50
    perguntas com dispositivo esperado (acerto no top-5).
 4. **Acordos de ST** (`acordos-st-sp.json`, vazio): preencher com o contador. Os Protocolos ICMS 7/08, 10/08, 12/07,
