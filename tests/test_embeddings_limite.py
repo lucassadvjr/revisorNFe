@@ -55,3 +55,17 @@ def test_outro_erro_nao_repete(monkeypatch):
     with pytest.raises(EmbeddingsIndisponiveis, match="400"):
         EmbeddingsGemini("chave", dimensao=2, esperar=esperas.append).gerar(["a"])
     assert esperas == []
+
+
+def test_tamanho_do_lote_configuravel(monkeypatch):
+    enviados = []
+    base = _conexao([200] * 10)
+
+    class Conexao(base):
+        def request(self, metodo, rota, corpo, cabecalhos):
+            super().request(metodo, rota, corpo, cabecalhos)
+            enviados.append(self.n)
+
+    monkeypatch.setattr(embeddings, "HTTPSConnection", Conexao)
+    assert len(EmbeddingsGemini("chave", dimensao=2, lote=20).gerar(["a"] * 45)) == 45
+    assert enviados == [20, 20, 5]
