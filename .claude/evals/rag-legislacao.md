@@ -78,3 +78,15 @@ python -m revisor_fiscal.rag.avaliacao --motor nvidia --via qdrant --minimo 0.90
 
 307 trechos certos e 2633 errados. Escolhido 0,39 (antes 0,25, que deixava passar quase todo o ruído).
 Pendente: recalibrar com perguntas tiradas de notas reais.
+
+### Avaliação com o corte aplicado (2026-12-15)
+
+A partir de agora `buscador_qdrant` aplica a nota mínima de produção (antes avaliava sem corte).
+
+| corte | pass@1 | pass@5 | MRR@5 | ruído que passa |
+|---|---|---|---|---|
+| sem corte | 81,3% | 91,8% | 0,860 | 100% |
+| 0,39 | 78,9% | 89,1% | 0,835 | 48,7% |
+| **0,37 (adotado)** | 80,3% | 90,5% | 0,848 | 56,8% |
+
+0,39 ficava abaixo da meta de 0,90; adotado 0,37 (recall 97% dos trechos certos).

@@ -375,4 +375,4 @@ def test_nota_minima_depende_do_modelo_de_embeddings():
     """nemotron (NVIDIA) dá similaridades mais baixas que o Gemini: trecho certo ~0,45, relacionados 0,23–0,34."""
     from revisor_fiscal.rag.recuperador import nota_minima
     assert nota_minima("gemini-embedding-001") == 0.55
-    assert nota_minima("nvidia/nemotron-3.5-embed-1b") == 0.39
+    assert nota_minima("nvidia/nemotron-3.5-embed-1b") == 0.37

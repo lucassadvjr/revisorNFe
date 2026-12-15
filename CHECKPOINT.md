@@ -614,4 +614,4 @@ Esta seção basta para outra pessoa (ou outra conta do Claude Code) continuar s
 - **15/12/2026 — índice publicado** com embeddings NVIDIA (`nemotron-3.5-embed-1b`, 1024 dim.): `legislacao_v1`, 1241 pontos, alias `legislacao`. Avaliação real: pass@5 91,8% (meta 90%), contra 79,6% da busca lexical. Painel: `RAG_EMBEDDINGS=nvidia` + `NVIDIA_API_KEY`. Correções do dia: porta 443 por padrão no Qdrant em HTTPS, nota mínima por modelo (NVIDIA 0,25), `--motor nvidia`, `--cache-vetores`, repetição após 429. Gemini descartado para o índice (cota gratuita de 1000/dia). Pendente: calibrar a nota mínima com o gabarito do contador; testar o painel na máquina da empresa.
 
 ## Calibração do corte NVIDIA
-Nota mínima 0,25 → 0,39 (recall 95% dos trechos certos, ~51% do ruído cortado). Ver .claude/evals/rag-legislacao.md.
+Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@5 90,5% com o corte aplicado). Ver .claude/evals/rag-legislacao.md.

@@ -105,12 +105,25 @@ def buscador_local(trechos, vetorizador, limite: int = 10) -> Buscador:
     return buscar
 
 
-def buscador_qdrant(cliente, vetorizador, colecao: str = COLECAO_ALIAS, limite: int = 10) -> Buscador:
-    """Busca no índice publicado, restrita ao modelo de embeddings usado na ingestão."""
+_PADRAO = object()
+
+
+def buscador_qdrant(cliente, vetorizador, colecao: str = COLECAO_ALIAS, limite: int = 10,
+                    minimo: float | None | object = _PADRAO) -> Buscador:
+    """Busca no índice publicado, restrita ao modelo de embeddings usado na ingestão.
+
+    Por padrão aplica a mesma nota mínima do recuperador em produção; ``minimo=None`` desliga o corte.
+    """
+    if minimo is _PADRAO:
+        from .recuperador import nota_minima
+        minimo = nota_minima(vetorizador.modelo)
     def buscar(perguntas: list[str]) -> list[list[str]]:
         filtro = {"must": [{"key": "modelo_embeddings", "match": {"value": vetorizador.modelo}}]}
         consultas = [{"query": v, "filter": filtro, "limit": limite}
                      for v in vetorizador.gerar(perguntas, "RETRIEVAL_QUERY")]
+        if minimo is not None:
+            for consulta in consultas:
+                consulta["score_threshold"] = minimo
         return [[(p.get("payload") or {}).get("codigo", "") for p in pontos]
                 for pontos in cliente.buscar_lote(colecao, consultas)]
     return buscar
