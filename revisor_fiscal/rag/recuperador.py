@@ -18,7 +18,9 @@ POR_ITEM = 4
 NOTA_MINIMA = 0.55
 # Escala de similaridade varia por modelo. nemotron-3.5-embed-1b (NVIDIA): trecho certo ~0,45 e relacionados
 # 0,23–0,34 nos testes de 15/12/2026 (avaliação: pass@5 91,8%). Pendente: calibrar com o gabarito do contador.
-NOTA_MINIMA_POR_MODELO = {"nvidia/": 0.25}
+# Calibrado em 2026-12-15 (avaliacao --calibrar 0.95, 294 perguntas cBenef): mantém 95% dos trechos certos
+# do top 10 e corta ~51% dos errados. Pendente: recalibrar com perguntas reais de notas.
+NOTA_MINIMA_POR_MODELO = {"nvidia/": 0.39}
 
 
 def nota_minima(modelo: str) -> float:

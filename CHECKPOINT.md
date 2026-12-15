@@ -612,3 +612,6 @@ Esta seção basta para outra pessoa (ou outra conta do Claude Code) continuar s
 - Ingestão: `--pasta` aceita várias pastas (1241 trechos), `--lote` (padrão 100; chave gratuita: 20), `--cache-vetores` retoma após a cota. Embeddings repetem após HTTP 429.
 - Bloqueio: a chave gratuita do Gemini tem 1000 embeddings/dia e foi esgotada em 15/12 pelas tentativas. Cluster ainda vazio. Próximo: rodar com `--cache-vetores` em dois dias (ou ativar faturamento) e então `python -m revisor_fiscal.rag.avaliacao --motor gemini --via qdrant --minimo 0.90`.
 - **15/12/2026 — índice publicado** com embeddings NVIDIA (`nemotron-3.5-embed-1b`, 1024 dim.): `legislacao_v1`, 1241 pontos, alias `legislacao`. Avaliação real: pass@5 91,8% (meta 90%), contra 79,6% da busca lexical. Painel: `RAG_EMBEDDINGS=nvidia` + `NVIDIA_API_KEY`. Correções do dia: porta 443 por padrão no Qdrant em HTTPS, nota mínima por modelo (NVIDIA 0,25), `--motor nvidia`, `--cache-vetores`, repetição após 429. Gemini descartado para o índice (cota gratuita de 1000/dia). Pendente: calibrar a nota mínima com o gabarito do contador; testar o painel na máquina da empresa.
+
+## Calibração do corte NVIDIA
+Nota mínima 0,25 → 0,39 (recall 95% dos trechos certos, ~51% do ruído cortado). Ver .claude/evals/rag-legislacao.md.

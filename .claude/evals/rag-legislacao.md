@@ -66,3 +66,15 @@ python -m revisor_fiscal.rag.avaliacao --motor nvidia --via qdrant --minimo 0.90
 - Índice: `legislacao_v1` (1241 trechos), `nvidia/nemotron-3.5-embed-1b`, 1024 dimensões.
 - Falhas: descrições quase idênticas truncadas da tabela cBenef (série SP0539xx, "Diferimento · Saída interna de matéria-prima…"), e "Isenção · BORRACHA".
 - Busca com o XML de exemplo (linguiça e salsicha, NCM 1601): Anexo III art. 31 (crédito outorgado NCM 16.01/16.02) e art. 313-W (ST de alimentos) no topo; art. 361-A (levedura) é ruído. Nota mínima da NVIDIA: 0,25 (a do Gemini, 0,55, descartava tudo).
+
+## Calibração da nota mínima (NVIDIA, 2026-12-15)
+
+`python -m revisor_fiscal.rag.avaliacao --motor nvidia --via qdrant --calibrar RECALL` (top 10, sem corte):
+
+| recall pedido | corte | ruído que passa |
+|---|---|---|
+| 0,95 | 0,391 | 48,7% |
+| 0,90 | 0,419 | 37,7% |
+
+307 trechos certos e 2633 errados. Escolhido 0,39 (antes 0,25, que deixava passar quase todo o ruído).
+Pendente: recalibrar com perguntas tiradas de notas reais.
