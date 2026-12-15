@@ -139,7 +139,7 @@ Auditoria nas notas reais: ICMS, base, carga, alíquota interestadual (MG/RJ →
 - [x] R15.2 FCI ausente em origem 3/5/8 interestadual.
 - [x] R15.3 DIFAL com base dupla (art. 117) para uso e consumo e ativo vindos de outra UF.
 - [x] R15.4 ICMS-ST na entrada (art. 426-A): VA, IC, CFOP 2.403 e GARE 063-2 para item com CEST sem retenção.
-- [ ] R15.5 Tabela de alíquotas internas de SP por NCM e lista de mercadorias na ST (para calcular o 426-A e trocar os 18% presumidos).
+- [~] R15.5 Tabela de alíquotas internas de SP por NCM e lista de mercadorias na ST (para calcular o 426-A e trocar os 18% presumidos). Parcial (15/12/2026): `aliquotas-internas-sp.json` (107 códigos dos arts. 53 a 55-A, gerado de `corpus/ricms-sp/livro_I.txt` por `python -m revisor_fiscal.aliquotas_sp`) gera aviso no DIFAL calculado com 18% presumidos; o cálculo não muda. Pendente: validar os incisos e suas condições com o contador e só então usar como alíquota.
 - [x] R15.6 MVA nas interestaduais com ST retido: leitura como original e como ajustada (confere com a RC 26528/2022). IVA-ST de SP por segmento segue pendente.
 
 ## Rodada 12 — matriz de cenários (R16)

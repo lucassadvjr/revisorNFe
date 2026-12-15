@@ -12,7 +12,7 @@ com frete, seguro, impostos e encargos, e IC = imposto da operação anterior (G
 Fontes: https://legislacao.fazenda.sp.gov.br/Paginas/art426a.aspx e RC26528/2022.
 
 Limites: alíquota interna presumida de 18% (art. 52, I) quando não informada — produtos com 7%, 12%
-ou 25% (arts. 52 a 56) e reduções de base internas mudam o resultado; não verifica se a mercadoria
+ou 25% (arts. 52 a 56; aviso por NCM em aliquotas_sp) e reduções de base internas mudam o resultado; não verifica se a mercadoria
 está na ST em SP nem o IVA-ST; dispensas do art. 426-A (industrialização, mesmo titular) e benefícios
 de outra UF sem convênio (art. 426-C) ficam para o contador.
 """

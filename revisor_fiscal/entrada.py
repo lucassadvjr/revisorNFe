@@ -16,6 +16,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from .acordos_st import vencimento_entrada
+from .aliquotas_sp import avisos as avisos_aliquota
 from .interestadual import ALIQUOTA_INTERNA_PADRAO, difal_contribuinte, st_na_entrada
 from .tabela_loja import carregar, consultar, resumo
 from .embalagem import analisar_embalagem, observacoes_gtin
@@ -385,6 +386,8 @@ def _impostos_na_entrada(item: dict, ctx: _Contexto, linha: dict | None, detalhe
                                               " não recolha em duplicidade." if _com_st(item) else "")
                             + (" Loja do Simples: confirme a forma de cálculo do diferencial (LC 123/2006, art. 13,"
                                " § 1º, XIII, h)." if ctx.regime in ("simples_nacional", "mei") else ""))
+            if not linha:
+                detalhes.extend(avisos_aliquota(item.get("ncm")))
         elif (revenda and not _com_st(item) and str(item.get("cfop", "")).startswith("6")
               and na_st is True
               and (st_entrada := st_na_entrada(item, aliquota, iva, referencia))):

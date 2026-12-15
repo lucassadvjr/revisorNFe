@@ -53,7 +53,7 @@ def test_difal_sem_tabela_da_loja_avisa_alíquota_diferenciada(tmp_path, monkeyp
     from revisor_fiscal.entrada import orientar_entrada
     from tests.test_tabela_loja import _dados
     monkeypatch.setattr(tabela_loja, "caminho", tmp_path / "ausente.json")
-    item = orientar_entrada(_dados("uso_consumo", cest=None, ncm="33030010"))["itens"][0]
+    item = orientar_entrada(_dados("uso_consumo", cest=None, ncm="33049910"))["itens"][0]
     assert item["difal"] is not None
     assert any("alíquota interna de 25%" in d for d in item["detalhes"])
     comum = orientar_entrada(_dados("uso_consumo", cest=None, ncm="85171231"))["itens"][0]
