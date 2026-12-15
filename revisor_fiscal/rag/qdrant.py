@@ -24,7 +24,7 @@ class ClienteQdrant:
             raise ValueError("Use HTTPS para um Qdrant fora desta máquina.")
         self._https = partes.scheme == "https"
         self._host = partes.hostname
-        self._porta = partes.port or 6333
+        self._porta = partes.port or (443 if self._https else 6333)  # Qdrant Cloud atende REST na 443
         self._chave = chave
         self.timeout = timeout
 

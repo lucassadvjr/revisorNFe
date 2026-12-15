@@ -26,3 +26,4 @@ tabela-fiscal-loja.json
 /UsersLucas.copilotsession-state*pytest*/
 .coverage
 rag-vetores.jsonl
+rag-vetores-nvidia.jsonl
