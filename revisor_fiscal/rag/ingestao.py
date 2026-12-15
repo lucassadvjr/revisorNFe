@@ -155,11 +155,11 @@ def main(argv: list[str] | None = None) -> int:
     from ..embeddings import EmbeddingsGemini
     from .qdrant import ClienteQdrant
     parser = argparse.ArgumentParser(description="Ingestão da legislação no Qdrant.")
-    parser.add_argument("--pasta", type=Path, required=True)
+    parser.add_argument("--pasta", type=Path, nargs="+", required=True, help="uma ou mais pastas do corpus")
     parser.add_argument("--versao", type=int, required=True)
     parser.add_argument("--validar", action="store_true", help="só valida o corpus, sem enviar nada")
     args = parser.parse_args(argv)
-    trechos = ler_corpus(args.pasta)
+    trechos = [t for pasta in args.pasta for t in ler_corpus(pasta)]
     print(f"{len(trechos)} trechos válidos.")
     if args.validar:
         return 0
