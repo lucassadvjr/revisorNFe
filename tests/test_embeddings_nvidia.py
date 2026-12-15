@@ -84,3 +84,17 @@ def test_painel_usa_nvidia_quando_configurado(monkeypatch):
     rec = painel._recuperador_legislacao(AnalisadorNvidia("nvapi-painel"))
     assert rec.vetorizador._chave == "nvapi-painel"
     assert painel._recuperador_legislacao(None) is None      # sem provedor externo autorizado, nada sai da máquina
+
+
+def test_cli_de_ingestao_e_avaliacao_exigem_chave_nvidia(monkeypatch, capsys):
+    from revisor_fiscal.rag import avaliacao, ingestao
+    for v in ("NVIDIA_API_KEY", "GEMINI_API_KEY"):
+        monkeypatch.delenv(v, raising=False)
+    monkeypatch.setenv("QDRANT_URL", "https://q.exemplo")
+    monkeypatch.setenv("QDRANT_CHAVE_ESCRITA", "x")
+    with pytest.raises(SystemExit):
+        ingestao.main(["--pasta", "corpus/portarias-sp", "--versao", "9", "--motor", "nvidia"])
+    assert "NVIDIA_API_KEY" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        avaliacao.main(["--motor", "nvidia"])
+    assert "NVIDIA_API_KEY" in capsys.readouterr().err

@@ -30,7 +30,7 @@ from revisor_fiscal.cadastro import Contexto, consultar_cadastro
 from revisor_fiscal import credenciais
 from revisor_fiscal.models import Nota, Regime
 from revisor_fiscal.historico import Historico, RevisaoDuplicada
-from revisor_fiscal.embeddings import EmbeddingsGemini, EmbeddingsIndisponiveis, EmbeddingsOllama
+from revisor_fiscal.embeddings import EmbeddingsGemini, EmbeddingsIndisponiveis, EmbeddingsNvidia, EmbeddingsOllama
 from revisor_fiscal.rag.cache import CacheLocal, ClienteComReserva
 from revisor_fiscal.rag.ingestao import COLECAO_ALIAS
 from revisor_fiscal.rag.qdrant import ClienteQdrant, QdrantIndisponivel
@@ -212,18 +212,26 @@ def _sincronizar_rag_em_segundo_plano() -> None:
 
 
 def _recuperador_legislacao(analisador) -> RecuperadorLegislacao | None:
-    """RAG de legislação (docs/rag-qdrant.md): ativo com o Qdrant configurado e um Gemini ativo.
+    """RAG de legislação (docs/rag-qdrant.md): ativo com o Qdrant configurado e um provedor externo autorizado.
 
-    A consulta usa a chave do Gemini já autorizada para envio externo; sem Gemini, não há RAG.
+    Embeddings do Gemini por padrão (chave do Gemini ativo). Com ``RAG_EMBEDDINGS=nvidia`` (índice gravado com o
+    modelo da NVIDIA), usa a chave do provedor NVIDIA ativo ou ``NVIDIA_API_KEY``. Sem provedor externo autorizado
+    no painel, nenhuma consulta sai da máquina.
     """
-    gemini = getattr(analisador, "principal", analisador)
-    if not isinstance(gemini, AnalisadorGemini):
+    ativo = getattr(analisador, "principal", analisador)
+    if not isinstance(ativo, (AnalisadorGemini, AnalisadorNvidia, AnalisadorOpenRouter, AnalisadorEazyData,
+                              AnalisadorFreeLLM)):
         return None
     cliente = _cliente_rag()
     if cliente is None:
         return None
     try:
-        return RecuperadorLegislacao(cliente, EmbeddingsGemini(gemini._chave))
+        if os.getenv("RAG_EMBEDDINGS", "").strip().lower() == "nvidia":
+            chave = ativo._chave if isinstance(ativo, AnalisadorNvidia) else _chave_configurada("NVIDIA_API_KEY")
+            return RecuperadorLegislacao(cliente, EmbeddingsNvidia(chave))
+        if not isinstance(ativo, AnalisadorGemini):
+            return None
+        return RecuperadorLegislacao(cliente, EmbeddingsGemini(ativo._chave))
     except ValueError:
         return None
 
