@@ -46,3 +46,15 @@ def test_tabela_gerada_do_corpus_tem_os_quatro_niveis():
 def test_aviso_cita_artigo_e_pede_conferencia():
     [aviso] = aliquotas_sp.avisos("33030010", aliquotas_sp.extrair(TEXTO))
     assert "25%" in aviso and "art. 55" in aviso and "18%" in aviso and "confira" in aviso.lower()
+
+
+def test_difal_sem_tabela_da_loja_avisa_alíquota_diferenciada(tmp_path, monkeypatch):
+    from revisor_fiscal import tabela_loja
+    from revisor_fiscal.entrada import orientar_entrada
+    from tests.test_tabela_loja import _dados
+    monkeypatch.setattr(tabela_loja, "caminho", tmp_path / "ausente.json")
+    item = orientar_entrada(_dados("uso_consumo", cest=None, ncm="33030010"))["itens"][0]
+    assert item["difal"] is not None
+    assert any("alíquota interna de 25%" in d for d in item["detalhes"])
+    comum = orientar_entrada(_dados("uso_consumo", cest=None, ncm="85171231"))["itens"][0]
+    assert not any("alíquota interna de" in d and "presumidos" in d for d in comum["detalhes"])
