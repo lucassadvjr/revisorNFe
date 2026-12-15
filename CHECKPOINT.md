@@ -621,3 +621,8 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - Falha corrigida: SP020390 em NCM excluído do art. 39 passava calado. Item 25 (suco de laranja, NCM 2009.12, CST 20, pRedBC 33,33) agora gera alerta: o inciso XIII exclui o código 2009.1. Teste: `tests/test_art39_ncm_excluido.py`.
 - Observação: o infCpl da nota cita "INC XIV ART 39"; pelo texto do artigo, 2202.99 é o inciso XVI e o capítulo 20 é o XIII (XIV é o capítulo 21). O motor indica XVI/XIII.
 - Parecer real com NVIDIA (`qwen/qwen4-35b-a3b`, confirmado no catálogo): chamada simples ok (2,4 s); parecer de exemplo.xml rejeitado duas vezes pela trava de valores: 1ª por NCM com pontos (corrigido), 2ª por valor inventado (1.475, trava correta). Pendente: medir a taxa de pareceres aceitos com esse modelo.
+
+## Teste com NF-e real Bimbo 651937 (15/12/2026)
+- 35 itens (pães, tortilhas, salgadinhos), revisada, 0 erros. Totais conferem.
+- Cesta básica: art. 3º, XIV, do Anexo II coberto (pão de forma 1905.90.10, especiarias 1905.20.90, bisnaga 1905.90.90 com "BISNAGA" na descrição). 22 alertas "sem correspondência" viraram 18 de pão de forma e 4 de bisnaga compatíveis; carga 12% × (1 − 41,67%) = 7% confere. Frutas/chocolate/cobertura na descrição pedem conferência. Teste: `tests/test_cesta_art3_xiv.py`.
+- Pendente com o contador: se a ressalva "sem adição de frutas e chocolate e nem recobertos" alcança o pão de forma; demais incisos do art. 3º no catálogo.

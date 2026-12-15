@@ -83,6 +83,32 @@ def carga_operacao(item: Item) -> tuple[Decimal, str] | None:
     return (nominal, "nominal") if nominal is not None else None
 
 
+_ART3_XIV = {"19059010": "pão de forma", "19052090": "pão de especiarias", "19059090": "pão tipo bisnaga"}
+_ADICOES_XIV = {"FRUTA", "FRUTAS", "PASSA", "PASSAS", "CHOCOLATE", "CACAU", "COBERTO", "COBERTURA", "RECHEADO"}
+
+
+def _art3_inciso_xiv(ncm: str, palavras: set[str]) -> list[str] | None:
+    """Art. 3º, XIV: pão de forma (1905.90.10), de especiarias (1905.20.90) e tipo bisnaga (1905.90.90).
+
+    Simplificação: enquadra por NCM e, no 1905.90.90, pela palavra BISNAGA na descrição; a ficha técnica não é lida.
+    A ressalva "sem adição de frutas e chocolate e nem recobertos" só vira pedido de conferência.
+    Pendente: o contador confirmar se a ressalva alcança também o pão de forma. Fonte: ART3, inciso XIV.
+    """
+    produto = _ART3_XIV.get(ncm)
+    if produto is None:
+        return None
+    codigo = f"{ncm[:4]}.{ncm[4:6]}.{ncm[6:]}"
+    if ncm == "19059090" and not any(p.startswith("BISNAG") for p in palavras):
+        return [f"O código {codigo} consta no inciso XIV do art. 3º só para pão tipo bisnaga; a descrição não indica "
+                f"bisnaga. Conferir o produto antes de aceitar SP020030. {ART3}"]
+    mensagens = [f"Produto compatível com o inciso XIV do art. 3º ({produto}, código {codigo}). "
+                 f"Enquadramento por NCM e descrição; confirme na ficha técnica. {ART3}"]
+    if palavras & _ADICOES_XIV:
+        mensagens.append(f"A descrição indica frutas, chocolate ou cobertura. O inciso XIV exclui produtos com essas adições "
+                         f"(\"sem adição de frutas e chocolate e nem recobertos\"): conferir antes de aceitar SP020030. {ART3}")
+    return mensagens
+
+
 def conferir_cesta(nota: Nota, item: Item, destinatario: Regime, contexto: Contexto = Contexto()) -> list[str]:
     """Confronta a declaração com um recorte datado e sinaliza lacunas."""
     if item.cbenef != "SP020030" or nota.uf_emitente != "SP" or nota.uf_destinatario != "SP":
@@ -100,8 +126,10 @@ def conferir_cesta(nota: Nota, item: Item, destinatario: Regime, contexto: Conte
                      f"Conferir secagem e ingredientes na ficha técnica. A RC 32896/2025 examina cebola seca mecanicamente e a isenção do Anexo I. {RC_CEBOLA}"]
     elif item.ncm == "07032090" and "ALHO" in palavras:
         mensagens = [f"Alho consta no inciso VI. Conferir ingredientes do produto picado: conservantes ou temperos podem afastar o enquadramento. {ART3} {RC_ALHO}"]
+    elif (xiv := _art3_inciso_xiv(item.ncm, palavras)) is not None:
+        mensagens = xiv
     else:
-        # TODO: ampliar o catálogo com os demais incisos do artigo 3º.
+        # TODO: ampliar o catálogo com os demais incisos do artigo 3º (XIV já coberto).
         mensagens = [f"Produto sem correspondência verificada no recorte local. Conferir descrição, classificação e inciso do art. 3º antes de aceitar SP020030. {ART3}"]
     referencia = carga_operacao(item)
     if referencia is not None:
