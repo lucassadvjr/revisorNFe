@@ -14,6 +14,8 @@ python -m revisor_fiscal.rag.ingestao --pasta corpus/ricms-sp --versao 1 --valid
 | `anexo_II.txt` | Anexo II — Reduções de base de cálculo | 96 |
 | `anexo_III.txt` | Anexo III — Créditos outorgados | 57 |
 | `livro_I.txt` | Livro I, arts. 1 a 259 — incidência, não incidência (art. 7º), base de cálculo, alíquotas, crédito, obrigações | 357 |
+| `anexo_XVII.txt` | Anexo XVII — empresas de comunicações | 15 artigos |
+| `anexo_XXI.txt` | Anexo XXI — artesão e produto de artesanato | 4 artigos |
 | `livro_III.txt` | Livro III, arts. 433 a 489 — diversas atividades e regimes especiais (inclui arts. 447 e 448) | 77 artigos |
 | `livro_II.txt` | Livro II, arts. 260 a 432 — ST (inclui 313-A a 313-Z20), suspensão, diferimento, pagamento antecipado (426-A) | 393 |
 
@@ -48,7 +50,7 @@ python -m revisor_fiscal.rag.ingestao --pasta corpus/ricms-sp --versao 1 --valid
 
 Gerado por `python -m revisor_fiscal.rag.vincular_cbenef`: cada código é ligado ao artigo que a **própria Tabela
 cBenef SP** (v20260901) indica no campo `dispositivo` ("Artigo 9 do Anexo I do RICMS", "Artigo 313-Z20 do RICMS"),
-desde que o artigo esteja no corpus. Resultado: **290 de 315** (SP07: 19 de 19). Os 25 restantes citam decretos avulsos (63.208/18, 51.597/07, 46.082/01), os Anexos XVII e XXI do RICMS, ou são genéricos (SP099xxx). Conferência: os
+desde que o artigo esteja no corpus. Resultado: **294 de 315** (SP07: 19 de 19). Os 21 restantes citam decretos avulsos (63.208/18, 51.597/07, 46.082/01) ou são genéricos (SP099xxx). Conferência: os
 142 vínculos feitos antes pelo título do artigo coincidem todos com o dispositivo da tabela. O painel importa o
 arquivo na base legal exata ao iniciar; o item que declara o cBenef recebe o artigo.
 

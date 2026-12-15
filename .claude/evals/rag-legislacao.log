@@ -1,3 +1,4 @@
 {"data": "2026-12-14T22:15:20+00:00", "motor": "lexical", "via": "local", "modelo": "lexical-hash", "corpus": "ricms-sp", "trechos": 767, "total": 264, "pass@1": 0.6022727272727273, "pass@5": 0.8295454545454546, "mrr@5": 0.6863005050505049}
 {"data": "2026-12-14T22:33:51+00:00", "motor": "lexical", "via": "local", "modelo": "lexical-hash", "corpus": "ricms-sp", "trechos": 1124, "total": 285, "pass@1": 0.5789473684210527, "pass@5": 0.8070175438596491, "mrr@5": 0.6673099415204677}
 {"data": "2026-12-14T23:08:35+00:00", "motor": "lexical", "via": "local", "modelo": "lexical-hash", "corpus": "ricms-sp", "trechos": 1201, "total": 290, "pass@1": 0.5689655172413793, "pass@5": 0.8, "mrr@5": 0.6585057471264367}
+{"data": "2026-12-15T00:14:23+00:00", "motor": "lexical", "via": "local", "modelo": "lexical-hash", "corpus": "ricms-sp", "trechos": 1219, "total": 294, "pass@1": 0.564625850340136, "pass@5": 0.7959183673469388, "mrr@5": 0.6551020408163264}

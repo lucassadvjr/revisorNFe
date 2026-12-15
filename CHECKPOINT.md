@@ -602,3 +602,4 @@ Esta seção basta para outra pessoa (ou outra conta do Claude Code) continuar s
 
 ### Livro III do RICMS (14/12/2026)
 - `corpus/ricms-sp/livro_III.txt` (arts. 433 a 489, LegisWeb `?id=166959`): corpus com 1201 trechos; cBenef vinculados 290 de 315 (SP07 completo; SP053500 corrigido — a tabela oficial tem espaço invisível em "Artigo 3​50"). Faltam decretos 63.208/18, 51.597/07, 46.082/01 e Anexos XVII e XXI do RICMS. Avaliação lexical: pass@5 80,0% em 290 perguntas. Reingerir no Qdrant com versão nova.
+- Anexos XVII (comunicações) e XXI (artesão) do RICMS no corpus (mesma página `?id=166962`): 1219 trechos; 294 de 315 cBenef vinculados. Restam os Decretos 63.208/18, 51.597/07 e 46.082/01 e os genéricos SP099xxx.
