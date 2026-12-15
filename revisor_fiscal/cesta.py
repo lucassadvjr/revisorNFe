@@ -84,15 +84,16 @@ def carga_operacao(item: Item) -> tuple[Decimal, str] | None:
 
 
 _ART3_XIV = {"19059010": "pão de forma", "19052090": "pão de especiarias", "19059090": "pão tipo bisnaga"}
-_ADICOES_XIV = {"FRUTA", "FRUTAS", "PASSA", "PASSAS", "CHOCOLATE", "CACAU", "COBERTO", "COBERTURA", "RECHEADO"}
+_ADICOES_XIV = {"FRUTA", "FRUTAS", "PASSA", "PASSAS", "CHOCOLATE", "CACAU", "COBERTO", "RECOBERTO", "RECOBERTA", "COBERTURA", "RECHEADO"}
 
 
 def _art3_inciso_xiv(ncm: str, palavras: set[str]) -> list[str] | None:
     """Art. 3º, XIV: pão de forma (1905.90.10), de especiarias (1905.20.90) e tipo bisnaga (1905.90.90).
 
     Simplificação: enquadra por NCM e, no 1905.90.90, pela palavra BISNAGA na descrição; a ficha técnica não é lida.
-    A ressalva "sem adição de frutas e chocolate e nem recobertos" só vira pedido de conferência.
-    Pendente: o contador confirmar se a ressalva alcança também o pão de forma. Fonte: ART3, inciso XIV.
+    A ressalva "sem adição de frutas e chocolate e nem recobertos" vale para o pão de forma e o de especiarias
+    (decisão do usuário em 15/12/2026, conferida no texto do PDF oficial do art. 3º); detectada por palavras da descrição.
+    Pendente: lista de palavras (castanhas e grãos não entram) e a DN SRE-01/22 (pão de alho). Fonte: ART3, inciso XIV.
     """
     produto = _ART3_XIV.get(ncm)
     if produto is None:
@@ -101,12 +102,13 @@ def _art3_inciso_xiv(ncm: str, palavras: set[str]) -> list[str] | None:
     if ncm == "19059090" and not any(p.startswith("BISNAG") for p in palavras):
         return [f"O código {codigo} consta no inciso XIV do art. 3º só para pão tipo bisnaga; a descrição não indica "
                 f"bisnaga. Conferir o produto antes de aceitar SP020030. {ART3}"]
-    mensagens = [f"Produto compatível com o inciso XIV do art. 3º ({produto}, código {codigo}). "
-                 f"Enquadramento por NCM e descrição; confirme na ficha técnica. {ART3}"]
-    if palavras & _ADICOES_XIV:
-        mensagens.append(f"A descrição indica frutas, chocolate ou cobertura. O inciso XIV exclui produtos com essas adições "
-                         f"(\"sem adição de frutas e chocolate e nem recobertos\"): conferir antes de aceitar SP020030. {ART3}")
-    return mensagens
+    adicoes = sorted(palavras & _ADICOES_XIV)
+    if ncm in ("19059010", "19052090") and adicoes:
+        return [f"Produto fora do inciso XIV do art. 3º: a descrição indica {', '.join(a.lower() for a in adicoes)}, e o inciso "
+                f"exige {produto} \"sem adição de frutas e chocolate e nem recobertos\". SP020030 (carga de 7%) não se "
+                f"aplica por esse fundamento: confirme com o fornecedor ou peça carta de correção/NF-e complementar. {ART3}"]
+    return [f"Produto compatível com o inciso XIV do art. 3º ({produto}, código {codigo}). "
+            f"Enquadramento por NCM e descrição; confirme na ficha técnica. {ART3}"]
 
 
 def conferir_cesta(nota: Nota, item: Item, destinatario: Regime, contexto: Contexto = Contexto()) -> list[str]:
