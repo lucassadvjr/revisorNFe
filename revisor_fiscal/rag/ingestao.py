@@ -157,6 +157,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Ingestão da legislação no Qdrant.")
     parser.add_argument("--pasta", type=Path, nargs="+", required=True, help="uma ou mais pastas do corpus")
     parser.add_argument("--versao", type=int, required=True)
+    parser.add_argument("--lote", type=int, default=100, help="textos por chamada de embeddings (chave gratuita: 20)")
     parser.add_argument("--validar", action="store_true", help="só valida o corpus, sem enviar nada")
     args = parser.parse_args(argv)
     trechos = [t for pasta in args.pasta for t in ler_corpus(pasta)]
@@ -167,7 +168,7 @@ def main(argv: list[str] | None = None) -> int:
     if faltando:
         parser.error("defina as variáveis de ambiente: " + ", ".join(faltando))
     cliente = ClienteQdrant(os.environ["QDRANT_URL"], os.environ["QDRANT_CHAVE_ESCRITA"], timeout=60)
-    colecao = ingerir(trechos, cliente, EmbeddingsGemini(os.environ["GEMINI_API_KEY"]), args.versao)
+    colecao = ingerir(trechos, cliente, EmbeddingsGemini(os.environ["GEMINI_API_KEY"], lote=args.lote), args.versao)
     print(f"Coleção {colecao} publicada; alias '{COLECAO_ALIAS}' aponta para ela.")
     return 0
 

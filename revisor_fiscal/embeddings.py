@@ -81,7 +81,7 @@ class EmbeddingsGemini:
     """
 
     def __init__(self, chave: str, modelo: str = MODELO_EMBEDDINGS_GEMINI, dimensao: int = 768,
-                 esperar=time.sleep, tentativas: int = 6) -> None:
+                 esperar=time.sleep, tentativas: int = 6, lote: int = 100) -> None:
         if not chave:
             raise ValueError("Informe a chave da API Gemini.")
         self._chave = chave
@@ -89,12 +89,13 @@ class EmbeddingsGemini:
         self.dimensao = dimensao
         self._esperar = esperar  # HTTP 429: espera o Retry-After (ou 30 s) e repete, até ``tentativas`` vezes
         self._tentativas = tentativas
+        self._lote_max = max(1, min(100, lote))  # chave gratuita: lotes menores cabem no limite de tokens por minuto
 
     def gerar(self, textos: Sequence[str], tarefa: str = "RETRIEVAL_DOCUMENT") -> list[list[float]]:
-        """Gera vetores em lotes de até 100 textos, na ordem de entrada."""
+        """Gera vetores em lotes de até ``lote`` textos (máximo 100), na ordem de entrada."""
         vetores: list[list[float]] = []
-        for inicio in range(0, len(textos), 100):
-            vetores.extend(self._lote(textos[inicio:inicio + 100], tarefa))
+        for inicio in range(0, len(textos), self._lote_max):
+            vetores.extend(self._lote(textos[inicio:inicio + self._lote_max], tarefa))
         return vetores
 
     def _lote(self, textos: Sequence[str], tarefa: str) -> list[list[float]]:
