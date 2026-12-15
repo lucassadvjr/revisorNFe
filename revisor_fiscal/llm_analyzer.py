@@ -202,7 +202,24 @@ def _numeros_permitidos(dados: dict, numero: int) -> set[Decimal]:
     item = next(i for i in dados["itens"] if i["numero"] == numero)
     textos = [json.dumps(item, ensure_ascii=False)]
     textos += [texto for n, texto in _apontamentos(dados).values() if n == numero]
+    textos += _codigos_com_pontos(item)
     return _numeros(" ".join(textos))
+
+
+def _codigos_com_pontos(item: dict) -> list[str]:
+    """NCM e CEST do item nas grafias com pontos (16.01, 1601.00, 1601.00.00, 17.077.00).
+
+    Sem isso a trava de valores inventados confunde o código citado pelo modelo com um número decimal.
+    """
+    grafias = []
+    ncm = re.sub(r"\D", "", str(item.get("ncm") or ""))
+    if len(ncm) == 8:
+        grafias += [f"{ncm[:2]}.{ncm[2:4]}", f"{ncm[:4]}.{ncm[4:6]}", f"{ncm[:4]}.{ncm[4:6]}.{ncm[6:]}",
+                    f"{ncm[:4]}.{ncm[4]}", f"{ncm[:4]}.{ncm[4:7]}"]
+    cest = re.sub(r"\D", "", str(item.get("cest") or ""))
+    if len(cest) == 7:
+        grafias.append(f"{cest[:2]}.{cest[2:5]}.{cest[5:]}")
+    return grafias
 
 
 def _formato(dados: dict[str, object]) -> dict:
