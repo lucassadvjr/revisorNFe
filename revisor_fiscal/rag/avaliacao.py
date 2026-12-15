@@ -116,6 +116,30 @@ def buscador_qdrant(cliente, vetorizador, colecao: str = COLECAO_ALIAS, limite: 
     return buscar
 
 
+def calibrar(certos: Sequence[float], errados: Sequence[float], recall: float = 0.95) -> dict:
+    """Maior nota mínima que mantém ``recall`` dos trechos certos; informa quanto ruído ainda passa."""
+    if not certos or not errados:
+        raise ValueError("Calibração precisa de notas de trechos certos e errados.")
+    ordem = sorted(certos, reverse=True)
+    corte = ordem[max(1, math.ceil(recall * len(ordem) - 1e-9)) - 1]
+    return {"corte": corte, "recall": sum(c >= corte for c in certos) / len(certos),
+            "ruido_mantido": sum(e >= corte for e in errados) / len(errados),
+            "certos": len(certos), "errados": len(errados)}
+
+
+def notas_qdrant(perguntas, cliente, vetorizador, colecao: str = COLECAO_ALIAS, limite: int = 10):
+    """Notas de similaridade do trecho esperado e dos demais no top ``limite`` (sem corte), para ``calibrar``."""
+    filtro = {"must": [{"key": "modelo_embeddings", "match": {"value": vetorizador.modelo}}]}
+    vetores = vetorizador.gerar([p["pergunta"] for p in perguntas], "RETRIEVAL_QUERY")
+    respostas = cliente.buscar_lote(colecao, [{"query": v, "filter": filtro, "limit": limite} for v in vetores])
+    certos, errados = [], []
+    for pergunta, pontos in zip(perguntas, respostas):
+        for ponto in pontos:
+            codigo = (ponto.get("payload") or {}).get("codigo", "")
+            (certos if _acertou(codigo, pergunta["esperado"]) else errados).append(float(ponto.get("score", 0)))
+    return certos, errados
+
+
 def main(argv: list[str] | None = None) -> int:
     """CLI: roda a avaliação, imprime o resumo, grava o histórico e falha abaixo do mínimo de pass@k."""
     raiz = Path(__file__).resolve().parents[2]
@@ -126,6 +150,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--via", choices=("local", "qdrant"), default="local")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--minimo", type=float, default=0.0, help="pass@k mínimo; abaixo dele o comando sai com 1")
+    parser.add_argument("--calibrar", type=float, metavar="RECALL",
+                        help="com --via qdrant: sugere a nota mínima que mantém essa fração dos trechos certos")
     parser.add_argument("--log", type=Path, default=raiz / ".claude" / "evals" / "rag-legislacao.log")
     args = parser.parse_args(argv)
 
@@ -148,11 +174,17 @@ def main(argv: list[str] | None = None) -> int:
         from .qdrant import ClienteQdrant
         if not (os.environ.get("QDRANT_URL") and os.environ.get("QDRANT_CHAVE_LEITURA")):
             parser.error("defina QDRANT_URL e QDRANT_CHAVE_LEITURA para --via qdrant")
-        buscar = buscador_qdrant(ClienteQdrant(os.environ["QDRANT_URL"], os.environ["QDRANT_CHAVE_LEITURA"], 30),
-                                 vetorizador)
+        cliente = ClienteQdrant(os.environ["QDRANT_URL"], os.environ["QDRANT_CHAVE_LEITURA"], 30)
+        buscar = buscador_qdrant(cliente, vetorizador)
     else:
         buscar = buscador_local(trechos, vetorizador)
 
+    if args.calibrar:
+        if args.via != "qdrant":
+            parser.error("--calibrar exige --via qdrant")
+        sugestao = calibrar(*notas_qdrant(perguntas, cliente, vetorizador), recall=args.calibrar)
+        print(json.dumps({"modelo": vetorizador.modelo, **sugestao}, ensure_ascii=False))
+        return 0
     relatorio = avaliar(perguntas, buscar, args.k)
     chave = f"pass@{args.k}"
     registro = {"data": datetime.now(timezone.utc).isoformat(timespec="seconds"), "motor": args.motor,
