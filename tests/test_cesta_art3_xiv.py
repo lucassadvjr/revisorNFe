@@ -31,6 +31,10 @@ def test_1905_90_90_que_nao_e_bisnaga_fica_fora_do_xiv():
     assert "só para pão tipo bisnaga" in texto
 
 
-def test_pao_com_frutas_pede_conferencia_da_restricao():
-    texto = _alertas("Pao de Forma Maca Canela e Passas 1p 450g", "19059010")
-    assert "inciso XIV" in texto and "frutas" in texto.lower() and "conferir" in texto.lower()
+def test_pao_de_forma_com_frutas_fica_fora_do_xiv():
+    """Decisão do usuário (15/12/2026): a ressalva "sem adição de frutas e chocolate e nem recobertos" vale para o pão de forma."""
+    for descricao in ("Pao de Forma Maca Canela e Passas 1p 450g", "Pao de Forma Gotas de Chocolate 400g",
+                      "Pao de Forma Recoberto com Aveia 400g"):
+        texto = _alertas(descricao, "19059010")
+        assert "fora do inciso XIV" in texto, descricao
+        assert "compatível" not in texto, descricao
