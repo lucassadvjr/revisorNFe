@@ -54,3 +54,15 @@ GEMINI_API_KEY=... QDRANT_URL=... QDRANT_CHAVE_LEITURA=... python -m revisor_fis
 Corpus de 767 para 1124 trechos; conjunto de 264 para 285 perguntas (entram as SP07 do art. 7º).
 Lexical: pass@1 57,9%, pass@5 80,7%, MRR@5 0,667 — queda esperada: mais trechos concorrendo e perguntas SP07 com
 descrições curtas ("Não incidência · ..."). Mesma meta para o motor Gemini.
+
+## Relatório — 15/12/2026 (busca real: NVIDIA + Qdrant)
+
+```
+python -m revisor_fiscal.rag.avaliacao --motor nvidia --via qdrant --minimo 0.90
+294 perguntas | pass@1 81.3% | pass@5 91.8% | MRR@5 0.860 (nvidia, qdrant)
+```
+
+- **Meta atingida** (pass@5 ≥ 0.90). Linha de base lexical no mesmo conjunto: pass@1 56,5%, pass@5 79,6%, MRR@5 0,655.
+- Índice: `legislacao_v1` (1241 trechos), `nvidia/nemotron-3.5-embed-1b`, 1024 dimensões.
+- Falhas: descrições quase idênticas truncadas da tabela cBenef (série SP0539xx, "Diferimento · Saída interna de matéria-prima…"), e "Isenção · BORRACHA".
+- Busca com o XML de exemplo (linguiça e salsicha, NCM 1601): Anexo III art. 31 (crédito outorgado NCM 16.01/16.02) e art. 313-W (ST de alimentos) no topo; art. 361-A (levedura) é ruído. Nota mínima da NVIDIA: 0,25 (a do Gemini, 0,55, descartava tudo).

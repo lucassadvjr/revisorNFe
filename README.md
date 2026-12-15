@@ -237,6 +237,14 @@ Tutoriais curtos de como conferir a entrada no Bluesoft, em `http://127.0.0.1:87
 
 Opcional. Quando o painel tem um Gemini ativo e o Qdrant está configurado (em Configurações → Base de legislação, com a chave de leitura guardada no perfil Windows, ou pelas variáveis `QDRANT_URL` e `QDRANT_CHAVE_LEITURA`, que têm prioridade), cada revisão busca no Qdrant trechos de legislação próximos de cada item. A busca filtra por UF de destino, vigência na data de emissão e modelo de embeddings. Os trechos entram em `fontes_legais` com o selo "Trecho recuperado (Qdrant)". A IA só pode citá-los como referência candidata; eles não alteram nenhuma regra. A consulta envia apenas descrição, NCM, CEST e CFOP do item. O painel mantém uma cópia local do índice, atualizada em segundo plano quando a versão publicada muda; se o Qdrant falhar, a revisão usa a cópia e avisa. Sem cópia, a revisão segue sem os trechos. Para publicar o corpus, use `python -m revisor_fiscal.rag.ingestao --pasta corpus/ --versao N`, com `QDRANT_CHAVE_ESCRITA` e `GEMINI_API_KEY` no ambiente; `--validar` só confere os arquivos. Sem dependência nova: Qdrant e Gemini são acessados por REST. Formato do corpus, arquitetura e pendências (cópia local, tela de configuração, avaliação) estão em `docs/rag-qdrant.md`.
 
+**Embeddings da NVIDIA (recomendado sem faturamento no Google):** o índice publicado em 15/12/2026 usa `nvidia/nemotron-3.5-embed-1b` (1024 dimensões). Na máquina que consulta, defina `RAG_EMBEDDINGS=nvidia` e `NVIDIA_API_KEY` (ou ative o provedor NVIDIA no painel) e autorize um provedor externo no painel; sem isso, nenhuma consulta sai da máquina. Para regravar:
+
+```
+python -m revisor_fiscal.rag.ingestao --pasta corpus/ricms-sp corpus/portarias-sp corpus/protocolos-icms --versao 2 --motor nvidia --cache-vetores rag-vetores-nvidia.jsonl
+```
+
+O índice e as consultas precisam do mesmo modelo: um índice NVIDIA não responde a consultas do Gemini, e vice-versa. A URL do Qdrant Cloud pode ir sem porta (usa 443, que passa por firewalls corporativos).
+
 **Chave gratuita do Gemini:** o limite é de 1000 textos de embedding por dia, e o corpus tem 1241 trechos. Grave em duas rodadas, em dias diferentes, guardando os vetores já gerados:
 
 ```

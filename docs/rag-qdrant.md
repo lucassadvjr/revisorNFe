@@ -57,7 +57,7 @@ similaridade, com citação controlada, sem mover as regras determinísticas par
 
 | Variável | Onde | Uso |
 |---|---|---|
-| `QDRANT_URL` | painel e ingestão | ex.: `https://xxxx.cloud.qdrant.io:6333` |
+| `QDRANT_URL` | painel e ingestão | ex.: `https://xxxx.cloud.qdrant.io` |
 | `QDRANT_CHAVE_LEITURA` | painel | chave somente leitura (busca) |
 | `QDRANT_CHAVE_ESCRITA` | só na ingestão | cria coleção e grava trechos |
 | `GEMINI_API_KEY` | só na ingestão | gera os vetores dos trechos |

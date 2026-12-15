@@ -16,6 +16,14 @@ from .qdrant import QdrantIndisponivel
 
 POR_ITEM = 4
 NOTA_MINIMA = 0.55
+# Escala de similaridade varia por modelo. nemotron-3.5-embed-1b (NVIDIA): trecho certo ~0,45 e relacionados
+# 0,23–0,34 nos testes de 15/12/2026 (avaliação: pass@5 91,8%). Pendente: calibrar com o gabarito do contador.
+NOTA_MINIMA_POR_MODELO = {"nvidia/": 0.25}
+
+
+def nota_minima(modelo: str) -> float:
+    """Similaridade mínima para aceitar um trecho, conforme o modelo de embeddings."""
+    return next((nota for prefixo, nota in NOTA_MINIMA_POR_MODELO.items() if modelo.startswith(prefixo)), NOTA_MINIMA)
 MAXIMO_FONTES = 20
 LIMITE_RESUMO = 1200
 
@@ -48,7 +56,7 @@ class RecuperadorLegislacao:
             {"key": "fim_dia", "range": {"gte": dia}},
         ]}
         resultados = self.cliente.buscar_lote(self.colecao, [
-            {"query": vetor, "filter": filtro, "limit": POR_ITEM, "score_threshold": NOTA_MINIMA}
+            {"query": vetor, "filter": filtro, "limit": POR_ITEM, "score_threshold": nota_minima(self.vetorizador.modelo)}
             for vetor in vetores])
         fontes: dict[str, dict] = {}
         for item, pontos in zip(nota.itens, resultados):
