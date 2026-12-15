@@ -167,3 +167,11 @@ def test_erros_de_rede_do_qdrant_viram_mensagem_legivel(monkeypatch):
         monkeypatch.setattr(qdrant, "HTTPSConnection", Conexao)
         with pytest.raises(QdrantIndisponivel, match=trecho):
             qdrant.ClienteQdrant("https://c.cloud.qdrant.io", "k").colecao_do_alias("legislacao")
+
+
+def test_porta_padrao_https_443_e_local_6333():
+    """Qdrant Cloud responde na 443; firewalls e proxies corporativos costumam bloquear a 6333."""
+    from revisor_fiscal.rag.qdrant import ClienteQdrant
+    assert ClienteQdrant("https://x.cloud.qdrant.io", "k")._porta == 443
+    assert ClienteQdrant("https://x.cloud.qdrant.io:6333", "k")._porta == 6333
+    assert ClienteQdrant("http://localhost", "")._porta == 6333
