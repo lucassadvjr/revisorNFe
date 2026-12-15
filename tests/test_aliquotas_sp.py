@@ -1,0 +1,48 @@
+"""Alíquotas internas diferenciadas de SP (RICMS/SP, arts. 53 a 55-A) citadas por NCM: aviso, não cálculo."""
+from revisor_fiscal import aliquotas_sp
+
+TEXTO = """Art. 52. As alíquotas do imposto, salvo exceções previstas nesta seção, são:
+I - 18% nas operações internas
+Art. 54. Aplica-se a alíquota de 12% (doze por cento) nas operações internas com os produtos adiante indicados:
+III - farinha de trigo, classificada no código 1901.20.9900 da NBM/SH;
+IX - painéis de madeira, classificados nos códigos 4410.19.00, 4411.11.00 da NBM/SH;
+X - (Revogado pelo Decreto 1/2020) produto classificado no código 9999.99.99;
+Art. 55. Aplica-se a alíquota de 25% (vinte e cinco por cento) nas operações internas:
+I - perfumes, classificados na posição 3303 da NBM/SH;
+Art. 55-A. Aplica-se a alíquota de 30% (trinta por cento) nas operações internas com fumo, classificados no capítulo 24 da NCM.
+Art. 56. Outro assunto 2203.00.00.
+"""
+
+
+def test_extrai_ncm_com_artigo_inciso_e_aliquota():
+    linhas = aliquotas_sp.extrair(TEXTO)
+    por_prefixo = {l["prefixo"]: l for l in linhas}
+    assert por_prefixo["44101900"]["aliquota"] == "12" and por_prefixo["44101900"]["artigo"] == "54"
+    assert por_prefixo["44101900"]["inciso"] == "IX"
+    assert por_prefixo["190120"]["aliquota"] == "12"          # código NBM de 10 dígitos: só a subposição
+    assert por_prefixo["3303"]["aliquota"] == "25"
+    assert por_prefixo["24"]["aliquota"] == "30" and por_prefixo["24"]["artigo"] == "55-A"
+
+
+def test_ignora_inciso_revogado_e_artigo_fora_da_faixa():
+    prefixos = {l["prefixo"] for l in aliquotas_sp.extrair(TEXTO)}
+    assert "99999999" not in prefixos and "22030000" not in prefixos
+
+
+def test_sugestoes_por_prefixo_do_ncm():
+    tabela = aliquotas_sp.extrair(TEXTO)
+    assert [s["aliquota"] for s in aliquotas_sp.sugestoes("33030010", tabela)] == ["25"]
+    assert [s["artigo"] for s in aliquotas_sp.sugestoes("24022000", tabela)] == ["55-A"]
+    assert aliquotas_sp.sugestoes("85171231", tabela) == []
+    assert aliquotas_sp.sugestoes("", tabela) == []
+
+
+def test_tabela_gerada_do_corpus_tem_os_quatro_niveis():
+    tabela = aliquotas_sp.carregar()
+    assert {l["aliquota"] for l in tabela} >= {"7", "12", "25", "30"}
+    assert all(l["fonte"].startswith("https://") for l in tabela)
+
+
+def test_aviso_cita_artigo_e_pede_conferencia():
+    [aviso] = aliquotas_sp.avisos("33030010", aliquotas_sp.extrair(TEXTO))
+    assert "25%" in aviso and "art. 55" in aviso and "18%" in aviso and "confira" in aviso.lower()
