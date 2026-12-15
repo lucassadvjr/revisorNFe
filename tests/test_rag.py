@@ -369,3 +369,10 @@ def test_arquivo_de_vinculos_cbenef_esta_atualizado_e_importa(tmp_path):
     nota = replace(_nota(replace(item, cbenef="SP020030")), uf_emitente="SP")
     codigos = {f["codigo"] for f in base.buscar(nota)}
     assert "cbenef-SP020030" in codigos and "cbenef-SP020390" not in codigos
+
+
+def test_nota_minima_depende_do_modelo_de_embeddings():
+    """nemotron (NVIDIA) dá similaridades mais baixas que o Gemini: trecho certo ~0,45, relacionados 0,23–0,34."""
+    from revisor_fiscal.rag.recuperador import nota_minima
+    assert nota_minima("gemini-embedding-001") == 0.55
+    assert nota_minima("nvidia/nemotron-3.5-embed-1b") == 0.25
