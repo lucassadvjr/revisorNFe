@@ -123,6 +123,26 @@ def conferir_cesta(nota: Nota, item: Item, destinatario: Regime, contexto: Conte
     return mensagens + conferir_art39(nota, item, destinatario, contexto)
 
 
+def _sp020390_fora_do_artigo(item: Item) -> list[str]:
+    """SP020390 declarado em NCM que o mapa do art. 39 não enquadra (exclusão expressa ou fora dos incisos).
+
+    Simplificação: usa o mapa de triagem por NCM (mapa-art39.json); a descrição do produto não é avaliada.
+    Pendente: validar o mapa inciso a inciso com o contador.
+    """
+    if item.cbenef != "SP020390":
+        return []
+    excecao = next((e for e in MAPA_ART39.get("exclusoes_gerais", [])
+                    if e.get("ncm") == item.ncm or item.ncm.startswith(e.get("prefixo_ncm", "!"))), None)
+    if excecao:
+        prefixo = excecao.get("prefixo_ncm") or excecao.get("ncm", "")
+        codigo = f"{prefixo[:4]}.{prefixo[4:]}" if len(prefixo) > 4 else prefixo
+        motivo = f"o NCM está na exceção do art. 39 ({excecao['motivo']}, código {codigo})"
+    else:
+        motivo = "o NCM não se enquadra em nenhum inciso do art. 39 no mapa local"
+    return [f"SP020390 declarado, mas {motivo}. A redução para carga de 12% não se aplica por esse fundamento: "
+            f"confirme com o fornecedor o benefício usado ou peça carta de correção/NF-e complementar. {ART39}"]
+
+
 def conferir_art39(nota: Nota, item: Item, destinatario: Regime, contexto: Contexto) -> list[str]:
     """Investiga o fundamento alternativo independentemente do código declarado."""
     if contexto.atividade == "atacadista" and item.cbenef and item.cbenef != "SP020390":
@@ -133,7 +153,7 @@ def conferir_art39(nota: Nota, item: Item, destinatario: Regime, contexto: Conte
         return []
     inciso = classificar_inciso_art39(item.ncm)
     if not inciso:
-        return []
+        return _sp020390_fora_do_artigo(item)
     if not vigencia_cobre("art39", nota.emissao):
         # Fora da janela carregada, o item não pode desaparecer da triagem sem aviso.
         return [aviso_sem_vigencia("art39", nota.emissao)]

@@ -615,3 +615,9 @@ Esta seção basta para outra pessoa (ou outra conta do Claude Code) continuar s
 
 ## Calibração do corte NVIDIA
 Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@5 90,5% com o corte aplicado). Ver .claude/evals/rag-legislacao.md.
+
+## Teste com NF-e real Spal 25015018 (15/12/2026)
+- 36 itens (sucos, néctares, refrigerantes), revisada, 0 erros, 78 alertas. Totais do XML conferem.
+- Falha corrigida: SP020390 em NCM excluído do art. 39 passava calado. Item 25 (suco de laranja, NCM 2009.12, CST 20, pRedBC 33,33) agora gera alerta: o inciso XIII exclui o código 2009.1. Teste: `tests/test_art39_ncm_excluido.py`.
+- Observação: o infCpl da nota cita "INC XIV ART 39"; pelo texto do artigo, 2202.99 é o inciso XVI e o capítulo 20 é o XIII (XIV é o capítulo 21). O motor indica XVI/XIII.
+- Parecer real com NVIDIA (`qwen/qwen4-35b-a3b`, confirmado no catálogo): chamada simples ok (2,4 s); parecer de exemplo.xml rejeitado duas vezes pela trava de valores: 1ª por NCM com pontos (corrigido), 2ª por valor inventado (1.475, trava correta). Pendente: medir a taxa de pareceres aceitos com esse modelo.
