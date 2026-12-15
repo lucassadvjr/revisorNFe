@@ -25,3 +25,4 @@ tabela-fiscal-loja.json
 /.vscode/
 /UsersLucas.copilotsession-state*pytest*/
 .coverage
+rag-vetores.jsonl

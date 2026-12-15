@@ -606,3 +606,8 @@ Esta seção basta para outra pessoa (ou outra conta do Claude Code) continuar s
 
 ### Provedor NVIDIA (15/12/2026)
 - `AnalisadorNvidia` (integrate.api.nvidia.com, `/v1/chat/completions`), modelo padrão `qwen/qwen4-35b-a3b`, `enable_thinking` ligado (`NVIDIA_THINKING=0` desliga), sem streaming, `<think>` descartado. Painel: opção "NVIDIA", `NVIDIA_API_KEY`/`NVIDIA_MODEL`, `--autorizar-ia-externa nvidia`. Testes com HTTP simulado em `tests/test_llm_nvidia.py`; chamada real não testada (host fora da rede da nuvem). Pendente: confirmar o identificador do modelo no catálogo da conta.
+
+### Qdrant real (15/12/2026)
+- Cluster do usuário (sa-east-1, AWS) liberado na rede da configuração "revisornfe"; chaves salvas como Network secrets (Qdrant: cabeçalho `api-key`; Gemini: `x-goog-api-key`). Nesta nuvem o Python precisa do túnel pelo proxy da sessão e do cabeçalho de chave ausente (script auxiliar fora do repositório).
+- Ingestão: `--pasta` aceita várias pastas (1241 trechos), `--lote` (padrão 100; chave gratuita: 20), `--cache-vetores` retoma após a cota. Embeddings repetem após HTTP 429.
+- Bloqueio: a chave gratuita do Gemini tem 1000 embeddings/dia e foi esgotada em 15/12 pelas tentativas. Cluster ainda vazio. Próximo: rodar com `--cache-vetores` em dois dias (ou ativar faturamento) e então `python -m revisor_fiscal.rag.avaliacao --motor gemini --via qdrant --minimo 0.90`.

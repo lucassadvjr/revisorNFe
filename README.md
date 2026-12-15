@@ -237,6 +237,14 @@ Tutoriais curtos de como conferir a entrada no Bluesoft, em `http://127.0.0.1:87
 
 Opcional. Quando o painel tem um Gemini ativo e o Qdrant está configurado (em Configurações → Base de legislação, com a chave de leitura guardada no perfil Windows, ou pelas variáveis `QDRANT_URL` e `QDRANT_CHAVE_LEITURA`, que têm prioridade), cada revisão busca no Qdrant trechos de legislação próximos de cada item. A busca filtra por UF de destino, vigência na data de emissão e modelo de embeddings. Os trechos entram em `fontes_legais` com o selo "Trecho recuperado (Qdrant)". A IA só pode citá-los como referência candidata; eles não alteram nenhuma regra. A consulta envia apenas descrição, NCM, CEST e CFOP do item. O painel mantém uma cópia local do índice, atualizada em segundo plano quando a versão publicada muda; se o Qdrant falhar, a revisão usa a cópia e avisa. Sem cópia, a revisão segue sem os trechos. Para publicar o corpus, use `python -m revisor_fiscal.rag.ingestao --pasta corpus/ --versao N`, com `QDRANT_CHAVE_ESCRITA` e `GEMINI_API_KEY` no ambiente; `--validar` só confere os arquivos. Sem dependência nova: Qdrant e Gemini são acessados por REST. Formato do corpus, arquitetura e pendências (cópia local, tela de configuração, avaliação) estão em `docs/rag-qdrant.md`.
 
+**Chave gratuita do Gemini:** o limite é de 1000 textos de embedding por dia, e o corpus tem 1241 trechos. Grave em duas rodadas, em dias diferentes, guardando os vetores já gerados:
+
+```
+python -m revisor_fiscal.rag.ingestao --pasta corpus/ricms-sp corpus/portarias-sp corpus/protocolos-icms --versao 1 --lote 20 --cache-vetores rag-vetores.jsonl
+```
+
+Se a cota acabar no meio, rode o mesmo comando no dia seguinte: só os trechos que faltam são enviados ao Gemini. O arquivo `rag-vetores.jsonl` guarda só hashes e vetores e fica fora do Git. Com faturamento ativado no Google AI Studio, o corpus inteiro cabe numa rodada.
+
 ## Como trocar as tabelas e o parecer
 
 1. Extraia dos anexos vigentes do Convênio ICMS 142/18 os pares aplicáveis ao seu recorte. Transforme a fonte em CSV UTF-8 com cabeçalho `ncm,cest`, uma linha por par e códigos com oito e sete dígitos, respectivamente. Preserve zeros à esquerda e expanda prefixos dos anexos para NCMs completos.
