@@ -157,7 +157,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Ingestão da legislação no Qdrant.")
     parser.add_argument("--pasta", type=Path, nargs="+", required=True, help="uma ou mais pastas do corpus")
     parser.add_argument("--versao", type=int, required=True)
-    parser.add_argument("--lote", type=int, default=100, help="textos por chamada de embeddings (chave gratuita: 20)")
+    parser.add_argument("--motor", choices=("gemini", "nvidia"), default="gemini",
+                        help="embeddings do índice; as consultas do painel precisam do mesmo (RAG_EMBEDDINGS=nvidia)")
+    parser.add_argument("--lote", type=int, default=50, help="textos por chamada de embeddings (chave gratuita: 20)")
     parser.add_argument("--cache-vetores", type=Path, help="arquivo JSONL que guarda os vetores para retomar após a cota diária")
     parser.add_argument("--validar", action="store_true", help="só valida o corpus, sem enviar nada")
     args = parser.parse_args(argv)
@@ -165,11 +167,16 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{len(trechos)} trechos válidos.")
     if args.validar:
         return 0
-    faltando = [v for v in ("QDRANT_URL", "QDRANT_CHAVE_ESCRITA", "GEMINI_API_KEY") if not os.environ.get(v)]
+    chave_motor = "NVIDIA_API_KEY" if args.motor == "nvidia" else "GEMINI_API_KEY"
+    faltando = [v for v in ("QDRANT_URL", "QDRANT_CHAVE_ESCRITA", chave_motor) if not os.environ.get(v)]
     if faltando:
         parser.error("defina as variáveis de ambiente: " + ", ".join(faltando))
     cliente = ClienteQdrant(os.environ["QDRANT_URL"], os.environ["QDRANT_CHAVE_ESCRITA"], timeout=60)
-    vetorizador = EmbeddingsGemini(os.environ["GEMINI_API_KEY"], lote=args.lote)
+    if args.motor == "nvidia":
+        from ..embeddings import EmbeddingsNvidia
+        vetorizador = EmbeddingsNvidia(os.environ["NVIDIA_API_KEY"], lote=args.lote)
+    else:
+        vetorizador = EmbeddingsGemini(os.environ["GEMINI_API_KEY"], lote=args.lote)
     if args.cache_vetores:
         from .vetores_em_disco import VetorizadorComCache
         vetorizador = VetorizadorComCache(vetorizador, args.cache_vetores, lote=args.lote)

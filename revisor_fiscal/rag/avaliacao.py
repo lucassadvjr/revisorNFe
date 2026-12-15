@@ -122,7 +122,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Avaliação da busca do RAG de legislação.")
     parser.add_argument("--corpus", type=Path, default=raiz / "corpus" / "ricms-sp")
     parser.add_argument("--cbenef", type=Path, default=raiz / "cbenef-sp-20260901.json")
-    parser.add_argument("--motor", choices=("lexical", "gemini"), default="lexical")
+    parser.add_argument("--motor", choices=("lexical", "gemini", "nvidia"), default="lexical")
     parser.add_argument("--via", choices=("local", "qdrant"), default="local")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--minimo", type=float, default=0.0, help="pass@k mínimo; abaixo dele o comando sai com 1")
@@ -132,7 +132,12 @@ def main(argv: list[str] | None = None) -> int:
     trechos = ler_corpus(args.corpus)
     codigos = json.loads(args.cbenef.read_text(encoding="utf-8-sig"))[-1]["codigos"]
     perguntas = conjunto_cbenef(codigos, trechos)
-    if args.motor == "gemini":
+    if args.motor == "nvidia":
+        from ..embeddings import EmbeddingsNvidia
+        if not os.environ.get("NVIDIA_API_KEY"):
+            parser.error("defina NVIDIA_API_KEY para o motor nvidia")
+        vetorizador = EmbeddingsNvidia(os.environ["NVIDIA_API_KEY"])
+    elif args.motor == "gemini":
         from ..embeddings import EmbeddingsGemini
         if not os.environ.get("GEMINI_API_KEY"):
             parser.error("defina GEMINI_API_KEY para o motor gemini")
