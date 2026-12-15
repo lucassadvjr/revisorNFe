@@ -625,7 +625,7 @@ def test_freellm_aceita_chave_digitada_sem_expo_la(conexao, capsys):
     assert "sk-digitada-123" not in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("provedor", ["gemini", "freellm", "openrouter", "eazydata"])
+@pytest.mark.parametrize("provedor", ["gemini", "freellm", "openrouter", "eazydata", "nvidia"])
 def test_provedor_externo_exige_autorizacao_explicita(conexao_real, provedor, monkeypatch):
     import painel
 
