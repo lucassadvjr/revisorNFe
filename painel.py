@@ -36,7 +36,7 @@ from revisor_fiscal.rag.ingestao import COLECAO_ALIAS
 from revisor_fiscal.rag.qdrant import ClienteQdrant, QdrantIndisponivel
 from revisor_fiscal.rag.recuperador import RecuperadorLegislacao
 from revisor_fiscal.llm_analyzer import (
-    MODELO_GEMINI_PADRAO, AnalisadorEazyData, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorOllama, AnalisadorOpenRouter, FalhaTemporaria, ParecerIndisponivel, ParecerInconsistente,
+    MODELO_GEMINI_PADRAO, AnalisadorEazyData, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorNvidia, AnalisadorOllama, AnalisadorOpenRouter, FalhaTemporaria, ParecerIndisponivel, ParecerInconsistente,
 )
 from time import monotonic, perf_counter, time
 from math import ceil
@@ -123,7 +123,7 @@ def _chave_gemini() -> str:
     return _chave_configurada("GEMINI_API_KEY") or _chave_configurada("GOOGLE_API_KEY")
 
 
-PROVEDORES_EXTERNOS = ("gemini", "freellm", "eazydata", "openrouter")
+PROVEDORES_EXTERNOS = ("gemini", "freellm", "eazydata", "openrouter", "nvidia")
 
 
 def _analisador_externo(provedor: str, modelo: str | None = None) -> AnalisadorContextual:
@@ -146,6 +146,9 @@ def _analisador_externo(provedor: str, modelo: str | None = None) -> AnalisadorC
     if provedor == "eazydata":
         return AnalisadorEazyData(_chave_configurada("EAZYDATA_API_KEY"),
                                   _chave_configurada("EAZYDATA_MODEL") or AnalisadorEazyData.modelo_padrao)
+    if provedor == "nvidia":
+        return AnalisadorNvidia(_chave_configurada("NVIDIA_API_KEY"),
+                                modelo or _chave_configurada("NVIDIA_MODEL") or AnalisadorNvidia.modelo_padrao)
     return AnalisadorOpenRouter(_chave_configurada("OPENROUTER_API_KEY"))
 
 
@@ -1182,6 +1185,13 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 modelo_openrouter = modelo or AnalisadorOpenRouter.modelo_padrao
                 analisador = AnalisadorOpenRouter(chave or _chave_configurada("OPENROUTER_API_KEY"),
                                                   modelo_openrouter)
+            elif provedor == "nvidia":
+                chave = dados.get("chave", "").strip()
+                chave = re.sub(r"^(?:Bearer\s+)", "", chave, flags=re.I).strip()
+                if not chave and isinstance(atual, AnalisadorNvidia):
+                    chave = atual._chave
+                analisador = AnalisadorNvidia(chave or _chave_configurada("NVIDIA_API_KEY"),
+                                              modelo or _chave_configurada("NVIDIA_MODEL") or AnalisadorNvidia.modelo_padrao)
             elif provedor == "freellm":
                 chave = dados.get("chave", "").strip()
                 chave = re.sub(r"^(?:\$env:|export\s+)?FREELLM_API_KEY\s*=\s*", "", chave, flags=re.I).strip()

@@ -854,6 +854,10 @@ class _AnalisadorChat:
     def _conexao(self) -> HTTPConnection:
         raise NotImplementedError
 
+    def _extras(self) -> dict:
+        """Campos adicionais da requisição, próprios do provedor."""
+        return {}
+
     def completar(self, sistema: str, usuario: str, esquema: dict) -> str:
         """JSON bruto de uma instrução livre (ajuda do Bluesoft, pesquisa de pendências): mesmo transporte do parecer."""
         return self._completar(sistema, usuario, esquema, str)
@@ -873,6 +877,7 @@ class _AnalisadorChat:
                  + json.dumps(formato, ensure_ascii=False)},
                 {"role": "user", "content": _redigir_identificadores(prompt)},
             ],
+            **self._extras(),
         }
         conexao = self._conexao()
         try:
@@ -888,7 +893,8 @@ class _AnalisadorChat:
                 raise RespostaTruncada(f"{self.nome} atingiu o limite de saída; o grupo será dividido.")
             if escolha["finish_reason"] != "stop":
                 raise ParecerIndisponivel(f"{self.nome} entregou uma resposta incompleta.")
-            return ler(escolha["message"]["content"])
+            conteudo = re.sub(r"(?s)^\s*<think>.*?</think>\s*", "", escolha["message"]["content"] or "")
+            return ler(conteudo)
         except ParecerIndisponivel:
             raise
         except (OSError, HTTPException) as exc:
@@ -961,6 +967,36 @@ class AnalisadorOpenRouter(_AnalisadorChat):
 
     def _conexao(self) -> HTTPSConnection:
         return HTTPSConnection("openrouter.ai", timeout=120)
+
+
+class AnalisadorNvidia(_AnalisadorChat):
+    """Usa modelos hospedados na NVIDIA (integrate.api.nvidia.com) pela API Chat Completions.
+
+    A chave vem de NVIDIA_API_KEY ou do painel e fica só na memória do processo. O raciocínio do modelo
+    (chat_template_kwargs.enable_thinking) vem ligado; NVIDIA_THINKING=0 desliga. Pedido sem streaming: o parecer
+    precisa do JSON completo antes da validação. Bloco <think> no conteúdo é descartado.
+    """
+
+    nome = "NVIDIA"
+    provedor = "nvidia"
+    variavel_chave = "NVIDIA_API_KEY"
+    modelo_padrao = "qwen/qwen4-35b-a3b"
+    max_tokens = 16384
+
+    def __init__(self, chave: str, modelo: str = modelo_padrao) -> None:
+        if not chave or not re.fullmatch(r"[!-~]+", chave):
+            raise ValueError("Informe uma chave NVIDIA válida ou configure NVIDIA_API_KEY.")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}", modelo):
+            raise ValueError("Informe um identificador de modelo válido do catálogo NVIDIA.")
+        self._chave = chave
+        self.modelo = modelo
+
+    def _extras(self) -> dict:
+        pensar = os.getenv("NVIDIA_THINKING", "1").strip().lower() not in ("0", "false", "nao", "não")
+        return {"max_tokens": self.max_tokens, "top_p": 1, "chat_template_kwargs": {"enable_thinking": pensar}}
+
+    def _conexao(self) -> HTTPSConnection:
+        return HTTPSConnection("integrate.api.nvidia.com", timeout=180)
 
 
 class AnalisadorComReserva:

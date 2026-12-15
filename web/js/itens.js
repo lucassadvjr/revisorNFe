@@ -128,7 +128,7 @@ function pesquisaPrecoSt(item, emissao) {
 
 const rotulosOrigemParecer = {
   ollama: "Ollama local", gemini: "Google Gemini", freellm: "FreeLLMAPI",
-  eazydata: "DeepSeek via EazyData", openrouter: "OpenRouter", motor: "Motor determinístico",
+  eazydata: "DeepSeek via EazyData", openrouter: "OpenRouter", nvidia: "NVIDIA", motor: "Motor determinístico",
   misto: "Múltiplas origens", nao_registrada: "Origem da resposta não registrada",
 };
 

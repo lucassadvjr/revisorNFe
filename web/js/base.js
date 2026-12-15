@@ -57,11 +57,11 @@ function camposIA() {
   autorizarEnvioExterno.required = externo;
   el("campo-lembrar").hidden = provedorIA.value !== "gemini";
   el("campo-modelo-ia").hidden = provedorIA.value === "simulado";
-  el("campo-chave-ia").hidden = !["gemini", "eazydata", "openrouter"].includes(provedorIA.value);
-  el("rotulo-chave-ia").textContent = provedorIA.value === "eazydata" ? "Chave da EazyData" : provedorIA.value === "openrouter" ? "Chave da API OpenRouter" : "Chave da API Gemini";
+  el("campo-chave-ia").hidden = !["gemini", "eazydata", "openrouter", "nvidia"].includes(provedorIA.value);
+  el("rotulo-chave-ia").textContent = provedorIA.value === "eazydata" ? "Chave da EazyData" : provedorIA.value === "openrouter" ? "Chave da API OpenRouter" : provedorIA.value === "nvidia" ? "Chave da API NVIDIA (nvapi-…)" : "Chave da API Gemini";
   el("campo-porta-ia").hidden = provedorIA.value !== "ollama";
   portaIA.disabled = provedorIA.value !== "ollama";
-  modeloIA.placeholder = provedorIA.value === "gemini" ? estadoPainel.geminiPadrao : provedorIA.value === "eazydata" ? "deepseek-v4-1-flash" : provedorIA.value === "openrouter" ? "deepseek/deepseek-chat-v3-0324" : provedorIA.value === "freellm" ? "auto" : "Ex.: qwen3.5:4b";
+  modeloIA.placeholder = provedorIA.value === "gemini" ? estadoPainel.geminiPadrao : provedorIA.value === "eazydata" ? "deepseek-v4-1-flash" : provedorIA.value === "openrouter" ? "deepseek/deepseek-chat-v3-0324" : provedorIA.value === "nvidia" ? "qwen/qwen4-35b-a3b" : provedorIA.value === "freellm" ? "auto" : "Ex.: qwen3.5:4b";
 }
 
 function mostrarConfiguracao(config) {

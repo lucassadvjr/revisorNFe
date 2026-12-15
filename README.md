@@ -360,6 +360,10 @@ A retenção remove perfis por CNPJ vinculados a uma revisão excluída e limpa 
 
 O modo real confere a aritmética de FCP próprio, FCP-ST e FCP-ST retido quando declarados. Usa tolerância local de R$ 0,01. No CST 00 usa vBC e no FCP-ST desconta o FCP próprio, conforme MOC Anexo I. A incidência e a alíquota legal seguem para conferência. FCP diferido fica inconclusivo.
 
+### NVIDIA (integrate.api.nvidia.com)
+
+Em **Configuração de IA**, escolha **NVIDIA** e informe a chave `nvapi-…` emitida em build.nvidia.com (com ou sem o prefixo `Bearer`). O modelo padrão é `qwen/qwen4-35b-a3b`; o campo aceita outro identificador do catálogo NVIDIA. Para iniciar já autorizado, use `--autorizar-ia-externa nvidia` e defina `NVIDIA_API_KEY` e, opcionalmente, `NVIDIA_MODEL` no ambiente ou no `.env`. O raciocínio do modelo (`chat_template_kwargs.enable_thinking`) vem ligado; defina `NVIDIA_THINKING=0` para respostas mais rápidas. O pedido é feito sem streaming, porque o parecer só é validado com o JSON completo, e o bloco `<think>` é descartado. Biblioteca padrão Python, sem dependência nova. A chave digitada fica só na memória do processo.
+
 ### DeepSeek via EazyData
 
 Em **Configuração de IA**, escolha **DeepSeek via EazyData** e informe a chave emitida pela EazyData. O campo modelo aceita o identificador habilitado na sua conta e sugere `deepseek-v4-1-flash`. Clique em **Aplicar configuração** e em **Testar modelo aplicado com item fictício** antes de revisar notas reais. A chave digitada fica na memória do processo. Para iniciar com o provedor autorizado, use `--autorizar-ia-externa eazydata` e defina `EAZYDATA_API_KEY` e, opcionalmente, `EAZYDATA_MODEL` no ambiente ou no arquivo local `.env`. O parecer envia o contexto fiscal selecionado ao endpoint HTTPS da EazyData.
