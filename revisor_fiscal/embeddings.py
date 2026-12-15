@@ -1,6 +1,7 @@
 """Cliente do serviço local de embeddings e operações com vetores densos."""
 import json
 import math
+import time
 from collections.abc import Sequence
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
 
@@ -64,6 +65,14 @@ class EmbeddingsOllama:
 MODELO_EMBEDDINGS_GEMINI = "gemini-embedding-001"
 
 
+class _LimiteGemini(Exception):
+    """HTTP 429 do Gemini: quantos segundos esperar antes de repetir."""
+
+    def __init__(self, segundos: int) -> None:
+        super().__init__(segundos)
+        self.segundos = segundos
+
+
 class EmbeddingsGemini:
     """Embeddings da API Gemini para o RAG de legislação.
 
@@ -71,12 +80,15 @@ class EmbeddingsGemini:
     ``outputDimensionality``). Envia só o texto recebido; o chamador decide o que pode sair da máquina.
     """
 
-    def __init__(self, chave: str, modelo: str = MODELO_EMBEDDINGS_GEMINI, dimensao: int = 768) -> None:
+    def __init__(self, chave: str, modelo: str = MODELO_EMBEDDINGS_GEMINI, dimensao: int = 768,
+                 esperar=time.sleep, tentativas: int = 6) -> None:
         if not chave:
             raise ValueError("Informe a chave da API Gemini.")
         self._chave = chave
         self.modelo = modelo
         self.dimensao = dimensao
+        self._esperar = esperar  # HTTP 429: espera o Retry-After (ou 30 s) e repete, até ``tentativas`` vezes
+        self._tentativas = tentativas
 
     def gerar(self, textos: Sequence[str], tarefa: str = "RETRIEVAL_DOCUMENT") -> list[list[float]]:
         """Gera vetores em lotes de até 100 textos, na ordem de entrada."""
@@ -86,6 +98,17 @@ class EmbeddingsGemini:
         return vetores
 
     def _lote(self, textos: Sequence[str], tarefa: str) -> list[list[float]]:
+        for tentativa in range(1, self._tentativas + 1):
+            try:
+                return self._lote_uma_vez(textos, tarefa)
+            except _LimiteGemini as limite:
+                if tentativa == self._tentativas:
+                    raise EmbeddingsIndisponiveis("Gemini embeddings: limite de requisições excedido (HTTP 429) "
+                                                  "mesmo após novas tentativas.") from None
+                self._esperar(limite.segundos)
+        raise AssertionError("inalcançável")
+
+    def _lote_uma_vez(self, textos: Sequence[str], tarefa: str) -> list[list[float]]:
         corpo = {"requests": [{
             "model": f"models/{self.modelo}", "content": {"parts": [{"text": texto}]},
             "taskType": tarefa, "outputDimensionality": self.dimensao,
@@ -96,6 +119,12 @@ class EmbeddingsGemini:
                             json.dumps(corpo).encode("utf-8"),
                             {"Content-Type": "application/json", "x-goog-api-key": self._chave})
             resposta = conexao.getresponse()
+            if resposta.status == 429:
+                try:
+                    segundos = max(1, min(120, int(resposta.getheader("Retry-After", "30"))))
+                except (TypeError, ValueError):
+                    segundos = 30
+                raise _LimiteGemini(segundos)
             if resposta.status != 200:
                 raise EmbeddingsIndisponiveis(f"Gemini embeddings respondeu com HTTP {resposta.status}.")
             vetores = [e["values"] for e in json.loads(resposta.read(16_777_216))["embeddings"]]
