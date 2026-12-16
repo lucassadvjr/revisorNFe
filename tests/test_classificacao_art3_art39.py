@@ -13,6 +13,9 @@ CASOS = [
      "CESTA_FORA_INCISO_INDICIO", "indício de irregularidade jurídica"),
     ("Item 3: O código 19059090 consta no inciso XIV do art. 3º só para pão tipo bisnaga; a descrição não indica.",
      "CESTA_BISNAGA_CONDICAO", "informação complementar necessária"),
+    # Texto real do motor: NCM com pontos (lote de 651 notas, 16/12/2026).
+    ("Item 4: O código 1905.90.90 consta no inciso XIV do art. 3º só para pão tipo bisnaga; a descrição não indica bisnaga.",
+     "CESTA_BISNAGA_CONDICAO", "informação complementar necessária"),
     ("Item 4: SP020390 declarado, mas o NCM 2009.1 está excluído. A redução não se aplica por esse fundamento.",
      "ART39_FORA_ARTIGO_INDICIO", "indício de irregularidade jurídica"),
     ("Item 5: Produto sem correspondência verificada no recorte local. Conferir.",
