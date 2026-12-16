@@ -17,12 +17,23 @@ import unicodedata
 
 ARQUIVO = Path(__file__).resolve().parents[1] / "precos-bebidas-sp.json"
 _GENERICAS = ("DEMAIS MARCAS", "OUTRAS ")
+_VARIANTES = frozenset({"ZERO", "CERO", "DIET", "LIGHT"})  # Versões com linha própria na tabela.
 
 
 @lru_cache(maxsize=1)
 def carregar() -> dict:
     """Lê a tabela de preços (uma vez por processo)."""
     return json.loads(ARQUIVO.read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def _por_cest() -> dict[str, tuple[tuple[dict, str, tuple[int, int] | None, list[list[str]]], ...]]:
+    """Linhas agrupadas por CEST, com marca, faixa e alternativas já normalizadas (evita refazer a cada item)."""
+    grupos: dict[str, list] = {}
+    for linha in carregar()["itens"]:
+        grupos.setdefault(linha["cest"], []).append(
+            (linha, _normalizar(linha["marca"]), _faixa(linha["tamanho"]), _marcas(linha["marca"])))
+    return {cest: tuple(linhas) for cest, linhas in grupos.items()}
 
 
 def _normalizar(texto: str) -> str:
@@ -61,7 +72,7 @@ def _embalagem_compativel(linha: str, palavras: set[str]) -> bool:
         return linha == "LATA"
     if "PET" in palavras:
         return linha == ("PET RETORNAVEL" if "RETORNAVEL" in palavras else "PET")
-    if palavras & {"VIDRO", "GARRAFA", "LONG", "LN"}:
+    if palavras & {"VIDRO", "GARRAFA", "LONG", "LN", "OW", "WAY"}:
         retornavel = "RETORNAVEL" in palavras and not palavras & {"NAO", "DESCARTAVEL", "NR"}
         return linha == ("GARRAFA DE VIDRO RETORNAVEL" if retornavel else "GARRAFA DE VIDRO NAO RETORNAVEL")
     return False
@@ -73,29 +84,44 @@ def _marcas(marca: str) -> list[list[str]]:
     return [_normalizar(alt).split() for alt in sem_notas.split("/") if _normalizar(alt)]
 
 
-def identificar(cest: str | None, descricao: str | None, emissao: date | None) -> dict | None:
-    """Linha única da Portaria SRE 27/2026 para o item; None se fora da vigência, ambíguo ou genérico."""
+def _pontos(marca: list[str], palavras: set[str]) -> int:
+    """Palavras da marca presentes na descrição, exigidas as duas primeiras.
+
+    Assim "STELLA ARTOIS PURE GOLD" alcança a linha "STELLA ARTOIS PURE GOLD SEM GLÚTEN" e vence a "STELLA ARTOIS".
+    """
+    if not set(marca[:2]) <= palavras:
+        return 0
+    return sum(1 for palavra in marca if palavra in palavras)
+
+
+def identificar(cest: str | None, descricao: str | None, emissao: date | None, *,
+                volume_ml: int | None = None, aceitar_coletiva: bool = False) -> dict | None:
+    """Linha única da Portaria SRE 27/2026 para o item; None se fora da vigência, ambíguo ou genérico.
+
+    `aceitar_coletiva` deixa passar caixa/pack na descrição quando quem chama confere a quantidade em unidades (qTrib).
+    """
     if not cest or not descricao or emissao is None:
         return None
     tabela = carregar()
     if not date.fromisoformat(tabela["inicio"]) <= emissao <= date.fromisoformat(tabela["fim"]):
         return None
     palavras = set(_normalizar(descricao).split())
-    volume = _volume_ml(descricao)
-    if volume is None or palavras & {"PACK", "PCT", "FD", "FARDO", "CX"}:
+    volume = volume_ml or _volume_ml(descricao)
+    if volume is None or (not aceitar_coletiva and palavras & {"PACK", "PCT", "FD", "FARDO", "CX"}):
         return None
     codigo = "".join(c for c in cest if c.isdigit())
     melhores: list[tuple[int, dict]] = []
-    for linha in tabela["itens"]:
-        if linha["cest"] != codigo or date.fromisoformat(linha["inicio"]) > emissao:
+    for linha, marca, faixa, alternativas in _por_cest().get(codigo, ()):
+        if linha["inicio"] > emissao.isoformat():
             continue
-        marca = _normalizar(linha["marca"])
         if marca.startswith(_GENERICAS) or "PACK" in marca.split():
             continue
-        faixa = _faixa(linha["tamanho"])
         if faixa is None or not faixa[0] <= volume <= faixa[1] or not _embalagem_compativel(linha["embalagem"], palavras):
             continue
-        pontos = max((len(alt) for alt in _marcas(linha["marca"]) if set(alt) <= palavras), default=0)
+        if (palavras & _VARIANTES) - set(marca.split()) or ("SEM" in palavras and "ACUCAR" in palavras) != (
+                "SEM ACUCAR" in marca):
+            continue
+        pontos = max((_pontos(alt, palavras) for alt in alternativas), default=0)
         if pontos:
             melhores.append((pontos, linha))
     if not melhores:

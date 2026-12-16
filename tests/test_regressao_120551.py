@@ -58,7 +58,7 @@ def test_item_15_indicio_de_modalidade(resultado):
     assert modalidade["referencia_unitaria_implicita"] == "4.5400"
     assert modalidade["estado"] == "inconclusivo"
     indicios = [a for a in resultado.achados if a["codigo"] == "ST_MODALIDADE_INDICIO"]
-    assert sorted(a["item"] for a in indicios) == [15, 45]
+    assert sorted(a["item"] for a in indicios) == [15]  # item 45 tem linha 1.124 e cai no PMPF (art. 2º, III)
 
 
 @pytest.mark.parametrize("valor, estado", [("89.99", "verificado"), ("90.00", "inconclusivo"), ("90.01", "inconclusivo")])

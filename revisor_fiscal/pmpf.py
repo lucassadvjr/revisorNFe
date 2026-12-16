@@ -7,6 +7,7 @@ import unicodedata
 
 from .embalagem import identificar_apresentacao
 from .models import Item, Nota
+from .precos_bebidas import carregar as carregar_precos, identificar as identificar_preco
 from .validators import validar_grupo_icms
 
 FONTE = "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-27-de-2026.aspx"
@@ -19,6 +20,9 @@ CENTAVO = Decimal("0.01")
 PERCENTUAL_LIMITE_OPERACAO = Decimal("0.90")  # Art. 2º, III.
 UNIDADES_PACK = frozenset({"PACK", "PCT", "PAC", "FD", "FARDO"})
 UNIDADES_AVULSAS = frozenset({"UN", "UND"})
+# Linha achada por palavras da marca na tabela completa: igualdade confirma; diferença pode ser submarca de linha
+# genérica (ex.: Malzbier Brahma em "Outras - AMBEV (6)") e fica para conferência humana.
+ORIGEM_AUTOMATICA = "tabela completa (identificação automática)"
 
 
 @dataclass(frozen=True)
@@ -102,7 +106,7 @@ def _embalagem(descricao: str) -> str | None:
     return "PET" if "PET" in palavras else None
 
 
-def _linha_unidade(item: Item) -> ReferenciaUnidade | None:
+def _linha_unidade(item: Item, emissao: date = INICIO) -> ReferenciaUnidade | None:
     """Uma única linha por CEST, NCM, embalagem, faixa de volume e marca; ambiguidade não decide."""
     descricao = f" {_normalizar(item.descricao)} "
     volume, embalagem = _volume_ml(item.descricao), _embalagem(item.descricao)
@@ -112,7 +116,33 @@ def _linha_unidade(item: Item) -> ReferenciaUnidade | None:
         and r.volume_min <= volume <= r.volume_max and all(f" {m} " in descricao for m in r.marcas)
         and not any(f" {x} " in descricao for x in r.excluir)
     ]
-    return candidatas[0] if len(candidatas) == 1 else None
+    if candidatas:
+        return candidatas[0] if len(candidatas) == 1 else None
+    return _linha_da_tabela_completa(item, emissao)
+
+
+def _linha_da_tabela_completa(item: Item, emissao: date) -> ReferenciaUnidade | None:
+    """Fallback para as 1829 linhas da Portaria SRE 27/2026 (precos-bebidas-sp.json).
+
+    Pendente: notas de rodapé de sabores e linhas genéricas ("Demais marcas") seguem para conferência humana.
+    """
+    linha = identificar_preco(item.cest, item.descricao, emissao, volume_ml=_volume_ml(item.descricao),
+                              aceitar_coletiva=True)  # A conferência usa qTrib em unidades.
+    if linha is None:
+        return None
+    volume = _volume_ml(item.descricao) or 0
+    return ReferenciaUnidade(linha["item"], f"Anexo {linha['anexo']}, Capítulo I, {linha['tabela']}", linha["cest"],
+                             item.ncm or "", linha["embalagem"], volume, volume, (linha["marca"],), linha["preco"])
+
+
+def _iva_referencia(item: Item) -> tuple[Decimal, str]:
+    """IVA-ST da saída de indústria/atacado do Capítulo II do anexo da linha (refrigerante 66% como padrão)."""
+    ref = _linha_unidade(item)
+    anexo = ref.tabela.split(",")[0].removeprefix("Anexo ") if ref else "I"
+    if anexo == "III":
+        iva = carregar_precos()["iva_st"]["III"]["saida_industria_atacado"]["cerveja_cerveja_sem_alcool_chope"]
+        return Decimal(iva), "Portaria SRE 27/2026, art. 2º, III, e Anexo III, Capítulo II, art. 1º"
+    return Decimal(66), ATO_IVA
 
 
 def _valor_operacao_maximo(item: Item) -> Decimal | None:
@@ -130,12 +160,13 @@ def _valor_operacao_maximo(item: Item) -> Decimal | None:
 
 
 def _referencia_por_unidade(nota: Nota, item: Item, dados: dict[str, str]) -> dict[str, str]:
-    ref = _linha_unidade(item)
+    ref = _linha_unidade(item, nota.emissao or INICIO)
     if ref is None:
         return {**dados, "motivo": "Marca, embalagem, descrição e CEST precisam identificar uma única linha do recorte.", "fora_recorte": "sim"}
     dados = {**dados, "fonte": FONTE, "ato": f"Portaria SRE 27/2026, {ref.tabela}", "linha": ref.linha,
              "vigencia_inicio": INICIO.isoformat(), "vigencia_fim": FIM.isoformat(), "consulta_em": "2026-12-12",
-             "produto": " + ".join(ref.marcas), "preco": f"{ref.preco:.2f}", "unidade_preco": "unidade",
+             "produto": " + ".join(ref.marcas), "origem_linha": ORIGEM_AUTOMATICA if ref.volume_min == ref.volume_max
+             else "curada", "preco": f"{ref.preco:.2f}", "unidade_preco": "unidade",
              "q_com": item.q_com or "", "u_com": item.u_com or "", "q_trib": item.q_trib or "", "u_trib": item.u_trib or ""}
     unidades = _decimal(item.q_trib, 4)
     if (item.u_trib or "").upper() not in UNIDADES_AVULSAS or unidades is None or unidades <= 0 or unidades % 1:
@@ -162,7 +193,7 @@ def _referencia_operacao(nota: Nota, item: Item) -> dict[str, str]:
         return {**dados, "motivo": "NCM fora do recorte local de refrigerantes e cervejas.", "fora_recorte": "sim"}
     if nota.emissao is None or not INICIO <= nota.emissao <= FIM:
         return {**dados, "motivo": "Edição local sem cobertura para a data de emissão.", "fora_recorte": "sim"}
-    if _linha_unidade(item) is not None or item.ncm == "22030000":
+    if _linha_unidade(item, nota.emissao) is not None or item.ncm == "22030000":
         return _referencia_por_unidade(nota, item, dados)
 
     candidatos = [
@@ -224,10 +255,15 @@ def conferir_pmpf(nota: Nota, item: Item) -> dict[str, str] | None:
         return {**dados, "motivo": "Valor da operação alcança 90% do preço de referência. Confira IVA-ST e o art. 2º, III."}
     base = Decimal(dados["valor_pmpf"])
     diferenca = base_xml - base
-    return {
+    resultado = {
         **dados, "estado": "divergente" if abs(diferenca) > CENTAVO else "verificado",
         "base_referencia": f"{base:.2f}", "diferenca": f"{diferenca:.2f}", "tolerancia": f"{CENTAVO:.2f}",
     }
+    if resultado["estado"] == "divergente" and dados.get("origem_linha") == ORIGEM_AUTOMATICA:
+        resultado.update(estado="inconclusivo", motivo=(
+            f"vBCST difere da linha {dados['linha']} achada automaticamente (R$ {base:.2f}). Confira se o produto "
+            "não é submarca, sabor ou variante com linha própria ou genérica."))
+    return resultado
 
 
 def conferir_iva_refrigerante(nota: Nota, item: Item, atividade: str) -> dict[str, str]:
@@ -244,8 +280,9 @@ def conferir_iva_refrigerante(nota: Nota, item: Item, atividade: str) -> dict[st
     margem = _decimal(item.mva_st, 4)
     if margem is None or margem > 999:
         return {**dados, "motivo": "pMVAST ausente ou inválido no XML."}
-    return {**dados, "estado": "verificado" if margem == 66 else "divergente",
-            "ato_iva": ATO_IVA, "margem_xml": item.mva_st, "margem_referencia": "66.00",
+    referencia, ato_iva = _iva_referencia(item)
+    return {**dados, "estado": "verificado" if margem == referencia else "divergente",
+            "ato_iva": ato_iva, "margem_xml": item.mva_st, "margem_referencia": f"{referencia:.2f}",
             "atividade_declarada": atividade}
 
 
@@ -284,7 +321,7 @@ def indicio_modalidade_st(nota: Nota, item: Item) -> dict[str, str] | None:
         return None
     if (nota.uf_emitente, nota.uf_destinatario) != ("SP", "SP") or item.cfop not in {"5401", "5403"}:
         return None
-    if nota.emissao is None or not INICIO <= nota.emissao <= FIM or _linha_unidade(item) is not None:
+    if nota.emissao is None or not INICIO <= nota.emissao <= FIM or _linha_unidade(item, nota.emissao) is not None:
         return None
     base_xml, valor = _decimal(item.base_icms_st), _valor_operacao_maximo(item)
     if base_xml is None or base_xml <= 0 or valor is None or valor <= 0:

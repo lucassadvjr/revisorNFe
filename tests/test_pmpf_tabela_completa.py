@@ -21,10 +21,11 @@ def test_cerveja_fora_das_curadas_usa_a_tabela_completa():
     assert "Anexo III" in pmpf["ato"]
 
 
-def test_refrigerante_da_tabela_completa_aponta_divergencia():
+def test_diferenca_pela_tabela_completa_fica_para_conferencia():
     nota, item = _item("REFRIG GUARANA ANTARCTICA PET 2L", "0301001", "22021000", "6.0000", "30.00", "10.00")
     pmpf = conferir_pmpf(nota, item)
-    assert (pmpf["estado"], pmpf["linha"]) == ("divergente", "2.22")
+    assert (pmpf["estado"], pmpf["linha"], pmpf["base_referencia"]) == ("inconclusivo", "2.22", pmpf["base_referencia"])
+    assert "submarca" in pmpf["motivo"]
 
 
 def test_iva_de_referencia_da_cerveja_vem_do_anexo_iii():

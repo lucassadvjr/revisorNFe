@@ -104,11 +104,11 @@ def test_nota_real_com_marca_fora_do_recorte_fecha_pela_pesquisa(tmp_path):
     raiz = Path(__file__).resolve().parents[1]
     xml = (raiz / "tests/notas/ambev-bebidas-frias-2026-12.xml").read_text(encoding="utf-8")
     arquivo = tmp_path / "skol.xml"
-    arquivo.write_text(xml.replace("ORIGINAL LATA 350ML CX CARTAO C/12 NPAL", "SKOL LATA 350ML CX CARTAO C/12 NPAL"), encoding="utf-8")
+    arquivo.write_text(xml.replace("ORIGINAL LATA 350ML CX CARTAO C/12 NPAL", "CERVEJA SINTETICA LATA 350ML CX CARTAO C/12 NPAL"), encoding="utf-8")
     dados = json.loads(subprocess.run([sys.executable, str(raiz / "main.py"), "--real", "--xml", str(arquivo)],
                                       capture_output=True, text=True, check=True).stdout)
-    assert dados["itens"][0]["conferencia_pmpf"]["estado"] == "inconclusivo"  # sem linha local para Skol
-    buscar, perguntas = _buscar(_resposta(descricao="SKOL", preco="5.69", linha="1.150"))
+    assert dados["itens"][0]["conferencia_pmpf"]["estado"] == "inconclusivo"  # marca fictícia, sem linha na tabela
+    buscar, perguntas = _buscar(_resposta(descricao="CERVEJA SINTETICA", preco="5.69", linha="1.150"))
     resumo = pmpf_pesquisa.aplicar(dados, buscar, resolver=str)
     assert resumo == {"pesquisados": 1, "confirmados": 1} and len(perguntas) == 1
     item = dados["itens"][0]

@@ -713,3 +713,12 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - `precos-bebidas-sp.json`: 1829 linhas dos Anexos I a III, Capítulo I, com as alterações das SRE-41/26, 42/26 e 45/26, além dos IVA-ST do Capítulo II. Vigência de 01/07/2026 a 31/12/2026.
 - `revisor_fiscal/precos_bebidas.identificar`: devolve a linha única por CEST, embalagem, faixa de volume e marca. Fica sem resposta (None) para pack, marca genérica, ambiguidade ou data fora da vigência.
 - Pendente: ligar ao `pmpf.py` (hoje com 7 linhas curadas à mão) e trocar o IVA "66.00" fixo pelos valores do JSON. Também falta a tabela de 2027, quando for publicada.
+
+## PMPF ligado à tabela completa da SRE 27/2026
+- `pmpf._linha_unidade`: se nenhuma das linhas curadas serve, busca a linha em `precos_bebidas.identificar`, passando a data de emissão. Caixa e pack na descrição são aceitos, porque a conta usa o qTrib em unidades.
+- A tabela completa só confirma bases. Se a base diverge de uma linha achada automaticamente, o item fica inconclusivo com o motivo, não divergente: pode ser uma submarca de linha genérica, como a Malzbier Brahma, que pertence a "Outras - AMBEV (6)".
+- Marca: as duas primeiras palavras da marca são obrigatórias e vence a linha com mais palavras presentes. Versões ZERO, DIET, LIGHT e SEM AÇÚCAR exigem linha própria. One way (OW) conta como vidro não retornável.
+- IVA de referência: 140% para cerveja (Anexo III, Cap. II) e 66% para refrigerante. O JSON é a fonte.
+- Nota real 120551: 17 itens passaram de "fora do recorte" para verificado, com base exata; 2 ficaram inconclusivos (Malzbier e Corona 269 com valor ≥ 90%). O golden foi regravado.
+- A fixture sintética `st_pauta_ibscbs.xml` trocou "SKOL" por "CERVEJA SINTETICA" para continuar fora da tabela.
+- Pendente: energéticos (NCM fora do recorte local); IVA do varejista de outro estado; notas de rodapé de sabores.
