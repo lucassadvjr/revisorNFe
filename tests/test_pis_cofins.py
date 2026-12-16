@@ -120,7 +120,7 @@ def test_mapa_tem_fonte_oficial_e_vigencia():
     ("33049910", "02", "verificado", None),
     ("33049910", "01", "divergente", "PIS_COFINS_NCM_MONOFASICO"),
     ("22030000", "06", "inconclusivo", "PIS_COFINS_NCM_CONDICAO"),
-    ("04069010", "01", "inconclusivo", "PIS_COFINS_NCM_CONDICAO"),
+    ("04069010", "01", "verificado", None),  # descrição (FIGO SECO) fora da lista de queijos: tributação esperada
     ("04069010", "06", "inconclusivo", "PIS_COFINS_NCM_CONDICAO"),
     ("19053100", "01", "sem correspondência no recorte", None),
     ("19053100", "06", "sem correspondência no recorte", None),

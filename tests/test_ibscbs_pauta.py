@@ -25,7 +25,7 @@ def _revisar(nota=None):
 def test_nota_coerente_sem_alertas_de_calculo():
     resultado = _revisar()
     codigos = {codigo_de(a) for a in resultado.alertas}
-    assert codigos == {"CHAVE_AUSENTE", "PROTOCOLO_AUSENTE", "PIS_COFINS_NCM_CONDICAO"}
+    assert codigos == {"CHAVE_AUSENTE", "PROTOCOLO_AUSENTE"}  # bebida fria tributada: PIS/COFINS verificado
     item = resultado.itens[0]
     for regra in ("ICMS em reais", "Base do ICMS", "ICMS-ST", "FCP-ST", "IBS/CBS (cálculo)"):
         assert item["cobertura"][regra] == "verificado", regra

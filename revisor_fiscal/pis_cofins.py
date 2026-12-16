@@ -19,6 +19,7 @@ são substituídos pela CBS a partir de 2027 (EC 132/2023).
 """
 import json
 import re
+import unicodedata
 from pathlib import Path
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
@@ -195,6 +196,13 @@ def _carregar_mapa_ncm() -> dict:
 
 MAPA_NCM = _carregar_mapa_ncm()
 FIM_VIGENCIA = date.fromisoformat(MAPA_NCM["vigencia_legal_fim"])
+# Transferência entre estabelecimentos do mesmo titular não é receita: PIS/COFINS não incide (Lei 10.637/2002 e
+# Lei 10.833/2003, art. 1º). Pendente: confirmar com o contador o crédito na transferência de mercadoria para revenda.
+CFOP_TRANSFERENCIA = frozenset({"151", "152", "408", "409"})
+FONTE_RECEITA = "https://www.planalto.gov.br/ccivil_03/leis/2003/l10.833.htm"
+# Bebidas frias (Lei 13.097/2015): indústria e importador tributam (art. 25, com redução na venda ao varejista);
+# a alíquota zero do art. 28 é só da receita do varejista e não vale para quem industrializa (§ 1º, I).
+CFOP_VENDA_INDUSTRIA = frozenset({"101", "401"})
 CST_ESPERADO = {"aliquota_zero": ("06",), "monofasico": ("02", "04"), "monofasico_ou_zero": ("02", "04", "06")}
 
 
@@ -212,6 +220,22 @@ def regra_ncm(ncm: str | None) -> dict | None:
     return melhor
 
 
+def _normalizar(texto: str) -> str:
+    return unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode().upper()
+
+
+def _condicao_pela_descricao(regra: dict, descricao: str, csts: dict) -> str | None:
+    """Motivo quando a descrição resolve a condição da regra (confirma com CST zero; fora com CST tributado)."""
+    texto, declarados = _normalizar(descricao), [c for c in csts.values() if c]
+    confirma = bool(regra.get("confirma")) and re.search(regra["confirma"], texto)
+    if confirma and declarados and all(c == "06" for c in declarados):
+        return f"A descrição atende à condição do {regra['norma']} e o CST é 06 (alíquota zero)."
+    fora = (regra.get("fora") and re.search(regra["fora"], texto)) or (regra.get("excecao_estreita") and not confirma)
+    if fora and declarados and all(c in CST_TRIBUTADO for c in declarados):
+        return f"A descrição não indica produto da condição do {regra['norma']}: a tributação é a esperada."
+    return None
+
+
 def conferir_cst_ncm(item: Item, emissao: date | None, crt: str | None) -> dict[str, object] | None:
     """Compara o CST do PIS/COFINS com o tratamento do NCM no mapa. None sem grupo de PIS/COFINS."""
     csts = {"PIS": item.pis.get("CST"), "COFINS": item.cofins.get("CST")}
@@ -222,7 +246,30 @@ def conferir_cst_ncm(item: Item, emissao: date | None, crt: str | None) -> dict[
         return {"estado": "fora do recorte", "motivo": "emitente do Simples Nacional", "cst": cst}
     if emissao and emissao > FIM_VIGENCIA:
         return {"estado": "fora do recorte", "motivo": MAPA_NCM["nota_fim"], "cst": cst}
+    if item.cfop[1:] in CFOP_TRANSFERENCIA and not any(c in CST_TRIBUTADO for c in csts.values() if c):
+        return {"estado": "verificado", "cst": cst, "csts_declarados": csts, "fonte": FONTE_RECEITA,
+                "motivo": "Na transferência entre estabelecimentos não há receita: PIS/COFINS não incide "
+                          "(Lei 10.637/2002 e Lei 10.833/2003, art. 1º)."}
     regra = regra_ncm(item.ncm)
+    if regra and regra["id"] == "L13097_14" and item.cfop[1:] in CFOP_VENDA_INDUSTRIA:
+        base = {"cst": cst, "csts_declarados": csts, "tratamento": "bebida_fria_industria",
+                "norma": "Lei 13.097/2015, arts. 25 e 28", "descricao": regra["descricao"], "fonte": regra["fonte"],
+                "condicao": None, "esperado": ["01", "02"]}
+        if all(c in ("01", "02") for c in csts.values() if c):
+            return {**base, "estado": "verificado"}
+        if any(c in ("04", "06", "07") for c in csts.values() if c):
+            return {**base, "estado": "divergente", "cst": next(c for c in csts.values() if c in ("04", "06", "07"))}
+    if (regra and regra["id"] == "L13097_14" and item.cfop[1:] not in CFOP_TRANSFERENCIA
+            and all(c in ("01", "02") for c in csts.values() if c)):
+        return {"estado": "verificado", "cst": cst, "csts_declarados": csts, "tratamento": "bebida_fria_tributada",
+                "norma": "Lei 13.097/2015, arts. 14, 25 e 28", "descricao": regra["descricao"], "fonte": regra["fonte"],
+                "motivo": "Bebida fria tributada pelo fornecedor: indústria, importador e atacadista tributam; só a "
+                          "receita do varejista tem alíquota zero (art. 28)."}
+    if regra and regra.get("condicao"):
+        lida = _condicao_pela_descricao(regra, item.descricao, csts)
+        if lida:
+            return {"estado": "verificado", "cst": cst, "csts_declarados": csts, "tratamento": regra["tratamento"],
+                    "norma": regra["norma"], "descricao": regra["descricao"], "fonte": regra["fonte"], "motivo": lida}
     if regra is None:
         estado = "sem correspondência no recorte"
         return {"estado": estado, "cst": cst, "motivo": (
@@ -269,6 +316,11 @@ def alertas_cst_ncm(item: Item, conferencia: dict[str, object] | None) -> list[s
                     f"Confira: {conferencia['condicao']}."]
         return [f"PIS/COFINS: NCM {item.ncm} pode ter alíquota zero ou incidência concentrada ({norma}: {descricao}), "
                 f"mas o item veio tributado no CST {cst}. Confira: {conferencia['condicao']}."]
+    if conferencia["tratamento"] == "bebida_fria_industria":
+        return [f"PIS/COFINS: NCM {item.ncm} é bebida fria vendida pela indústria (CFOP {item.cfop}) no CST {cst}. "
+                "A alíquota zero do art. 28 da Lei 13.097/2015 vale só para a receita do varejista e não para quem "
+                "industrializa (§ 1º, I); a indústria tributa (art. 25, com redução na venda ao varejista: CST 01 ou 02). "
+                "Confirme com o fornecedor; o crédito da loja depende do tributo efetivamente devido."]
     if conferencia["tratamento"] == "aliquota_zero":
         return [f"PIS/COFINS: NCM {item.ncm} tem alíquota zero ({norma}: {descricao}), mas o item veio tributado "
                 f"no CST {cst}. Confirme com o fornecedor; sem contribuição devida, a loja não toma crédito."]

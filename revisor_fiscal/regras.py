@@ -371,6 +371,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("GTIN_INVALIDO", "GTIN", r"^GTIN: cEAN(Trib)? \S+ tem formato"),
     _p("PIS_COFINS_NCM_ZERO", "PIS_COFINS_NCM", r"^PIS/COFINS: NCM \S+ tem alíquota zero"),
     _p("PIS_COFINS_NCM_MONOFASICO", "PIS_COFINS_NCM", r"^PIS/COFINS: NCM \S+ está na incidência concentrada"),
+    _p("PIS_COFINS_NCM_BEBIDA_FRIA", "PIS_COFINS_NCM", r"^PIS/COFINS: NCM \S+ é bebida fria vendida pela indústria"),
     _p("PIS_COFINS_NCM_CONDICAO", "PIS_COFINS_NCM", r"^PIS/COFINS: NCM \S+ pode ter alíquota zero"),
     _p("PIS_COFINS_CST_DIFERENTE", "PIS_COFINS", r"^CST do PIS \(\S*\) difere do CST da COFINS"),
     _p("PIS_COFINS_GRUPO_CST", "PIS_COFINS", r"^(PIS|COFINS): CST .* pede o grupo"),

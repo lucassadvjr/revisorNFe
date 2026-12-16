@@ -85,8 +85,8 @@ def test_consolidacao_por_causa_raiz(resultado):
     assert consolidacao["ocorrencias"] == len(resultado.achados)
     assert consolidacao["irregularidades_comprovadas"] == 0
     assert consolidacao["impacto_potencial"] is None
-    pis = next(c for c in consolidacao["causas"] if c["codigo"] == "PIS_COFINS_NCM_CONDICAO")
-    assert pis["ocorrencias"] == 51 and pis["classe"] == "informação complementar necessária"
+    # Bebidas frias tributadas pelo fornecedor (CST 01/02) ficam verificadas (Lei 13.097/2015, arts. 14, 25 e 28).
+    assert not any(c["codigo"] == "PIS_COFINS_NCM_CONDICAO" for c in consolidacao["causas"])
     assert sum(consolidacao["por_classe"].values()) == consolidacao["ocorrencias"]
 
 
@@ -167,7 +167,7 @@ def test_parecer_compacta_contexto_grande_em_vez_de_desistir(resultado, nota):
     dados["itens"] = dados["itens"][14:15]
     dados["alertas"] = [a for a in dados["alertas"] if not a.startswith("Item ") or a.startswith("Item 15:")]
     dados["casos_semelhantes"] = [{"item": 15, "texto": "x" * 6000}]
-    dados["pesquisa_previa"] = {"texto": "y" * 6000}
+    dados["pesquisa_previa"] = {"texto": "y" * 11000}
     prompt = _preparar_contexto(dados)
     contexto = _json.loads(prompt)
     assert len(prompt) <= LIMITE_CONTEXTO

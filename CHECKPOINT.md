@@ -803,3 +803,10 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - cBenef: 311/315 (faltam só os 4 genéricos SP099xxx).
 - acordos_st: novo estado `excluido` (CEST nas exceções expressas do protocolo) → alerta diz que a loja recolhe na entrada (art. 426-A). Lote loja 1: 128 de 134 alertas de ST com essa resposta. Exceções da tabela conferidas com o texto oficial dos Prot. 108/13 e 28/09: iguais.
 - Não usados: Anexo VI do RICMS (tabela antiga, não permite declarar PR/MG completas); "ncm tablea.pdf" (sem fonte oficial nem vigência); Conv. 142 e LC 214 já estavam no corpus — as tabelas de anexos (CEST, LC 214) ficam para a estruturação de dados.
+
+## 2026-12-16 — G2: PIS/COFINS por NCM (1155 → 260 alertas no lote loja 1)
+- Transferência entre estabelecimentos (CFOP x151/x152/x408/x409) sem CST tributado: verificado (sem receita; Leis 10.637/2002 e 10.833/2003, art. 1º). 594 alertas eram isso.
+- Bebidas frias (Lei 13.097/2015, lida no corpus): indústria/importador/atacadista tributam (art. 25); zero só para o varejista (art. 28, § 1º, I exclui quem industrializa). CST 01/02 → verificado; indústria (x101/x401) com CST 04/06/07 → novo PIS_COFINS_NCM_BEBIDA_FRIA.
+- Condição pela descrição (mapa: `confirma`, `fora`, `excecao_estreita`): leite fluido/fermentado/bebida láctea com CST 06, queijos da lista do inciso XII com CST 06, creme de leite e pães que não são pão comum (Ex 01) tributados → verificado.
+- Itens conclusivos no lote: 51,4% → 61,9%.
+- Pendente (contador): iogurte com polpa/ingredientes (≈190 alertas) — entra no "leite fermentado" do inciso XI? Palavras-chave do mapa a validar.
