@@ -642,3 +642,19 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
   - Nenhuma das duas tem mais `NAO_CLASSIFICADO`.
 - Fonte: RICMS/SP, Anexo II, art. 3º e art. 39 (https://legislacao.fazenda.sp.gov.br/Paginas/an2art003.aspx, .../an2art039.aspx).
 - Pendente: o painel ainda lista `alertas` em texto corrido. Ele deveria exibir `consolidacao.causas`, com os grupos que pedem ação antes dos informativos.
+
+## IVA-ST oficial da indústria alimentícia: Portaria SRE 12/2026 (16/12/2026)
+
+- `iva-st-sp.json`: tem os 69 itens do Anexo Único (CEST 17.xxx, Anexo XVI da CAT 68/19), extraídos do PDF enviado pelo usuário.
+  - Vigência: de 01/05/2026 a 31/03/2027 (revogada pela SRE-54/26).
+  - Os itens 21, 22, 23 e 30 foram revogados pela SRE-52/26 e valem até 31/01/2027.
+- `revisor_fiscal/iva_st_sp.iva_st_oficial(cest, emissao)` devolve o IVA-ST e a referência ao item da portaria.
+- `entrada._impostos_na_entrada`: quando a tabela da loja não informa IVA, usa o IVA oficial no cálculo do art. 426-A, aplicando o IVA ajustado.
+  - CEST listado na portaria e na vigência = mercadoria na ST em SP.
+  - Se a tabela da loja disser `st=não`, ela prevalece.
+- Pendências:
+  - Portaria SRE-54/26 (IVA a partir de 01/04/2027).
+  - Portarias dos demais segmentos.
+  - Conferir a descrição do CEST (limites de embalagem e exceções).
+  - Portaria CAT 10/2026 e SRE 32/2026, que seguem pendentes no corpus.
+- A Portaria CAT 10/2020, enviada antes, foi lida e não incorporada: é dos eletrônicos e foi revogada em 01/10/2023.

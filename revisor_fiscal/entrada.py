@@ -17,6 +17,7 @@ from decimal import Decimal, InvalidOperation
 
 from .acordos_st import vencimento_entrada
 from .aliquotas_sp import avisos as avisos_aliquota
+from .iva_st_sp import iva_st_oficial
 from .interestadual import ALIQUOTA_INTERNA_PADRAO, difal_contribuinte, st_na_entrada
 from .tabela_loja import carregar, consultar, resumo
 from .embalagem import analisar_embalagem, observacoes_gtin
@@ -378,6 +379,11 @@ def _impostos_na_entrada(item: dict, ctx: _Contexto, linha: dict | None, detalhe
     referencia = linha["referencia"] if linha else None
     na_st = linha.get("st") if linha else None
     iva = Decimal(linha["iva_st"]) if linha and linha.get("iva_st") else None
+    # Sem IVA na tabela da loja: IVA-ST oficial da portaria do segmento (CEST listado = mercadoria na ST em SP).
+    if iva is None and na_st is not False and (oficial := iva_st_oficial(item.get("cest"), ctx.emissao)):
+        iva, ato = oficial
+        referencia = f"{referencia}; {ato}" if referencia else ato
+        na_st = True
     difal = st_entrada = None
     revenda = ctx.finalidade in ("revenda", "")
     if not ctx.interna and ctx.uf_emitente not in ("", "EX"):
