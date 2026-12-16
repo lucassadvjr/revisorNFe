@@ -722,3 +722,6 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - Nota real 120551: 17 itens passaram de "fora do recorte" para verificado, com base exata; 2 ficaram inconclusivos (Malzbier e Corona 269 com valor ≥ 90%). O golden foi regravado.
 - A fixture sintética `st_pauta_ibscbs.xml` trocou "SKOL" por "CERVEJA SINTETICA" para continuar fora da tabela.
 - Pendente: energéticos (NCM fora do recorte local); IVA do varejista de outro estado; notas de rodapé de sabores.
+
+## Guia para outra IA
+- `docs/HANDOFF-IA.md`: divisão de trabalho (extração de dados por outra IA, lapidação pelo Claude), formatos e pendências.
