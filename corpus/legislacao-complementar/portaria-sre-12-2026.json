@@ -1,0 +1,50 @@
+[
+ {
+  "codigo": "Portaria-SRE-12-2026-art1",
+  "dispositivo": "Portaria SRE 12/2026 (IVA-ST: produtos alimentícios), art. 1",
+  "url": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-12-de-2026.aspx",
+  "texto": "Artigo 1º - No período de 1º de maio de 2026 a 31 de janeiro de 2029, a base de cálculo para fins de retenção e pagamento do\nimposto relativo às saídas subsequentes das mercadorias indicadas no Anexo XVI da Portaria CAT 68/19, de 13 de dezembro de\n2019, com destino a estabelecimento localizado em território paulista, será o preço praticado pelo sujeito passivo, incluídos os\nvalores correspondentes a frete, carreto, seguro, impostos e outros encargos transferíveis ao adquirente, acrescido do valor\nadicionado calculado mediante a multiplicação do preço praticado pelo Índice de Valor Adicionado Setorial - IVA-ST relacionado no\nAnexo Único.\nParágrafo único - Na hipótese de entrada de mercadoria proveniente de outra unidade da Federação cuja saída interna seja\ntributada com alíquota superior à alíquota interestadual aplicada pelo remetente, o estabelecimento destinatário paulista deverá\nutilizar o “IVA-ST ajustado\", calculado pela seguinte fórmula:\nIVA-ST ajustado = [(1+IVA-ST original) x (1 - ALQ inter) / (1 - ALQ intra)] -1, onde:\n1 - IVA-ST original é o IVA-ST aplicável na operação interna, conforme previsto no “caput\";\n2 - ALQ inter é a alíquota interestadual aplicada pelo remetente localizado em outra unidade da Federação;\n3 - ALQ intra é a alíquota aplicável à mercadoria neste Estado.",
+  "inicio": "2026-05-01",
+  "fim": "2027-03-31",
+  "uf_destinatario": "SP",
+  "ncm": [],
+  "cest": [],
+  "regra": null
+ },
+ {
+  "codigo": "Portaria-SRE-12-2026-art2",
+  "dispositivo": "Portaria SRE 12/2026 (IVA-ST: produtos alimentícios), art. 2",
+  "url": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-12-de-2026.aspx",
+  "texto": "Artigo 2º - A partir de 1º de fevereiro de 2029, a base de cálculo para fins de retenção e pagamento do imposto relativo às saídas\nsubsequentes das mercadorias indicadas no Anexo XVI da Portaria CAT 68/19, de 13 de dezembro de 2019, com destino a\nestabelecimento localizado em território paulista, será o preço praticado pelo sujeito passivo, incluídos os valores correspondentes a\nfrete, carreto, seguro, impostos e outros encargos transferíveis ao adquirente, acrescido do valor adicionado calculado mediante a\nmultiplicação do preço praticado pelo Índice de Valor Adicionado Setorial - IVA-ST.\n§ 1º - Para fins do disposto neste artigo, o IVA-ST será estabelecido mediante a adoção dos seguintes procedimentos:\n1 - a entidade representativa do setor deverá apresentar à Secretaria da Fazenda e Planejamento levantamento de preços\ncom base em pesquisas realizadas por instituto de pesquisa de mercado de reputação idônea, nos termos dos artigos 43 e\n44 do RICMS, observando o seguinte cronograma:\n\na) até 30 de abril de 2028, a comprovação da contratação da pesquisa de levantamento de preços;\n\nb) até 31 de outubro de 2028, a entrega do levantamento de preços;\n\n2 - deverá ser editada a legislação correspondente.\n\n\n\n§ 2º - Na hipótese de não cumprimento dos prazos previstos no item 1 do § 1º, a Secretaria da Fazenda e Planejamento poderá\neditar ato divulgando o IVA-ST que vigorará a partir de 1º de fevereiro de 2029.\n§ 3º - Em se tratando de entrada de mercadoria proveniente de outra unidade da Federação cuja saída interna seja tributada com\nalíquota superior à alíquota interestadual aplicada pelo remetente, o estabelecimento destinatário paulista deverá utilizar o “IVA-ST\najustado\", calculado pela fórmula indicada no parágrafo único do artigo 1º.",
+  "inicio": "2026-05-01",
+  "fim": "2027-03-31",
+  "uf_destinatario": "SP",
+  "ncm": [],
+  "cest": [],
+  "regra": null
+ },
+ {
+  "codigo": "Portaria-SRE-12-2026-art3",
+  "dispositivo": "Portaria SRE 12/2026 (IVA-ST: produtos alimentícios), art. 3",
+  "url": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-12-de-2026.aspx",
+  "texto": "Artigo 3º - Fica revogada a Portaria SRE 43, de 29 de junho de 2023.",
+  "inicio": "2026-05-01",
+  "fim": "2027-03-31",
+  "uf_destinatario": "SP",
+  "ncm": [],
+  "cest": [],
+  "regra": null
+ },
+ {
+  "codigo": "Portaria-SRE-12-2026-art4",
+  "dispositivo": "Portaria SRE 12/2026 (IVA-ST: produtos alimentícios), art. 4",
+  "url": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-12-de-2026.aspx",
+  "texto": "Artigo 4º - Esta portaria entra em vigor em 1º de maio de 2026.",
+  "inicio": "2026-05-01",
+  "fim": "2027-03-31",
+  "uf_destinatario": "SP",
+  "ncm": [],
+  "cest": [],
+  "regra": null
+ }
+]

@@ -46,11 +46,31 @@ python -m revisor_fiscal.rag.ingestao --pasta corpus/ricms-sp --versao 1 --valid
 - **Origem:** transcrição integral do Despacho CONFAZ 10/2026 no Normas Legais. O protocolo nº 22 não
   envolve SP e ficou de fora. Vigência de cada trecho: a data de efeitos da sua cláusula final.
 
+## legislacao-complementar/
+
+Trechos `.json` gerados por `python tools/importar_pdfs_corpus.py <txt> corpus/legislacao-complementar` a partir de PDFs
+enviados pelo usuário em 16/12/2026 (texto extraído com `pdftotext`). Total: 847 trechos.
+
+| Arquivo | Conteúdo | Trechos |
+|---|---|---|
+| `lc-214-2025.json` | LC 214/2025 (IBS, CBS, Imposto Seletivo) | 628 |
+| `lc-224-2025.json` | LC 224/2025 (redução de benefícios federais) | 18 |
+| `lei-10147-2000.json` | Lei 10.147/2000 (PIS/COFINS monofásico) | 9 |
+| `conv-icms-142-2018.json` | Convênio ICMS 142/2018, sem os anexos de segmentos (o CEST está em `cest-confaz.json`) | 35 |
+| `ricms-sp-anexovi.json` | RICMS/SP, Anexo VI (acordos de ST interestaduais), um trecho por tabela e parte | 97 |
+| `decreto-sp-*.json` | Decretos 46.082/01, 51.597/07 e 63.208/18 | 20 |
+| `dn-sre-1-2022.json` | DN SRE 1/2022 (pão de alho) | 1 |
+| `portaria-*.json` | CAT 28/20; CAT 68/19, SRE 12, 27 e 32/26 (só os artigos; as tabelas estão nos JSON de dados); SRE 9, 19, 20, 34 e 54/26 | 39 |
+
+- Repetições de dispositivo (redações antigas mostradas pelo Planalto e pela Alesp): vale a última.
+- Pendente: conferir as URLs das portarias e da DN, que seguem o padrão do portal da Sefaz. O PDF do Decreto 63.208/18
+  não traz o art. 1º-A, por isso o SP058830 segue sem vínculo. Faltam as Leis 10.485/02 e 10.833/03 de PIS/COFINS.
+
 ## Vínculo cBenef → artigo (`base-legal-cbenef-sp.json`)
 
 Gerado por `python -m revisor_fiscal.rag.vincular_cbenef`: cada código é ligado ao artigo que a **própria Tabela
 cBenef SP** (v20260901) indica no campo `dispositivo` ("Artigo 9 do Anexo I do RICMS", "Artigo 313-Z20 do RICMS"),
-desde que o artigo esteja no corpus. Resultado: **294 de 315** (SP07: 19 de 19). Os 21 restantes citam decretos avulsos (63.208/18, 51.597/07, 46.082/01) ou são genéricos (SP099xxx). Conferência: os
+desde que o artigo esteja no corpus. Resultado: **298 de 315**, com os decretos estaduais, que apontam para o art. 1º quando citados inteiros (SP07: 19 de 19). Os 21 restantes citam decretos avulsos (63.208/18, 51.597/07, 46.082/01) ou são genéricos (SP099xxx). Conferência: os
 142 vínculos feitos antes pelo título do artigo coincidem todos com o dispositivo da tabela. O painel importa o
 arquivo na base legal exata ao iniciar; o item que declara o cBenef recebe o artigo.
 

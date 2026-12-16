@@ -1,0 +1,50 @@
+[
+ {
+  "codigo": "Portaria-SRE-27-2026-art1",
+  "dispositivo": "Portaria SRE 27/2026 (base da ST: bebidas), art. 1",
+  "url": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-27-de-2026.aspx",
+  "texto": "Artigo 1º - Para determinação da base de cálculo do ICMS, no período de 1º de julho de 2026 a 31 de dezembro de 2026, na\nsujeição passiva por substituição tributária, com retenção antecipada do imposto relativo às saídas subsequentes das mercadorias\nadiante indicadas, serão utilizados os valores em reais previstos no Capítulo I do:\nI - Anexo I, em relação a refrigerantes;\nII - Anexo II, em relação a bebidas energéticas e hidroeletrolíticas;\nIII - Anexo III, em relação a cerveja e chope.\nParágrafo único - É vedada a utilização dos valores em reais previstos em “Demais marcas não listadas” para produtos que possuam\npreço específico determinado para sua marca, descrição ou volume de embalagem, conforme o caso, indicados no Capítulo I dos\nanexos desta portaria.",
+  "inicio": "2026-07-01",
+  "fim": "2026-12-31",
+  "uf_destinatario": "SP",
+  "ncm": [],
+  "cest": [],
+  "regra": null
+ },
+ {
+  "codigo": "Portaria-SRE-27-2026-art2",
+  "dispositivo": "Portaria SRE 27/2026 (base da ST: bebidas), art. 2",
+  "url": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-27-de-2026.aspx",
+  "texto": "Artigo 2º - Nas hipóteses a seguir indicadas, não se aplicam os valores de que trata o artigo 1º e a base de cálculo do imposto\ndevido em razão da substituição tributária será o preço praticado pelo sujeito passivo, incluídos os valores correspondentes a frete,\ncarreto, seguro, impostos e outros encargos transferíveis ao adquirente, acrescido do valor adicionado calculado mediante a\nmultiplicação do preço praticado pelo Índice de Valor Adicionado Setorial - IVA-ST estabelecido no Capítulo II dos anexos previstos\nnos incisos I a III do artigo 1º:\nI - quando não utilizados os valores mencionados no artigo 1º em virtude de decisão administrativa ou judicial, que não determine a\naplicação de outra base de cálculo para a substituição tributária das mercadorias de que trata esta portaria;\nII - para determinação da base de cálculo aplicável na substituição tributária das mercadorias que, pertencentes aos grupos\nprevistos nos incisos I a III do artigo 1º, não possuam sua marca, descrição ou volume de embalagem, e não possuam “Demais\nmarcas e embalagens não listadas”, conforme o caso, indicados no Capítulo I dos anexos desta portaria;\nIII - quando o valor da operação própria do remetente localizado em outra unidade da Federação ou do substituto paulista for igual\nou superior a 90% (noventa por cento) do preço final ao consumidor constante no Capítulo I dos anexos desta portaria;\nIV - a partir de 1º de janeiro de 2027, exceto se portaria divulgar valores, para vigorarem a partir de tal data, segundo nova\npesquisa de preço atualizada apresentada à Secretaria da Fazenda e Planejamento por entidade representativa do setor com base\nem levantamento de preços realizado por instituto de pesquisa de mercado de reputação idônea, nos termos dos artigos 40-A, 41,\n43 e 44 do RICMS, observando o seguinte cronograma:\na) até 31 de agosto de 2026, a comprovação da contratação da pesquisa de levantamento de preços;\nb) até 31 de outubro de 2026, a entrega do levantamento de preços.",
+  "inicio": "2026-07-01",
+  "fim": "2026-12-31",
+  "uf_destinatario": "SP",
+  "ncm": [],
+  "cest": [],
+  "regra": null
+ },
+ {
+  "codigo": "Portaria-SRE-27-2026-art3",
+  "dispositivo": "Portaria SRE 27/2026 (base da ST: bebidas), art. 3",
+  "url": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-27-de-2026.aspx",
+  "texto": "Artigo 3º - Fica revogada a Portaria SRE 89/25, de 8 de dezembro de 2025.",
+  "inicio": "2026-07-01",
+  "fim": "2026-12-31",
+  "uf_destinatario": "SP",
+  "ncm": [],
+  "cest": [],
+  "regra": null
+ },
+ {
+  "codigo": "Portaria-SRE-27-2026-art4",
+  "dispositivo": "Portaria SRE 27/2026 (base da ST: bebidas), art. 4",
+  "url": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-27-de-2026.aspx",
+  "texto": "Artigo 4º - Esta portaria entra em vigor em 1º de julho de 2026.",
+  "inicio": "2026-07-01",
+  "fim": "2026-12-31",
+  "uf_destinatario": "SP",
+  "ncm": [],
+  "cest": [],
+  "regra": null
+ }
+]

@@ -1,0 +1,104 @@
+"""Converte PDFs de legislação (texto via ``pdftotext``) em trechos ``.json`` do corpus do RAG.
+
+Uso: python tools/importar_pdfs_corpus.py <pasta_com_txt> corpus/legislacao-complementar
+Divide por artigo, cláusula (convênios) ou tabela (Anexo VI); ignora artigos citados entre aspas (alterações de
+outras normas), mantém só a última redação de cada dispositivo repetido e corta os anexos de tabelas das portarias (preços e IVA ficam nos JSON de dados).
+Pendente: as URLs das portarias e decisões da Sefaz seguem o padrão do portal; confira cada uma.
+"""
+import json
+import unicodedata
+from pathlib import Path
+import re
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from revisor_fiscal.rag.ingestao import Trecho, _partes, validar  # noqa: E402
+
+SEFAZ = "https://legislacao.fazenda.sp.gov.br/Paginas/"
+ALESP = "https://www.al.sp.gov.br/repositorio/legislacao/decreto/"
+PLANALTO = "https://www.planalto.gov.br/ccivil_03/"
+ART = r"^(?:Art\.|Artigo)\s*(\d+)[º°o]?\s?(-[A-Z]{1,2}\b)?"
+# arquivo: (prefixo, título, url, início, fim, UF, divisão, corte em "ANEXO")
+DOCS = {
+    "LC 214-2025 — IBS-CBS": ("LC-214-2025", "Lei Complementar 214/2025 (IBS, CBS e Imposto Seletivo)", PLANALTO + "leis/lcp/lcp214.htm", "2025-01-16", None, "*", ART, False),
+    "LC 224-2025": ("LC-224-2025", "Lei Complementar 224/2025 (redução de benefícios federais)", PLANALTO + "leis/lcp/lcp224.htm", "2025-12-26", None, "*", ART, False),
+    "Legislação de PIS-COFINS": ("Lei-10147-2000", "Lei 10.147/2000 (PIS/COFINS monofásico: farmacêuticos, perfumaria e higiene)", PLANALTO + "leis/l10147.htm", "2000-12-21", None, "*", ART, False),
+    "Convênio ICMS 142-2018": ("Conv-ICMS-142-2018", "Convênio ICMS 142/2018 (normas gerais da ST)", "https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18", "2019-01-01", None, "*", r"^Cláusula\s+([a-zçéá]+(?:\s+(?:primeira|segunda|terceira|quarta|quinta|sexta|sétima|oitava|nona))?(?:-[A-Z])?)", True),
+    "RICMS - Anexo VI": ("RICMS-SP-AnexoVI", "RICMS/SP, Anexo VI (ST interestadual: acordos)", "https://www.legisweb.com.br/legislacao/?id=166962", "2009-12-01", None, "SP", r"^TABELA\s+([IVXL]+)\b", False),
+    "Decreto 46.082-2001": ("Decreto-SP-46082-2001", "Decreto SP 46.082/2001 (diferimento: insumos da indústria naval)", ALESP + "2001/decreto-46082-06.09.2001.html", "2001-09-07", None, "SP", ART, False),
+    "Decreto 51597 de 2007": ("Decreto-SP-51597-2007", "Decreto SP 51.597/2007 (regime especial: fornecimento de alimentação)", ALESP + "2007/decreto-51597-23.02.2007.html", "2007-02-24", None, "SP", ART, False),
+    "Decreto 63.208-2018": ("Decreto-SP-63208-2018", "Decreto SP 63.208/2018 (petróleo e gás: isenção e redução)", ALESP + "2018/decreto-63208-08.02.2018.html", "2018-02-09", None, "SP", ART, False),
+    "Decisão Normativa SRE 1 de 2022": ("DN-SRE-1-2022", "Decisão Normativa SRE 1/2022 (pão de alho)", SEFAZ + "DN-SRE-01-2022.aspx", "2022-09-30", None, "SP", None, False),
+    "Portaria CAT 28 de 2020": ("Portaria-CAT-28-2020", "Portaria CAT 28/2020 (estoque na exclusão ou inclusão na ST)", SEFAZ + "Portaria-CAT-28-de-2020.aspx", "2020-03-20", None, "SP", ART, False),
+    "Portaria CAT 68 de 2019": ("Portaria-CAT-68-2019", "Portaria CAT 68/2019 (mercadorias sujeitas à ST em SP)", SEFAZ + "Portaria-CAT-68-de-2019.aspx", "2020-01-01", None, "SP", ART, True),
+    "Portaria SRE 12 de 2026": ("Portaria-SRE-12-2026", "Portaria SRE 12/2026 (IVA-ST: produtos alimentícios)", SEFAZ + "Portaria-SRE-12-de-2026.aspx", "2026-05-01", "2027-03-31", "SP", ART, True),
+    "Portaria SRE 27 de 2026": ("Portaria-SRE-27-2026", "Portaria SRE 27/2026 (base da ST: bebidas)", SEFAZ + "Portaria-SRE-27-de-2026.aspx", "2026-07-01", "2026-12-31", "SP", ART, True),
+    "Portaria SRE 32 de 2026": ("Portaria-SRE-32-2026", "Portaria SRE 32/2026 (IVA-ST: eletrônicos)", SEFAZ + "Portaria-SRE-32-de-2026.aspx", "2026-08-01", "2027-03-31", "SP", ART, True),
+    "Portaria SRE 9 de 2026": ("Portaria-SRE-9-2026", "Portaria SRE 9/2026 (exclusões da ST)", SEFAZ + "Portaria-SRE-9-de-2026.aspx", "2026-07-01", None, "SP", ART, False),
+    "Portaria SRE 19 de 2026": ("Portaria-SRE-19-2026", "Portaria SRE 19/2026 (exclusões da ST)", SEFAZ + "Portaria-SRE-19-de-2026.aspx", "2026-08-01", None, "SP", ART, False),
+    "Portaria SRE 20 de 2026": ("Portaria-SRE-20-2026", "Portaria SRE 20/2026 (exclusões da ST)", SEFAZ + "Portaria-SRE-20-de-2026.aspx", "2026-08-01", None, "SP", ART, False),
+    "Portaria SRE 34 de 2026": ("Portaria-SRE-34-2026", "Portaria SRE 34/2026 (exclusões da ST)", SEFAZ + "Portaria-SRE-34-de-2026.aspx", "2026-10-01", None, "SP", ART, False),
+    "Portaria SRE 54 de 2026": ("Portaria-SRE-54-2026", "Portaria SRE 54/2026 (exclusões da ST a partir de 01/04/2027)", SEFAZ + "Portaria-SRE-54-de-2026.aspx", "2027-04-01", None, "SP", ART, False),
+}
+_LIXO = re.compile(r"^(\d{2}/\d{2}/\d{4}, \d{2}:\d{2}.*|https?://\S+|\d+/\d+|Ficha informativa|A)$")
+
+
+def limpar(texto: str) -> str:
+    """Tira cabeçalho e rodapé de navegador, caracteres invisíveis e linhas vazias repetidas."""
+    texto = texto.replace("\u200b", "").replace("\f", "\n")
+    linhas = [l.rstrip() for l in texto.split("\n") if not _LIXO.match(l.strip())]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(linhas)).strip()
+
+
+def trechos(nome: str, texto: str) -> list[Trecho]:
+    """Divide o texto limpo conforme a configuração do documento; códigos repetidos ganham sufixo."""
+    prefixo, titulo, url, inicio, fim, uf, divisao, cortar = DOCS[nome]
+    rotulo = "cláusula" if divisao and "Cláusula" in divisao else "tabela" if divisao and "TABELA" in divisao else "art."
+    if divisao is None:
+        blocos = [("integral", texto)]
+    else:
+        marcas = list(re.finditer(divisao, texto, re.MULTILINE))
+        if cortar and marcas:
+            anexo = re.search(r"^\s*ANEXO\b", texto[marcas[0].start():], re.MULTILINE)
+            if anexo:
+                texto = texto[:marcas[0].start() + anexo.start()]
+                marcas = list(re.finditer(divisao, texto, re.MULTILINE))
+        blocos = [("".join(g for g in m.groups() if g), texto[m.start():marcas[i + 1].start() if i + 1 < len(marcas) else len(texto)])
+                  for i, m in enumerate(marcas)]
+    if rotulo != "tabela":  # Planalto e Alesp repetem o dispositivo com as redações antigas: vale a última.
+        ultima = {numero: i for i, (numero, _) in enumerate(blocos)}
+        blocos = [b for i, b in enumerate(blocos) if ultima[b[0]] == i]
+    vistos: dict[str, int] = {}
+    saida = []
+    for numero, corpo in blocos:
+        corpo = re.sub(r"[ \t]+", " ", re.sub(r"\s*\n\s*", " | ", corpo) if rotulo == "tabela" else corpo).strip()
+        vistos[numero] = vistos.get(numero, 0) + 1
+        repeticao = "parte" if rotulo == "tabela" else "r"
+        base = numero if vistos[numero] == 1 else f"{numero}-{repeticao}{vistos[numero]}"
+        base = unicodedata.normalize("NFKD", base).encode("ascii", "ignore").decode().replace(" ", "-")
+        partes = _partes(corpo)
+        for n, parte in enumerate(partes, 1):
+            sufixo = f"-p{n}" if len(partes) > 1 else ""
+            if n > 1:
+                parte = f"[{titulo}, {rotulo} {numero}, continuação]\n{parte}"
+            dispositivo = titulo if numero == "integral" else f"{titulo}, {rotulo} {numero}"
+            saida.append(validar(Trecho(
+                codigo=f"{prefixo}-{'art' if rotulo == 'art.' else 'cla' if rotulo == 'cláusula' else 'tab'}{base}{sufixo}",
+                dispositivo=dispositivo + (f" (parte {n})" if sufixo else ""), url=url, texto=parte,
+                inicio=inicio, fim=fim, uf_destinatario=uf)))
+    return saida
+
+
+def main(origem: str, destino: str) -> None:
+    """Gera um ``.json`` de trechos por documento configurado."""
+    pasta = Path(destino)
+    pasta.mkdir(parents=True, exist_ok=True)
+    for nome, conf in DOCS.items():
+        lista = trechos(nome, limpar((Path(origem) / f"{nome}.txt").read_text(encoding="utf-8")))
+        (pasta / f"{conf[0].lower()}.json").write_text(
+            json.dumps([vars(t) for t in lista], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"{len(lista):5} trechos  {conf[0]}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])

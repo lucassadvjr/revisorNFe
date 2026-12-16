@@ -21,11 +21,28 @@ _DISPOSITIVO = re.compile(
     re.IGNORECASE)
 
 
-def artigo_do_dispositivo(dispositivo: str) -> str | None:
-    """Converte o dispositivo da tabela no código do trecho (RICMS-SP-AnexoII-art39, RICMS-SP-art313-Z20)."""
-    marca = _DISPOSITIVO.match(re.sub(r"[\u200b\u200c\u200d\ufeff]", "", dispositivo).strip())
+_DECRETO = re.compile(
+    r"^(?:Artigo\s+0*(\d+)[º°]?(-[A-Z]{1,2})?\s+do\s+)?Decreto\s+(\d{1,2})\.(\d{3})/(\d{2}(?:\d{2})?)$", re.IGNORECASE)
+
+
+def _decreto(texto: str) -> str | None:
+    """'Decreto 63.208/18' → Decreto-SP-63208-2018-art1; 'Artigo 1º-A do Decreto 63.208/18' → ...-art1-A."""
+    marca = _DECRETO.match(texto)
     if not marca:
         return None
+    numero, letra, milhar, resto, ano = marca.groups()
+    artigo = f"{numero}{letra or ''}" if numero else None
+    ano = int(ano) if len(ano) == 4 else 2000 + int(ano) if int(ano) <= 50 else 1900 + int(ano)
+    return f"Decreto-SP-{milhar}{resto}-{ano}-art{(artigo or '1').upper()}"
+
+
+def artigo_do_dispositivo(dispositivo: str) -> str | None:
+    """Converte o dispositivo da tabela no código do trecho (RICMS-SP-AnexoII-art39, RICMS-SP-art313-Z20,
+    Decreto-SP-63208-2018-art1). Decreto citado inteiro aponta para o art. 1º."""
+    texto = re.sub(r"[\u200b\u200c\u200d\ufeff]", "", dispositivo).strip()
+    marca = _DISPOSITIVO.match(texto)
+    if not marca:
+        return _decreto(texto)
     numero, anexo = marca.group(1).upper(), marca.group(2)
     return f"RICMS-SP-Anexo{anexo.upper()}-art{numero}" if anexo else f"RICMS-SP-art{numero}"
 
@@ -64,11 +81,12 @@ def main(argv: list[str] | None = None) -> int:
     raiz = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description="Vincula cBenef SP aos artigos do RICMS/SP.")
     parser.add_argument("--cbenef", type=Path, default=raiz / "cbenef-sp-20260901.json")
-    parser.add_argument("--corpus", type=Path, default=raiz / "corpus" / "ricms-sp")
+    parser.add_argument("--corpus", type=Path, nargs="+",
+                        default=[raiz / "corpus" / "ricms-sp", raiz / "corpus" / "legislacao-complementar"])
     parser.add_argument("--saida", type=Path, default=raiz / "base-legal-cbenef-sp.json")
     args = parser.parse_args(argv)
     edicao = json.loads(args.cbenef.read_text(encoding="utf-8-sig"))[-1]
-    fontes, sem_vinculo = vincular(edicao["codigos"], ler_corpus(args.corpus))
+    fontes, sem_vinculo = vincular(edicao["codigos"], [t for pasta in args.corpus for t in ler_corpus(pasta)])
     args.saida.write_text(json.dumps(fontes, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"{len(fontes)} cBenef vinculados; sem artigo no corpus ({len(sem_vinculo)}): {', '.join(sem_vinculo)}")
     return 0

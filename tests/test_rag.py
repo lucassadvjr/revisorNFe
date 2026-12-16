@@ -340,7 +340,7 @@ def test_vinculo_cbenef_usa_o_dispositivo_da_tabela_oficial():
     assert artigo_do_dispositivo("Artigo 071 do Anexo II do RICMS, § 1º") == "RICMS-SP-AnexoII-art71"
     assert artigo_do_dispositivo("Artigo 313-Z20 do RICMS") == "RICMS-SP-art313-Z20"
     assert artigo_do_dispositivo("Artigo 7º, I do RICMS") == "RICMS-SP-art7"
-    assert artigo_do_dispositivo("Decreto 65.255/2020") is None
+    assert artigo_do_dispositivo("Decreto 65.255/2020") == "Decreto-SP-65255-2020-art1"  # liga só se estiver no corpus
     anexo = dividir_por_artigo("Artigo 9º (BANCO DE ALIMENTOS) - Saída...",
                                {**META, "prefixo": "RICMS-SP-AnexoI", "titulo": "RICMS/SP, Anexo I"})
     corpo = dividir_por_artigo("Artigo 313-Z20 - Eletrônicos " + "z" * 5000, META)
