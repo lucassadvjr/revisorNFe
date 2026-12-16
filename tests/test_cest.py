@@ -199,3 +199,41 @@ def test_aviso_do_snapshot_nao_lista_contagem_zero():
                         demonstracao=False, catalogo_cest=catalogo)
     [aviso] = [a for a in resultado.avisos_cobertura if a.startswith("Snapshot CEST:")]
     assert "0 registro(s)" not in aviso
+
+
+# --- Casamento da descrição do produto com a do anexo ------------------------------------------------
+from revisor_fiscal.cest import RegistroCEST, casar_descricao  # noqa: E402
+
+
+def _r(cest, descricao):
+    return RegistroCEST("XVII", "1.0", cest, ("0901",), "2019-01-01", None, False, descricao)
+
+
+CAFE = [_r("1709600", "Café torrado e moído, em embalagens de conteúdo inferior ou igual a 2 kg"),
+        _r("1709601", "Café torrado e moído, em embalagens de conteúdo superior a 2 kg"),
+        _r("1709602", "Café torrado em grão, em embalagens de conteúdo inferior ou igual a 2 kg")]
+BISCOITO = [_r("1705300", "Biscoitos e bolachas derivados de farinha de trigo; (exceto dos tipos “maisena” e “cream cracker”)"),
+            _r("1705301", "Biscoitos e bolachas derivados de farinha de trigo dos tipos “maisena”"),
+            _r("1705302", "Biscoitos e bolachas derivados de farinha de trigo dos tipos “cream cracker”")]
+CERVEJA = [_r("0302100", "Cerveja em garrafa de vidro retornável"), _r("0302103", "Cerveja em lata"),
+           _r("0302101", "Cerveja em garrafa de vidro descartável")]
+ENERGETICO = [_r("0301300", "Bebidas energéticas em lata"), _r("0301301", "Bebidas energéticas em embalagem PET")]
+
+
+def test_um_candidato_pela_quantidade():
+    assert casar_descricao("CAFE PILAO 500G TRADICIONAL MOIDO", CAFE) == ("unico", ["1709600"])
+
+
+def test_excecao_do_anexo_afasta_e_tipo_escolhe():
+    assert casar_descricao("BISCOITO MARILAN 160G MAIZENA", BISCOITO) == ("unico", ["1705301"])
+    assert casar_descricao("BISC RECHEADO TRAKINAS 126G", BISCOITO) == ("unico", ["1705300"])
+
+
+def test_embalagem_escolhe_e_sem_embalagem_fica_a_familia():
+    assert casar_descricao("CERV HEINEKEN LATA 350ML", CERVEJA) == ("unico", ["0302103"])
+    estado, codigos = casar_descricao("CERVEJA HEINEKEN 600ML", CERVEJA)
+    assert estado == "familia" and set(codigos) == {"0302100", "0302101", "0302103"}
+
+
+def test_produto_de_outra_familia_nao_casa():
+    assert casar_descricao("CREME CASTANHA CAJU C CARAMELO 180G", ENERGETICO) == ("nenhum", [])
