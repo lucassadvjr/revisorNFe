@@ -776,3 +776,4 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
   - IBS/CBS (1231): a tabela de redução por cClassTrib só cobre 000001 e 200003; faltam 200014, 200034, 410xxx e outros (fonte: dfe-portal.svrs.rs.gov.br, fora da rede daqui);
   - PIS/COFINS por NCM (1128) pede confirmação da hipótese.
 - Pendente: o gabarito do usuário (quais notas estão erradas) para medir acerto e falso positivo; o regime da loja; a tabela cClassTrib.
+- Usuário confirmou em 16/12/2026: a loja 1 é do Lucro Real. Com esse regime, o lote perde 1049 alertas (651 de regime pendente e 398 de destinatário do art. 39); os 14 erros continuam. O painel grava o regime por CNPJ do destinatário depois da primeira revisão declarada (`historico.salvar_perfil`), sem mudança de código.
