@@ -186,3 +186,35 @@ def test_revisao_aponta_cst_ncm_e_credito_fica_duvidoso():
     assert credito["texto"].startswith("crédito duvidoso") and "pis" not in credito
     sem_mapa = credito_entrada({**_item_dict(), "ncm": "19053100"}, "lucro_real", "revenda")
     assert "não consta do mapa local" in sem_mapa["texto"]
+
+
+# --- Transferência e bebidas frias (Lei 13.097/2015) -----------------------------------------------------
+@pytest.mark.parametrize("cfop", ["5152", "6152", "5409", "6409", "5151", "6408"])
+def test_transferencia_sem_tributacao_e_verificada(cfop):
+    """Transferência entre estabelecimentos não é receita: CST 49 (ou outro sem tributação) é compatível."""
+    item = replace(_com_cst("22021000", "49", "0.00"), cfop=cfop)
+    conferencia = conferir_cst_ncm(item, EMISSAO, "3")
+    assert conferencia["estado"] == "verificado" and "transferência" in conferencia["motivo"]
+    assert alertas_cst_ncm(item, conferencia) == []
+
+
+def test_transferencia_tributada_nao_e_silenciada():
+    item = replace(_com_cst("22021000", "01"), cfop="5152")
+    assert conferir_cst_ncm(item, EMISSAO, "3")["estado"] != "verificado"
+
+
+@pytest.mark.parametrize("cfop,cst,estado,codigo", [
+    ("5101", "02", "verificado", None),
+    ("6401", "01", "verificado", None),
+    ("5401", "06", "divergente", "PIS_COFINS_NCM_BEBIDA_FRIA"),
+    ("6101", "04", "divergente", "PIS_COFINS_NCM_BEBIDA_FRIA"),
+    ("5405", "06", "inconclusivo", "PIS_COFINS_NCM_CONDICAO"),  # revenda: atacadista (tributa) ou varejista (zero)
+])
+def test_bebida_fria_vendida_pela_industria(cfop, cst, estado, codigo):
+    item = replace(_com_cst("22030000", cst), cfop=cfop)
+    conferencia = conferir_cst_ncm(item, EMISSAO, "3")
+    assert conferencia["estado"] == estado
+    alertas = alertas_cst_ncm(item, conferencia)
+    assert [codigo_de(a) for a in alertas] == ([codigo] if codigo else [])
+    if codigo == "PIS_COFINS_NCM_BEBIDA_FRIA":
+        assert "art. 28" in alertas[0] and "varejista" in alertas[0]
