@@ -67,9 +67,10 @@
     "0403",
     "190110"
    ],
-   "condicao": "vale para leite fluido pasteurizado ou UHT, leite em pó, leite fermentado, bebidas e compostos lácteos e fórmulas infantis; creme de leite, iogurte com outros ingredientes e similares podem ficar fora",
-   "confirma": "LEITE (A |A2 |TIPO A|PAST|UHT|LONGA VIDA|INTEGRAL|DESNAT|SEMI|EM PO|FERMENTADO)|YAKULT|BEBIDA LACTEA|BEB LAC|COMPOSTO LACTEO|FORMULA INFANTIL",
-   "fora": "CREME DE LEITE"
+   "condicao": "vale para leite fluido pasteurizado ou UHT, leite em pó, leite fermentado (inclusive iogurte, por decisão do usuário em 16/12/2026), bebidas e compostos lácteos e fórmulas infantis; creme de leite fica fora",
+   "confirma": "LEITE (A |A2 |TIPO A|PAST|UHT|LONGA VIDA|INTEGRAL|DESNAT|SEMI|EM PO|FERMENTADO)|YAKULT|BEBIDA LACTEA|BEB LAC|COMPOSTO LACTEO|FORMULA INFANTIL|\\bIOG|IOGURTE|ACTIVIA|DANONE ZERO|LEITE FERMENT",
+   "fora": "CREME DE LEITE",
+   "decisao_iogurte": "Iogurte, com ou sem polpa, tratado como leite fermentado (alíquota zero). Decisão do usuário em 16/12/2026; pendente confirmação do contador."
   },
   {
    "id": "L10925_1_XII",

@@ -224,7 +224,8 @@ def test_bebida_fria_vendida_pela_industria(cfop, cst, estado, codigo):
 @pytest.mark.parametrize("ncm,descricao,cst,estado", [
     ("04012010", "LEITE A PAST INTEGRAL 1L", "06", "verificado"),
     ("04039000", "LEITE FERMENTADO YAKULT 80G", "06", "verificado"),
-    ("04039000", "DANONE IOG. C/ POLPA MORANGO", "06", "inconclusivo"),   # iogurte com ingredientes: confira
+    ("04039000", "DANONE IOG. C/ POLPA MORANGO", "06", "verificado"),     # iogurte = leite fermentado (decisão do usuário)
+    ("04039000", "IOGURTE NATURAL DESNATADO", "01", "inconclusivo"),      # tributado: confira com o fornecedor
     ("04015010", "CREME DE LEITE NESTLE 200G", "01", "verificado"),       # creme de leite fora do inciso XI
     ("04069010", "REQUEIJAO CREMOSO DANONE 200G", "06", "verificado"),
     ("04061010", "QJO MUSSARELA FATIADA", "06", "verificado"),

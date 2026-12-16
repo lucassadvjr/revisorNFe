@@ -810,3 +810,4 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - Condição pela descrição (mapa: `confirma`, `fora`, `excecao_estreita`): leite fluido/fermentado/bebida láctea com CST 06, queijos da lista do inciso XII com CST 06, creme de leite e pães que não são pão comum (Ex 01) tributados → verificado.
 - Itens conclusivos no lote: 51,4% → 61,9%.
 - Pendente (contador): iogurte com polpa/ingredientes (≈190 alertas) — entra no "leite fermentado" do inciso XI? Palavras-chave do mapa a validar.
+- Decisão do usuário (16/12/2026): iogurte, com ou sem polpa, tratado como leite fermentado (inciso XI, alíquota zero); registrado no mapa como pendente de confirmação do contador. Lote: PIS/COFINS NCM 260 → 120; itens conclusivos 64,1%.
