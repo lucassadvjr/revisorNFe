@@ -757,3 +757,22 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
   - perguntas de avaliação para IBS/CBS, Anexo VI e Convênio 142;
   - Leis 10.485/02 e 10.833/03.
 - Nesta nuvem, a ingestão roda com um túnel pelo proxy da sessão (script auxiliar fora do repositório).
+
+## Lote real da loja 1 (651 NF-e de entrada, 01 a 16/12/2026)
+- Os XMLs ficaram só no scratchpad e não foram commitados. Todas as notas foram revisadas, sem exceção, em cerca de 4 s.
+- Correção: o alerta da bisnaga escreve o NCM com pontos e ficava "NAO_CLASSIFICADO" (14 alertas). Regex ajustada com teste (RED/GREEN).
+- 93 notas com indício de erro do fornecedor. Os mais frequentes:
+  - SP020030 (cesta) com carga de 12%: 32 notas;
+  - CST de IPI de entrada em nota de saída: 18;
+  - ST retida em CEST já excluído da ST: 14;
+  - ST retido anteriormente incoerente: 13.
+- Conferi à mão no XML:
+  - 2 notas com ST que, pela fórmula, daria zero;
+  - 1 nota com pRedBCST 100% e vBCST positivo;
+  - 1 nota com pRedBC declarado e não aplicado;
+  - 1 nota sem grupo de ICMS (CFOP 5116).
+- Ruído por falta de parâmetro ou dado:
+  - regime da loja: com Lucro Real, saem 651 alertas de regime e 398 do art. 39;
+  - IBS/CBS (1231): a tabela de redução por cClassTrib só cobre 000001 e 200003; faltam 200014, 200034, 410xxx e outros (fonte: dfe-portal.svrs.rs.gov.br, fora da rede daqui);
+  - PIS/COFINS por NCM (1128) pede confirmação da hipótese.
+- Pendente: o gabarito do usuário (quais notas estão erradas) para medir acerto e falso positivo; o regime da loja; a tabela cClassTrib.
