@@ -708,3 +708,8 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - Atualização (mesmo dia): chegou o texto dos arts. 426-A a 426-C. O art. 426-A, § 4º, define os dois prazos:
   - item 1, regime normal (RPA): recolher na entrada no território paulista. Implementado em `vencimento_entrada_rpa`, usando a emissão como aproximação. Um prazo de regime especial (Portaria CAT 16/08), se configurado em `prazos.entrada_426a`, tem prioridade.
   - item 2, Simples: confirma a regra do art. 277, § 4º, 2. A citação ao 426-A no texto do cálculo está correta.
+
+## Tabela de preços de bebidas (Portaria SRE 27/2026)
+- `precos-bebidas-sp.json`: 1829 linhas dos Anexos I a III, Capítulo I, com as alterações das SRE-41/26, 42/26 e 45/26, além dos IVA-ST do Capítulo II. Vigência de 01/07/2026 a 31/12/2026.
+- `revisor_fiscal/precos_bebidas.identificar`: devolve a linha única por CEST, embalagem, faixa de volume e marca. Fica sem resposta (None) para pack, marca genérica, ambiguidade ou data fora da vigência.
+- Pendente: ligar ao `pmpf.py` (hoje com 7 linhas curadas à mão) e trocar o IVA "66.00" fixo pelos valores do JSON. Também falta a tabela de 2027, quando for publicada.
