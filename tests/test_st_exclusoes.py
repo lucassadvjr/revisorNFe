@@ -74,3 +74,12 @@ def test_energeticos_e_isotonicos_saem_da_st_em_abril_de_2027(cest):
     assert conferir_exclusao_st(_nota(date(2027, 3, 31)), bebida) == []
     [mensagem] = conferir_exclusao_st(_nota(date(2027, 4, 1)), bebida)
     assert "Portaria SRE 54/2026" in mensagem and "Anexo III" in mensagem
+
+
+@pytest.mark.parametrize("cest", ["2300100", "2300200"])
+def test_sorvetes_saem_da_st_em_julho_de_2026(cest):
+    """SRE 9/2026: Anexo IV da CAT 68 (sorvete e preparado para sorvete em máquina) revogado a partir de 01/07/2026."""
+    sorvete = replace(MARGARINA, ncm="21050010", cest=cest)
+    assert conferir_exclusao_st(_nota(date(2026, 6, 30)), sorvete) == []
+    [mensagem] = conferir_exclusao_st(_nota(date(2026, 7, 1)), sorvete)
+    assert "Portaria SRE 9/2026" in mensagem and "Anexo IV" in mensagem
