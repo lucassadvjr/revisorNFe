@@ -25,6 +25,18 @@ _DECRETO = re.compile(
     r"^(?:Artigo\s+0*(\d+)[º°]?(-[A-Z]{1,2})?\s+do\s+)?Decreto\s+(\d{1,2})\.(\d{3})/(\d{2}(?:\d{2})?)$", re.IGNORECASE)
 
 
+_ACORDO = re.compile(r"^(Convênio|Protocolo)\s+ICMS\s+(\d{1,3})/(\d{4})$", re.IGNORECASE)
+
+
+def _acordo(texto: str) -> str | None:
+    """'Convênio ICMS 36/2016' → Conv-ICMS-36-2016-claprimeira (ato inteiro aponta para a cláusula primeira)."""
+    marca = _ACORDO.match(texto)
+    if not marca:
+        return None
+    tipo, numero, ano = marca.groups()
+    return f"{'Conv' if tipo.lower().startswith('conv') else 'Prot'}-ICMS-{int(numero)}-{ano}-claprimeira"
+
+
 def _decreto(texto: str) -> str | None:
     """'Decreto 63.208/18' → Decreto-SP-63208-2018-art1; 'Artigo 1º-A do Decreto 63.208/18' → ...-art1-A."""
     marca = _DECRETO.match(texto)
@@ -42,7 +54,7 @@ def artigo_do_dispositivo(dispositivo: str) -> str | None:
     texto = re.sub(r"[\u200b\u200c\u200d\ufeff]", "", dispositivo).strip()
     marca = _DISPOSITIVO.match(texto)
     if not marca:
-        return _decreto(texto)
+        return _decreto(texto) or _acordo(texto)
     numero, anexo = marca.group(1).upper(), marca.group(2)
     return f"RICMS-SP-Anexo{anexo.upper()}-art{numero}" if anexo else f"RICMS-SP-art{numero}"
 

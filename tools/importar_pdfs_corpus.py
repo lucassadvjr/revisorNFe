@@ -27,7 +27,6 @@ DOCS = {
     "RICMS - Anexo VI": ("RICMS-SP-AnexoVI", "RICMS/SP, Anexo VI (ST interestadual: acordos)", "https://www.legisweb.com.br/legislacao/?id=166962", "2009-12-01", None, "SP", r"^TABELA\s+([IVXL]+)\b", False),
     "Decreto 46.082-2001": ("Decreto-SP-46082-2001", "Decreto SP 46.082/2001 (diferimento: insumos da indústria naval)", ALESP + "2001/decreto-46082-06.09.2001.html", "2001-09-07", None, "SP", ART, False),
     "Decreto 51597 de 2007": ("Decreto-SP-51597-2007", "Decreto SP 51.597/2007 (regime especial: fornecimento de alimentação)", ALESP + "2007/decreto-51597-23.02.2007.html", "2007-02-24", None, "SP", ART, False),
-    "Decreto 63.208-2018": ("Decreto-SP-63208-2018", "Decreto SP 63.208/2018 (petróleo e gás: isenção e redução)", ALESP + "2018/decreto-63208-08.02.2018.html", "2018-02-09", None, "SP", ART, False),
     "Decisão Normativa SRE 1 de 2022": ("DN-SRE-1-2022", "Decisão Normativa SRE 1/2022 (pão de alho)", SEFAZ + "DN-SRE-01-2022.aspx", "2022-09-30", None, "SP", None, False),
     "Portaria CAT 28 de 2020": ("Portaria-CAT-28-2020", "Portaria CAT 28/2020 (estoque na exclusão ou inclusão na ST)", SEFAZ + "Portaria-CAT-28-de-2020.aspx", "2020-03-20", None, "SP", ART, False),
     "Portaria CAT 68 de 2019": ("Portaria-CAT-68-2019", "Portaria CAT 68/2019 (mercadorias sujeitas à ST em SP)", SEFAZ + "Portaria-CAT-68-de-2019.aspx", "2020-01-01", None, "SP", ART, True),
@@ -39,7 +38,25 @@ DOCS = {
     "Portaria SRE 20 de 2026": ("Portaria-SRE-20-2026", "Portaria SRE 20/2026 (exclusões da ST)", SEFAZ + "Portaria-SRE-20-de-2026.aspx", "2026-08-01", None, "SP", ART, False),
     "Portaria SRE 34 de 2026": ("Portaria-SRE-34-2026", "Portaria SRE 34/2026 (exclusões da ST)", SEFAZ + "Portaria-SRE-34-de-2026.aspx", "2026-10-01", None, "SP", ART, False),
     "Portaria SRE 54 de 2026": ("Portaria-SRE-54-2026", "Portaria SRE 54/2026 (exclusões da ST a partir de 01/04/2027)", SEFAZ + "Portaria-SRE-54-de-2026.aspx", "2027-04-01", None, "SP", ART, False),
+    # G11 (cBenef sem vínculo): textos da Sefaz, que trazem a redação vigente ANTES das anteriores.
+    "Decreto 51608 de 2007": ("Decreto-SP-51608-2007", "Decreto SP 51.608/2007 (diferimento: máquinas e implementos agrícolas)", SEFAZ + "dec51608.aspx", "2007-02-01", None, "SP", ART, False),
+    "Decreto 51624 de 2007": ("Decreto-SP-51624-2007", "Decreto SP 51.624/2007 (informática: regime especial e redução, arts. 1º e 1º-A até 31/12/2026)", SEFAZ + "dec51624.aspx", "2007-02-01", "2026-12-31", "SP", ART, False),
+    "Decreto 53051 de 2008": ("Decreto-SP-53051-2008", "Decreto SP 53.051/2008 (ProVeículo)", SEFAZ + "dec53051.aspx", "2008-06-04", None, "SP", ART, False),
+    "Decreto 54904 de 2009": ("Decreto-SP-54904-2009", "Decreto SP 54.904/2009 (Pro-Informática)", SEFAZ + "dec54904.aspx", "2009-10-14", None, "SP", ART, False),
+    "Decreto 55901 de 2010": ("Decreto-SP-55901-2010", "Decreto SP 55.901/2010 (Pro-Trens)", SEFAZ + "dec55901.aspx", "2010-06-09", None, "SP", ART, False),
+    "Decreto 58977 de 2013": ("Decreto-SP-58977-2013", "Decreto SP 58.977/2013 (diferimento: etanol para transporte dutoviário)", SEFAZ + "dec58977.aspx", "2013-03-19", None, "SP", ART, False),
+    "Decreto 59302 de 2013": ("Decreto-SP-59302-2013", "Decreto SP 59.302/2013 (etanol: transporte e armazenagem no sistema dutoviário)", SEFAZ + "dec59302.aspx", "2013-06-20", None, "SP", ART, False),
+    "Decreto 62647 de 2017": ("Decreto-SP-62647-2017", "Decreto SP 62.647/2017 (varejo de carnes: apuração sobre a receita bruta, arts. 1º e 2º-A até 31/12/2026)", SEFAZ + "dec62647.aspx", "2017-06-28", "2026-12-31", "SP", ART, False),
+    "Decreto 63208 de 2018": ("Decreto-SP-63208-2018", "Decreto SP 63.208/2018 (petróleo e gás: isenção, redução e REPETRO; vigora até 31/12/2026, art. 9º-A)", SEFAZ + "dec63208.aspx", "2018-02-09", "2026-12-31", "SP", ART, False),
+    "RICMS - Anexo VIII - Artigo 1º ao 5º": ("RICMS-SP-AnexoVIII", "RICMS/SP, Anexo VIII (operações por intermédio de Bolsa)", SEFAZ + "l6an8.aspx", "2000-12-01", None, "SP", ART, False),
+    "RICMS - Anexo XIX - Artigo 7º ao 10": ("RICMS-SP-AnexoXIX", "RICMS/SP, Anexo XIX (operações da CONAB; coleta só dos arts. 7º a 10)", SEFAZ + "l6an19art07.aspx", "2010-01-01", None, "SP", ART, False),
+    "Convênio ICMS 36-2016": ("Conv-ICMS-36-2016", "Convênio ICMS 36/2016 (diferimento interestadual: MS, MG, SP e outros; SC excluído)", "https://www.confaz.fazenda.gov.br/legislacao/convenios/2016/CV036_16", "2016-06-01", None, "*", r"^Cláusula\s+([a-zçéá]+)", False),
 }
+# Documentos em que vale a PRIMEIRA redação repetida (Sefaz e Confaz põem a vigente antes); nos demais vale a última.
+PRIMEIRA_REDACAO = {
+    "Decreto 51608 de 2007", "Decreto 51624 de 2007", "Decreto 53051 de 2008", "Decreto 54904 de 2009", "Decreto 55901 de 2010",
+    "Decreto 58977 de 2013", "Decreto 59302 de 2013", "Decreto 62647 de 2017", "Decreto 63208 de 2018",
+    "RICMS - Anexo VIII - Artigo 1º ao 5º", "RICMS - Anexo XIX - Artigo 7º ao 10", "Convênio ICMS 36-2016"}
 _LIXO = re.compile(r"^(\d{2}/\d{2}/\d{4}, \d{2}:\d{2}.*|https?://\S+|\d+/\d+|Ficha informativa|A)$")
 
 
@@ -66,7 +83,10 @@ def trechos(nome: str, texto: str) -> list[Trecho]:
         blocos = [("".join(g for g in m.groups() if g), texto[m.start():marcas[i + 1].start() if i + 1 < len(marcas) else len(texto)])
                   for i, m in enumerate(marcas)]
     if rotulo != "tabela":  # Planalto e Alesp repetem o dispositivo com as redações antigas: vale a última.
-        ultima = {numero: i for i, (numero, _) in enumerate(blocos)}
+        ultima = {}
+        for i, (numero, _) in enumerate(blocos):
+            if nome not in PRIMEIRA_REDACAO or numero not in ultima:
+                ultima[numero] = i
         blocos = [b for i, b in enumerate(blocos) if ultima[b[0]] == i]
     vistos: dict[str, int] = {}
     saida = []

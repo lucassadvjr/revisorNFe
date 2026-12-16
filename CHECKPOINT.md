@@ -791,3 +791,9 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - vigencias.json: textos `pendente` de cesta_art3/art39 atualizados.
 - Corpus: Capítulo II dos Anexos I–III da Portaria SRE 27/2026 (IVA-ST), vigência aberta; Portaria SRE 27 sem fim (art. 2º segue vigente). 2091 trechos.
 - pmpf: contingência de 2027 (art. 2º, IV) — preço tabelado vira inconclusivo pedindo conferência; IVA-ST 66%/140% conferido sem a regra dos 90%.
+
+## 2026-12-16 — G11: cBenef 298 → 310 de 315
+- Coleta da outra IA (12 PDFs Sefaz/Confaz): Decretos 51.608, 51.624, 53.051, 54.904, 55.901, 58.977, 59.302, 62.647, 63.208 (agora da Sefaz, com art. 1º-A), RICMS Anexos VIII e XIX (arts. 7º–10), Convênio ICMS 36/2016.
+- Importador: nesses textos a redação vigente vem antes das anteriores (PRIMEIRA_REDACAO).
+- Vinculador: "Convênio/Protocolo ICMS N/AAAA" → cláusula primeira.
+- Pendentes: Protocolo ICMS 35/2018 (SP058826) sem texto; 4 genéricos SP099xxx sem dispositivo; vigência 31/12/2026 de 51.624, 62.647 e 63.208.

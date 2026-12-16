@@ -1,0 +1,50 @@
+[
+ {
+  "codigo": "RICMS-SP-AnexoXIX-art7",
+  "dispositivo": "RICMS/SP, Anexo XIX (operações da CONAB; coleta só dos arts. 7º a 10), art. 7",
+  "url": "https://legislacao.fazenda.sp.gov.br/Paginas/l6an19art07.aspx",
+  "texto": "Artigo 7º - Na saída interna promovida por produtor ou cooperativa com destino a qualquer estabelecimento da CONAB,\nindependentemente de estar relacionada a programa específico, bem como nas transferências internas realizadas entre estes\nestabelecimentos, o lançamento do imposto incidente fica diferido para o momento em que ocorrer a saída subseqüente da\nmercadoria, esteja esta sujeita ou não ao pagamento do imposto (Lei 6.374/89, art. 8º I e § 10, II, e Convênio ICMS-49/95,\ncláusula décima). (Redação dada ao \"caput\" do artigo pelo Decreto 55.302, de 30-12-2009; DOE 31-12-2009; efeitos a partir de\n01-01-2010)",
+  "inicio": "2010-01-01",
+  "fim": null,
+  "uf_destinatario": "SP",
+  "ncm": [],
+  "cest": [],
+  "regra": null
+ },
+ {
+  "codigo": "RICMS-SP-AnexoXIX-art8",
+  "dispositivo": "RICMS/SP, Anexo XIX (operações da CONAB; coleta só dos arts. 7º a 10), art. 8",
+  "url": "https://legislacao.fazenda.sp.gov.br/Paginas/l6an19art07.aspx",
+  "texto": "Artigo 8º - Na transferência de mercadorias para estabelecimento da CONAB/PGPM situado em outro Estado, adotar-se-á, como\nbase de cálculo, o preço mínimo fixado pelo Governo Federal que estiver em vigor por ocasião da saída, acrescido dos valores do\nfrete e do seguro e demais despesas acessórias (Convênio ICMS-49/95, cláusula décima segunda).",
+  "inicio": "2010-01-01",
+  "fim": null,
+  "uf_destinatario": "SP",
+  "ncm": [],
+  "cest": [],
+  "regra": null
+ },
+ {
+  "codigo": "RICMS-SP-AnexoXIX-art9",
+  "dispositivo": "RICMS/SP, Anexo XIX (operações da CONAB; coleta só dos arts. 7º a 10), art. 9",
+  "url": "https://legislacao.fazenda.sp.gov.br/Paginas/l6an19art07.aspx",
+  "texto": "Artigo 9º - O imposto devido pela CONAB/PGPM será recolhido, observado o disposto no artigo 566 deste regulamento, até o 20º\n(vigésimo) dia do mês subseqüente (Lei 6.374/89, arts. 59, 97, \"caput\", e 109, e Convênio ICMS-49/95, cláusula décima primeira,\nna redação do Convênio ICMS-37/96, cláusula segunda):\nI - ao da ocorrência dos fatos geradores;\nII - ao do encerramento do diferimento, inclusive na hipótese prevista no § 2º do artigo 7º;\nIII - ao das datas previstas no § 3º do artigo 7º.",
+  "inicio": "2010-01-01",
+  "fim": null,
+  "uf_destinatario": "SP",
+  "ncm": [],
+  "cest": [],
+  "regra": null
+ },
+ {
+  "codigo": "RICMS-SP-AnexoXIX-art10",
+  "dispositivo": "RICMS/SP, Anexo XIX (operações da CONAB; coleta só dos arts. 7º a 10), art. 10",
+  "url": "https://legislacao.fazenda.sp.gov.br/Paginas/l6an19art07.aspx",
+  "texto": "Artigo 10 - O estabelecimento centralizador da escrita fiscal apresentará, até o dia 25 do mês subseqüente ao da ocorrência das\noperações, a guia de informação do imposto apurado (Lei 6.374/89, art. 56 e Convênio ICMS-49/95, cláusula sexta).\n\nVersão 1.0.124.0\n\n",
+  "inicio": "2010-01-01",
+  "fim": null,
+  "uf_destinatario": "SP",
+  "ncm": [],
+  "cest": [],
+  "regra": null
+ }
+]
