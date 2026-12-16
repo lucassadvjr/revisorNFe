@@ -1,4 +1,5 @@
 """Pesquisa da IA nos alertas pendentes: travas de validação, gravação e rota."""
+from contextlib import closing
 import json
 from collections.abc import Iterator
 from functools import partial
@@ -255,7 +256,7 @@ def test_rota_grava_decisao_da_ia_sem_tocar_na_memoria_nem_em_decisao_humana(ser
     assert lida["respostas_conferencia"][dados["resolvidas"][0]].startswith("Pesquisa da IA:")
     # A memória entre notas guarda só o que o revisor confirmou.
     import sqlite3
-    with sqlite3.connect(historico.caminho) as banco:
+    with closing(sqlite3.connect(historico.caminho)) as banco, banco:
         origens = {r[0] for r in banco.execute("SELECT alerta_origem FROM memorias_decisoes")}
     assert origens <= {humano} and not origens & set(dados["resolvidas"])
     # Segunda rodada não repete nem regrava o que já foi decidido.

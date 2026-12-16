@@ -1,3 +1,4 @@
+from contextlib import closing
 import sqlite3
 from revisor_fiscal.backup import copiar
 from revisor_fiscal.fila_ia import novo, reservar, processar
@@ -25,7 +26,7 @@ def test_backup_retomada_e_reserva_exclusiva(tmp_path):
     copiar(caminho, copia)
     with pytest.raises(FileExistsError):
         copiar(caminho, copia)
-    with sqlite3.connect(copia) as db:
+    with closing(sqlite3.connect(copia)) as db, db:
         db.execute("UPDATE revisoes SET resultado=json_set(resultado,'$.fila_ia.disponivel',0)")
     atual = reservar(copia, modelo)
     with pytest.raises(RuntimeError, match="expirada"):
@@ -85,7 +86,7 @@ def test_fila_preserva_origem_por_grupo_apos_retentar(tmp_path, capsys):
     assert dados["fila_ia"]["estado"] == "aguardando"
     parcial, = dados["pareceres_parciais"].values()
     assert parcial[2] == {"provedor": "gemini", "modelo": "principal", "via_reserva": False}
-    with sqlite3.connect(caminho) as db:
+    with closing(sqlite3.connect(caminho)) as db, db:
         db.execute("UPDATE revisoes SET resultado=json_set(resultado,'$.fila_ia.disponivel',0)")
     reserva.disponivel = True
     processar(caminho, *reservar(caminho, analisador), analisador, concorrencia=2)

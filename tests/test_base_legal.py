@@ -1,3 +1,4 @@
+from contextlib import closing
 import json
 import sqlite3
 from dataclasses import replace
@@ -65,7 +66,7 @@ def test_busca_legal_filtra_uf_destinatario_mg(tmp_path: Path) -> None:
 
 def test_migracao_da_base_legal_mantem_destino_sp_legado(tmp_path: Path) -> None:
     banco = tmp_path / "legado.sqlite3"
-    with sqlite3.connect(banco) as conexao:
+    with closing(sqlite3.connect(banco)) as conexao, conexao:
         conexao.execute("""
             CREATE TABLE fontes_legais (
                 codigo TEXT PRIMARY KEY, dispositivo TEXT NOT NULL, url TEXT NOT NULL,
@@ -79,7 +80,7 @@ def test_migracao_da_base_legal_mantem_destino_sp_legado(tmp_path: Path) -> None
             VALUES ('legado', 'artigo', 'https://example.test', 'resumo', '2020-01-01', '*')
         """)
     BaseLegal(banco)
-    with sqlite3.connect(banco) as conexao:
+    with closing(sqlite3.connect(banco)) as conexao, conexao:
         uf_destinatario = conexao.execute(
             "SELECT uf_destinatario FROM fontes_legais WHERE codigo = 'legado'"
         ).fetchone()[0]

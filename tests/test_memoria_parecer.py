@@ -1,4 +1,5 @@
 """Reaproveitamento do parecer de um item entre revisões (portado de tolerancias-fiscais)."""
+from contextlib import closing
 import sqlite3
 
 import pytest
@@ -71,7 +72,7 @@ def test_parecer_sem_fundamento_nao_e_guardado_e_origem_apagada_some(banco):
     assert len(vazio.chamadas) == 2
     modelo = Modelo()
     MemoriaParecer(modelo, banco, 3).gerar_contextual(_dados(cst="20"))
-    with sqlite3.connect(banco) as db:
+    with closing(sqlite3.connect(banco)) as db, db:
         db.execute("PRAGMA foreign_keys = ON")
         db.execute("DELETE FROM revisoes WHERE id = 3")
     MemoriaParecer(modelo, banco, 2).gerar_contextual(_dados(cst="20"))
@@ -101,7 +102,7 @@ def test_origem_da_reserva_sobrevive_ao_reaproveitamento(banco):
 def test_migracao_preserva_cache_legado_com_origem_desconhecida(banco):
     modelo = Modelo()
     chave = MemoriaParecer(modelo, banco, 1).assinatura(_dados())
-    with sqlite3.connect(banco) as db:
+    with closing(sqlite3.connect(banco)) as db, db:
         db.execute("ALTER TABLE memoria_parecer DROP COLUMN origem")
         db.execute("INSERT INTO memoria_parecer VALUES (?, 1, 'Texto legado', '[]')", (chave,))
     Historico(banco)

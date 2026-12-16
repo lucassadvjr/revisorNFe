@@ -1,4 +1,5 @@
 """Banco gravado pela versão anterior (main 19f6b5b) abre na versão atual sem perda de dados."""
+from contextlib import closing
 import json
 import sqlite3
 from pathlib import Path
@@ -40,7 +41,7 @@ def test_painel_e_conexao_recusam_esquema_futuro_sem_modificar(banco_v1, monkeyp
 @pytest.fixture
 def banco_v1(tmp_path):
     caminho = tmp_path / "piloto.sqlite3"
-    with sqlite3.connect(caminho) as conexao:
+    with closing(sqlite3.connect(caminho)) as conexao, conexao:
         conexao.executescript((FIXTURES / "banco_v1.sql").read_text(encoding="utf-8"))
     return caminho
 
@@ -80,7 +81,7 @@ def test_copia_automatica_antes_de_migrar(banco_v1):
     from revisor_fiscal.banco import VERSAO_ESQUEMA
     copia = antes_de_migrar(banco_v1, VERSAO_ESQUEMA)
     assert copia and copia.is_file() and f"antes-esquema{VERSAO_ESQUEMA}" in copia.name
-    with sqlite3.connect(copia) as conexao:
+    with closing(sqlite3.connect(copia)) as conexao, conexao:
         assert conexao.execute("SELECT COUNT(*) FROM revisoes").fetchone()[0] == 1
     Historico(banco_v1)
     marcar_versao(banco_v1, VERSAO_ESQUEMA)
