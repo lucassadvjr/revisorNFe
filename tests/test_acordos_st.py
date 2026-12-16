@@ -183,3 +183,22 @@ def test_historico_busca_a_original_pela_chave(tmp_path):
                                "documento": {"chave": ORIGINAL}}, "2026-11-20", "MG")
     assert historico.por_chave(ORIGINAL)["id_historico"] == numero
     assert historico.por_chave("1" * 44) is None and historico.por_chave("abc") is None
+
+
+def test_cest_excetuado_pelo_protocolo_fica_excluido_com_o_ato():
+    """Prot. ICMS 108/2013 (SP–PR, redação do Prot. 10/2026) exclui 17.083.00 a 17.087.02 do acordo."""
+    from datetime import date
+    from revisor_fiscal.acordos_st import classificar
+    excluido = classificar("1708700", "PR", date(2026, 12, 10))
+    assert excluido["estado"] == "excluido" and "108/2013" in excluido["ato"]
+    assert classificar("1708900", "MG", date(2026, 12, 10))["estado"] == "excluido"
+    assert classificar("1700100", "PR", date(2026, 12, 10))["estado"] == "acordo"
+    assert classificar("1708700", "PR", date(2026, 2, 1))["estado"] != "excluido"  # antes da redação de 2026
+
+
+def test_alerta_do_cest_excluido_diz_que_a_loja_recolhe():
+    resultado = revisar(ler_nfe(BytesIO(_xml(cest="1708700", uf="PR"))),
+                        Regime.NORMAL, Regime.LUCRO_REAL)
+    [alerta] = _alertas_st(resultado)
+    assert codigo_de(alerta) == "ST_ENTRADA_SEM_RETENCAO"
+    assert "excluído" in alerta and "108/2013" in alerta and "426-A" in alerta
