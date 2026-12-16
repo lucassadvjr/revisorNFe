@@ -133,7 +133,7 @@ def vencimento_entrada(referencia: date | None, tabela: dict | None = None) -> d
             "base": str(prazo.get("base") or "emissão"), "fonte": prazo["fonte"]}
 
 
-FONTE_SIMPLES_ENTRADA = ("RICMS/SP, art. 277, § 4º, item 2 (Decreto 59.967/2013): "
+FONTE_SIMPLES_ENTRADA = ("RICMS/SP, art. 426-A, § 4º, 2, e art. 277, § 4º, 2 (Decreto 59.967/2013): "
                          "https://legislacao.fazenda.sp.gov.br/Paginas/art277.aspx")
 
 
@@ -146,3 +146,17 @@ def vencimento_entrada_simples(referencia: date | None) -> dict[str, str] | None
     return {"data": date(ano, mes, calendar.monthrange(ano, mes)[1]).isoformat(),
             "regra": "último dia do segundo mês subsequente ao das entradas", "base": "emissão",
             "fonte": FONTE_SIMPLES_ENTRADA}
+
+
+FONTE_RPA_ENTRADA = ("RICMS/SP, art. 426-A, § 4º, 1 (Decreto 59.967/2013): "
+                     "https://legislacao.fazenda.sp.gov.br/Paginas/art426a.aspx")
+
+
+def vencimento_entrada_rpa(referencia: date | None) -> dict[str, str] | None:
+    """Regime Periódico de Apuração: recolhimento na entrada da mercadoria no território paulista (RICMS/SP,
+    art. 426-A, § 4º, 1). A data de referência (emissão) aproxima a entrada; regime especial (Portaria CAT 16/08)
+    pode ser configurado em acordos-st-sp.json > prazos.entrada_426a e tem prioridade."""
+    if referencia is None:
+        return None
+    return {"data": referencia.isoformat(), "regra": "na entrada da mercadoria no território paulista",
+            "base": "emissão", "fonte": FONTE_RPA_ENTRADA}

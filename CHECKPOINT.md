@@ -705,6 +705,6 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
   - Por isso, `acordos-st-sp.json > prazos.entrada_426a` continua sem dia, e o regime normal segue com "prazo não configurado".
 - Simples Nacional: o art. 277, § 4º, 2 (corpus, Livro II) afasta a antecipação do 426-A e manda recolher em GARE até o último dia do segundo mês subsequente ao das entradas.
   - Implementado em `acordos_st.vencimento_entrada_simples`, usando a emissão como aproximação da entrada.
-- Pendente:
-  - Texto do art. 426-A, para o prazo do regime normal.
-  - Ajustar o texto de `st_na_entrada`, que ainda cita "recolhimento pelo art. 426-A" para o Simples.
+- Atualização (mesmo dia): chegou o texto dos arts. 426-A a 426-C. O art. 426-A, § 4º, define os dois prazos:
+  - item 1, regime normal (RPA): recolher na entrada no território paulista. Implementado em `vencimento_entrada_rpa`, usando a emissão como aproximação. Um prazo de regime especial (Portaria CAT 16/08), se configurado em `prazos.entrada_426a`, tem prioridade.
+  - item 2, Simples: confirma a regra do art. 277, § 4º, 2. A citação ao 426-A no texto do cálculo está correta.

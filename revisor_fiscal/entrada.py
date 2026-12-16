@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from .acordos_st import vencimento_entrada, vencimento_entrada_simples
+from .acordos_st import vencimento_entrada, vencimento_entrada_rpa, vencimento_entrada_simples
 from .aliquotas_sp import avisos as avisos_aliquota
 from .iva_st_sp import iva_st_oficial
 from .interestadual import ALIQUOTA_INTERNA_PADRAO, difal_contribuinte, st_na_entrada
@@ -402,7 +402,8 @@ def _impostos_na_entrada(item: dict, ctx: _Contexto, linha: dict | None, detalhe
               and (st_entrada := st_na_entrada(item, aliquota, iva, referencia))):
             detalhes.append(st_entrada["texto"])
             simples = ctx.regime in ("simples_nacional", "mei")
-            if venc := (vencimento_entrada_simples(ctx.emissao) if simples else vencimento_entrada(ctx.emissao)):
+            if venc := (vencimento_entrada_simples(ctx.emissao) if simples
+                         else vencimento_entrada(ctx.emissao) or vencimento_entrada_rpa(ctx.emissao)):
                 st_entrada["vencimento"] = venc
                 detalhes.append(f"Vencimento do ICMS-ST na entrada: {_data_br(venc['data'])} ({venc['regra']}, "
                                 f"contado da {venc['base']}; {venc['fonte']}).")
