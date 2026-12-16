@@ -96,3 +96,6 @@ Veja `CHECKPOINT.md`: decisões, fontes e pendências de cada etapa.
 
 ## Lacunas do RAG
 Prompt pronto para o ChatGPT auditar o corpus: `docs/PROMPT-GPT-LACUNAS-RAG.md`.
+
+## Auditoria de lacunas
+Lista priorizada de tarefas (dados, código, contador): `docs/AUDITORIA-GAPS.md`.
