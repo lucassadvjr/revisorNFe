@@ -658,3 +658,17 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
   - Conferir a descrição do CEST (limites de embalagem e exceções).
   - Portaria CAT 10/2026 e SRE 32/2026, que seguem pendentes no corpus.
 - A Portaria CAT 10/2020, enviada antes, foi lida e não incorporada: é dos eletrônicos e foi revogada em 01/10/2023.
+
+## Portaria SRE 54/2026 conferida no texto do ato (16/12/2026)
+
+- Texto colado pelo usuário. A partir de 01/04/2027 revoga:
+  - o Anexo XVI (alimentícios) e o Anexo XXII (eletrônicos) da CAT 68/19;
+  - os itens 13, 13.1, 13.2 e 15 do Anexo III;
+  - as Portarias SRE 12/26 e 32/26 (IVA-ST).
+  - O estoque segue a Portaria CAT 28/20.
+- Os Anexos XVI e XXII já estavam em `st-exclusoes-sp.json`. Foram acrescentados os itens do Anexo III:
+  - CEST 03.013.00, 03.013.01, 03.013.02 (energéticos) e 03.015.00 (isotônicos);
+  - a correspondência com o CEST foi conferida no texto consolidado da CAT 68.
+- `iva-st-sp.json` já termina em 31/03/2027, coerente com a revogação da SRE 12/26.
+- A Portaria SRE 32/2026 (IVA-ST dos eletrônicos) deixa de ser pendência para notas a partir de 01/04/2027. Continua faltando para notas de 26/06/2026 a 31/03/2027.
+- Não coberto: o item 14 do Anexo III (03.014.00), revogado em 2021 (CAT-57/21), e outras revogações anteriores a 2026.

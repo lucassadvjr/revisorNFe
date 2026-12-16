@@ -3,8 +3,8 @@
 
 Fonte: st-exclusoes-sp.json (conferido em 12/12/2026 no portal de legislação da SEFAZ-SP). Vigência: a partir da
 data de cada ato. Limites: só operação interna SP→SP; só itens com CEST; exclusões de 2026 extraídas das anotações do texto
-consolidado da Portaria CAT 68/2019 (pendente: conferir cada ato no DOE); não cobre revogações anteriores a 2026 nem
-os itens 13, 13.1, 13.2 e 15 do Anexo III (bebidas). Itens 1, 23, 44, 88, 98, 103 e 104 do Anexo XXII (SRE 52/2026, desde 01/02/2027): CEST
+consolidado da Portaria CAT 68/2019 (pendente: conferir cada ato no DOE); não cobre revogações anteriores a 2026. Itens 13, 13.1, 13.2 e 15 do Anexo III
+(energéticos e isotônicos; SRE 54/2026, desde 01/04/2027): CEST 03.013.00, 03.013.01, 03.013.02 e 03.015.00. Itens 1, 23, 44, 88, 98, 103 e 104 do Anexo XXII (SRE 52/2026, desde 01/02/2027): CEST
 conferido no texto consolidado da Portaria CAT 68/2019 (21.001.00, 21.023.00, 21.045.00, 21.087.00, 21.098.00,
 21.102.00 e 21.103.00); o restante do Anexo XXII sai em 01/04/2027 (SRE 54/2026). A regra aponta a incoerência; a tributação correta e o estoque (Portaria CAT 28/2020) ficam
 para conferência.

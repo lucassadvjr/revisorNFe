@@ -1,5 +1,5 @@
 {
-  "_aviso": "Exclusões da substituição tributária em operações internas de SP, por CEST. Recorte local conferido em 12/12/2026 no portal de legislação da SEFAZ-SP. Exclusões de 2026 (Portarias SRE 64/2025, 94/2025, 9/2026, 19/2026, 20/2026 e 34/2026) extraídas em 14/12/2026 das anotações de revogação do texto consolidado da Portaria CAT 68/2019 (PDF enviado pelo usuário): anexo inteiro lista todos os CEST do anexo; item avulso, os CEST do item. Não cobre as revogações anteriores a 2026 nem os itens 13, 13.1, 13.2 e 15 do Anexo III (bebidas), cuja correspondência com CEST não foi conferida. Itens 1, 23, 44, 88, 98, 103 e 104 do Anexo XXII (SRE 52/2026, desde 01/02/2027): CEST conferido em 14/12/2026 no texto consolidado da Portaria CAT 68/2019 (PDF enviado pelo usuário); o número do item não coincide com o CEST. O CEST de cada anexo da Portaria CAT 68/2019 segue o segmento do Convênio ICMS 142/2018.",
+  "_aviso": "Exclusões da substituição tributária em operações internas de SP, por CEST. Recorte local conferido em 12/12/2026 no portal de legislação da SEFAZ-SP. Exclusões de 2026 (Portarias SRE 64/2025, 94/2025, 9/2026, 19/2026, 20/2026 e 34/2026) extraídas em 14/12/2026 das anotações de revogação do texto consolidado da Portaria CAT 68/2019 (PDF enviado pelo usuário): anexo inteiro lista todos os CEST do anexo; item avulso, os CEST do item. Não cobre as revogações anteriores a 2026 Itens 13, 13.1, 13.2 e 15 do Anexo III (SRE 54/2026, desde 01/04/2027): CEST 03.013.00, 03.013.01, 03.013.02 e 03.015.00, conferidos em 16/12/2026 no texto consolidado da Portaria CAT 68/2019 e no texto da SRE 54/2026 colado pelo usuário. Itens 1, 23, 44, 88, 98, 103 e 104 do Anexo XXII (SRE 52/2026, desde 01/02/2027): CEST conferido em 14/12/2026 no texto consolidado da Portaria CAT 68/2019 (PDF enviado pelo usuário); o número do item não coincide com o CEST. O CEST de cada anexo da Portaria CAT 68/2019 segue o segmento do Convênio ICMS 142/2018.",
   "exclusoes": [
     {
       "cest": [
@@ -622,6 +622,18 @@
       "inicio": "2027-04-01",
       "ato": "Portaria SRE 54/2026",
       "trecho": "Anexo XXII da Portaria CAT 68/2019 (eletrônicos, eletroeletrônicos e eletrodomésticos)",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-54-de-2026.aspx"
+    },
+    {
+      "cest": [
+        "0301300",
+        "0301301",
+        "0301302",
+        "0301500"
+      ],
+      "inicio": "2027-04-01",
+      "ato": "Portaria SRE 54/2026",
+      "trecho": "itens 13, 13.1, 13.2 e 15 do Anexo III da Portaria CAT 68/2019 (bebidas energéticas e hidroeletrolíticas; CEST conferido no texto consolidado da Portaria CAT 68/2019)",
       "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-54-de-2026.aspx"
     }
   ]
