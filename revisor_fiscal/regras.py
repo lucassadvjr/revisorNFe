@@ -323,7 +323,7 @@ PADROES: tuple[_Padrao, ...] = (
     # Inciso XIV do art. 3º (pães): compatível informa; fora do inciso com SP020030 é indício; bisnaga pede a descrição.
     _p("CESTA_ART3_COMPATIVEL", "CESTA_ART3", r"^Produto compatível com o inciso"),
     _p("CESTA_FORA_INCISO_INDICIO", "CESTA_ART3", r"^Produto fora do inciso"),
-    _p("CESTA_BISNAGA_CONDICAO", "CESTA_ART3", r"^O código \d+ consta no inciso XIV .* só para pão tipo bisnaga"),
+    _p("CESTA_BISNAGA_CONDICAO", "CESTA_ART3", r"^O código [\d.]+ consta no inciso XIV .* só para pão tipo bisnaga"),
     _p("CESTA_NATUREZA_OPERACAO", "CESTA_ART3", r"^Confirmar a natureza da operação"),
     _p("CESTA_CARGA_DIVERGE_7", "CESTA_ART3", r"^Carga (nominal|efetiva) de .* Diverge dos 7%"),
     _p("CARGA_DADOS_INSUFICIENTES", "CESTA_ART3", r"^Conferir pICMS e pRedBC"),
