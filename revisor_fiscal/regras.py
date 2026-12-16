@@ -320,6 +320,10 @@ PADROES: tuple[_Padrao, ...] = (
     _p("CESTA_CEBOLA_SECAGEM", "CESTA_ART3", r"^Conferir secagem e ingredientes"),
     _p("CESTA_ALHO", "CESTA_ART3", r"^Alho consta no inciso"),
     _p("CESTA_SEM_CORRESPONDENCIA", "CESTA_ART3", r"^Produto sem correspondência verificada"),
+    # Inciso XIV do art. 3º (pães): compatível informa; fora do inciso com SP020030 é indício; bisnaga pede a descrição.
+    _p("CESTA_ART3_COMPATIVEL", "CESTA_ART3", r"^Produto compatível com o inciso"),
+    _p("CESTA_FORA_INCISO_INDICIO", "CESTA_ART3", r"^Produto fora do inciso"),
+    _p("CESTA_BISNAGA_CONDICAO", "CESTA_ART3", r"^O código \d+ consta no inciso XIV .* só para pão tipo bisnaga"),
     _p("CESTA_NATUREZA_OPERACAO", "CESTA_ART3", r"^Confirmar a natureza da operação"),
     _p("CESTA_CARGA_DIVERGE_7", "CESTA_ART3", r"^Carga (nominal|efetiva) de .* Diverge dos 7%"),
     _p("CARGA_DADOS_INSUFICIENTES", "CESTA_ART3", r"^Conferir pICMS e pRedBC"),
@@ -330,6 +334,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("ART39_IMPEDIMENTO_DESTINATARIO", "ART39", r"^Art\. 39 exclui consumidor final"),
     _p("ART39_IMPEDIMENTO_ATIVIDADE", "ART39", r"^Art\. 39: impedimento pela atividade"),
     _p("ART39_HIPOTESE", "ART39", r"^Hipótese SP020390"),
+    _p("ART39_FORA_ARTIGO_INDICIO", "ART39", r"^SP020390 declarado, mas"),
     _p("ART39_DESTINATARIO_PENDENTE", "ART39", r"^Art\. 39: análise pendente"),
     _p("ART39_CARGA_COINCIDE", "ART39", r"^Art\. 39: a carga calculada .* coincide com "),
     _p("ART39_CARGA_DIFERE", "ART39", r"^Art\. 39: a carga calculada .* difere de "),
@@ -479,7 +484,7 @@ def classe_de(codigo: str, severidade: str) -> str:
         return "indício de irregularidade jurídica"
     if severidade == "erro" and ("DIVERG" in codigo or codigo.endswith("_CALCULO")):
         return "divergência matemática"
-    if "INCONCLUSIVO" in codigo or "HIPOTESE" in codigo or "ENQUADRAMENTO" in codigo:
+    if "INCONCLUSIVO" in codigo or "HIPOTESE" in codigo or "SEM_CORRESPONDENCIA" in codigo or "ENQUADRAMENTO" in codigo:
         return "enquadramento inconclusivo"
     if "PENDENTE" in codigo or "CONDICAO" in codigo or "DADOS_INSUFICIENTES" in codigo:
         return "informação complementar necessária"

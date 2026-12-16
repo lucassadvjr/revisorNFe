@@ -626,3 +626,19 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - 35 itens (pães, tortilhas, salgadinhos), revisada, 0 erros. Totais conferem.
 - Cesta básica: art. 3º, XIV, do Anexo II coberto (pão de forma 1905.90.10, especiarias 1905.20.90, bisnaga 1905.90.90 com "BISNAGA" na descrição). 22 alertas "sem correspondência" viraram 18 de pão de forma e 4 de bisnaga compatíveis; carga 12% × (1 − 41,67%) = 7% confere. Frutas/chocolate/cobertura na descrição pedem conferência. Teste: `tests/test_cesta_art3_xiv.py`.
 - Decidido (usuário, 15/12/2026): a ressalva "sem adição de frutas e chocolate e nem recobertos" alcança o pão de forma; com essas palavras na descrição o item fica fora do XIV. Texto conferido no PDF oficial do art. 3º. Pendente: demais incisos do art. 3º; DN SRE-01/22 (pão de alho).
+
+## Classificação dos alertas do art. 3º XIV e do SP020390 fora do art. 39 (16/12/2026)
+
+- As mensagens novas do art. 3º, XIV e do SP020390 fora do art. 39 caíam em `NAO_CLASSIFICADO` e na classe "alerta informativo". Com isso, "produto fora do inciso" aparecia ao lado de "produto compatível".
+- Códigos novos em `regras.PADROES`:
+  - `CESTA_ART3_COMPATIVEL`: informativo.
+  - `CESTA_FORA_INCISO_INDICIO`: indício.
+  - `CESTA_BISNAGA_CONDICAO`: informação complementar.
+  - `ART39_FORA_ARTIGO_INDICIO`: indício.
+- `CESTA_SEM_CORRESPONDENCIA` passou a "enquadramento inconclusivo".
+- Notas reais:
+  - Spal: o item 25 (suco de laranja com SP020390) agora é indício.
+  - Bimbo: os 22 pães compatíveis formam um grupo informativo.
+  - Nenhuma das duas tem mais `NAO_CLASSIFICADO`.
+- Fonte: RICMS/SP, Anexo II, art. 3º e art. 39 (https://legislacao.fazenda.sp.gov.br/Paginas/an2art003.aspx, .../an2art039.aspx).
+- Pendente: o painel ainda lista `alertas` em texto corrido. Ele deveria exibir `consolidacao.causas`, com os grupos que pedem ação antes dos informativos.
