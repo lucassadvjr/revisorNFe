@@ -1,4 +1,6 @@
-"""Atualiza manualmente o snapshot CEST a partir da publicação oficial do CONFAZ."""
+"""Atualiza manualmente o snapshot CEST a partir da publicação oficial do CONFAZ.
+
+Se a página HTML não responder (bloqueio de rede), use tools/importar_cest_pdf.py com o PDF impresso da página."""
 import argparse
 from datetime import UTC, datetime
 from hashlib import sha256

@@ -707,13 +707,14 @@ def _registrar_catalogos(resultado: "Resultado", catalogo_cest: CatalogoCEST | N
             pendencias_snapshot.append("hash do conteúdo original da fonte não registrado")
         if catalogo_cest.registros_fora_extracao is None:
             pendencias_snapshot.append("quantidade de registros não extraídos não contabilizada")
-        else:
+        elif catalogo_cest.registros_fora_extracao:
             pendencias_snapshot.append(
                 f"{catalogo_cest.registros_fora_extracao} registro(s) fora da extração normalizada"
             )
-        pendencias_snapshot.append(
-            f"{catalogo_cest.registros_sem_vigencia} registro(s) sem vigência individual no snapshot"
-        )
+        if catalogo_cest.registros_sem_vigencia:
+            pendencias_snapshot.append(
+                f"{catalogo_cest.registros_sem_vigencia} registro(s) sem vigência individual no snapshot"
+            )
         if pendencias_snapshot:
             resultado.avisos_cobertura.append("Snapshot CEST: " + "; ".join(pendencias_snapshot) + ".")
     else:

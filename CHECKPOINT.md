@@ -811,3 +811,10 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - Itens conclusivos no lote: 51,4% → 61,9%.
 - Pendente (contador): iogurte com polpa/ingredientes (≈190 alertas) — entra no "leite fermentado" do inciso XI? Palavras-chave do mapa a validar.
 - Decisão do usuário (16/12/2026): iogurte, com ou sem polpa, tratado como leite fermentado (inciso XI, alíquota zero); registrado no mapa como pendente de confirmação do contador. Lote: PIS/COFINS NCM 260 → 120; itens conclusivos 64,1%.
+
+## 2026-12-16 — G3: snapshot CEST refeito a partir do PDF do Convênio 142
+- Página HTML do CONFAZ: host liberado no ambiente, mas o site derruba a conexão TLS desta rede. Novo `tools/importar_cest_pdf.py` lê o PDF impresso da página (pdftotext sem -layout).
+- Redação vigente com início dos efeitos; redações encerradas com fim; "sem efeitos" e "REVOGADO" descartados; anexo pelo cabeçalho (para no XXVII, que não é catálogo).
+- Snapshot: 1147 registros lidos com vigência + 24 mantidos do anterior (páginas com células fora de ordem). Sem anexo: 425 → 5. Sem vigência: 1475 → 24. CEST distintos: 969 → 1041.
+- Lote loja 1: CEST_SEM_CORRESPONDENCIA 112 → 63. Aviso do snapshot não lista mais contagem zero.
+- Pendente: os 24 sem vigência (ler à mão ou com o HTML); CEST_AUSENTE_CANDIDATOS (423) depende de casar a descrição do produto com a do anexo.

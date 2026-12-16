@@ -190,3 +190,12 @@ def test_referencias_do_mesmo_codigo_viram_uma_linha():
     assert _juntar_por_codigo(["0301001 (Anexo IV, item 10.1)", "0301001 (Anexo IV, derivado do segmento, item 34)",
                                "0301002 (Anexo IV, item 10.2)"]) == [
         "0301001 (Anexo IV, item 10.1; Anexo IV, derivado do segmento, item 34)", "0301002 (Anexo IV, item 10.2)"]
+
+
+def test_aviso_do_snapshot_nao_lista_contagem_zero():
+    raiz = Path(__file__).resolve().parents[1]
+    catalogo = CatalogoCEST.carregar(raiz / "cest-confaz.json")
+    resultado = revisar(ler_nfe(raiz / "exemplo.xml"), Regime.LUCRO_REAL, Regime.SIMPLES_NACIONAL,
+                        demonstracao=False, catalogo_cest=catalogo)
+    [aviso] = [a for a in resultado.avisos_cobertura if a.startswith("Snapshot CEST:")]
+    assert "0 registro(s)" not in aviso
