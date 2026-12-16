@@ -96,9 +96,9 @@ def test_reducao_integral_compativel_com_classe_mantem_merito_pendente() -> None
     assert enquadramento["divergencias"] == []
     assert enquadramento["reducao_tabela"] == "100"
     assert "espécie" in enquadramento["hipotese_cesta"]["motivo"]
-    fora_recorte = conferir_enquadramento_ibscbs(item, date(2027, 1, 1))
-    assert fora_recorte["reducao_tabela"] is None
-    assert fora_recorte["hipotese_cesta"] is None
+    em_2027 = conferir_enquadramento_ibscbs(item, date(2027, 1, 1))
+    assert em_2027["reducao_tabela"] == "100"  # tabela oficial completa, não mais o recorte de 2026
+    assert em_2027["hipotese_cesta"] is None
 
 
 def test_cst_e_classe_incompativeis_sem_base_calculavel() -> None:
@@ -139,7 +139,7 @@ def test_classe_fora_da_tabela_confere_coerencia_da_reducao():
     from datetime import date as _date
     from revisor_fiscal.ibscbs import conferir_enquadramento_ibscbs
     from revisor_fiscal.models import Item as _Item
-    campos = {"CST": "200", "cClassTrib": "200034", "pIBSUF": "0.1000", "pIBSMun": "0.0000", "pCBS": "0.9000",
+    campos = {"CST": "200", "cClassTrib": "200099", "pIBSUF": "0.1000", "pIBSMun": "0.0000", "pCBS": "0.9000",
               "pRedAliqIBSUF": "60.0000", "pAliqEfetIBSUF": "0.0400", "pRedAliqIBSMun": "60.0000",
               "pAliqEfetIBSMun": "0.0000", "pRedAliqCBS": "60.0000", "pAliqEfetCBS": "0.3600"}
     item = _Item(1, "IOGURTE", "04032000", None, "10", None, None, "6401", ibscbs=campos)

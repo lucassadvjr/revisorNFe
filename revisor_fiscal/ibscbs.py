@@ -3,12 +3,16 @@
 Confere somente o leiaute: valor = base × alíquota (a efetiva, pAliqEfet, quando há gRed), vIBS = vIBSUF + vIBSMun e a soma dos itens
 contra IBSCBSTot. Fonte: NT 2025.002 (grupos IBSCBS e IBSCBSTot), Portal Nacional da NF-e.
 O recorte CST/cClassTrib e a hipótese do art. 125 são avaliados separadamente.
-Pendente: importar a tabela oficial versionada completa, tratar os demais regimes, validar a composição
+Redução por cClassTrib: tabela oficial completa em cclasstrib-oficial.json (calculadora da Receita/Serpro).
+Pendente: tratar os demais regimes, validar a composição
 da base e obter elementos da operação para concluir o enquadramento jurídico.
 """
+import json
 import re
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
+from functools import lru_cache
+from pathlib import Path
 
 from .models import Item, Nota
 
@@ -16,12 +20,34 @@ FONTE = "https://www.nfe.fazenda.gov.br/portal/principal.aspx"
 FONTE_NT = "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=B7DBKw%2BUPbs%3D"
 FONTE_CLASSIFICACAO = "https://dfe-portal.svrs.rs.gov.br/Cff/ClassificacaoTributaria"
 FONTE_CESTA_IBSCBS = "https://www2.camara.leg.br/legin/fed/leicom/2025/leicomplementar-214-16-janeiro-2025-796905-normaatualizada-pl.pdf#page=261"
-# Recorte explícito de classificações consultadas na tabela técnica. Não é catálogo de vigência integral.
-_REDUCAO_POR_CLASSE = {"000001": Decimal(0), "200003": Decimal(100)}
+TABELA_CCLASSTRIB = Path(__file__).resolve().parents[1] / "cclasstrib-oficial.json"
 CENTAVO = Decimal("0.01")
 _NUMERO = re.compile(r"[0-9]{1,13}(?:\.[0-9]{1,4})?")
 PARES = (("IBS UF", "pIBSUF", "vIBSUF", "IBSUF"), ("IBS município", "pIBSMun", "vIBSMun", "IBSMun"),
          ("CBS", "pCBS", "vCBS", "CBS"))
+
+
+@lru_cache(maxsize=1)
+def _classes() -> dict[tuple[str, str], list[dict]]:
+    """Tabela oficial de cClassTrib (tools/importar_cclasstrib.py), agrupada por (cClassTrib, CST)."""
+    grupos: dict[tuple[str, str], list[dict]] = {}
+    for classe in json.loads(TABELA_CCLASSTRIB.read_text(encoding="utf-8"))["classes"]:
+        grupos.setdefault((classe["cclasstrib"], classe["cst"]), []).append(classe)
+    return grupos
+
+
+def _vigente(registro: dict, emissao: date) -> bool:
+    return registro["inicio"] <= emissao.isoformat() and (registro["fim"] is None or emissao.isoformat() <= registro["fim"])
+
+
+def reducao_oficial(classe: str, cst: str, emissao: date | None) -> dict[str, Decimal] | None:
+    """Percentual de redução por tributo (CBS, IBSUF, IBSMun) vigente na emissão; None se a classe não existir."""
+    if emissao is None:
+        return None
+    for registro in _classes().get((classe, cst), []):
+        if _vigente(registro, emissao):
+            return {r["tributo"]: Decimal(r["percentual"]) for r in registro["reducoes"] if _vigente(r, emissao)}
+    return None
 
 
 def _dec(valor: str | None) -> Decimal | None:
@@ -94,8 +120,10 @@ def conferir_enquadramento_ibscbs(item: Item, emissao: date | None) -> dict[str,
             pendencias.append("CST ou cClassTrib ausente ou com formato inválido.")
         elif classe[:3] != cst:
             evidencias.append(f"CST {cst} incompatível com cClassTrib {classe}.")
-    esperado = _REDUCAO_POR_CLASSE.get(classe) if emissao and emissao.year == 2026 else None
+    esperados = reducao_oficial(classe, cst, emissao) if campos else None
+    esperado = esperados.get("CBS") if esperados else None
     for nome, _, _, sufixo in PARES:
+        esperado = esperados.get(sufixo) if esperados else None
         campo = f"pRedAliq{sufixo}"
         if campo not in campos:
             if esperado == 100:
@@ -115,7 +143,15 @@ def conferir_enquadramento_ibscbs(item: Item, emissao: date | None) -> dict[str,
         positivos = [tag for tag in ("vBC", "vIBS", "vCBS") if (_dec(campos.get(tag)) or 0) > 0]
         if positivos:
             evidencias.append(f"CST 410 (sem incidência) com valor em {', '.join(positivos)}.")
-    if campos and esperado is None and not sem_tributo:
+    esperado = esperados.get("CBS") if esperados else None
+    if esperados:
+        # Classe da tabela oficial: além do percentual, confere alíquota efetiva = alíquota × (1 − redução).
+        for nome, aliquota, _, sufixo in PARES:
+            base, efetiva, reducao = _dec(campos.get(aliquota)), _dec(campos.get(f"pAliqEfet{sufixo}")), esperados.get(sufixo)
+            if None not in (base, efetiva, reducao) and f"pRedAliq{sufixo}" in campos and \
+                    abs(base * (100 - reducao) / 100 - efetiva) > Decimal("0.0001"):
+                evidencias.append(f"{nome}: alíquota efetiva {efetiva}% difere de {base}% × (1 − {reducao}%).")
+    if campos and not esperados and not sem_tributo:
         # Fora da tabela local: confere só a coerência interna (mesma redução nas três parcelas e alíquota efetiva
         # = alíquota × (1 − redução)); o percentual legal da classe fica para a pesquisa (Gemini).
         reducoes = {nome: _dec(campos.get(f"pRedAliq{sufixo}")) for nome, _, _, sufixo in PARES
@@ -138,13 +174,13 @@ def conferir_enquadramento_ibscbs(item: Item, emissao: date | None) -> dict[str,
         "estado": "divergente" if evidencias else "inconclusivo" if pendencias else "verificado",
         "cst": cst,
         "cclasstrib": classe,
-        "reducao_tabela": str(esperado) if esperado is not None else None,
+        "reducao_tabela": f"{esperado:g}" if esperado is not None else None,
         "divergencias": evidencias,
         "pendencias": pendencias,
         "hipotese_cesta": hipotese,
         "fonte": FONTE_NT,
         "fonte_tabela": FONTE_CLASSIFICACAO,
-        "alcance": "Compatibilidade documental de CST/cClassTrib e percentuais no recorte de 2026.",
+        "alcance": "Compatibilidade documental de CST/cClassTrib e percentuais com a tabela oficial de cClassTrib.",
     }
 
 

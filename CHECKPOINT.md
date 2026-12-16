@@ -777,3 +777,11 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
   - PIS/COFINS por NCM (1128) pede confirmação da hipótese.
 - Pendente: o gabarito do usuário (quais notas estão erradas) para medir acerto e falso positivo; o regime da loja; a tabela cClassTrib.
 - Usuário confirmou em 16/12/2026: a loja 1 é do Lucro Real. Com esse regime, o lote perde 1049 alertas (651 de regime pendente e 398 de destinatário do art. 39); os 14 erros continuam. O painel grava o regime por CNPJ do destinatário depois da primeira revisão declarada (`historico.salvar_perfil`), sem mudança de código.
+
+## Tabela oficial de cClassTrib (16/12/2026)
+- `cclasstrib-oficial.json`: 173 classificações de IBS/CBS, com vigência e redução por tributo (CBS, IBS UF, IBS município). Gerada por `tools/importar_cclasstrib.py` a partir das migrações SQL do repositório público da calculadora oficial (ReceitaFederal/calculadora-rtc-regime-regular, commit `0d4b073`, de 26/11/2026).
+- Ficaram de fora as situações 19 a 25, que são do Imposto Seletivo: ele reutiliza os mesmos códigos a partir de 2027.
+- `ibscbs.reducao_oficial` substitui o recorte fixo, que só tinha 000001 e 200003. Para classe coberta, confere o percentual por tributo e a alíquota efetiva. Testes em `tests/test_cclasstrib_oficial.py`.
+- Lote da loja 1, com Lucro Real: os alertas de IBS/CBS caíram de 1639 para 398 (o total de alertas foi de 5085 para 3844). Nenhuma divergência nova: todas as reduções declaradas pelos fornecedores batem com a tabela oficial.
+- Os 398 restantes são de mérito: o enquadramento do produto no art. 125 e no Anexo I da LC 214 (200003, cesta).
+- Pendente: atualizar a tabela a cada nova migração da calculadora; ajustes e redutores ainda não são usados.
