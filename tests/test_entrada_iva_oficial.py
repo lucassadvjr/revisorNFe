@@ -25,3 +25,9 @@ def test_usa_iva_oficial_na_vigencia():
 
 def test_fora_da_vigencia_nao_presume_st():
     assert _orientar("2026-04-30T10:00:00-03:00")["st_entrada"] is None
+
+
+def test_motivo_do_cfop_cita_a_portaria_e_nao_a_tabela_da_loja():
+    item = _orientar("2026-12-10T10:00:00-03:00")
+    assert item["cfop_entrada"] == "2.403"
+    assert "tabela da loja" not in item["motivo"] and "SRE 12/2026" in item["motivo"]

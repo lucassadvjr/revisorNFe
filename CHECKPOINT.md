@@ -672,3 +672,15 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - `iva-st-sp.json` já termina em 31/03/2027, coerente com a revogação da SRE 12/26.
 - A Portaria SRE 32/2026 (IVA-ST dos eletrônicos) deixa de ser pendência para notas a partir de 01/04/2027. Continua faltando para notas de 26/06/2026 a 31/03/2027.
 - Não coberto: o item 14 do Anexo III (03.014.00), revogado em 2021 (CAT-57/21), e outras revogações anteriores a 2026.
+
+## IVA-ST dos eletrônicos: Portaria SRE 32/2026 (16/12/2026)
+
+- `iva-st-sp.json` passou a ter uma lista `portarias`: SRE 12/2026 (alimentícios, 69 itens) e SRE 32/2026 (eletrônicos, 97 itens).
+  - Vigência da SRE 32/2026: de 01/08/2026 a 31/03/2027.
+  - Os itens 2 a 11 foram revogados pela SRE-34/26, a partir de 01/10/2026.
+  - Os itens 1, 15, 27, 66, 73, 74 e 75 foram revogados pela SRE-52/26, a partir de 01/02/2027.
+- Como a tabela foi lida e conferida:
+  - leitura com pdfplumber;
+  - os 63 IVAs comparáveis são iguais aos da extração em texto;
+  - os 7 CEST revogados pela SRE-52/26 batem com `st-exclusoes-sp.json`.
+- Entrada: quando a ST vem da portaria, o motivo do CFOP 2.403 e o aviso de compra interna citam a portaria, e não a tabela da loja.

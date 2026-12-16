@@ -93,7 +93,7 @@ def test_entrada_usa_tabela_no_426a_e_no_difal(tabela):
 
 def test_sem_tabela_cest_nao_gera_orientacao_de_recolhimento(tmp_path, monkeypatch):
     monkeypatch.setattr(tabela_loja, "caminho", tmp_path / "ausente.json")
-    item = orientar_entrada(_dados("revenda"))["itens"][0]
+    item = orientar_entrada(_dados("revenda", ncm="40111000", cest="0100100"))["itens"][0]
     assert item["st_entrada"] is None
     assert item["cfop_entrada"] == "2.102"
     assert any("Enquadramento em ST a confirmar" in texto for texto in item["detalhes"])

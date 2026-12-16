@@ -26,7 +26,7 @@ def test_item_revogado_pela_sre_52_vale_ate_31_01_2027():
 
 
 def test_cest_fora_da_portaria_ou_sem_dados():
-    assert iva_st_oficial("2100100", date(2026, 12, 1)) is None
+    assert iva_st_oficial("0100100", date(2026, 12, 1)) is None  # autopeças: sem portaria carregada
     assert iva_st_oficial(None, date(2026, 12, 1)) is None
     assert iva_st_oficial("1700100", None) is None
 

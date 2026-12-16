@@ -378,11 +378,14 @@ def _impostos_na_entrada(item: dict, ctx: _Contexto, linha: dict | None, detalhe
     aliquota = Decimal(linha["aliquota_interna"]) if linha else ALIQUOTA_INTERNA_PADRAO
     referencia = linha["referencia"] if linha else None
     na_st = linha.get("st") if linha else None
+    origem_st = "Tabela da loja"
     iva = Decimal(linha["iva_st"]) if linha and linha.get("iva_st") else None
     # Sem IVA na tabela da loja: IVA-ST oficial da portaria do segmento (CEST listado = mercadoria na ST em SP).
     if iva is None and na_st is not False and (oficial := iva_st_oficial(item.get("cest"), ctx.emissao)):
         iva, ato = oficial
         referencia = f"{referencia}; {ato}" if referencia else ato
+        if na_st is None:
+            origem_st = ato.split(",")[0]
         na_st = True
     difal = st_entrada = None
     revenda = ctx.finalidade in ("revenda", "")
@@ -407,12 +410,13 @@ def _impostos_na_entrada(item: dict, ctx: _Contexto, linha: dict | None, detalhe
                                 "prazos.entrada_426a): confirme o vencimento com o contador.")
             if cfop and cfop.endswith(".102"):
                 cfop = cfop[:2] + "403"
-                motivo = "Compra para comercialização de mercadoria na ST em SP (pela tabela da loja), operação interestadual."
+                motivo = (f"Compra para comercialização de mercadoria na ST em SP (pela {"tabela da loja" if origem_st == "Tabela da loja" else origem_st}), "
+                          "operação interestadual.")
         elif revenda and na_st is None and item.get("cest") and not _com_st(item) and str(item.get("cfop", "")).startswith("6"):
             detalhes.append("Enquadramento em ST a confirmar. Confira a descrição, o segmento e a vigência da regra em SP "
                             "antes de orientar o recolhimento (Convênio ICMS 142/18 e RICMS/SP, art. 426-A).")
     elif ctx.interna and na_st and revenda and not _com_st(item):
-        detalhes.append("Tabela da loja indica ST em SP, mas o fornecedor paulista não reteve o ICMS-ST: confirme "
+        detalhes.append(f"{origem_st} indica ST em SP, mas o fornecedor paulista não reteve o ICMS-ST: confirme "
                         "se ele é o substituto tributário ou se a retenção ocorreu em etapa anterior (CST 60). "
                         "Se ele era o substituto, peça a NF complementar com o ICMS-ST; enquanto ela não vier, "
                         "confirme com o contador se a loja deve recolher.")

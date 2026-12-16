@@ -1,492 +1,1186 @@
 {
- "_fonte": "Portaria SRE 12/2026 (DOE 25/03/2026), Anexo Único, com a alteração da Portaria SRE-52/26 (DOE 29/10/2026). Revogada a partir de 01/04/2027 pela Portaria SRE-54/26. Mercadorias do Anexo XVI da Portaria CAT 68/19 (indústria alimentícia), RICMS/SP art. 313-X.",
- "_pendente": "Conferido por extração do PDF enviado pelo usuário em 16/12/2026; falta a Portaria SRE-54/26 (vigência a partir de 01/04/2027) e as portarias dos demais segmentos. A descrição de cada CEST (limites de embalagem) não é conferida: o IVA vale só se o produto se enquadrar na descrição do item.",
- "ato": "Portaria SRE 12/2026",
- "inicio": "2026-05-01",
- "fim": "2027-03-31",
- "itens": [
-  {
-   "item": "1",
-   "cest": "1700100",
-   "ncm": "1704.90.10",
-   "iva_st": "72.41",
-   "fim": null
-  },
-  {
-   "item": "1.1",
-   "cest": "1700101",
-   "ncm": "1704.90.10",
-   "iva_st": "71.01",
-   "fim": null
-  },
-  {
-   "item": "2",
-   "cest": "1700200",
-   "ncm": "1806.31.10",
-   "iva_st": "88.15",
-   "fim": null
-  },
-  {
-   "item": "2.1",
-   "cest": "1700201",
-   "ncm": "1806.31.10",
-   "iva_st": "102.40",
-   "fim": null
-  },
-  {
-   "item": "3",
-   "cest": "1700300",
-   "ncm": "1806.32.10",
-   "iva_st": "74.80",
-   "fim": null
-  },
-  {
-   "item": "4",
-   "cest": "1700400",
-   "ncm": "1806.90.00",
-   "iva_st": "64.95",
-   "fim": null
-  },
-  {
-   "item": "4.1",
-   "cest": "1700401",
-   "ncm": "1806.90.00",
-   "iva_st": "91.11",
-   "fim": null
-  },
-  {
-   "item": "5",
-   "cest": "1700600",
-   "ncm": "1806.90.00",
-   "iva_st": "43.85",
-   "fim": null
-  },
-  {
-   "item": "6",
-   "cest": "1700602",
-   "ncm": "1806.90.00",
-   "iva_st": "41.95",
-   "fim": null
-  },
-  {
-   "item": "7",
-   "cest": "1700700",
-   "ncm": "1806.90.00",
-   "iva_st": "54.59",
-   "fim": null
-  },
-  {
-   "item": "8",
-   "cest": "1700800",
-   "ncm": "1704.90.90",
-   "iva_st": "169.12",
-   "fim": null
-  },
-  {
-   "item": "9",
-   "cest": "1700900",
-   "ncm": "1806.90.00",
-   "iva_st": "89.79",
-   "fim": null
-  },
-  {
-   "item": "10",
-   "cest": "1701200",
-   "ncm": null,
-   "iva_st": "34.10",
-   "fim": null
-  },
-  {
-   "item": "11",
-   "cest": "1701300",
-   "ncm": "1901.10.20",
-   "iva_st": "39.69",
-   "fim": null
-  },
-  {
-   "item": "12",
-   "cest": "1701400",
-   "ncm": "1901.10.10",
-   "iva_st": "43.07",
-   "fim": null
-  },
-  {
-   "item": "13",
-   "cest": "1701500",
-   "ncm": null,
-   "iva_st": "45.95",
-   "fim": null
-  },
-  {
-   "item": "14",
-   "cest": "1701600",
-   "ncm": null,
-   "iva_st": "23.06",
-   "fim": null
-  },
-  {
-   "item": "15",
-   "cest": "1701900",
-   "ncm": null,
-   "iva_st": "52.04",
-   "fim": null
-  },
-  {
-   "item": "16",
-   "cest": "1701902",
-   "ncm": null,
-   "iva_st": "52.51",
-   "fim": null
-  },
-  {
-   "item": "17",
-   "cest": "1702000",
-   "ncm": "0402.9",
-   "iva_st": "41.82",
-   "fim": null
-  },
-  {
-   "item": "18",
-   "cest": "1702100",
-   "ncm": null,
-   "iva_st": "70.10",
-   "fim": null
-  },
-  {
-   "item": "19",
-   "cest": "1702300",
-   "ncm": null,
-   "iva_st": "71.11",
-   "fim": null
-  },
-  {
-   "item": "20",
-   "cest": "1702500",
-   "ncm": "0405.10.00",
-   "iva_st": "45.69",
-   "fim": null
-  },
-  {
-   "item": "21",
-   "cest": "1702600",
-   "ncm": "1517.10.00",
-   "iva_st": "48.60",
-   "fim": "2027-01-31"
-  },
-  {
-   "item": "22",
-   "cest": "1702700",
-   "ncm": "1517.10.00",
-   "iva_st": "40.55",
-   "fim": "2027-01-31"
-  },
-  {
-   "item": "23",
-   "cest": "1702702",
-   "ncm": "1517.90",
-   "iva_st": "40.55",
-   "fim": "2027-01-31"
-  },
-  {
-   "item": "24",
-   "cest": "1703400",
-   "ncm": "2103.20.10",
-   "iva_st": "66.34",
-   "fim": null
-  },
-  {
-   "item": "25",
-   "cest": "1703500",
-   "ncm": null,
-   "iva_st": "68.98",
-   "fim": null
-  },
-  {
-   "item": "26",
-   "cest": "1703600",
-   "ncm": "2103.10.10",
-   "iva_st": "83.64",
-   "fim": null
-  },
-  {
-   "item": "27",
-   "cest": "1703700",
-   "ncm": "2103.30.10",
-   "iva_st": "75.75",
-   "fim": null
-  },
-  {
-   "item": "28",
-   "cest": "1703800",
-   "ncm": "2103.30.21",
-   "iva_st": "76.24",
-   "fim": null
-  },
-  {
-   "item": "29",
-   "cest": "1703900",
-   "ncm": "2103.90.11",
-   "iva_st": "44.16",
-   "fim": null
-  },
-  {
-   "item": "30",
-   "cest": "1704000",
-   "ncm": "2002",
-   "iva_st": "53.20",
-   "fim": "2027-01-31"
-  },
-  {
-   "item": "31",
-   "cest": "1704100",
-   "ncm": "2103.20.10",
-   "iva_st": "74.32",
-   "fim": null
-  },
-  {
-   "item": "32",
-   "cest": "1704700",
-   "ncm": "1902.30.00",
-   "iva_st": "84.25",
-   "fim": null
-  },
-  {
-   "item": "32.1",
-   "cest": "1704701",
-   "ncm": "1902.30.00",
-   "iva_st": "74.21",
-   "fim": null
-  },
-  {
-   "item": "33",
-   "cest": "1704800",
-   "ncm": "1902",
-   "iva_st": "49.14",
-   "fim": null
-  },
-  {
-   "item": "34",
-   "cest": "1704801",
-   "ncm": "1902.40.00",
-   "iva_st": "55.43",
-   "fim": null
-  },
-  {
-   "item": "35",
-   "cest": "1704802",
-   "ncm": "1902.20.00",
-   "iva_st": "59.85",
-   "fim": null
-  },
-  {
-   "item": "36",
-   "cest": "1705000",
-   "ncm": "1905.20",
-   "iva_st": "62.64",
-   "fim": null
-  },
-  {
-   "item": "37",
-   "cest": "1705100",
-   "ncm": "1905.20.90",
-   "iva_st": "68.62",
-   "fim": null
-  },
-  {
-   "item": "38",
-   "cest": "1705300",
-   "ncm": "1905.31.00",
-   "iva_st": "59.67",
-   "fim": null
-  },
-  {
-   "item": "39",
-   "cest": "1705400",
-   "ncm": "1905.31.00",
-   "iva_st": "102.44",
-   "fim": null
-  },
-  {
-   "item": "40",
-   "cest": "1705600",
-   "ncm": "1905.90.20",
-   "iva_st": "66.18",
-   "fim": null
-  },
-  {
-   "item": "41",
-   "cest": "1705601",
-   "ncm": "1905.90.20",
-   "iva_st": "102.44",
-   "fim": null
-  },
-  {
-   "item": "42",
-   "cest": "1705602",
-   "ncm": "1905.90.20",
-   "iva_st": "60.77",
-   "fim": null
-  },
-  {
-   "item": "43",
-   "cest": "1705700",
-   "ncm": "1905.32.00",
-   "iva_st": "52.09",
-   "fim": null
-  },
-  {
-   "item": "44",
-   "cest": "1705800",
-   "ncm": "1905.32.00",
-   "iva_st": "64.17",
-   "fim": null
-  },
-  {
-   "item": "45",
-   "cest": "1705900",
-   "ncm": "1905.40.00",
-   "iva_st": "62.65",
-   "fim": null
-  },
-  {
-   "item": "46",
-   "cest": "1706000",
-   "ncm": "1905.90.10",
-   "iva_st": "42.04",
-   "fim": null
-  },
-  {
-   "item": "47",
-   "cest": "1706200",
-   "ncm": "1905.90.90",
-   "iva_st": "43.02",
-   "fim": null
-  },
-  {
-   "item": "48",
-   "cest": "1706201",
-   "ncm": "1905.90.90",
-   "iva_st": "63.29",
-   "fim": null
-  },
-  {
-   "item": "49",
-   "cest": "1706300",
-   "ncm": "1905.10.00",
-   "iva_st": "114.24",
-   "fim": null
-  },
-  {
-   "item": "50",
-   "cest": "1707600",
-   "ncm": "1601.00.00",
-   "iva_st": "57.62",
-   "fim": null
-  },
-  {
-   "item": "51",
-   "cest": "1707700",
-   "ncm": "1601.00.00",
-   "iva_st": "56.17",
-   "fim": null
-  },
-  {
-   "item": "52",
-   "cest": "1707701",
-   "ncm": "1601.00.00",
-   "iva_st": "60.52",
-   "fim": null
-  },
-  {
-   "item": "53",
-   "cest": "1707800",
-   "ncm": "1601.00.00",
-   "iva_st": "47.61",
-   "fim": null
-  },
-  {
-   "item": "54",
-   "cest": "1707900",
-   "ncm": "1602",
-   "iva_st": "64.62",
-   "fim": null
-  },
-  {
-   "item": "55",
-   "cest": "1707901",
-   "ncm": "1602.31.00",
-   "iva_st": "64.00",
-   "fim": null
-  },
-  {
-   "item": "56",
-   "cest": "1707902",
-   "ncm": "1602.32.10",
-   "iva_st": "65.17",
-   "fim": null
-  },
-  {
-   "item": "57",
-   "cest": "1707903",
-   "ncm": "1602.32.20",
-   "iva_st": "52.30",
-   "fim": null
-  },
-  {
-   "item": "58",
-   "cest": "1707904",
-   "ncm": "1602.41.00",
-   "iva_st": "61.45",
-   "fim": null
-  },
-  {
-   "item": "59",
-   "cest": "1707905",
-   "ncm": "1602.49.00",
-   "iva_st": "60.43",
-   "fim": null
-  },
-  {
-   "item": "60",
-   "cest": "1707906",
-   "ncm": "1602.50.00",
-   "iva_st": "53.99",
-   "fim": null
-  },
-  {
-   "item": "61",
-   "cest": "1707907",
-   "ncm": "1602.49.00",
-   "iva_st": "55.01",
-   "fim": null
-  },
-  {
-   "item": "62",
-   "cest": "1708000",
-   "ncm": "1604",
-   "iva_st": "60.23",
-   "fim": null
-  },
-  {
-   "item": "63",
-   "cest": "1708001",
-   "ncm": "1604.20.10",
-   "iva_st": "62.99",
-   "fim": null
-  },
-  {
-   "item": "64",
-   "cest": "1708100",
-   "ncm": "1604",
-   "iva_st": "40.63",
-   "fim": null
-  },
-  {
-   "item": "65",
-   "cest": "1708200",
-   "ncm": "1605",
-   "iva_st": "71.50",
-   "fim": null
+ "_fonte": "Tabelas oficiais de IVA-ST de SP, uma por portaria de segmento, extraídas dos PDFs enviados pelo usuário (16/12/2026).",
+ "_pendente": "Conferir a descrição de cada CEST (limites de embalagem e exceções): o IVA vale só se o produto se enquadrar no item. Ambas as portarias são revogadas a partir de 01/04/2027 pela Portaria SRE-54/26, que também tira os Anexos XVI e XXII da CAT 68/19 da ST. Outras portarias de segmento não incluídas.",
+ "portarias": [
+  {
+   "ato": "Portaria SRE 12/2026",
+   "inicio": "2026-05-01",
+   "fim": "2027-03-31",
+   "descricao": "Indústria alimentícia, Anexo XVI da CAT 68/19 (RICMS/SP, art. 313-X). DOE 25/03/2026; alterada pela SRE-52/26 (itens 21, 22, 23 e 30 revogados a partir de 01/02/2027).",
+   "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-12-de-2026.aspx",
+   "itens": [
+    {
+     "item": "1",
+     "cest": "1700100",
+     "ncm": "1704.90.10",
+     "iva_st": "72.41",
+     "fim": null
+    },
+    {
+     "item": "1.1",
+     "cest": "1700101",
+     "ncm": "1704.90.10",
+     "iva_st": "71.01",
+     "fim": null
+    },
+    {
+     "item": "2",
+     "cest": "1700200",
+     "ncm": "1806.31.10",
+     "iva_st": "88.15",
+     "fim": null
+    },
+    {
+     "item": "2.1",
+     "cest": "1700201",
+     "ncm": "1806.31.10",
+     "iva_st": "102.40",
+     "fim": null
+    },
+    {
+     "item": "3",
+     "cest": "1700300",
+     "ncm": "1806.32.10",
+     "iva_st": "74.80",
+     "fim": null
+    },
+    {
+     "item": "4",
+     "cest": "1700400",
+     "ncm": "1806.90.00",
+     "iva_st": "64.95",
+     "fim": null
+    },
+    {
+     "item": "4.1",
+     "cest": "1700401",
+     "ncm": "1806.90.00",
+     "iva_st": "91.11",
+     "fim": null
+    },
+    {
+     "item": "5",
+     "cest": "1700600",
+     "ncm": "1806.90.00",
+     "iva_st": "43.85",
+     "fim": null
+    },
+    {
+     "item": "6",
+     "cest": "1700602",
+     "ncm": "1806.90.00",
+     "iva_st": "41.95",
+     "fim": null
+    },
+    {
+     "item": "7",
+     "cest": "1700700",
+     "ncm": "1806.90.00",
+     "iva_st": "54.59",
+     "fim": null
+    },
+    {
+     "item": "8",
+     "cest": "1700800",
+     "ncm": "1704.90.90",
+     "iva_st": "169.12",
+     "fim": null
+    },
+    {
+     "item": "9",
+     "cest": "1700900",
+     "ncm": "1806.90.00",
+     "iva_st": "89.79",
+     "fim": null
+    },
+    {
+     "item": "10",
+     "cest": "1701200",
+     "ncm": null,
+     "iva_st": "34.10",
+     "fim": null
+    },
+    {
+     "item": "11",
+     "cest": "1701300",
+     "ncm": "1901.10.20",
+     "iva_st": "39.69",
+     "fim": null
+    },
+    {
+     "item": "12",
+     "cest": "1701400",
+     "ncm": "1901.10.10",
+     "iva_st": "43.07",
+     "fim": null
+    },
+    {
+     "item": "13",
+     "cest": "1701500",
+     "ncm": null,
+     "iva_st": "45.95",
+     "fim": null
+    },
+    {
+     "item": "14",
+     "cest": "1701600",
+     "ncm": null,
+     "iva_st": "23.06",
+     "fim": null
+    },
+    {
+     "item": "15",
+     "cest": "1701900",
+     "ncm": null,
+     "iva_st": "52.04",
+     "fim": null
+    },
+    {
+     "item": "16",
+     "cest": "1701902",
+     "ncm": null,
+     "iva_st": "52.51",
+     "fim": null
+    },
+    {
+     "item": "17",
+     "cest": "1702000",
+     "ncm": "0402.9",
+     "iva_st": "41.82",
+     "fim": null
+    },
+    {
+     "item": "18",
+     "cest": "1702100",
+     "ncm": null,
+     "iva_st": "70.10",
+     "fim": null
+    },
+    {
+     "item": "19",
+     "cest": "1702300",
+     "ncm": null,
+     "iva_st": "71.11",
+     "fim": null
+    },
+    {
+     "item": "20",
+     "cest": "1702500",
+     "ncm": "0405.10.00",
+     "iva_st": "45.69",
+     "fim": null
+    },
+    {
+     "item": "21",
+     "cest": "1702600",
+     "ncm": "1517.10.00",
+     "iva_st": "48.60",
+     "fim": "2027-01-31"
+    },
+    {
+     "item": "22",
+     "cest": "1702700",
+     "ncm": "1517.10.00",
+     "iva_st": "40.55",
+     "fim": "2027-01-31"
+    },
+    {
+     "item": "23",
+     "cest": "1702702",
+     "ncm": "1517.90",
+     "iva_st": "40.55",
+     "fim": "2027-01-31"
+    },
+    {
+     "item": "24",
+     "cest": "1703400",
+     "ncm": "2103.20.10",
+     "iva_st": "66.34",
+     "fim": null
+    },
+    {
+     "item": "25",
+     "cest": "1703500",
+     "ncm": null,
+     "iva_st": "68.98",
+     "fim": null
+    },
+    {
+     "item": "26",
+     "cest": "1703600",
+     "ncm": "2103.10.10",
+     "iva_st": "83.64",
+     "fim": null
+    },
+    {
+     "item": "27",
+     "cest": "1703700",
+     "ncm": "2103.30.10",
+     "iva_st": "75.75",
+     "fim": null
+    },
+    {
+     "item": "28",
+     "cest": "1703800",
+     "ncm": "2103.30.21",
+     "iva_st": "76.24",
+     "fim": null
+    },
+    {
+     "item": "29",
+     "cest": "1703900",
+     "ncm": "2103.90.11",
+     "iva_st": "44.16",
+     "fim": null
+    },
+    {
+     "item": "30",
+     "cest": "1704000",
+     "ncm": "2002",
+     "iva_st": "53.20",
+     "fim": "2027-01-31"
+    },
+    {
+     "item": "31",
+     "cest": "1704100",
+     "ncm": "2103.20.10",
+     "iva_st": "74.32",
+     "fim": null
+    },
+    {
+     "item": "32",
+     "cest": "1704700",
+     "ncm": "1902.30.00",
+     "iva_st": "84.25",
+     "fim": null
+    },
+    {
+     "item": "32.1",
+     "cest": "1704701",
+     "ncm": "1902.30.00",
+     "iva_st": "74.21",
+     "fim": null
+    },
+    {
+     "item": "33",
+     "cest": "1704800",
+     "ncm": "1902",
+     "iva_st": "49.14",
+     "fim": null
+    },
+    {
+     "item": "34",
+     "cest": "1704801",
+     "ncm": "1902.40.00",
+     "iva_st": "55.43",
+     "fim": null
+    },
+    {
+     "item": "35",
+     "cest": "1704802",
+     "ncm": "1902.20.00",
+     "iva_st": "59.85",
+     "fim": null
+    },
+    {
+     "item": "36",
+     "cest": "1705000",
+     "ncm": "1905.20",
+     "iva_st": "62.64",
+     "fim": null
+    },
+    {
+     "item": "37",
+     "cest": "1705100",
+     "ncm": "1905.20.90",
+     "iva_st": "68.62",
+     "fim": null
+    },
+    {
+     "item": "38",
+     "cest": "1705300",
+     "ncm": "1905.31.00",
+     "iva_st": "59.67",
+     "fim": null
+    },
+    {
+     "item": "39",
+     "cest": "1705400",
+     "ncm": "1905.31.00",
+     "iva_st": "102.44",
+     "fim": null
+    },
+    {
+     "item": "40",
+     "cest": "1705600",
+     "ncm": "1905.90.20",
+     "iva_st": "66.18",
+     "fim": null
+    },
+    {
+     "item": "41",
+     "cest": "1705601",
+     "ncm": "1905.90.20",
+     "iva_st": "102.44",
+     "fim": null
+    },
+    {
+     "item": "42",
+     "cest": "1705602",
+     "ncm": "1905.90.20",
+     "iva_st": "60.77",
+     "fim": null
+    },
+    {
+     "item": "43",
+     "cest": "1705700",
+     "ncm": "1905.32.00",
+     "iva_st": "52.09",
+     "fim": null
+    },
+    {
+     "item": "44",
+     "cest": "1705800",
+     "ncm": "1905.32.00",
+     "iva_st": "64.17",
+     "fim": null
+    },
+    {
+     "item": "45",
+     "cest": "1705900",
+     "ncm": "1905.40.00",
+     "iva_st": "62.65",
+     "fim": null
+    },
+    {
+     "item": "46",
+     "cest": "1706000",
+     "ncm": "1905.90.10",
+     "iva_st": "42.04",
+     "fim": null
+    },
+    {
+     "item": "47",
+     "cest": "1706200",
+     "ncm": "1905.90.90",
+     "iva_st": "43.02",
+     "fim": null
+    },
+    {
+     "item": "48",
+     "cest": "1706201",
+     "ncm": "1905.90.90",
+     "iva_st": "63.29",
+     "fim": null
+    },
+    {
+     "item": "49",
+     "cest": "1706300",
+     "ncm": "1905.10.00",
+     "iva_st": "114.24",
+     "fim": null
+    },
+    {
+     "item": "50",
+     "cest": "1707600",
+     "ncm": "1601.00.00",
+     "iva_st": "57.62",
+     "fim": null
+    },
+    {
+     "item": "51",
+     "cest": "1707700",
+     "ncm": "1601.00.00",
+     "iva_st": "56.17",
+     "fim": null
+    },
+    {
+     "item": "52",
+     "cest": "1707701",
+     "ncm": "1601.00.00",
+     "iva_st": "60.52",
+     "fim": null
+    },
+    {
+     "item": "53",
+     "cest": "1707800",
+     "ncm": "1601.00.00",
+     "iva_st": "47.61",
+     "fim": null
+    },
+    {
+     "item": "54",
+     "cest": "1707900",
+     "ncm": "1602",
+     "iva_st": "64.62",
+     "fim": null
+    },
+    {
+     "item": "55",
+     "cest": "1707901",
+     "ncm": "1602.31.00",
+     "iva_st": "64.00",
+     "fim": null
+    },
+    {
+     "item": "56",
+     "cest": "1707902",
+     "ncm": "1602.32.10",
+     "iva_st": "65.17",
+     "fim": null
+    },
+    {
+     "item": "57",
+     "cest": "1707903",
+     "ncm": "1602.32.20",
+     "iva_st": "52.30",
+     "fim": null
+    },
+    {
+     "item": "58",
+     "cest": "1707904",
+     "ncm": "1602.41.00",
+     "iva_st": "61.45",
+     "fim": null
+    },
+    {
+     "item": "59",
+     "cest": "1707905",
+     "ncm": "1602.49.00",
+     "iva_st": "60.43",
+     "fim": null
+    },
+    {
+     "item": "60",
+     "cest": "1707906",
+     "ncm": "1602.50.00",
+     "iva_st": "53.99",
+     "fim": null
+    },
+    {
+     "item": "61",
+     "cest": "1707907",
+     "ncm": "1602.49.00",
+     "iva_st": "55.01",
+     "fim": null
+    },
+    {
+     "item": "62",
+     "cest": "1708000",
+     "ncm": "1604",
+     "iva_st": "60.23",
+     "fim": null
+    },
+    {
+     "item": "63",
+     "cest": "1708001",
+     "ncm": "1604.20.10",
+     "iva_st": "62.99",
+     "fim": null
+    },
+    {
+     "item": "64",
+     "cest": "1708100",
+     "ncm": "1604",
+     "iva_st": "40.63",
+     "fim": null
+    },
+    {
+     "item": "65",
+     "cest": "1708200",
+     "ncm": "1605",
+     "iva_st": "71.50",
+     "fim": null
+    }
+   ]
+  },
+  {
+   "ato": "Portaria SRE 32/2026",
+   "inicio": "2026-08-01",
+   "fim": "2027-03-31",
+   "descricao": "Eletrônicos, eletroeletrônicos e eletrodomésticos, Anexo XXII da CAT 68/19 (RICMS/SP, art. 313-Z20). DOE 29/06/2026; alterada pelas SRE-34/26 (itens 2 a 11 revogados a partir de 01/10/2026) e SRE-52/26 (itens 1, 15, 27, 66, 73, 74 e 75 revogados a partir de 01/02/2027). Tabela lida com pdfplumber e conferida com a extração em texto (63 IVAs iguais) e com o catálogo de exclusões da SRE-52/26.",
+   "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-32-de-2026.aspx",
+   "itens": [
+    {
+     "item": "1",
+     "cest": "2100100",
+     "ncm": "7321.11.00 7321.81.00 7321.90.00",
+     "iva_st": "38",
+     "fim": "2027-01-31"
+    },
+    {
+     "item": "2",
+     "cest": "2100200",
+     "ncm": "8418.10.00",
+     "iva_st": "37",
+     "fim": "2026-09-30"
+    },
+    {
+     "item": "3",
+     "cest": "2100300",
+     "ncm": "8418.21.00",
+     "iva_st": "35",
+     "fim": "2026-09-30"
+    },
+    {
+     "item": "4",
+     "cest": "2100400",
+     "ncm": "8418.29.00",
+     "iva_st": "67",
+     "fim": "2026-09-30"
+    },
+    {
+     "item": "5",
+     "cest": "2100500",
+     "ncm": "8418.30.00",
+     "iva_st": "41",
+     "fim": "2026-09-30"
+    },
+    {
+     "item": "6",
+     "cest": "2100600",
+     "ncm": "8418.40.00",
+     "iva_st": "33",
+     "fim": "2026-09-30"
+    },
+    {
+     "item": "7",
+     "cest": "2100700",
+     "ncm": "8418.50",
+     "iva_st": "50",
+     "fim": "2026-09-30"
+    },
+    {
+     "item": "8",
+     "cest": "2100800",
+     "ncm": "8418.69.9",
+     "iva_st": "52",
+     "fim": "2026-09-30"
+    },
+    {
+     "item": "9",
+     "cest": "2100900",
+     "ncm": "8418.69.99",
+     "iva_st": "29",
+     "fim": "2026-09-30"
+    },
+    {
+     "item": "10",
+     "cest": "2101000",
+     "ncm": "8418.99.00",
+     "iva_st": "91",
+     "fim": "2026-09-30"
+    },
+    {
+     "item": "11",
+     "cest": "2101500",
+     "ncm": "8422.11.00 8422.90.10",
+     "iva_st": "38",
+     "fim": "2026-09-30"
+    },
+    {
+     "item": "12",
+     "cest": "2101600",
+     "ncm": "8443.31",
+     "iva_st": "22",
+     "fim": null
+    },
+    {
+     "item": "13",
+     "cest": "2101700",
+     "ncm": "8443.32",
+     "iva_st": "20",
+     "fim": null
+    },
+    {
+     "item": "14",
+     "cest": "2101800",
+     "ncm": "8443.9",
+     "iva_st": "30",
+     "fim": null
+    },
+    {
+     "item": "15",
+     "cest": "2102300",
+     "ncm": "8450.90",
+     "iva_st": "129",
+     "fim": "2027-01-31"
+    },
+    {
+     "item": "16",
+     "cest": "2102800",
+     "ncm": "8471.30",
+     "iva_st": "37",
+     "fim": null
+    },
+    {
+     "item": "17",
+     "cest": "2102900",
+     "ncm": "8471.4",
+     "iva_st": "38",
+     "fim": null
+    },
+    {
+     "item": "18",
+     "cest": "2103000",
+     "ncm": "8471.50.10",
+     "iva_st": "35",
+     "fim": null
+    },
+    {
+     "item": "19",
+     "cest": "2103100",
+     "ncm": "8471.60.5",
+     "iva_st": "48",
+     "fim": null
+    },
+    {
+     "item": "20",
+     "cest": "2103200",
+     "ncm": "8471.60.90",
+     "iva_st": "219",
+     "fim": null
+    },
+    {
+     "item": "21",
+     "cest": "2103300",
+     "ncm": "8471.70",
+     "iva_st": "39",
+     "fim": null
+    },
+    {
+     "item": "22",
+     "cest": "2103400",
+     "ncm": "8471.90",
+     "iva_st": "39",
+     "fim": null
+    },
+    {
+     "item": "23",
+     "cest": "2103500",
+     "ncm": "8473.30",
+     "iva_st": "50",
+     "fim": null
+    },
+    {
+     "item": "24",
+     "cest": "2103600",
+     "ncm": "8504.3",
+     "iva_st": "48",
+     "fim": null
+    },
+    {
+     "item": "25",
+     "cest": "2103700",
+     "ncm": "8504.40.10",
+     "iva_st": "78",
+     "fim": null
+    },
+    {
+     "item": "26",
+     "cest": "2103800",
+     "ncm": "8504.40.40",
+     "iva_st": "45",
+     "fim": null
+    },
+    {
+     "item": "27",
+     "cest": "2104500",
+     "ncm": "8516.50.00",
+     "iva_st": "33",
+     "fim": "2027-01-31"
+    },
+    {
+     "item": "28",
+     "cest": "2105200",
+     "ncm": "8517.11.00",
+     "iva_st": "43",
+     "fim": null
+    },
+    {
+     "item": "29",
+     "cest": "2105300",
+     "ncm": "8517.13.00 8517.14.3",
+     "iva_st": "58",
+     "fim": null
+    },
+    {
+     "item": "30",
+     "cest": "2105301",
+     "ncm": "8517.13.00 8517.14.31",
+     "iva_st": "43",
+     "fim": null
+    },
+    {
+     "item": "31",
+     "cest": "2105400",
+     "ncm": "8517.14",
+     "iva_st": "46",
+     "fim": null
+    },
+    {
+     "item": "32",
+     "cest": "2105500",
+     "ncm": "8517.18.30",
+     "iva_st": "63",
+     "fim": null
+    },
+    {
+     "item": "33",
+     "cest": "2105501",
+     "ncm": "8517.18.90",
+     "iva_st": "70",
+     "fim": null
+    },
+    {
+     "item": "34",
+     "cest": "2105600",
+     "ncm": "8517.62.59",
+     "iva_st": "34",
+     "fim": null
+    },
+    {
+     "item": "35",
+     "cest": "2105601",
+     "ncm": "8517.62.54 8517.62.55",
+     "iva_st": "68",
+     "fim": null
+    },
+    {
+     "item": "36",
+     "cest": "2105700",
+     "ncm": "8518",
+     "iva_st": "52",
+     "fim": null
+    },
+    {
+     "item": "37",
+     "cest": "2105800",
+     "ncm": "8519 8522 8527.1",
+     "iva_st": "55",
+     "fim": null
+    },
+    {
+     "item": "38",
+     "cest": "2105900",
+     "ncm": "8519.81.90",
+     "iva_st": "53",
+     "fim": null
+    },
+    {
+     "item": "39",
+     "cest": "2106100",
+     "ncm": "8521.90.90",
+     "iva_st": "47",
+     "fim": null
+    },
+    {
+     "item": "40",
+     "cest": "2106200",
+     "ncm": "8523.51.10",
+     "iva_st": "58",
+     "fim": null
+    },
+    {
+     "item": "41",
+     "cest": "2106300",
+     "ncm": "8523.52",
+     "iva_st": "97",
+     "fim": null
+    },
+    {
+     "item": "42",
+     "cest": "2106400",
+     "ncm": "8523.52",
+     "iva_st": "97",
+     "fim": null
+    },
+    {
+     "item": "43",
+     "cest": "2106500",
+     "ncm": "8525.89.2",
+     "iva_st": "72",
+     "fim": null
+    },
+    {
+     "item": "44",
+     "cest": "2106600",
+     "ncm": "8527.9",
+     "iva_st": "38",
+     "fim": null
+    },
+    {
+     "item": "45",
+     "cest": "2106700",
+     "ncm": "8528.49.90 8528.59.00 8528.69",
+     "iva_st": "38",
+     "fim": null
+    },
+    {
+     "item": "46",
+     "cest": "2106701",
+     "ncm": "8528.62.00",
+     "iva_st": "32",
+     "fim": null
+    },
+    {
+     "item": "47",
+     "cest": "2106800",
+     "ncm": "8528.52.00",
+     "iva_st": "33",
+     "fim": null
+    },
+    {
+     "item": "48",
+     "cest": "2106900",
+     "ncm": "8528.7",
+     "iva_st": "45",
+     "fim": null
+    },
+    {
+     "item": "49",
+     "cest": "2107000",
+     "ncm": "8528.7",
+     "iva_st": "28",
+     "fim": null
+    },
+    {
+     "item": "50",
+     "cest": "2107100",
+     "ncm": "8528.7",
+     "iva_st": "45",
+     "fim": null
+    },
+    {
+     "item": "51",
+     "cest": "2107200",
+     "ncm": "8528.7",
+     "iva_st": "45",
+     "fim": null
+    },
+    {
+     "item": "52",
+     "cest": "2107300",
+     "ncm": "8528.7",
+     "iva_st": "45",
+     "fim": null
+    },
+    {
+     "item": "53",
+     "cest": "2107400",
+     "ncm": "9006.59",
+     "iva_st": "273",
+     "fim": null
+    },
+    {
+     "item": "54",
+     "cest": "2107500",
+     "ncm": "9006.40.00",
+     "iva_st": "62",
+     "fim": null
+    },
+    {
+     "item": "55",
+     "cest": "2107600",
+     "ncm": "9018.90.50",
+     "iva_st": "132",
+     "fim": null
+    },
+    {
+     "item": "56",
+     "cest": "2107700",
+     "ncm": "9019.10.00",
+     "iva_st": "132",
+     "fim": null
+    },
+    {
+     "item": "57",
+     "cest": "2107800",
+     "ncm": "9032.89.11",
+     "iva_st": "50",
+     "fim": null
+    },
+    {
+     "item": "58",
+     "cest": "2107900",
+     "ncm": "9504.50.00",
+     "iva_st": "27",
+     "fim": null
+    },
+    {
+     "item": "59",
+     "cest": "2108000",
+     "ncm": "8517.62.1",
+     "iva_st": "133",
+     "fim": null
+    },
+    {
+     "item": "60",
+     "cest": "2108100",
+     "ncm": "8517.62.29",
+     "iva_st": "164",
+     "fim": null
+    },
+    {
+     "item": "61",
+     "cest": "2108200",
+     "ncm": "8517.62.39",
+     "iva_st": "96",
+     "fim": null
+    },
+    {
+     "item": "62",
+     "cest": "2108300",
+     "ncm": "8517.62.4",
+     "iva_st": "46",
+     "fim": null
+    },
+    {
+     "item": "63",
+     "cest": "2108400",
+     "ncm": "8517.62.62",
+     "iva_st": "189",
+     "fim": null
+    },
+    {
+     "item": "64",
+     "cest": "2108500",
+     "ncm": "8517.62.9",
+     "iva_st": "39",
+     "fim": null
+    },
+    {
+     "item": "65",
+     "cest": "2108600",
+     "ncm": "8517.71.10",
+     "iva_st": "231",
+     "fim": null
+    },
+    {
+     "item": "66",
+     "cest": "2108700",
+     "ncm": "8214.90 8510",
+     "iva_st": "42",
+     "fim": "2027-01-31"
+    },
+    {
+     "item": "67",
+     "cest": "2109200",
+     "ncm": "8415.10 8415.8",
+     "iva_st": "58",
+     "fim": null
+    },
+    {
+     "item": "68",
+     "cest": "2109300",
+     "ncm": "8415.10.11",
+     "iva_st": "41",
+     "fim": null
+    },
+    {
+     "item": "69",
+     "cest": "2109400",
+     "ncm": "8415.10.19",
+     "iva_st": "43",
+     "fim": null
+    },
+    {
+     "item": "70",
+     "cest": "2109500",
+     "ncm": "8415.10.90",
+     "iva_st": "45",
+     "fim": null
+    },
+    {
+     "item": "71",
+     "cest": "2109600",
+     "ncm": "8415.90.10",
+     "iva_st": "110",
+     "fim": null
+    },
+    {
+     "item": "72",
+     "cest": "2109700",
+     "ncm": "8415.90.20",
+     "iva_st": "110",
+     "fim": null
+    },
+    {
+     "item": "73",
+     "cest": "2109800",
+     "ncm": "8421.21.00",
+     "iva_st": "35",
+     "fim": "2027-01-31"
+    },
+    {
+     "item": "74",
+     "cest": "2110200",
+     "ncm": "8516.31.00",
+     "iva_st": "77",
+     "fim": "2027-01-31"
+    },
+    {
+     "item": "75",
+     "cest": "2110300",
+     "ncm": "8516.32.00",
+     "iva_st": "70",
+     "fim": "2027-01-31"
+    },
+    {
+     "item": "76",
+     "cest": "2110400",
+     "ncm": "8527",
+     "iva_st": "45",
+     "fim": null
+    },
+    {
+     "item": "77",
+     "cest": "2110500",
+     "ncm": "8479.60.00",
+     "iva_st": "51",
+     "fim": null
+    },
+    {
+     "item": "78",
+     "cest": "2110600",
+     "ncm": "8415.90.90",
+     "iva_st": "86",
+     "fim": null
+    },
+    {
+     "item": "79",
+     "cest": "2110700",
+     "ncm": "8525.89.1",
+     "iva_st": "65",
+     "fim": null
+    },
+    {
+     "item": "80",
+     "cest": "2110900",
+     "ncm": "8540",
+     "iva_st": "191",
+     "fim": null
+    },
+    {
+     "item": "81",
+     "cest": "2111000",
+     "ncm": "8517",
+     "iva_st": "74",
+     "fim": null
+    },
+    {
+     "item": "82",
+     "cest": "2111100",
+     "ncm": "8517",
+     "iva_st": "61",
+     "fim": null
+    },
+    {
+     "item": "83",
+     "cest": "2111200",
+     "ncm": "8529",
+     "iva_st": "114",
+     "fim": null
+    },
+    {
+     "item": "84",
+     "cest": "2111300",
+     "ncm": "8531",
+     "iva_st": "104",
+     "fim": null
+    },
+    {
+     "item": "85",
+     "cest": "2111400",
+     "ncm": "8531.10",
+     "iva_st": "102",
+     "fim": null
+    },
+    {
+     "item": "86",
+     "cest": "2111500",
+     "ncm": "8531.80.00",
+     "iva_st": "67",
+     "fim": null
+    },
+    {
+     "item": "87",
+     "cest": "2111600",
+     "ncm": "8534.00",
+     "iva_st": "114",
+     "fim": null
+    },
+    {
+     "item": "88",
+     "cest": "2111700",
+     "ncm": "8541.41.11 8541.41.21 8541.41.22",
+     "iva_st": "98",
+     "fim": null
+    },
+    {
+     "item": "89",
+     "cest": "2111800",
+     "ncm": "8543.70.92",
+     "iva_st": "104",
+     "fim": null
+    },
+    {
+     "item": "90",
+     "cest": "2111900",
+     "ncm": "9030.3",
+     "iva_st": "86",
+     "fim": null
+    },
+    {
+     "item": "91",
+     "cest": "2112000",
+     "ncm": "9030.89",
+     "iva_st": "84",
+     "fim": null
+    },
+    {
+     "item": "92",
+     "cest": "2112100",
+     "ncm": "9107.00",
+     "iva_st": "64",
+     "fim": null
+    },
+    {
+     "item": "93",
+     "cest": "2112200",
+     "ncm": "9405",
+     "iva_st": "74",
+     "fim": null
+    },
+    {
+     "item": "94",
+     "cest": "2112300",
+     "ncm": "9405.1 9405.9",
+     "iva_st": "77",
+     "fim": null
+    },
+    {
+     "item": "95",
+     "cest": "2112400",
+     "ncm": "9405.2 9405.9",
+     "iva_st": "59",
+     "fim": null
+    },
+    {
+     "item": "96",
+     "cest": "2112500",
+     "ncm": "9405.4 9405.9",
+     "iva_st": "71",
+     "fim": null
+    },
+    {
+     "item": "97",
+     "cest": "2112700",
+     "ncm": "8517.62.77",
+     "iva_st": "51",
+     "fim": null
+    }
+   ]
   }
  ]
 }
