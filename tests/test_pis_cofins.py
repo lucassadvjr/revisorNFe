@@ -218,3 +218,23 @@ def test_bebida_fria_vendida_pela_industria(cfop, cst, estado, codigo):
     assert [codigo_de(a) for a in alertas] == ([codigo] if codigo else [])
     if codigo == "PIS_COFINS_NCM_BEBIDA_FRIA":
         assert "art. 28" in alertas[0] and "varejista" in alertas[0]
+
+
+# --- Condição pela descrição (Lei 10.925/2004, art. 1º, XI, XII e XVI) ------------------------------------
+@pytest.mark.parametrize("ncm,descricao,cst,estado", [
+    ("04012010", "LEITE A PAST INTEGRAL 1L", "06", "verificado"),
+    ("04039000", "LEITE FERMENTADO YAKULT 80G", "06", "verificado"),
+    ("04039000", "DANONE IOG. C/ POLPA MORANGO", "06", "inconclusivo"),   # iogurte com ingredientes: confira
+    ("04015010", "CREME DE LEITE NESTLE 200G", "01", "verificado"),       # creme de leite fora do inciso XI
+    ("04069010", "REQUEIJAO CREMOSO DANONE 200G", "06", "verificado"),
+    ("04061010", "QJO MUSSARELA FATIADA", "06", "verificado"),
+    ("04061010", "PHILADELPHIA ORIGINAL POTE", "06", "inconclusivo"),     # cream cheese não está na lista
+    ("04061010", "PHILADELPHIA ORIGINAL POTE", "01", "verificado"),
+    ("19059090", "PaoBisnaguinha 300g", "01", "verificado"),              # não é pão comum (Ex 01)
+    ("19059090", "PAO FRANCES CONGELADO", "01", "inconclusivo"),
+    ("19059090", "PAO FRANCES CONGELADO", "06", "verificado"),
+    ("22030000", "CERV HEINEKEN LT 350ML", "02", "verificado"),           # bebida fria tributada na revenda
+])
+def test_condicao_lida_na_descricao(ncm, descricao, cst, estado):
+    item = replace(_com_cst(ncm, cst), descricao=descricao, cfop="5403")
+    assert conferir_cst_ncm(item, EMISSAO, "3")["estado"] == estado
