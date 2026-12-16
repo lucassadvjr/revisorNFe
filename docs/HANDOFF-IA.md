@@ -93,3 +93,6 @@ Na entrega, informe:
 
 ## Histórico detalhado
 Veja `CHECKPOINT.md`: decisões, fontes e pendências de cada etapa.
+
+## Lacunas do RAG
+Prompt pronto para o ChatGPT auditar o corpus: `docs/PROMPT-GPT-LACUNAS-RAG.md`.
