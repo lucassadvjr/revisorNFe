@@ -737,3 +737,23 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
   - lexical (sem embeddings), medida hoje: pass@5 79,6%, pass@1 56,5%;
   - NVIDIA + Qdrant com corte 0,37, medida em 15/12: pass@5 90,5%, pass@1 80,3%.
   - Reavaliar a NVIDIA hoje falhou: a API de embeddings não respondeu nesta nuvem.
+
+## Legislação complementar no RAG (16/12/2026)
+- Os 19 PDFs enviados pelo usuário viraram `corpus/legislacao-complementar/` com 847 trechos, gerados por `tools/importar_pdfs_corpus.py`:
+  - LC 214/2025 e LC 224/2025;
+  - Lei 10.147/2000;
+  - Convênio ICMS 142/2018;
+  - RICMS/SP, Anexo VI;
+  - Decretos 46.082/01, 51.597/07 e 63.208/18;
+  - DN SRE 1/2022;
+  - Portarias CAT 28/20 e 68/19 e SRE 9, 12, 19, 20, 27, 32, 34 e 54/26.
+- As tabelas das portarias ficaram de fora, porque já estão nos JSON de dados. Dispositivo repetido (redação antiga) mantém só a última versão.
+- Vínculo cBenef → artigo: agora aceita decreto estadual (TDD em `tests/test_vincular_decretos.py`). Passou de 294 para 298 de 315 (SP018000, SP028000, SP040100 e SP058810).
+- Qdrant: coleção `legislacao_v2` com 2088 pontos (NVIDIA, 1024 dimensões). O alias `legislacao` foi trocado para ela; a `legislacao_v1` continua no cluster para rollback. Reaproveitei o cache `rag-vetores-nvidia.jsonl`, então só os 847 trechos novos geraram embeddings.
+- Avaliação nas 294 perguntas: pass@5 90,5% (igual à v1), pass@1 79,3% (v1: 80,3%) e MRR 0,841. O corpus 70% maior não piorou a busca.
+- Pendente:
+  - conferir as URLs das portarias e da DN (seguem o padrão do portal);
+  - PDF do Decreto 63.208/18 sem o art. 1º-A (SP058830);
+  - perguntas de avaliação para IBS/CBS, Anexo VI e Convênio 142;
+  - Leis 10.485/02 e 10.833/03.
+- Nesta nuvem, a ingestão roda com um túnel pelo proxy da sessão (script auxiliar fora do repositório).
