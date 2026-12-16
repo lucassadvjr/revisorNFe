@@ -725,3 +725,15 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 
 ## Guia para outra IA
 - `docs/HANDOFF-IA.md`: divisão de trabalho (extração de dados por outra IA, lapidação pelo Claude), formatos e pendências.
+
+## Cobertura: versão atual × versão sem Qdrant/embeddings (16/12/2026)
+- Base de comparação: `585cd00`, último commit antes do RAG. Mesmas 7 notas: 5 reais anonimizadas, mais Ambev e exemplo.xml.
+- Motor determinístico: o RAG não entra na revisão. Só alimenta o parecer de IA do painel. A única diferença veio da tabela SRE 27:
+  - PMPF verificado: de 11 para 28 conferências.
+  - PMPF fora do recorte: de 45 para 26.
+  - PMPF inconclusivo: de 0 para 2.
+  - Modalidade da base ST (art. 2º, III): de 33 para 15 conferências, porque esses itens agora passam pela linha da portaria.
+- Busca de legislação, 294 perguntas:
+  - lexical (sem embeddings), medida hoje: pass@5 79,6%, pass@1 56,5%;
+  - NVIDIA + Qdrant com corte 0,37, medida em 15/12: pass@5 90,5%, pass@1 80,3%.
+  - Reavaliar a NVIDIA hoje falhou: a API de embeddings não respondeu nesta nuvem.
