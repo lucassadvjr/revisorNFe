@@ -98,4 +98,4 @@ Veja `CHECKPOINT.md`: decisões, fontes e pendências de cada etapa.
 Prompt pronto para o ChatGPT auditar o corpus: `docs/PROMPT-GPT-LACUNAS-RAG.md`.
 
 ## Auditoria de lacunas
-Lista priorizada de tarefas (dados, código, contador): `docs/AUDITORIA-GAPS.md (lista exata de coleta: docs/LISTA-COLETA-OUTRA-IA.md)`.
+Lista priorizada de tarefas (dados, código, contador): `docs/AUDITORIA-GAPS.md`. Lista exata do que baixar: `docs/LISTA-COLETA-OUTRA-IA.md`.
