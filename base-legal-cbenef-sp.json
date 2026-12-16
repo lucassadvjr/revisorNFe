@@ -3069,6 +3069,17 @@
   "uf_destinatario": "*"
  },
  {
+  "codigo": "cbenef-SP058826",
+  "cbenef": "SP058826",
+  "dispositivo": "Protocolo ICMS 35/2018 (MG e SP: ST da sucata de metais ferrosos para indústria), cláusula primeira — cBenef SP058826",
+  "url": "https://www.confaz.fazenda.gov.br/legislacao/protocolos/2018/PT035_18",
+  "resumo": "Dispositivo indicado na Tabela cBenef SP para SP058826 (Diferimento · Ooperações interestaduais realizadas entre os Estados de Minas Gerais e São Paulo, com…): Protocolo ICMS 35/2018. Confira condições e vigência no texto: Cláusula primeira Nas operações interestaduais realizadas entre os Estados de Minas Gerais e São",
+  "inicio": "2026-04-06",
+  "fim": null,
+  "uf_emitente": "SP",
+  "uf_destinatario": "*"
+ },
+ {
   "codigo": "cbenef-SP058830",
   "cbenef": "SP058830",
   "dispositivo": "Decreto SP 63.208/2018 (petróleo e gás: isenção, redução e REPETRO; vigora até 31/12/2026, art. 9º-A), art. 1-A — cBenef SP058830",

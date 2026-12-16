@@ -23,8 +23,8 @@ def test_excecao_por_faixa_e_codigo_tira_o_cest_do_acordo():
     tabela = {"ufs_mapeadas": [], "acordos": [{"ato": "P", "ufs": ["MG"], "segmentos": ["17"],
               "excecoes": ["1700102", "1701601-1701801"], "inicio": "2026-03-01", "fim": None, "fonte": FONTE}]}
     dia = date(2026, 6, 1)
-    assert acordos_st.classificar("1700102", "MG", dia, tabela)["estado"] == "nao_mapeado"
-    assert acordos_st.classificar("1701700", "MG", dia, tabela)["estado"] == "nao_mapeado"
+    assert acordos_st.classificar("1700102", "MG", dia, tabela)["estado"] == "excluido"
+    assert acordos_st.classificar("1701700", "MG", dia, tabela)["estado"] == "excluido"
     assert acordos_st.classificar("1701802", "MG", dia, tabela)["estado"] == "acordo"
 
 
@@ -40,7 +40,7 @@ def test_tabela_traz_acordo_de_alimentos_vigente(uf, ato):
     tabela = acordos_st.carregar()
     resultado = acordos_st.classificar("1704800", uf, date(2026, 11, 20), tabela)
     assert resultado["estado"] == "acordo" and ato in resultado["ato"]
-    assert acordos_st.classificar("1711700", uf, date(2026, 11, 20), tabela)["estado"] == "nao_mapeado"
+    assert acordos_st.classificar("1711700", uf, date(2026, 11, 20), tabela)["estado"] == "excluido"
     assert acordos_st.classificar("1704800", uf, date(2026, 2, 28), tabela)["estado"] == "nao_mapeado"
 
 
@@ -48,4 +48,4 @@ def test_sc_nao_exclui_17_001_02():
     """A lista de SC começa em 17.005.00; MG exclui 17.001.02."""
     tabela = acordos_st.carregar()
     assert acordos_st.classificar("1700102", "SC", date(2026, 11, 20), tabela)["estado"] == "acordo"
-    assert acordos_st.classificar("1700102", "MG", date(2026, 11, 20), tabela)["estado"] == "nao_mapeado"
+    assert acordos_st.classificar("1700102", "MG", date(2026, 11, 20), tabela)["estado"] == "excluido"

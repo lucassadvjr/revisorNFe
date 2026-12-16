@@ -797,3 +797,9 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - Importador: nesses textos a redação vigente vem antes das anteriores (PRIMEIRA_REDACAO).
 - Vinculador: "Convênio/Protocolo ICMS N/AAAA" → cláusula primeira.
 - Pendentes: Protocolo ICMS 35/2018 (SP058826) sem texto; 4 genéricos SP099xxx sem dispositivo; vigência 31/12/2026 de 51.624, 62.647 e 63.208.
+
+## 2026-12-16 — Coleta G2/G12/cBenef (outra IA)
+- Corpus: Protocolos ICMS 35/2018, 108/2013 e 28/2009 (redações de 2026), Leis 13.097/2015, 10.925/2004 e 10.865/2004, Decreto 8.442/2015, IN RFB 2.121/2022.
+- cBenef: 311/315 (faltam só os 4 genéricos SP099xxx).
+- acordos_st: novo estado `excluido` (CEST nas exceções expressas do protocolo) → alerta diz que a loja recolhe na entrada (art. 426-A). Lote loja 1: 128 de 134 alertas de ST com essa resposta. Exceções da tabela conferidas com o texto oficial dos Prot. 108/13 e 28/09: iguais.
+- Não usados: Anexo VI do RICMS (tabela antiga, não permite declarar PR/MG completas); "ncm tablea.pdf" (sem fonte oficial nem vigência); Conv. 142 e LC 214 já estavam no corpus — as tabelas de anexos (CEST, LC 214) ficam para a estruturação de dados.

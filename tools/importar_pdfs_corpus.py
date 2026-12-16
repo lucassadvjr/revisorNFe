@@ -38,6 +38,15 @@ DOCS = {
     "Portaria SRE 20 de 2026": ("Portaria-SRE-20-2026", "Portaria SRE 20/2026 (exclusões da ST)", SEFAZ + "Portaria-SRE-20-de-2026.aspx", "2026-08-01", None, "SP", ART, False),
     "Portaria SRE 34 de 2026": ("Portaria-SRE-34-2026", "Portaria SRE 34/2026 (exclusões da ST)", SEFAZ + "Portaria-SRE-34-de-2026.aspx", "2026-10-01", None, "SP", ART, False),
     "Portaria SRE 54 de 2026": ("Portaria-SRE-54-2026", "Portaria SRE 54/2026 (exclusões da ST a partir de 01/04/2027)", SEFAZ + "Portaria-SRE-54-de-2026.aspx", "2027-04-01", None, "SP", ART, False),
+    # Coleta G2/G12 (16/12/2026): PIS/COFINS e protocolos de ST SP–PR, SP–MG.
+    "Protocolo ICMS 35-2018": ("Prot-ICMS-35-2018", "Protocolo ICMS 35/2018 (MG e SP: ST da sucata de metais ferrosos para indústria)", "https://www.confaz.fazenda.gov.br/legislacao/protocolos/2018/PT035_18", "2018-09-01", None, "*", r"^Cláusula\s+([a-zçéá]+(?:\s+(?:primeira|segunda|terceira|quarta|quinta|sexta|sétima|oitava|nona))?(?:-[A-Z])?)", False),
+    "Protocolo ICMS 108-2013": ("Prot-ICMS-108-2013", "Protocolo ICMS 108/2013 (PR e SP: ST de produtos alimentícios do Anexo XVII; redação do Prot. ICMS 10/2026)", "https://www.confaz.fazenda.gov.br/legislacao/protocolos/2013/PT108_13", "2026-03-01", None, "SP", r"^Cláusula\s+([a-zçéá]+(?:\s+(?:primeira|segunda|terceira|quarta|quinta|sexta|sétima|oitava|nona))?(?:-[A-Z])?)", False),
+    "Protocolo ICMS 28-2009": ("Prot-ICMS-28-2009", "Protocolo ICMS 28/2009 (MG e SP: ST de produtos alimentícios do Anexo XVII; redação do Prot. ICMS 8/2026)", "https://www.confaz.fazenda.gov.br/legislacao/protocolos/2009/PT028_09", "2026-03-01", None, "SP", r"^Cláusula\s+([a-zçéá]+(?:\s+(?:primeira|segunda|terceira|quarta|quinta|sexta|sétima|oitava|nona))?(?:-[A-Z])?)", False),
+    "Lei 13097-2015": ("Lei-13097-2015", "Lei 13.097/2015 (PIS/COFINS e IPI das bebidas frias, arts. 14 a 36, entre outros temas)", PLANALTO + "_ato2015-2018/2015/lei/l13097.htm", "2015-05-01", None, "*", ART, False),
+    "Decreto 8442-2015": ("Decreto-8442-2015", "Decreto 8.442/2015 (regulamenta PIS/COFINS e IPI das bebidas frias)", PLANALTO + "_ato2015-2018/2015/decreto/d8442.htm", "2015-05-01", None, "*", ART, False),
+    "Lei 10925-2004": ("Lei-10925-2004", "Lei 10.925/2004 (PIS/COFINS: alíquota zero de insumos e alimentos, art. 1º)", PLANALTO + "_ato2004-2006/2004/lei/l10.925.htm", "2004-07-26", None, "*", ART, False),
+    "Lei 10865-2004": ("Lei-10865-2004", "Lei 10.865/2004 (PIS/COFINS-Importação; alíquota zero do art. 28)", PLANALTO + "_ato2004-2006/2004/lei/l10.865.htm", "2004-05-01", None, "*", ART, False),
+    "IN RFB 2121-2022": ("IN-RFB-2121-2022", "IN RFB 2.121/2022 (consolidação PIS/COFINS; conferir início dos efeitos)", "https://normas.receita.fazenda.gov.br/sijut2consulta/link.action?idAto=127905", "2022-12-20", None, "*", ART, False),
     # G11 (cBenef sem vínculo): textos da Sefaz, que trazem a redação vigente ANTES das anteriores.
     "Decreto 51608 de 2007": ("Decreto-SP-51608-2007", "Decreto SP 51.608/2007 (diferimento: máquinas e implementos agrícolas)", SEFAZ + "dec51608.aspx", "2007-02-01", None, "SP", ART, False),
     "Decreto 51624 de 2007": ("Decreto-SP-51624-2007", "Decreto SP 51.624/2007 (informática: regime especial e redução, arts. 1º e 1º-A até 31/12/2026)", SEFAZ + "dec51624.aspx", "2007-02-01", "2026-12-31", "SP", ART, False),
@@ -56,7 +65,8 @@ DOCS = {
 PRIMEIRA_REDACAO = {
     "Decreto 51608 de 2007", "Decreto 51624 de 2007", "Decreto 53051 de 2008", "Decreto 54904 de 2009", "Decreto 55901 de 2010",
     "Decreto 58977 de 2013", "Decreto 59302 de 2013", "Decreto 62647 de 2017", "Decreto 63208 de 2018",
-    "RICMS - Anexo VIII - Artigo 1º ao 5º", "RICMS - Anexo XIX - Artigo 7º ao 10", "Convênio ICMS 36-2016"}
+    "RICMS - Anexo VIII - Artigo 1º ao 5º", "RICMS - Anexo XIX - Artigo 7º ao 10", "Convênio ICMS 36-2016",
+    "Protocolo ICMS 35-2018", "Protocolo ICMS 108-2013", "Protocolo ICMS 28-2009"}
 _LIXO = re.compile(r"^(\d{2}/\d{2}/\d{4}, \d{2}:\d{2}.*|https?://\S+|\d+/\d+|Ficha informativa|A)$")
 
 

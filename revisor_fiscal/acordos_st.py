@@ -101,18 +101,29 @@ def _excluido(cest: str, excecoes) -> bool:
 
 
 def classificar(cest: str | None, uf_origem: str, emissao: date | None, tabela: dict | None = None) -> dict[str, str]:
-    """Estado do acordo de ST entre a UF de origem e SP para o CEST na data da emissão."""
+    """Estado do acordo de ST entre a UF de origem e SP para o CEST na data da emissão.
+
+    Estados: ``acordo``, ``excluido`` (CEST nas exceções expressas do acordo), ``sem_acordo`` e ``nao_mapeado``.
+    """
     tabela = carregar() if tabela is None else tabela
     cest = "".join(c for c in (cest or "") if c.isdigit())
     if len(cest) != 7 or emissao is None:
         return {"estado": "nao_mapeado", "motivo": "CEST ou data de emissão ausente."}
+    excluido_por = None
     for acordo in tabela.get("acordos", []):
         vigente = (date.fromisoformat(acordo["inicio"]) <= emissao
                    and (not acordo.get("fim") or emissao <= date.fromisoformat(acordo["fim"])))
-        alcanca = ((cest in acordo.get("cest", ()) or cest[:2] in acordo.get("segmentos", ()))
-                   and not _excluido(cest, acordo.get("excecoes", ())))
-        if vigente and alcanca and uf_origem in acordo["ufs"]:
+        if not vigente or uf_origem not in acordo["ufs"]:
+            continue
+        no_segmento = cest in acordo.get("cest", ()) or cest[:2] in acordo.get("segmentos", ())
+        if no_segmento and not _excluido(cest, acordo.get("excecoes", ())):
             return {"estado": "acordo", "ato": acordo["ato"], "fonte": acordo["fonte"]}
+        if no_segmento and excluido_por is None:
+            excluido_por = acordo
+    if excluido_por is not None:
+        # O protocolo exclui o CEST expressamente: a retenção não cabe ao remetente (outro acordo da UF pode alcançá-lo,
+        # por isso só vale depois de percorrer todos). Pendente: segmentos de PR/MG fora do 17 ainda não mapeados.
+        return {"estado": "excluido", "ato": excluido_por["ato"], "fonte": excluido_por["fonte"]}
     if uf_origem in tabela.get("ufs_mapeadas", []):
         return {"estado": "sem_acordo", "consultado_em": str(tabela.get("consultado_em") or "data não informada")}
     return {"estado": "nao_mapeado", "motivo": f"A tabela de acordos de ST não mapeia {uf_origem}."}

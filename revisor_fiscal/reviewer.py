@@ -509,6 +509,10 @@ def _conferir_interestadual(nota: Nota, item: Item, t: _Trabalho) -> dict | None
                        "convênio ou protocolo com SP para este item: se a mercadoria estiver na ST em SP, o "
                        "recolhimento cabe à loja na entrada (RICMS/SP, art. 426-A)."
                        if acordo["estado"] == "sem_acordo" else
+                       f" O CEST está excluído expressamente do {acordo['ato']}: a retenção não cabia ao fornecedor. "
+                       "Se a mercadoria estiver na ST em SP, o recolhimento cabe à loja na entrada (RICMS/SP, art. 426-A). "
+                       + acordo["fonte"]
+                       if acordo["estado"] == "excluido" else
                        f" {acordo['motivo']} Com convênio ou protocolo, a retenção cabia ao fornecedor: "
                        "peça a NF complementar. Sem acordo, a loja recolhe na entrada (RICMS/SP, art. 426-A).")
             t.alertas.append(

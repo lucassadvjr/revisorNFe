@@ -70,7 +70,7 @@ enviados pelo usuário em 16/12/2026 (texto extraído com `pdftotext`). Total: 8
 
 Gerado por `python -m revisor_fiscal.rag.vincular_cbenef`: cada código é ligado ao artigo que a **própria Tabela
 cBenef SP** (v20260901) indica no campo `dispositivo` ("Artigo 9 do Anexo I do RICMS", "Artigo 313-Z20 do RICMS"),
-desde que o artigo esteja no corpus. Resultado: **310 de 315**, com decretos estaduais, convênios e protocolos ICMS, que apontam para o art. 1º (ou a cláusula primeira) quando citados inteiros. Faltam o Protocolo ICMS 35/2018 (SP058826; texto ainda não coletado) e os 4 genéricos SP099xxx, que não têm dispositivo próprio (decisão judicial, remessa entre estabelecimentos, Nota Fiscal Fácil, NF sem destaque por exigência legal). Pendente: SP029000 cita o Decreto 51.624/07 inteiro e cai no art. 1º, mas a redução de base está no art. 1º-A; os vínculos não carregam a vigência (51.624, 62.647 e 63.208 vigoram até 31/12/2026). Conferência: os
+desde que o artigo esteja no corpus. Resultado: **311 de 315**, com decretos estaduais, convênios e protocolos ICMS, que apontam para o art. 1º (ou a cláusula primeira) quando citados inteiros. Faltam só os 4 genéricos SP099xxx, que não têm dispositivo próprio (decisão judicial, remessa entre estabelecimentos, Nota Fiscal Fácil, NF sem destaque por exigência legal). Pendente: SP029000 cita o Decreto 51.624/07 inteiro e cai no art. 1º, mas a redução de base está no art. 1º-A; os vínculos não carregam a vigência (51.624, 62.647 e 63.208 vigoram até 31/12/2026). Conferência: os
 142 vínculos feitos antes pelo título do artigo coincidem todos com o dispositivo da tabela. O painel importa o
 arquivo na base legal exata ao iniciar; o item que declara o cBenef recebe o artigo.
 
