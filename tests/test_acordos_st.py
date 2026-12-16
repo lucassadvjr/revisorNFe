@@ -161,8 +161,12 @@ def test_orientacao_de_entrada_mostra_vencimento_ou_pendencia(tmp_path, monkeypa
                         "cst": "00", "origem": "0", "aliquota": "12.00", "v_prod": "1000.00",
                         "base_icms": "1000.00", "valor_icms": "120.00", "q_com": "1", "u_com": "PC"}]}
     try:
+        # Sem prazo especial configurado: RPA recolhe na entrada no território paulista (art. 426-A, § 4º, 1).
         sem_prazo = orientar_entrada(dados)["itens"][0]
-        assert any("não configurado" in d for d in sem_prazo["detalhes"])
+        venc = sem_prazo["st_entrada"]["vencimento"]
+        assert venc["data"] == "2026-12-15" and "426-A, § 4º, 1" in venc["fonte"]
+        assert any("na entrada da mercadoria no território paulista" in d for d in sem_prazo["detalhes"])
+        assert all("não configurado" not in d for d in sem_prazo["detalhes"])
         monkeypatch.setattr("revisor_fiscal.entrada.vencimento_entrada",
                             lambda referencia: acordos_st.vencimento_entrada(referencia, TABELA))
         item = orientar_entrada(dados)["itens"][0]
