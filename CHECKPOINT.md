@@ -684,3 +684,15 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
   - os 63 IVAs comparáveis são iguais aos da extração em texto;
   - os 7 CEST revogados pela SRE-52/26 batem com `st-exclusoes-sp.json`.
 - Entrada: quando a ST vem da portaria, o motivo do CFOP 2.403 e o aviso de compra interna citam a portaria, e não a tabela da loja.
+
+## Conferência do catálogo de exclusões com a CAT 68 consolidada (16/12/2026)
+
+- O texto consolidado da CAT 68/19 foi colado pelo usuário, com as alterações até a SRE-54/26. Comparei as revogações de 2026 com `st-exclusoes-sp.json`:
+  - SRE 64/25, SRE 9/26, SRE 19/26, SRE 34/26, SRE 52/26 e SRE 54/26: tudo coberto, com uma exceção.
+  - A exceção é o **Anexo IV (sorvetes; CEST 23.001.00 e 23.002.00)**, revogado pela SRE 9/26 a partir de 01/07/2026. Foi acrescentado.
+- Decisão do usuário (16/12/2026): considerar só as portarias vigentes nos 2 meses anteriores à data de uso. As tabelas históricas de IVA (SRE 43/23, SRE 59/23) e as revogações antigas (CAT-57/21 e anteriores) ficam fora do escopo.
+- Ainda na ST depois de 01/04/2027, sem base de cálculo oficial no revisor:
+  - Anexo III: refrigerantes, cervejas, chope e xaropes. A base é por pesquisa de preços (portaria específica, não enviada).
+  - Anexo I: fumo.
+  - Anexo II: cimento.
+  - Anexos V e VI: veículos.

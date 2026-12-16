@@ -635,6 +635,16 @@
       "ato": "Portaria SRE 54/2026",
       "trecho": "itens 13, 13.1, 13.2 e 15 do Anexo III da Portaria CAT 68/2019 (bebidas energéticas e hidroeletrolíticas; CEST conferido no texto consolidado da Portaria CAT 68/2019)",
       "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-54-de-2026.aspx"
+    },
+    {
+      "cest": [
+        "2300100",
+        "2300200"
+      ],
+      "inicio": "2026-07-01",
+      "ato": "Portaria SRE 9/2026",
+      "trecho": "Anexo IV da Portaria CAT 68/2019 (sorvete e preparado para fabricação de sorvete em máquina), revogado por inteiro",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
     }
   ]
 }
