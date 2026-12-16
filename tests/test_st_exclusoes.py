@@ -65,3 +65,12 @@ def test_motor_completo_aponta_a_exclusao_no_xml_de_exemplo(tmp_path):
     saida = json.loads(subprocess.run([sys.executable, str(raiz / "main.py"), "--real", "--xml", str(arquivo)],
                                       capture_output=True, text=True, check=True).stdout)
     assert any("17.055.00 excluído da substituição tributária em SP desde 01/04/2027" in a for a in saida["alertas"])
+
+
+@pytest.mark.parametrize("cest", ["0301300", "0301301", "0301302", "0301500"])
+def test_energeticos_e_isotonicos_saem_da_st_em_abril_de_2027(cest):
+    """SRE 54/2026, art. 1º, I, a: itens 13, 13.1, 13.2 e 15 do Anexo III (CEST conferido na CAT 68 consolidada)."""
+    bebida = replace(MARGARINA, ncm="22029900", cest=cest)
+    assert conferir_exclusao_st(_nota(date(2027, 3, 31)), bebida) == []
+    [mensagem] = conferir_exclusao_st(_nota(date(2027, 4, 1)), bebida)
+    assert "Portaria SRE 54/2026" in mensagem and "Anexo III" in mensagem
