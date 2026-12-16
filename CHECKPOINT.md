@@ -696,3 +696,15 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
   - Anexo I: fumo.
   - Anexo II: cimento.
   - Anexos V e VI: veículos.
+
+## Prazo do ICMS-ST na entrada: RICMS Anexo IV e art. 277, § 4º (16/12/2026)
+
+- Anexo IV (arts. 1º a 3º), PDF enviado pelo usuário: define os CPR por CNAE.
+  - Para o imposto **retido** por ST, o art. 3º, § 1º, manda usar o CPR 1200 (dia 20 do mês seguinte).
+  - O anexo **não** fixa o prazo do art. 426-A (recolhimento pelo destinatário na entrada), e o texto do 426-A não está no corpus.
+  - Por isso, `acordos-st-sp.json > prazos.entrada_426a` continua sem dia, e o regime normal segue com "prazo não configurado".
+- Simples Nacional: o art. 277, § 4º, 2 (corpus, Livro II) afasta a antecipação do 426-A e manda recolher em GARE até o último dia do segundo mês subsequente ao das entradas.
+  - Implementado em `acordos_st.vencimento_entrada_simples`, usando a emissão como aproximação da entrada.
+- Pendente:
+  - Texto do art. 426-A, para o prazo do regime normal.
+  - Ajustar o texto de `st_na_entrada`, que ainda cita "recolhimento pelo art. 426-A" para o Simples.

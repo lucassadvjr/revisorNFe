@@ -131,3 +131,18 @@ def vencimento_entrada(referencia: date | None, tabela: dict | None = None) -> d
     dia = min(int(prazo["dia_mes_seguinte"]), calendar.monthrange(ano, mes)[1])
     return {"data": date(ano, mes, dia).isoformat(), "regra": f"dia {prazo['dia_mes_seguinte']} do mês seguinte",
             "base": str(prazo.get("base") or "emissão"), "fonte": prazo["fonte"]}
+
+
+FONTE_SIMPLES_ENTRADA = ("RICMS/SP, art. 277, § 4º, item 2 (Decreto 59.967/2013): "
+                         "https://legislacao.fazenda.sp.gov.br/Paginas/art277.aspx")
+
+
+def vencimento_entrada_simples(referencia: date | None) -> dict[str, str] | None:
+    """Simples Nacional: sem a antecipação do art. 426-A, o ICMS-ST das entradas vai em GARE até o último dia do
+    segundo mês subsequente ao das entradas (RICMS/SP, art. 277, § 4º, 2). A data de referência aproxima a entrada."""
+    if referencia is None:
+        return None
+    ano, mes = referencia.year + (referencia.month + 1) // 12, (referencia.month + 1) % 12 + 1
+    return {"data": date(ano, mes, calendar.monthrange(ano, mes)[1]).isoformat(),
+            "regra": "último dia do segundo mês subsequente ao das entradas", "base": "emissão",
+            "fonte": FONTE_SIMPLES_ENTRADA}
