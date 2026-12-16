@@ -80,7 +80,7 @@ def test_pmpf_janela_e_modalidade():
     item = nota.itens[0]
     assert conferir_pmpf(replace(nota, emissao=date(2026, 7, 1)), item)["estado"] == "divergente"
     assert conferir_pmpf(replace(nota, emissao=date(2026, 12, 31)), item)["estado"] == "divergente"
-    assert "sem cobertura" in conferir_pmpf(replace(nota, emissao=date(2027, 1, 1)), item)["motivo"]
+    assert "art. 2º, IV" in conferir_pmpf(replace(nota, emissao=date(2027, 1, 1)), item)["motivo"]
     assert conferir_pmpf(nota, replace(item, modalidade_base_st="4")) is None
 
 

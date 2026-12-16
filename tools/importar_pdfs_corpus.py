@@ -32,7 +32,7 @@ DOCS = {
     "Portaria CAT 28 de 2020": ("Portaria-CAT-28-2020", "Portaria CAT 28/2020 (estoque na exclusão ou inclusão na ST)", SEFAZ + "Portaria-CAT-28-de-2020.aspx", "2020-03-20", None, "SP", ART, False),
     "Portaria CAT 68 de 2019": ("Portaria-CAT-68-2019", "Portaria CAT 68/2019 (mercadorias sujeitas à ST em SP)", SEFAZ + "Portaria-CAT-68-de-2019.aspx", "2020-01-01", None, "SP", ART, True),
     "Portaria SRE 12 de 2026": ("Portaria-SRE-12-2026", "Portaria SRE 12/2026 (IVA-ST: produtos alimentícios)", SEFAZ + "Portaria-SRE-12-de-2026.aspx", "2026-05-01", "2027-03-31", "SP", ART, True),
-    "Portaria SRE 27 de 2026": ("Portaria-SRE-27-2026", "Portaria SRE 27/2026 (base da ST: bebidas)", SEFAZ + "Portaria-SRE-27-de-2026.aspx", "2026-07-01", "2026-12-31", "SP", ART, True),
+    "Portaria SRE 27 de 2026": ("Portaria-SRE-27-2026", "Portaria SRE 27/2026 (base da ST: bebidas; preços do Cap. I até 31/12/2026, art. 2º segue vigente)", SEFAZ + "Portaria-SRE-27-de-2026.aspx", "2026-07-01", None, "SP", ART, True),
     "Portaria SRE 32 de 2026": ("Portaria-SRE-32-2026", "Portaria SRE 32/2026 (IVA-ST: eletrônicos)", SEFAZ + "Portaria-SRE-32-de-2026.aspx", "2026-08-01", "2027-03-31", "SP", ART, True),
     "Portaria SRE 9 de 2026": ("Portaria-SRE-9-2026", "Portaria SRE 9/2026 (exclusões da ST)", SEFAZ + "Portaria-SRE-9-de-2026.aspx", "2026-07-01", None, "SP", ART, False),
     "Portaria SRE 19 de 2026": ("Portaria-SRE-19-2026", "Portaria SRE 19/2026 (exclusões da ST)", SEFAZ + "Portaria-SRE-19-de-2026.aspx", "2026-08-01", None, "SP", ART, False),

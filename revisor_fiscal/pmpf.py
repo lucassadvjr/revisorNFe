@@ -13,6 +13,7 @@ from .validators import validar_grupo_icms
 FONTE = "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-27-de-2026.aspx"
 ATO = "Portaria SRE 27/2026, art. 1º, Anexo I, Capítulo I, Tabela 1"
 ATO_IVA = "Portaria SRE 27/2026, art. 2º, III, e Anexo I, Capítulo II, art. 1º, I, a"
+ATO_CONTINGENCIA = "Portaria SRE 27/2026, art. 2º, IV, e Capítulo II dos Anexos I a III"
 INICIO = date(2026, 7, 1)
 FIM = date(2026, 12, 31)
 VERSAO = "2026-11-30"
@@ -135,8 +136,17 @@ def _linha_da_tabela_completa(item: Item, emissao: date) -> ReferenciaUnidade | 
                              item.ncm or "", linha["embalagem"], volume, volume, (linha["marca"],), linha["preco"])
 
 
-def _iva_referencia(item: Item) -> tuple[Decimal, str]:
-    """IVA-ST da saída de indústria/atacado do Capítulo II do anexo da linha (refrigerante 66% como padrão)."""
+def _iva_referencia(item: Item, contingencia: bool = False) -> tuple[Decimal, str]:
+    """IVA-ST da saída de indústria/atacado do Capítulo II do anexo da linha (refrigerante 66% como padrão).
+
+    Na contingência de 2027 (art. 2º, IV) não há linha de preço: o anexo sai do NCM (2203.00.00 → Anexo III).
+    """
+    if contingencia:
+        anexo = "III" if item.ncm == "22030000" else "I"
+        base = 140 if anexo == "III" else 66
+        iva = carregar_precos()["iva_st"]["III"]["saida_industria_atacado"]["cerveja_cerveja_sem_alcool_chope"] \
+            if anexo == "III" else carregar_precos()["iva_st"]["I"]["saida_industria_atacado"]["refrigerantes"]
+        return Decimal(iva or base), ATO_CONTINGENCIA + f" (Anexo {anexo})"
     ref = _linha_unidade(item)
     anexo = ref.tabela.split(",")[0].removeprefix("Anexo ") if ref else "I"
     if anexo == "III":
@@ -191,6 +201,12 @@ def _referencia_operacao(nota: Nota, item: Item) -> dict[str, str]:
         return {**dados, "motivo": "O grupo ICMS deve indicar retenção de ST na operação atual."}
     if item.ncm not in {"22021000", "22030000"}:
         return {**dados, "motivo": "NCM fora do recorte local de refrigerantes e cervejas.", "fora_recorte": "sim"}
+    if nota.emissao is not None and nota.emissao > FIM:
+        # Pendente: se sair portaria com nova pesquisa de preços para 2027, ela substitui esta contingência.
+        return {**dados, "contingencia": "sim", "ato": ATO_CONTINGENCIA, "fonte": FONTE, "motivo": (
+            "A partir de 01/01/2027, sem nova portaria de preços, a base da ST de bebidas é o preço praticado + encargos "
+            "+ IVA-ST do Capítulo II (Portaria SRE 27/2026, art. 2º, IV). Base por preço tabelado ou pauta pede "
+            "conferência; confirme se saiu nova pauta.")}
     if nota.emissao is None or not INICIO <= nota.emissao <= FIM:
         return {**dados, "motivo": "Edição local sem cobertura para a data de emissão.", "fora_recorte": "sim"}
     if _linha_unidade(item, nota.emissao) is not None or item.ncm == "22030000":
@@ -267,20 +283,23 @@ def conferir_pmpf(nota: Nota, item: Item) -> dict[str, str] | None:
 
 
 def conferir_iva_refrigerante(nota: Nota, item: Item, atividade: str) -> dict[str, str]:
-    """Compara o IVA declarado ao percentual de referência na hipótese do art. 2º, III."""
+    """Compara o IVA declarado ao percentual de referência na hipótese do art. 2º, III (ou IV, a partir de 2027)."""
     if item.modalidade_base_st != "4":
         return {"estado": "inconclusivo", "motivo": "Modalidade de MVA não declarada no XML."}
     dados = {"estado": "inconclusivo", **_referencia_operacao(nota, item)}
+    contingencia = dados.pop("contingencia", None) == "sim"
+    if contingencia:
+        dados.pop("motivo")
     if "motivo" in dados:
         return dados
     if atividade not in {"fabricante", "atacadista"} or nota.ind_final != "0":
         return {**dados, "motivo": "Confirme a atividade efetiva do substituto e a saída para revenda."}
-    if Decimal(dados["valor_operacao"]) < Decimal(dados["limite_operacao"]):
+    if not contingencia and Decimal(dados["valor_operacao"]) < Decimal(dados["limite_operacao"]):
         return {**dados, "motivo": "O valor fica abaixo de 90% da referência. Confira se outra hipótese autoriza o IVA-ST."}
     margem = _decimal(item.mva_st, 4)
     if margem is None or margem > 999:
         return {**dados, "motivo": "pMVAST ausente ou inválido no XML."}
-    referencia, ato_iva = _iva_referencia(item)
+    referencia, ato_iva = _iva_referencia(item, contingencia)
     return {**dados, "estado": "verificado" if margem == referencia else "divergente",
             "ato_iva": ato_iva, "margem_xml": item.mva_st, "margem_referencia": f"{referencia:.2f}",
             "atividade_declarada": atividade}

@@ -785,3 +785,9 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - Lote da loja 1, com Lucro Real: os alertas de IBS/CBS caíram de 1639 para 398 (o total de alertas foi de 5085 para 3844). Nenhuma divergência nova: todas as reduções declaradas pelos fornecedores batem com a tabela oficial.
 - Os 398 restantes são de mérito: o enquadramento do produto no art. 125 e no Anexo I da LC 214 (200003, cesta).
 - Pendente: atualizar a tabela a cada nova migração da calculadora; ajustes e redutores ainda não são usados.
+
+## 2026-12-16 — Entrega G1 (outra IA) integrada
+- Nenhum ato de 2027 publicado até 16/12/2026 (G1 segue aberto; reconsultar na virada do ano).
+- vigencias.json: textos `pendente` de cesta_art3/art39 atualizados.
+- Corpus: Capítulo II dos Anexos I–III da Portaria SRE 27/2026 (IVA-ST), vigência aberta; Portaria SRE 27 sem fim (art. 2º segue vigente). 2091 trechos.
+- pmpf: contingência de 2027 (art. 2º, IV) — preço tabelado vira inconclusivo pedindo conferência; IVA-ST 66%/140% conferido sem a regra dos 90%.
