@@ -28,7 +28,9 @@ from dataclasses import asdict, dataclass, field
 
 from .catalogs import BENEFICIOS_SP, NCM_CEST, Beneficio
 from .cbenef import Edicao
-from .cbenef_go import carregar as carregar_cbenef_go, validar_cbenef_go
+from .cbenef_go import (
+    alertas_deson_go, alertas_protege_go, carregar as carregar_cbenef_go, erros_deson_go, validar_cbenef_go,
+)
 from .cest import CatalogoCEST
 from .llm_analyzer import Analisador, AnalisadorSimulado
 from .cadastro import Contexto
@@ -230,10 +232,15 @@ def revisar(
             + validar_regime(item, regime_emitente, nota.crt)
             + (validar_cbenef(item, nota.uf_emitente, nota.emissao, catalogo,
                               exigir_ausente=destino_sp) if nota.uf_emitente == "SP" else [])
-            + (validar_cbenef_go(item, nota.emissao, nota.crt, tabela_go) if nota.uf_emitente == "GO" else [])
+            + (validar_cbenef_go(item, nota.emissao, nota.crt, tabela_go)
+               + erros_deson_go(item, nota.emissao, nota.crt, nota.finalidade_nfe, tabela_go)
+               if nota.uf_emitente == "GO" else [])
             + (validar_st(item) if demonstracao else validar_cfop(item))
         )
         alertas = alertas_item(item, nota.uf_emitente, nota.emissao, catalogo_ncm_cest, catalogo) if destino_sp else []
+        if nota.uf_emitente == "GO":
+            alertas.extend(alertas_deson_go(item, nota.emissao, nota.crt, nota.finalidade_nfe, tabela_go)
+                           + alertas_protege_go(item, nota.emissao, tabela_go))
         if not destino_sp and nota.uf_emitente == "SP" and item.cbenef:
             alertas.extend(
                 alerta for alerta in alertas_item(item, nota.uf_emitente, nota.emissao, {}, catalogo)

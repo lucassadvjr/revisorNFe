@@ -96,3 +96,12 @@ def test_protege_por_dispositivo_e_vigencia():
     assert exigencia_protege("RCTE, Anexo IX, Art 11, Inciso LXXIX", date(2025, 1, 10)) is None
     assert exigencia_protege("RCTE, Anexo IX, Art 8º, Inciso XXXIII", EMISSAO) is None
     assert exigencia_protege("RCTE, Art 79, Inciso I, alínea \"a\"", EMISSAO) is None
+
+
+def test_revisao_go_aponta_deson_ausente_e_avisa_protege():
+    nota = ler_nfe(RAIZ / "exemplo.xml")
+    item = replace(nota.itens[0], cst="20", grupo_icms="ICMS20", cbenef="GO821005", aliquota="12.00",
+                   reducao="50.00", cfop="6102", v_icms_deson=None)
+    resultado = revisar(replace(nota, uf_emitente="GO", crt="3", itens=(item,)), Regime.NORMAL, Regime.LUCRO_REAL)
+    assert any("vICMSDeson ausente" in e for e in resultado.erros)
+    assert any("PROTEGE GOIÁS" in a and "15%" in a for a in resultado.alertas)

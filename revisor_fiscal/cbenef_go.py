@@ -6,7 +6,9 @@ Pendente: conferir o dispositivo do RCTE (Anexo IX) de cada código; a coleta n�
 o RCTE integral nem o Anexo IX, então a regra confere só código, CST e vigência.
 """
 import json
+import re
 from datetime import date
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 
 from .models import Item
@@ -46,3 +48,112 @@ def validar_cbenef_go(item: Item, emissao: date, crt: str | None, tabela: dict) 
     if cst and cst not in dados["csts"]:
         erros.append(f"cBenef {codigo} incompatível com CST {cst} na tabela goiana ({', '.join(dados['csts'])}).")
     return erros
+
+
+# --- vICMSDeson (IN 1.563/2023-GSE, arts. 1º a 6º, efeitos desde 01/07/2023) ---
+INICIO_DESON = date(2023, 7, 1)
+CST_ISENCAO, CST_REDUCAO = {"40"}, {"20", "70"}
+ORIGENS_4 = {"1", "2", "3", "8"}  # RSF 13/2012
+
+
+def _dec(valor: str | None) -> Decimal | None:
+    try:
+        numero = Decimal(valor) if valor not in (None, "") else None
+    except InvalidOperation:
+        return None
+    return numero if numero is not None and numero.is_finite() else None
+
+
+def _exige_deson(item: Item, emissao: date, crt: str | None, finalidade: str | None, tabela: dict) -> bool:
+    return (emissao >= INICIO_DESON and crt not in tabela["dispensa"]["crts"] and finalidade != "4"
+            and (item.cbenef or "").startswith("GO") and item.cst in CST_ISENCAO | CST_REDUCAO)
+
+
+def erros_deson_go(item: Item, emissao: date, crt: str | None, finalidade: str | None, tabela: dict) -> list[str]:
+    """Isenção e redução com cBenef goiano exigem vICMSDeson (IN 1.563/2023, arts. 3º a 5º).
+
+    Dispensas: Simples Nacional (art. 1º par. único), devolução e não incidência (art. 6º).
+    """
+    if not _exige_deson(item, emissao, crt, finalidade, tabela):
+        return []
+    valor = _dec(item.v_icms_deson)
+    if valor is None or valor <= 0:
+        return [f"vICMSDeson ausente para cBenef {item.cbenef} com CST {item.cst} (IN 1.563/2023-GSE, arts. 3º e 4º)."]
+    return []
+
+
+def deson_esperado(item: Item) -> Decimal | None:
+    """Fórmula da IN 1.563/2023 para operação interestadual; None quando faltar dado.
+
+    Preço NF = vProd + vFrete + vSeg + vOutro - vDesc. Pendente: IPI "quando cabível" e
+    AlíqN de operação interna goiana (com adicional do PROTEGE), fora do escopo destinatária SP.
+    """
+    preco = _dec(item.v_prod)
+    if preco is None or not item.cfop.startswith("6"):
+        return None
+    for campo, sinal in ((item.v_frete, 1), (item.v_seg, 1), (item.v_outro, 1), (item.v_desc, -1)):
+        preco += sinal * (_dec(campo) or 0)
+    if item.cst in CST_ISENCAO:
+        aliq = Decimal("0.04") if item.origem in ORIGENS_4 else Decimal("0.12")
+        valor = preco / (1 - aliq) * aliq
+    else:
+        aliq, red = _dec(item.aliquota), _dec(item.reducao)
+        if aliq is None or red is None:
+            return None
+        aliq, red = aliq / 100, red / 100
+        valor = preco * (1 - aliq * (1 - red)) / (1 - aliq) - preco
+    return valor.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def alertas_deson_go(item: Item, emissao: date, crt: str | None, finalidade: str | None, tabela: dict) -> list[str]:
+    """Compara o vICMSDeson declarado com a fórmula oficial (tolerância de R$ 0,05 ou 0,5%)."""
+    if not _exige_deson(item, emissao, crt, finalidade, tabela):
+        return []
+    declarado, esperado = _dec(item.v_icms_deson), deson_esperado(item)
+    if declarado is None or declarado <= 0 or esperado is None:
+        return []
+    if abs(declarado - esperado) <= max(Decimal("0.05"), esperado * Decimal("0.005")):
+        return []
+    return [f"vICMSDeson {declarado:.2f} difere do calculado pela IN 1.563/2023-GSE ({esperado:.2f}) "
+            f"para cBenef {item.cbenef}."]
+
+
+# --- PROTEGE GOIÁS (RCTE Anexo IX, art. 1º §§ 3º e 3º-A; Lei 14.469/2003, art. 9º) ---
+# Redação vigente na coleta de 17/12/2026: (artigo, inciso) -> (percentual, vigente desde).
+# Pendente: redações anteriores às datas abaixo; casos por contribuinte (§ 3º II-A b-d e III b:
+# soja/milho, abate de aves e suínos, frigorífico, Produzir/ProGoiás), que dependem de cadastro.
+_PROTEGE: dict[tuple[str, str], tuple[str, date]] = {}
+for _art, _incisos, _pct, _desde in (
+    ("7", "LXVIII LXX", "15", date(2019, 12, 6)),
+    ("8", "VIII XIII XXIII XXVII XXIX LVI", "15", date(2023, 3, 10)),
+    ("9", "XXXIX", "15", date(2023, 3, 10)),
+    ("11", "III V VIII IX XIII XV XVIII XIX XXIII XXV XXVIII XXXI XXXII XXXIV XXXV XL XLI LI LII LIII LIV "
+           "LX LX-A LXI LXIII LXV LXVI LXX LXXI LXXII", "15", date(2023, 1, 19)),
+    ("12", "VIII", "15", date(2016, 3, 1)),
+    ("11", "XXXI-A LV LVI LVII LVII-A LVIII", "10", date(2025, 5, 1)),
+    ("11", "XII", "5", date(2025, 5, 1)),
+    ("11", "LXXVIII", "4", date(2024, 4, 25)),
+    ("11", "LXXIX", "7", date(2025, 6, 17)),
+):
+    for _inciso in _incisos.split():
+        _PROTEGE[(_art, _inciso)] = (_pct, _desde)
+
+_DISPOSITIVO = re.compile(r"Anexo IX, Art (\d+)º?, Inciso ([IVXLC]+(?:-[A-Z])?)")
+
+
+def exigencia_protege(dispositivo: str, emissao: date) -> tuple[str, str] | None:
+    """Percentual e fundamento da contribuição ao PROTEGE exigida pelo dispositivo, se houver."""
+    achado = _DISPOSITIVO.search(dispositivo or "")
+    if not achado or not (regra := _PROTEGE.get(achado.groups())) or emissao < regra[1]:
+        return None
+    paragrafo = "3º-A" if achado.group(2) in {"LXXVIII", "LXXIX"} else "3º"
+    return regra[0], f"RCTE Anexo IX, art. 1º, § {paragrafo}"
+
+
+def alertas_protege_go(item: Item, emissao: date, tabela: dict) -> list[str]:
+    """Aviso: o benefício do cBenef é condicionado ao PROTEGE, recolhido na apuração (fora do XML)."""
+    dados = tabela["codigos"].get((item.cbenef or "").strip())
+    if not dados or not (regra := exigencia_protege(dados["dispositivo"], emissao)):
+        return []
+    return [f"cBenef {item.cbenef} ({dados['dispositivo']}) condicionado à contribuição de {regra[0]}% ao "
+            f"PROTEGE GOIÁS ({regra[1]}); recolhimento na apuração do emitente, não verificável no XML."]

@@ -952,3 +952,22 @@ Lacunas, por prioridade, para destinatária SP:
 3. ST GO→SP: Anexo VIII art. 32 § 6º X e protocolos com SP, cruzados com o CEST e a MVA.
 4. Adicional de 2% do PROTEGE (CTE e Anexo XIV) e FUNDEINFRA: só valem em operação interna de GO ou em produto específico; fora do escopo SP.
 5. Destinatário GO (Fase C) e corpus/Qdrant (Fase D): sem mudança.
+
+## Frente GO — vICMSDeson e PROTEGE (17/12/2026)
+
+Passos feitos (não repetir):
+1. RED em `tests/test_cbenef_go.py` (commits próprios), GREEN em `revisor_fiscal/cbenef_go.py`.
+2. `erros_deson_go`: cBenef GO + CST 40 (isenção) ou 20/70 (redução) sem vICMSDeson → erro. Vale desde 01/07/2023 (IN 1.563/2023 art. 9º).
+   Dispensas: CRT 1/2/4 (art. 1º par. único), finNFe 4 = devolução e CST 41 = não incidência (art. 6º).
+3. `alertas_deson_go`: fórmula oficial (arts. 3º e 4º), só em interestadual (CFOP 6). AlíqN = 12%, ou 4% para origem 1/2/3/8.
+   Preço = vProd + frete + seguro + outras - desconto. Tolerância: R$ 0,05 ou 0,5%.
+4. `exigencia_protege` / `alertas_protege_go`: tabela curada da redação vigente do Anexo IX art. 1º § 3º (15%, 10%, 5%) e § 3º-A (LXXVIII 4%, LXXIX 7%).
+   Gera só aviso: o PROTEGE é recolhido na apuração e não aparece no XML.
+5. Códigos estáveis: DESON_GO_AUSENTE, DESON_GO_DIVERGENTE, PROTEGE_GO. pytest: 3175 passed; README: revisada.
+
+Pendente:
+- AlíqN interna GO com o adicional do PROTEGE (CTE e Anexo XIV) e o IPI "quando cabível" no Preço NF.
+- Redações do § 3º anteriores às datas da tabela.
+- PROTEGE por contribuinte (§ 3º II-A b–d e III b: soja/milho, aves/suínos, frigorífico, Produzir/ProGoiás): exige cadastro.
+- Crédito outorgado (art. 11) não tem cBenef na IN 1.518, então o PROTEGE dele só aparece pelo dispositivo, nunca pela nota.
+- Nenhuma nota GO no lote 1 para medir.
