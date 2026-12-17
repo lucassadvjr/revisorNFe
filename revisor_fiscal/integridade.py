@@ -233,6 +233,31 @@ def validar_cfop_uf(item: Item, uf_emitente: str, uf_destinatario: str, tipo_ope
     return []
 
 
+# idDest (MOC B11a) × primeiro dígito do CFOP numa nota de saída (tpNF 1): 1 interna → 5, 2 interestadual → 6,
+# 3 exterior → 7. Fonte: MOC 7.0, Anexo I, e Ajuste SINIEF 07/05 (tabela de CFOP). Pendente: tpNF 0 (entrada
+# emitida pela loja) e exceções de operações com exterior pelo destinatário nacional.
+_CFOP_POR_ID_DEST = {"1": "5", "2": "6", "3": "7"}
+
+
+def conferir_sentido_operacao(nota: Nota) -> list[str]:
+    """Matriz de cruzamentos, C32: idDest coerente com as UFs e com o primeiro dígito do CFOP dos itens."""
+    if nota.tipo_operacao != "1" or nota.destino_operacao not in _CFOP_POR_ID_DEST:
+        return []
+    erros = []
+    mesma_uf = nota.uf_emitente == nota.uf_destinatario
+    if nota.destino_operacao == "1" and not mesma_uf:
+        erros.append(f"idDest 1 (operação interna) com emitente em {nota.uf_emitente} e destinatário em "
+                     f"{nota.uf_destinatario}.")
+    if nota.destino_operacao == "2" and mesma_uf:
+        erros.append(f"idDest 2 (interestadual) com emitente e destinatário na mesma UF ({nota.uf_emitente}).")
+    digito = _CFOP_POR_ID_DEST[nota.destino_operacao]
+    for item in nota.itens:
+        if re.fullmatch(r"[0-9]{4}", item.cfop or "") and item.cfop[0] != digito:
+            erros.append(f"Item {item.numero}: CFOP {item.cfop} incompatível com idDest {nota.destino_operacao} "
+                         f"(esperado CFOP iniciado por {digito}).")
+    return erros
+
+
 def alertas_cfop_cst(item: Item) -> list[str]:
     """Sinaliza combinações de CFOP de ST e CST/CSOSN que costumam divergir.
 

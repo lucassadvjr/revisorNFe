@@ -909,3 +909,8 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - Lote loja 1: 258 itens com modBC 0, todos com base = valor da operação (margem zero na prática).
 - C10: aliquotas_sp.conferir_aliquota_interna — CST 00/10, operação interna SP, pICMS < 18%, sem cBenef e NCM sem essa alíquota nos arts. 53–55-A → alerta ALIQUOTA_INTERNA_SEM_FUNDAMENTO. Lote: 3 alertas (torresmo/pururuca a 4,5%); os 110 itens a 12% estão mapeados no art. 54.
 - Pendente: condições de cada inciso das alíquotas internas; refazer margem/pauta da base própria.
+
+## Matriz de cruzamentos, etapa 5: C05 e C32
+- C05: conferir_campos_grupo_icms separa ST cobrada (vBCST/vICMSST) de retida (vICMSSTRet): cobrança em ICMS60/ICMSSN500 e retenção em grupo de cobrança viram erro estrutural.
+- C32: integridade.conferir_sentido_operacao — tpNF 1: idDest × UFs e idDest × primeiro dígito do CFOP (1→5, 2→6, 3→7); CFOP malformado fica para a regra própria.
+- Lote loja 1: tudo coerente, nenhum achado novo.

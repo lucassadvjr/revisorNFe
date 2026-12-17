@@ -79,6 +79,7 @@ def validar_grupo_icms(item: Item) -> list[str]:
 GRUPOS_SEM_REDUCAO = frozenset({"ICMS00", "ICMS10"})
 GRUPOS_COM_REDUCAO = frozenset({"ICMS20", "ICMS70"})
 GRUPOS_COBRANCA_ST = frozenset({"ICMS10", "ICMS30", "ICMS70", "ICMSSN201", "ICMSSN202"})
+GRUPOS_RETENCAO_ANTERIOR = frozenset({"ICMS60", "ICMSSN500"})
 
 
 def conferir_campos_grupo_icms(item: Item) -> tuple[list[str], list[str]]:
@@ -99,6 +100,11 @@ def conferir_campos_grupo_icms(item: Item) -> tuple[list[str], list[str]]:
             situacao = "ausente" if item.reducao is None else f"igual a {item.reducao}"
             alertas.append(f"CST {item.cst} anuncia redução da base própria, mas pRedBC está {situacao}. "
                            "A redução não se comprova pelo XML: confirme o enquadramento com o fornecedor.")
+    if grupo in GRUPOS_RETENCAO_ANTERIOR and (item.icms_st is not None or item.base_icms_st is not None):
+        erros.append(f"Grupo {grupo} é de ICMS-ST retido anteriormente (vBCSTRet/vICMSSTRet), mas traz "
+                     "vBCST/vICMSST de cobrança nesta saída: retenção anterior e cobrança atual não se confundem.")
+    if grupo in GRUPOS_COBRANCA_ST and item.icms_st_retido is not None:
+        erros.append(f"Grupo {grupo} cobra ICMS-ST nesta saída, mas traz vICMSSTRet de retenção anterior.")
     if grupo in GRUPOS_COBRANCA_ST:
         faltantes = [nome for nome, valor in (("vBCST", item.base_icms_st), ("pICMSST", item.aliquota_st),
                                                ("vICMSST", item.icms_st)) if valor is None]
