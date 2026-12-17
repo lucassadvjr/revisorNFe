@@ -110,10 +110,16 @@ def classificar(cest: str | None, uf_origem: str, emissao: date | None, tabela: 
     if len(cest) != 7 or emissao is None:
         return {"estado": "nao_mapeado", "motivo": "CEST ou data de emissão ausente."}
     excluido_por = None
+    por_ncm = None
     for acordo in tabela.get("acordos", []):
         vigente = (date.fromisoformat(acordo["inicio"]) <= emissao
                    and (not acordo.get("fim") or emissao <= date.fromisoformat(acordo["fim"])))
         if not vigente or uf_origem not in acordo["ufs"]:
+            continue
+        if acordo.get("escopo") == "ncm_descricao":
+            # O ato define o alcance por NCM/descrição, sem lista de CEST: não prova acordo nem ausência dele.
+            if cest[:2] in acordo.get("segmentos", ()) and por_ncm is None:
+                por_ncm = acordo
             continue
         no_segmento = cest in acordo.get("cest", ()) or cest[:2] in acordo.get("segmentos", ())
         if no_segmento and not _excluido(cest, acordo.get("excecoes", ())):
@@ -124,6 +130,9 @@ def classificar(cest: str | None, uf_origem: str, emissao: date | None, tabela: 
         # O protocolo exclui o CEST expressamente: a retenção não cabe ao remetente (outro acordo da UF pode alcançá-lo,
         # por isso só vale depois de percorrer todos). Pendente: segmentos de PR/MG fora do 17 ainda não mapeados.
         return {"estado": "excluido", "ato": excluido_por["ato"], "fonte": excluido_por["fonte"]}
+    if por_ncm is not None:
+        return {"estado": "nao_mapeado", "ato": por_ncm["ato"], "fonte": por_ncm["fonte"],
+                "motivo": f"O {por_ncm['ato']} alcança o segmento por NCM/descrição, sem lista de CEST; confira o produto no ato."}
     if uf_origem in tabela.get("ufs_mapeadas", []):
         return {"estado": "sem_acordo", "consultado_em": str(tabela.get("consultado_em") or "data não informada")}
     return {"estado": "nao_mapeado", "motivo": f"A tabela de acordos de ST não mapeia {uf_origem}."}

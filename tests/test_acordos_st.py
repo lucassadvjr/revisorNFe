@@ -42,10 +42,11 @@ def test_classifica_acordo_sem_acordo_e_nao_mapeado():
 
 
 def test_tabela_entregue_sem_acordo_vigente_nao_conclui():
-    """Nenhuma UF mapeada; fora dos acordos cadastrados a resposta é 'não mapeado'."""
+    """PR e MG mapeados (16/12/2026); ato sem lista de CEST (escopo por NCM) não conclui."""
     tabela = acordos_st.carregar()
-    assert tabela["ufs_mapeadas"] == []
-    assert acordos_st.classificar("2105700", "MG", date(2026, 11, 20))["estado"] == "nao_mapeado"
+    assert tabela["ufs_mapeadas"] == ["MG", "PR"]
+    resultado = acordos_st.classificar("2105700", "MG", date(2026, 11, 20))
+    assert resultado["estado"] == "nao_mapeado" and "31/2009" in resultado["ato"]
     assert acordos_st.vencimento_entrada(date(2026, 11, 20)) is None
 
 
@@ -193,7 +194,8 @@ def test_cest_excetuado_pelo_protocolo_fica_excluido_com_o_ato():
     assert excluido["estado"] == "excluido" and "108/2013" in excluido["ato"]
     assert classificar("1708900", "MG", date(2026, 12, 10))["estado"] == "excluido"
     assert classificar("1700100", "PR", date(2026, 12, 10))["estado"] == "acordo"
-    assert classificar("1708700", "PR", date(2026, 2, 1))["estado"] != "excluido"  # antes da redação de 2026
+    # Levantamento de 16/12/2026: a exceção consta em todas as redações desde 2023.
+    assert classificar("1708700", "PR", date(2023, 6, 1))["estado"] == "excluido"
 
 
 def test_alerta_do_cest_excluido_diz_que_a_loja_recolhe():

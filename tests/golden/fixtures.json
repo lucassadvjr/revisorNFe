@@ -53,11 +53,6 @@
    ],
    [
     1,
-    "CESTA_SEM_CORRESPONDENCIA",
-    "alerta"
-   ],
-   [
-    1,
     "ICMS_INCONCLUSIVO",
     "alerta"
    ],
@@ -162,11 +157,6 @@
    ],
    [
     1,
-    "CESTA_SEM_CORRESPONDENCIA",
-    "alerta"
-   ],
-   [
-    1,
     "ICMS_INCONCLUSIVO",
     "alerta"
    ],
@@ -267,11 +257,6 @@
    [
     1,
     "CARGA_DADOS_INSUFICIENTES",
-    "alerta"
-   ],
-   [
-    1,
-    "CESTA_SEM_CORRESPONDENCIA",
     "alerta"
    ],
    [
@@ -400,11 +385,6 @@
    ],
    [
     1,
-    "CESTA_SEM_CORRESPONDENCIA",
-    "alerta"
-   ],
-   [
-    1,
     "ICMS_INCONCLUSIVO",
     "alerta"
    ],
@@ -519,11 +499,6 @@
    ],
    [
     1,
-    "CESTA_SEM_CORRESPONDENCIA",
-    "alerta"
-   ],
-   [
-    1,
     "ICMS_INCONCLUSIVO",
     "alerta"
    ],
@@ -629,11 +604,6 @@
    [
     1,
     "CARGA_DADOS_INSUFICIENTES",
-    "alerta"
-   ],
-   [
-    1,
-    "CESTA_SEM_CORRESPONDENCIA",
     "alerta"
    ],
    [
@@ -767,11 +737,6 @@
    ],
    [
     1,
-    "CESTA_SEM_CORRESPONDENCIA",
-    "alerta"
-   ],
-   [
-    1,
     "ICMS_INCONCLUSIVO",
     "alerta"
    ],
@@ -896,11 +861,6 @@
    ],
    [
     1,
-    "CESTA_SEM_CORRESPONDENCIA",
-    "alerta"
-   ],
-   [
-    1,
     "ICMS_INCONCLUSIVO",
     "alerta"
    ],
@@ -1021,11 +981,6 @@
    [
     1,
     "CARGA_DADOS_INSUFICIENTES",
-    "alerta"
-   ],
-   [
-    1,
-    "CESTA_SEM_CORRESPONDENCIA",
     "alerta"
    ],
    [

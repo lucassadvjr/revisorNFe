@@ -41,7 +41,9 @@ def test_tabela_traz_acordo_de_alimentos_vigente(uf, ato):
     resultado = acordos_st.classificar("1704800", uf, date(2026, 11, 20), tabela)
     assert resultado["estado"] == "acordo" and ato in resultado["ato"]
     assert acordos_st.classificar("1711700", uf, date(2026, 11, 20), tabela)["estado"] == "excluido"
-    assert acordos_st.classificar("1704800", uf, date(2026, 2, 28), tabela)["estado"] == "nao_mapeado"
+    # PR e MG têm as redações anteriores (levantamento de 16/12/2026); AP e SC só a de 03/2026.
+    esperado = "acordo" if uf in ("MG", "PR") else "nao_mapeado"
+    assert acordos_st.classificar("1704800", uf, date(2026, 2, 28), tabela)["estado"] == esperado
 
 
 def test_sc_nao_exclui_17_001_02():

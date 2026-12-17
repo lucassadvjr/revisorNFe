@@ -30,5 +30,5 @@ def test_outro_segmento_nao_e_afetado():
 
 
 def test_ausencia_continua_nao_mapeada():
-    """Sem levantamento completo da UF, a falta de acordo não vira 'sem_acordo'."""
-    assert acordos_st.carregar()["ufs_mapeadas"] == []
+    """Só PR e MG têm levantamento completo; nas demais UFs a falta de acordo não vira 'sem_acordo'."""
+    assert acordos_st.carregar()["ufs_mapeadas"] == ["MG", "PR"]

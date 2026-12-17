@@ -42,6 +42,28 @@ def test_st_pr_mg_mapeados_por_segmento_e_direcao():
     assert {"PR", "MG"} <= set(tabela["ufs_mapeadas"])
     novembro = date(2026, 11, 20)
     assert acordos_st.classificar("1700100", "MG", novembro)["estado"] == "acordo"          # Prot. 28/2009
-    assert acordos_st.classificar("2105700", "MG", novembro)["estado"] == "acordo"          # Prot. 31/2009
+    eletronico = acordos_st.classificar("2105700", "MG", novembro)                           # Prot. 31/2009, por NCM
+    assert eletronico["estado"] == "nao_mapeado" and "31/2009" in eletronico["ato"]
     assert acordos_st.classificar("2105700", "PR", novembro)["estado"] == "sem_acordo"      # Prot. 66/2026 revogou
-    assert acordos_st.classificar("2105700", "PR", date(2025, 6, 1))["estado"] == "acordo"  # Prot. 70/2011, na época
+    # Prot. 70/2011 e 27/2013 só valem de SP para PR: a entrada vinda do PR não tem retenção por acordo.
+    assert acordos_st.classificar("2105700", "PR", date(2025, 6, 1))["estado"] == "sem_acordo"
+
+
+@pytest.mark.parametrize("descricao", ["LING. CALABRESA SADIA 400G", "SFP126 SALSICHA FGO PERD 12PT"])
+def test_abreviacao_e_codigo_interno_no_inicio(descricao):
+    assert inciso_art3("16010000", descricao)[0] == "XXIII"
+
+
+def test_art39_declarado_com_carga_12_fecha_sem_hipotese():
+    from dataclasses import replace
+    from pathlib import Path
+    from revisor_fiscal.cadastro import Contexto
+    from revisor_fiscal.cesta import conferir_art39
+    from revisor_fiscal.models import Regime
+    from revisor_fiscal.parser import ler_nfe
+    nota = ler_nfe(Path(__file__).parents[1] / "exemplo.xml")
+    nota = replace(nota, uf_emitente="SP", uf_destinatario="SP", ind_final="0")
+    item = replace(nota.itens[0], ncm="20052000", descricao="BATATA PALHA 100G", cbenef="SP020390", cfop="5102",
+                   cst="20", aliquota="18", reducao="33.33")
+    mensagens = conferir_art39(nota, item, Regime.LUCRO_REAL, Contexto())
+    assert not any(m.startswith("Hipótese SP020390") for m in mensagens)

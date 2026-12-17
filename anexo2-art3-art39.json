@@ -1,0 +1,500 @@
+{
+  "fonte": "RICMS/SP, Anexo II, redação vigente em 16/12/2026, https://legislacao.fazenda.sp.gov.br/Paginas/an2art003.aspx, https://legislacao.fazenda.sp.gov.br/Paginas/an2art039.aspx",
+  "artigos": [
+    {
+      "artigo": "3",
+      "carga": "7",
+      "vigencia_fim": "31/12/2026",
+      "ato_vigencia": "§ 4º - Este benefício vigorará até 31 de dezembro de 2026. (Redação dada ao parágrafo pelo Decreto 69.207, de 23-12-2024, DOE 26-12-2024; Em vigor em 1º de janeiro de 2025)",
+      "condicoes_gerais": "Artigo 3° - (CESTA BÁSICA) - Fica reduzida a base de cálculo do imposto incidente nas operações internas com os produtos a seguir indicados, de forma que a carga tributária resulte no percentual de 7% (sete por cento) (Convênio ICMS-128/94, cláusula primeira):\n§ 1° - O benefício previsto neste artigo fica condicionado a que:\n1 - a entrada e a saída sejam comprovadas mediante emissão de documento fiscal próprio;\n2 - as operações, tanto a de aquisição como a de saída, sejam regularmente escrituradas.",
+      "incisos": [
+        {
+          "inciso": "II",
+          "alinea": null,
+          "ncm": [],
+          "descricao": "leite em pó;",
+          "exclusoes": null,
+          "redacao": "Decreto 56.855/2011",
+          "vigencia_inicio": "01/04/2011"
+        },
+        {
+          "inciso": "III",
+          "alinea": null,
+          "ncm": [
+            "0901.2"
+          ],
+          "descricao": "café torrado, em grão, moído e o descafeinado, classificado na subposição 0901.2 da Nomenclatura Brasileira de Mercadorias - Sistema Harmonizado - NBM/SH;",
+          "exclusoes": null,
+          "redacao": "Decreto 50.071/2005",
+          "vigencia_inicio": "01/01/2006"
+        },
+        {
+          "inciso": "IV",
+          "alinea": null,
+          "ncm": [],
+          "descricao": "óleos vegetais comestíveis refinados, semi-refinados, em bruto ou degomados, exceto o de oliva, e a embalagem destinada a seu acondicionamento;",
+          "exclusoes": "exceto o de oliva",
+          "redacao": "Decreto 50.071/2005",
+          "vigencia_inicio": "01/01/2006"
+        },
+        {
+          "inciso": "V",
+          "alinea": null,
+          "ncm": [
+            "1701.11.00",
+            "1701.99.00"
+          ],
+          "descricao": "açúcar cristal ou refinado classificado nos códigos 1701.11.00 e 1701.99.00 da Nomenclatura Brasileira de Mercadorias - Sistema Harmonizado - NBM/SH;",
+          "exclusoes": null,
+          "redacao": "Decreto 50.071/2005",
+          "vigencia_inicio": "01/01/2006"
+        },
+        {
+          "inciso": "VI",
+          "alinea": null,
+          "ncm": [],
+          "descricao": "alho;",
+          "exclusoes": null,
+          "redacao": "Decreto 50.071/2005",
+          "vigencia_inicio": "01/01/2006"
+        },
+        {
+          "inciso": "VII",
+          "alinea": null,
+          "ncm": [],
+          "descricao": "farinha de milho, fubá, inclusive o pré-cozido;",
+          "exclusoes": null,
+          "redacao": "Decreto 50.071/2005",
+          "vigencia_inicio": "01/01/2006"
+        },
+        {
+          "inciso": "VIII",
+          "alinea": null,
+          "ncm": [],
+          "descricao": "pescados, exceto crustáceos e moluscos, em estado natural, resfriados, congelados, salgados, secos, eviscerados, filetados, postejados ou defumados para conservação, desde que não enlatados ou cozidos;",
+          "exclusoes": "exceto crustáceos e moluscos\nem estado natural, resfriados, congelados, salgados, secos, eviscerados, filetados, postejados ou defumados para conservação, desde que não enlatados ou cozidos",
+          "redacao": "Decreto 50.071/2005",
+          "vigencia_inicio": "01/01/2006"
+        },
+        {
+          "inciso": "IX",
+          "alinea": null,
+          "ncm": [],
+          "descricao": "manteiga, margarina e creme vegetal;",
+          "exclusoes": null,
+          "redacao": "Decreto 53.631/2008",
+          "vigencia_inicio": "01/01/2009"
+        },
+        {
+          "inciso": "X",
+          "alinea": null,
+          "ncm": [],
+          "descricao": "apresuntado;",
+          "exclusoes": null,
+          "redacao": "Decreto 50.071/2005",
+          "vigencia_inicio": "01/01/2006"
+        },
+        {
+          "inciso": "XI",
+          "alinea": null,
+          "ncm": [],
+          "descricao": "maçã e pêra;",
+          "exclusoes": null,
+          "redacao": "Decreto 50.071/2005",
+          "vigencia_inicio": "01/01/2006"
+        },
+        {
+          "inciso": "XII",
+          "alinea": null,
+          "ncm": [],
+          "descricao": "ovo de codorna seco, cozido, congelado ou conservado de outro modo;",
+          "exclusoes": "seco, cozido, congelado ou conservado de outro modo",
+          "redacao": "Decreto 50.071/2005",
+          "vigencia_inicio": "01/01/2006"
+        },
+        {
+          "inciso": "XIV",
+          "alinea": null,
+          "ncm": [
+            "1905.90.10",
+            "1905.20.90",
+            "1905.90.90"
+          ],
+          "descricao": "pão de forma, pão de especiarias, sem adição de frutas e chocolate e nem recobertos, e pão tipo bisnaga, classificados, respectivamente, nos códigos 1905.90.10, 1905.20.90 e 1905.90.90 da Nomenclatura Brasileira de Mercadorias - Sistema Harmonizado - NBM/SH;",
+          "exclusoes": "sem adição de frutas e chocolate e nem recobertos",
+          "redacao": "Decreto 50.071/2005",
+          "vigencia_inicio": "01/10/2005"
+        },
+        {
+          "inciso": "XVI",
+          "alinea": null,
+          "ncm": [
+            "1001.00"
+          ],
+          "descricao": "trigo em grão, exceto para semeadura, classificado na posição 1001.00 da Nomenclatura Brasileira de Mercadorias - Sistema Harmonizado - NBM/SH (§ 6º do artigo 5º da Lei 6.374/89, na redação da Lei 12.790/07);",
+          "exclusoes": "exceto para semeadura",
+          "redacao": "Decreto 52.585/2007",
+          "vigencia_inicio": "28/12/2007"
+        },
+        {
+          "inciso": "XVII",
+          "alinea": null,
+          "ncm": [
+            "1101.00"
+          ],
+          "descricao": "farinha de trigo classificada na posição 1101.00 da Nomenclatura Brasileira de Mercadorias - Sistema Harmonizado - NBM/SH (§ 6º do artigo 5º da Lei 6.374/89, na redação da Lei 12.790/07);",
+          "exclusoes": null,
+          "redacao": "Decreto 52.585/2007",
+          "vigencia_inicio": "28/12/2007"
+        },
+        {
+          "inciso": "XVIII",
+          "alinea": null,
+          "ncm": [
+            "1901.20"
+          ],
+          "descricao": "mistura pré-preparada de farinha de trigo para panificação, que contenha no mínimo 95% de farinha de trigo, classificada no código 1901.20 da Nomenclatura Brasileira de Mercadorias - Sistema Harmonizado - NBM/SH (§ 6º do artigo 5º da Lei 6.374/89, na redação da Lei 12.790/07);",
+          "exclusoes": "para panificação, que contenha no mínimo 95% de farinha de trigo",
+          "redacao": "Decreto 52.585/2007",
+          "vigencia_inicio": "28/12/2007"
+        },
+        {
+          "inciso": "XIX",
+          "alinea": null,
+          "ncm": [
+            "1902.11",
+            "1902.19"
+          ],
+          "descricao": "massas alimentícias não cozidas, nem recheadas ou preparadas de outro modo, desde que classificadas na posição 1902.11 ou 1902.19 da Nomenclatura Brasileira de Mercadorias - Sistema Harmonizado - NBM/SH (§ 6º do artigo 5º da Lei 6.374/89, na redação da Lei 12.790/07);",
+          "exclusoes": "não cozidas, nem recheadas ou preparadas de outro modo, desde que classificadas na posição 1902.11 ou 1902.19 da Nomenclatura Brasileira de Mercadorias - Sistema Harmonizado - NBM/SH",
+          "redacao": "Decreto 52.585/2007",
+          "vigencia_inicio": "28/12/2007"
+        },
+        {
+          "inciso": "XX",
+          "alinea": null,
+          "ncm": [
+            "1905.31"
+          ],
+          "descricao": "biscoitos e bolachas derivados do trigo, dos tipos cream cracker, água e sal, maisena, maria e outros de consumo popular, classificados na posição 1905.31 da Nomenclatura Brasileira de Mercadorias - Sistema Harmonizado - NBM/SH, desde que não sejam adicionados de cacau, recheados, cobertos ou amanteigados, independentemente de sua denominação comercial (§ 6º do artigo 5º da Lei 6.374/89, na redação da Lei 12.790/07);",
+          "exclusoes": "desde que não sejam adicionados de cacau, recheados, cobertos ou amanteigados, independentemente de sua denominação comercial",
+          "redacao": "Decreto 52.585/2007",
+          "vigencia_inicio": "28/12/2007"
+        },
+        {
+          "inciso": "XXI",
+          "alinea": null,
+          "ncm": [
+            "1905.90"
+          ],
+          "descricao": "pão francês ou de sal, assim entendido aquele de consumo popular, obtido pela cocção de massa preparada com farinha de trigo, fermento biológico, água e sal, que não contenham ingrediente que venha a modificar o seu tipo, característica ou classificação e que sejam produzidos com o peso de até 1000 gramas, desde que classificado na posição 1905.90 da Nomenclatura Brasileira de Mercadorias - Sistema Harmonizado - NBM/SH (§ 5º do artigo 5º da Lei 6.374/89, na redação da Lei 12.785/07);",
+          "exclusoes": "assim entendido aquele de consumo popular, obtido pela cocção de massa preparada com farinha de trigo, fermento biológico, água e sal, que não contenham ingrediente que venha a modificar o seu tipo, característica ou classificação e que sejam produzidos com o peso de até 1000 gramas, desde que classificado na posição 1905.90 da Nomenclatura Brasileira de Mercadorias - Sistema Harmonizado - NBM/SH",
+          "redacao": "Decreto 52.585/2007",
+          "vigencia_inicio": "28/12/2007"
+        },
+        {
+          "inciso": "XXII",
+          "alinea": null,
+          "ncm": [],
+          "descricao": "farinha de mandioca, charque e sal de cozinha (§ 5° do artigo 5° da Lei 6.374/89, na redação da Lei 12.785/07)",
+          "exclusoes": null,
+          "redacao": "Decreto 61.589/2015",
+          "vigencia_inicio": "01/01/2016"
+        },
+        {
+          "inciso": "XXIII",
+          "alinea": null,
+          "ncm": [],
+          "descricao": "lingüiça, mortadela, salsicha, sardinha enlatada e vinagre (§ 5° do artigo 5° da Lei 6.374/89, na redação da Lei 12.785/07).",
+          "exclusoes": null,
+          "redacao": "Decreto 52.743/2008",
+          "vigencia_inicio": "23/02/2008"
+        },
+        {
+          "inciso": "XXIV",
+          "alinea": "a",
+          "ncm": [],
+          "descricao": "medicamentos com ação terapêutica e respectivos princípios ativos indicados a seguir:\na) Analgésico Antitérmico: Paracetamol;",
+          "exclusoes": null,
+          "redacao": "Decreto 60.630/2014",
+          "vigencia_inicio": "04/07/2014"
+        },
+        {
+          "inciso": "XXIV",
+          "alinea": "b",
+          "ncm": [],
+          "descricao": "medicamentos com ação terapêutica e respectivos princípios ativos indicados a seguir:\nb) Analgésico Opióide: Tramadol;",
+          "exclusoes": null,
+          "redacao": "Decreto 60.630/2014",
+          "vigencia_inicio": "04/07/2014"
+        },
+        {
+          "inciso": "XXIV",
+          "alinea": "c",
+          "ncm": [],
+          "descricao": "medicamentos com ação terapêutica e respectivos princípios ativos indicados a seguir:\nc) Antiasmático: Montelucaste de sódio;",
+          "exclusoes": null,
+          "redacao": "Decreto 60.630/2014",
+          "vigencia_inicio": "04/07/2014"
+        },
+        {
+          "inciso": "XXIV",
+          "alinea": "d",
+          "ncm": [],
+          "descricao": "medicamentos com ação terapêutica e respectivos princípios ativos indicados a seguir:\nd) Antibacteriano: Amoxicilina + Clavulanato;",
+          "exclusoes": null,
+          "redacao": "Decreto 60.630/2014",
+          "vigencia_inicio": "04/07/2014"
+        },
+        {
+          "inciso": "XXIV",
+          "alinea": "e",
+          "ncm": [],
+          "descricao": "medicamentos com ação terapêutica e respectivos princípios ativos indicados a seguir:\ne) Anticontraceptivo: Levonorgestrel isolado ou em associação;",
+          "exclusoes": null,
+          "redacao": "Decreto 60.630/2014",
+          "vigencia_inicio": "04/07/2014"
+        },
+        {
+          "inciso": "XXIV",
+          "alinea": "f",
+          "ncm": [],
+          "descricao": "medicamentos com ação terapêutica e respectivos princípios ativos indicados a seguir:\nf) Anticonvulsivantes: Carbamazepina;",
+          "exclusoes": null,
+          "redacao": "Decreto 60.630/2014",
+          "vigencia_inicio": "04/07/2014"
+        },
+        {
+          "inciso": "XXIV",
+          "alinea": "g",
+          "ncm": [],
+          "descricao": "medicamentos com ação terapêutica e respectivos princípios ativos indicados a seguir:\ng) Anti-inflamatório: Ibuprofeno;",
+          "exclusoes": null,
+          "redacao": "Decreto 60.630/2014",
+          "vigencia_inicio": "04/07/2014"
+        },
+        {
+          "inciso": "XXIV",
+          "alinea": "h",
+          "ncm": [],
+          "descricao": "medicamentos com ação terapêutica e respectivos princípios ativos indicados a seguir:\nh) Tratamento da Artrose: Sulfato de glicosamina/condroitina.",
+          "exclusoes": null,
+          "redacao": "Decreto 60.630/2014",
+          "vigencia_inicio": "04/07/2014"
+        },
+        {
+          "inciso": "XXV",
+          "alinea": null,
+          "ncm": [],
+          "descricao": "água mineral em embalagens retornáveis de 10 ou 20 litros.",
+          "exclusoes": "em embalagens retornáveis de 10 ou 20 litros",
+          "redacao": "Decreto 61.103/2015",
+          "vigencia_inicio": "03/02/2015"
+        },
+        {
+          "inciso": "XXVI",
+          "alinea": null,
+          "ncm": [],
+          "descricao": "arroz, exceto quando se tratar de saída interna com destino a consumidor final, hipótese em que deverá ser observado o disposto no artigo 168 do Anexo I;",
+          "exclusoes": "exceto quando se tratar de saída interna com destino a consumidor final, hipótese em que deverá ser observado o disposto no artigo 168 do Anexo I",
+          "redacao": "Decreto 61.745/2015",
+          "vigencia_inicio": "01/01/2016"
+        },
+        {
+          "inciso": "XXVII",
+          "alinea": null,
+          "ncm": [],
+          "descricao": "feijão, exceto quando se tratar de saída interna com destino a consumidor final, hipótese em que deverá ser observado o disposto no artigo 169 do Anexo I.",
+          "exclusoes": "exceto quando se tratar de saída interna com destino a consumidor final, hipótese em que deverá ser observado o disposto no artigo 169 do Anexo I",
+          "redacao": "Decreto 61.746/2015",
+          "vigencia_inicio": "01/01/2016"
+        }
+      ]
+    },
+    {
+      "artigo": "39",
+      "carga": "12",
+      "vigencia_fim": "31/12/2026",
+      "ato_vigencia": "§ 6º - Este benefício vigorará até 31 de dezembro de 2026. (Redação dada ao parágrafo pelo Decreto 69.292, de 03-01-2025, DOE 03-01-2025; Em vigor na data de sua publicação, retroagindo seus efeitos a 1º de janeiro de 2025)",
+      "condicoes_gerais": "Artigo 39 (PRODUTOS ALIMENTÍCIOS) - Fica reduzida a base de cálculo do imposto incidente nas saídas internas com os produtos alimentícios a seguir indicados, classificados segundo a Nomenclatura Brasileira de Mercadorias do Sistema Harmonizado - NBM/SH, realizadas por estabelecimento fabricante ou atacadista, de forma que a carga tributária corresponda ao percentual de 12% (doze por cento) (Lei 6.374/89, art. 112):\n§ 1º - A redução de base de cálculo prevista neste artigo:\n1 - não se aplica, em qualquer caso, aos produtos:\na) não destinados à alimentação humana;\nc) contemplados neste regulamento com qualquer outro benefício fiscal;\n2 - não se aplica à saída destinada a:\na) estabelecimento de contribuinte sujeito às normas do Regime Especial Unificado de Arrecadação de Tributos e Contribuições devidos pelas Microempresas e Empresas de Pequeno Porte - “Simples Nacional”;\nb) consumidor final;\n3 - não poderá ser cumulada com qualquer outro benefício fiscal;\n4 - fica condicionada à regular apresentação pelo contribuinte remetente de informações econômico-fiscais, nos termos de disciplina estabelecida pela Secretaria da Fazenda.\n§ 2º - Não se exigirá o estorno proporcional do crédito do imposto relativo às mercadorias beneficiadas com a redução de base de cálculo prevista neste artigo.\n§ 4º - O benefício previsto neste artigo condiciona-se a que:\n1 - o contribuinte esteja em situação regular perante o fisco;\n2 - o contribuinte não possua, por qualquer de seus estabelecimentos:\na) débitos fiscais inscritos na dívida ativa deste Estado;\nb) débitos do imposto declarados e não pagos no prazo de até 30 (trinta) dias contados da data de seu vencimento;\nc) débitos do imposto decorrentes de Auto de Infração e Imposição de Multa - AIIM, em relação ao qual não caiba mais defesa ou recurso na esfera administrativa, não pagos no prazo fixado para o seu recolhimento;\nd) débitos decorrentes de Auto de Infração e Imposição de Multa - AIIM ainda não julgado definitivamente na esfera administrativa, relativos a crédito indevido do imposto proveniente de operações ou prestações amparadas por benefícios fiscais concedidos em desacordo com o disposto no artigo 155, § 2º, XII, “g”, da Constituição Federal;\n3 - na hipótese de o contribuinte não atender ao disposto no item 2:\na) os débitos estejam garantidos por depósito, judicial ou administrativo, fiança bancária, seguro de obrigações contratuais ou outro tipo de garantia, a juízo da Procuradoria Geral do Estado, se inscritos na dívida ativa, ou a juízo do Coordenador da Administração Tributária, caso ainda pendentes de inscrição na dívida ativa;\nb) os débitos declarados ou apurados pelo fisco sejam objeto de pedido de parcelamento deferido e celebrado, que esteja sendo regularmente cumprido;\nc) o Auto de Infração e Imposição de Multa - AIIM ainda não julgado definitivamente na esfera administrativa seja garantido por depósito administrativo, fiança bancária, seguro de obrigações contratuais ou outro tipo de garantia, a juízo do Coordenador da Administração Tributária.\n4 - quando se tratar de estabelecimento atacadista, as saídas internas por ele realizadas não sejam destinadas preponderantemente ao varejo.\n§ 5º - Para fins de atendimento da condição prevista no item 4 do § 4º deverá ser observado o seguinte:\n1 - tratando-se de exercício em que o estabelecimento atacadista esteja iniciando suas atividades: a referida condição será considerada atendida se o estabelecimento tiver como CNAE principal o comércio atacadista;\n2 - relativamente aos demais exercícios: a referida condição será considerada atendida se, no exercício imediatamente anterior, o valor total das saídas internas a varejo não tenha ultrapassado 50% (cinquenta por cento) do valor total das saídas internas realizadas pelo estabelecimento atacadista.\n3 - no cálculo do valor das saídas internas a que se refere o item 2 deverão ser excluídos os valores relativos a:\na) operação cancelada;\nb desconto incondicional concedido;\nc) devolução;\nd) doação;\ne) brinde;\nf) transferência de mercadoria para outro estabelecimento do mesmo titular.",
+      "incisos": [
+        {
+          "inciso": "I",
+          "alinea": null,
+          "ncm": [
+            "3"
+          ],
+          "descricao": "peixes e crustáceos, moluscos e outros invertebrados aquáticos do capítulo 3;",
+          "exclusoes": null,
+          "redacao": "Decreto 49.113/2004",
+          "vigencia_inicio": "01/12/2004"
+        },
+        {
+          "inciso": "II",
+          "alinea": null,
+          "ncm": [
+            "4"
+          ],
+          "descricao": "laticínios, mel natural, outros produtos comestíveis de origem animal do capítulo 4, não especificados nem compreendidos em outros capítulos, exceto leite esterilizado (longa vida), iogurte e leite fermentado, classificados nos códigos 0401.10.10, 0401.20.10, 0403.10.00 e 0403.90.00 da Nomenclatura Comum do Mercosul - NCM;",
+          "exclusoes": "não especificados nem compreendidos em outros capítulos, exceto leite esterilizado (longa vida), iogurte e leite fermentado, classificados nos códigos 0401.10.10, 0401.20.10, 0403.10.00 e 0403.90.00 da Nomenclatura Comum do Mercosul - NCM",
+          "redacao": "Decreto 56.892/2011",
+          "vigencia_inicio": "01/04/2011"
+        },
+        {
+          "inciso": "III",
+          "alinea": null,
+          "ncm": [
+            "7"
+          ],
+          "descricao": "produtos hortícolas, plantas, raízes e tubérculos comestíveis do capítulo 7;",
+          "exclusoes": null,
+          "redacao": "Decreto 49.113/2004",
+          "vigencia_inicio": "01/12/2004"
+        },
+        {
+          "inciso": "IV",
+          "alinea": null,
+          "ncm": [
+            "8"
+          ],
+          "descricao": "frutas do capítulo 8;",
+          "exclusoes": null,
+          "redacao": "Decreto 49.113/2004",
+          "vigencia_inicio": "01/12/2004"
+        },
+        {
+          "inciso": "V",
+          "alinea": null,
+          "ncm": [
+            "0902 a 0910"
+          ],
+          "descricao": "chá, mate e especiarias das posições 0902 a 0910;",
+          "exclusoes": null,
+          "redacao": "Decreto 49.113/2004",
+          "vigencia_inicio": "01/12/2004"
+        },
+        {
+          "inciso": "VI",
+          "alinea": null,
+          "ncm": [
+            "11"
+          ],
+          "descricao": "produtos da indústria de moagem, amidos, féculas e glúten de trigo do capítulo 11;",
+          "exclusoes": null,
+          "redacao": "Decreto 49.113/2004",
+          "vigencia_inicio": "01/12/2004"
+        },
+        {
+          "inciso": "VII",
+          "alinea": null,
+          "ncm": [
+            "12"
+          ],
+          "descricao": "sementes e frutos oleaginosos do capítulo 12;",
+          "exclusoes": null,
+          "redacao": "Decreto 49.113/2004",
+          "vigencia_inicio": "01/12/2004"
+        },
+        {
+          "inciso": "VIII",
+          "alinea": null,
+          "ncm": [
+            "15"
+          ],
+          "descricao": "óleos vegetais comestíveis do capítulo 15;",
+          "exclusoes": null,
+          "redacao": "Decreto 49.113/2004",
+          "vigencia_inicio": "01/12/2004"
+        },
+        {
+          "inciso": "IX",
+          "alinea": null,
+          "ncm": [
+            "16"
+          ],
+          "descricao": "preparações de carne, de peixes ou de crustáceos, de moluscos ou de outros invertebrados aquáticos do capítulo 16;",
+          "exclusoes": null,
+          "redacao": "Decreto 49.113/2004",
+          "vigencia_inicio": "01/12/2004"
+        },
+        {
+          "inciso": "X",
+          "alinea": null,
+          "ncm": [
+            "17"
+          ],
+          "descricao": "açúcares e produtos de confeitaria do capítulo 17;",
+          "exclusoes": null,
+          "redacao": "Decreto 49.113/2004",
+          "vigencia_inicio": "01/12/2004"
+        },
+        {
+          "inciso": "XI",
+          "alinea": null,
+          "ncm": [
+            "18"
+          ],
+          "descricao": "cacau e suas preparações comestíveis do capítulo 18;",
+          "exclusoes": null,
+          "redacao": "Decreto 49.113/2004",
+          "vigencia_inicio": "01/12/2004"
+        },
+        {
+          "inciso": "XII",
+          "alinea": null,
+          "ncm": [
+            "19"
+          ],
+          "descricao": "preparações comestíveis à base de cereais, farinhas, amidos, féculas ou de leite; produtos de pastelaria - capítulo 19;",
+          "exclusoes": null,
+          "redacao": "Decreto 49.113/2004",
+          "vigencia_inicio": "01/12/2004"
+        },
+        {
+          "inciso": "XIII",
+          "alinea": null,
+          "ncm": [
+            "20"
+          ],
+          "descricao": "preparações de produtos hortícolas, de frutas ou de outras partes de plantas do capítulo 20, exceto suco de laranja classificado no código 2009.1 da NCM;",
+          "exclusoes": "exceto suco de laranja classificado no código 2009.1 da NCM",
+          "redacao": "Decreto 58.308/2012",
+          "vigencia_inicio": "17/08/2012"
+        },
+        {
+          "inciso": "XIV",
+          "alinea": null,
+          "ncm": [
+            "21"
+          ],
+          "descricao": "preparações alimentícias diversas do capítulo 21;",
+          "exclusoes": null,
+          "redacao": "Decreto 49.113/2004",
+          "vigencia_inicio": "01/12/2004"
+        },
+        {
+          "inciso": "XV",
+          "alinea": null,
+          "ncm": [
+            "2209.00.00"
+          ],
+          "descricao": "vinagre e seus sucedâneos, obtidos a partir do ácido acético, para usos alimentícios - código 2209.00.00.",
+          "exclusoes": "para usos alimentícios",
+          "redacao": "Decreto 49.113/2004",
+          "vigencia_inicio": "01/12/2004"
+        },
+        {
+          "inciso": "XVI",
+          "alinea": null,
+          "ncm": [
+            "2202.99.00"
+          ],
+          "descricao": "bebidas alimentares prontas à base de soja, leite ou cacau, inclusive os produtos denominados bebidas lácteas, e néctares de fruta - código 2202.99.00.",
+          "exclusoes": null,
+          "redacao": "Decreto 67.518/2023",
+          "vigencia_inicio": "01/03/2023"
+        }
+      ]
+    }
+  ]
+}

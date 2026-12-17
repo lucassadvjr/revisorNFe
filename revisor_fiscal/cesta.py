@@ -31,6 +31,70 @@ def _carregar_mapa_art39() -> dict[str, Any]:
 MAPA_ART39: dict[str, Any] = _carregar_mapa_art39()
 
 
+CAMINHO_ART3 = Path(__file__).resolve().parents[1] / "anexo2-art3-art39.json"
+# Incisos do art. 3º com NCM no texto: a lista vem do JSON da Sefaz (redação vigente, consulta de 16/12/2026).
+_ART3_NCM: dict[str, list[str]] = {
+    i["inciso"]: [re.sub(r"\D", "", n) for n in i["ncm"]]
+    for artigo in json.loads(CAMINHO_ART3.read_text(encoding="utf-8"))["artigos"] if artigo["artigo"] == "3"
+    for i in artigo["incisos"] if i["ncm"]}
+# Incisos sem NCM no texto: casados pela descrição (primeira palavra ou expressão), com o NCM só onde a palavra é ambígua.
+# Simplificação: palavras escolhidas a partir do texto literal de cada inciso. Pendente: validação pelo contador.
+_ART3_DESCRICAO: list[tuple[str, str, str]] = [  # (inciso, regex na descrição normalizada, prefixo de NCM exigido)
+    ("II", r"\bLEITE (EM )?PO\b", ""),
+    ("IV", r"^OLEO\b(?!.*\b(OLIVA|AZEITE)\b)", "15"),
+    ("VI", r"^ALHO\b", ""),
+    ("VII", r"^(FUBA|FLOCAO|FARINHA (DE )?MILHO|FLOCOS? DE MILHO)\b", ""),
+    ("IX", r"^(MANTEIGA|MARGARINA|CREME VEGETAL)\b", ""),
+    ("X", r"^APRESUNTADO\b", ""),
+    ("XI", r"^(MACA|PERA)\b", "0808"),
+    ("XII", r"^OVOS? (DE )?CODORNA\b", ""),
+    ("XXII", r"^(FARINHA (DE )?MANDIOCA|CHARQUE)\b", ""),
+    ("XXII", r"^SAL\b", "2501"),
+    ("XXIII", r"^(LINGUICA|LING|MORTADELA|SALSICHA|VINAGRE)\b", ""),
+    ("XXIII", r"^SARDINHA\b", "1604"),
+    ("XXIV", r"\b(PARACETAMOL|TRAMADOL|MONTELUCAST|AMOXICILINA|LEVONORGESTREL|CARBAMAZEPINA|IBUPROFENO|GLICOSAMINA)", ""),
+    ("XXV", r"^AGUA MINERAL\b.*\b(10|20) ?(L|LT|LITROS?)\b", ""),
+    ("XXVI", r"^ARROZ\b", ""),
+    ("XXVII", r"^FEIJAO\b", ""),
+]
+_ART3_XX_FORA = re.compile(r"CHOC|CACAU|RECHEA|COBERT|AMANTEIG|WAFER")
+_ART3_XXI = re.compile(r"\b(FRANCES|PAO DE SAL|CARIOQUINHA)\b")
+_ART3_XVIII = re.compile(r"PANIF|MISTURA (PARA |P/ ?)?PAO")
+
+
+def _normalizar(texto: str) -> str:
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().upper()
+                  .replace(".", " ")).strip()
+
+
+def inciso_art3(ncm: str, descricao: str) -> tuple[str, str | None] | None:
+    """Inciso do art. 3º do Anexo II (cesta básica, 7%) que abrange o produto, com a ressalva a conferir; None se nenhum.
+
+    Incisos com NCM: prefixo do código e as ressalvas do texto que o NCM não resolve (XX: sem cacau, recheio,
+    cobertura; XXI: pão francês; XVIII: mistura para panificação). VIII (pescados) por NCM 0302 a 0305, que já
+    exclui crustáceos e moluscos (0306/0307) e enlatados (1604). Fonte: ART3, tabela completa da Sefaz.
+    """
+    texto = re.sub(r"^(?:\S*\d\S*\s+)+", "", _normalizar(descricao))  # tira códigos internos do início
+    if re.fullmatch(r"030[2-5][0-9]{4}", ncm):
+        return "VIII", None
+    for inciso, prefixos in _ART3_NCM.items():
+        if not any(ncm.startswith(p) for p in prefixos):
+            continue
+        if inciso == "XX" and _ART3_XX_FORA.search(texto):
+            continue
+        if inciso == "XXI" and not _ART3_XXI.search(texto):
+            continue
+        if inciso == "XVIII" and not _ART3_XVIII.search(texto):
+            continue
+        if inciso == "XIV":
+            continue  # tratado à parte em _art3_inciso_xiv (bisnaga e ressalva de frutas e chocolate)
+        return inciso, None
+    for inciso, padrao, prefixo in _ART3_DESCRICAO:
+        if re.search(padrao, texto) and ncm.startswith(prefixo):
+            return inciso, None
+    return None
+
+
 def classificar_inciso_art39(ncm: str) -> str | None:
     """Aplica literalmente o mapa de capítulos legado e suas exclusões declaradas."""
     if not re.fullmatch(r"[0-9]{8}", ncm):
@@ -107,8 +171,7 @@ def _art3_inciso_xiv(ncm: str, palavras: set[str]) -> list[str] | None:
         return [f"Produto fora do inciso XIV do art. 3º: a descrição indica {', '.join(a.lower() for a in adicoes)}, e o inciso "
                 f"exige {produto} \"sem adição de frutas e chocolate e nem recobertos\". SP020030 (carga de 7%) não se "
                 f"aplica por esse fundamento: confirme com o fornecedor ou peça carta de correção/NF-e complementar. {ART3}"]
-    return [f"Produto compatível com o inciso XIV do art. 3º ({produto}, código {codigo}). "
-            f"Enquadramento por NCM e descrição; confirme na ficha técnica. {ART3}"]
+    return []  # compatível com o inciso XIV pelo NCM e pela descrição (ficha técnica não lida)
 
 
 def conferir_cesta(nota: Nota, item: Item, destinatario: Regime, contexto: Contexto = Contexto()) -> list[str]:
@@ -130,9 +193,13 @@ def conferir_cesta(nota: Nota, item: Item, destinatario: Regime, contexto: Conte
         mensagens = [f"Alho consta no inciso VI. Conferir ingredientes do produto picado: conservantes ou temperos podem afastar o enquadramento. {ART3} {RC_ALHO}"]
     elif (xiv := _art3_inciso_xiv(item.ncm, palavras)) is not None:
         mensagens = xiv
+    elif inciso_art3(item.ncm, item.descricao):
+        mensagens = []  # produto em inciso do art. 3º: resta a conferência da carga de 7%
     else:
-        # TODO: ampliar o catálogo com os demais incisos do artigo 3º (XIV já coberto).
-        mensagens = [f"Produto sem correspondência verificada no recorte local. Conferir descrição, classificação e inciso do art. 3º antes de aceitar SP020030. {ART3}"]
+        codigo = f"{item.ncm[:4]}.{item.ncm[4:6]}.{item.ncm[6:]}"
+        mensagens = [f"Produto sem correspondência verificada no art. 3º: o NCM {codigo} e a descrição não se enquadram "
+                     f"em nenhum inciso da redação vigente. SP020030 (carga de 7%) não se aplica por esse fundamento: "
+                     f"confirme com o fornecedor ou peça carta de correção/NF-e complementar. {ART3}"]
     referencia = carga_operacao(item)
     if referencia is not None:
         carga, tipo = referencia
@@ -199,6 +266,12 @@ def conferir_art39(nota: Nota, item: Item, destinatario: Regime, contexto: Conte
         mensagens.append(f"Art. 39 exclui consumidor final e destinatário do Simples. Impedimento: {'; '.join(motivos)}. {ART39}")
     elif contexto.atividade in ("varejista", "outra"):
         mensagens.append(f"Art. 39: impedimento pela atividade efetiva declarada. Conferir a atividade da saída. {ART39}")
+    elif (item.cbenef == "SP020390" and destinatario != Regime.A_CONFIRMAR and (ref := carga_operacao(item)) is not None
+          and ref[0].quantize(Decimal("0.01")) == 12 and not inciso_art3(item.ncm, item.descricao)):
+        # Declarado, carga de 12% e produto no capítulo do inciso, sem impedimento de destinatário ou de atividade e
+        # fora do art. 3º (benefício maior, § 1º): enquadramento conclusivo pelo NCM. Pendente: descrição exigida
+        # pelos incisos com ressalva (II e XIII), conferida só pelo NCM no mapa-art39.json.
+        pass
     else:
         mensagens.append(f"Hipótese SP020390, art. 39, inciso {inciso} (carga de 12%). Confirmar a descrição exigida pelo inciso e a ausência de outro benefício aplicável ao produto (§ 1º). Conferir as demais condições e exclusões dos §§ 1º, 4º e 5º. indFinal={nota.ind_final or 'ausente'}. {ART39}")
         if destinatario == Regime.A_CONFIRMAR:

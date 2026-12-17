@@ -21,7 +21,7 @@ def test_pao_de_forma_e_bisnaga_constam_no_inciso_xiv():
                            ("Bisnaguinha Original 1p 300G SP Bimbo SBO", "19059090"),
                            ("Bisnaga Artesano 1p 300g SP Bimbo PUL", "19059090")):
         texto = _alertas(descricao, ncm)
-        assert "inciso XIV" in texto, descricao
+        assert "inciso XIV" not in texto, descricao  # compatível: sem alerta, resta só a conferência da carga
         assert "sem correspondência" not in texto, descricao
         assert "Diverge" not in texto, descricao  # carga de 7% confere
 

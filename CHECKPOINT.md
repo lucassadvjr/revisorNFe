@@ -833,3 +833,13 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
   - "Em conformidade com a legislação específica" → não bloqueia. "Sem adição de açúcar" → presumida se a descrição não cita açúcar, xarope ou calda.
   - Lote: IBSCBS_ENQUADRAMENTO_PENDENTE 398 → 96; divergências novas 37 (tomate com código da cesta, cebola seca no XV etc.). Conclusivos 67,7% → 70,3%.
 - Pendente: integrar `anexo2-art3-art39.json` e `acordos-st-pr-mg.json` (mesma entrega); o contador deve validar as presunções acima.
+
+## Art. 3º, art. 39 e ST com PR e MG (2026-12-17)
+- `anexo2-art3-art39.json` (Sefaz, 16/12/2026). `cesta.inciso_art3`: incisos com NCM pelo texto; incisos sem NCM pela descrição (palavras do inciso, primeira palavra, códigos internos ignorados).
+  - Ressalvas: XX sem cacau, recheio ou cobertura; XXI pão francês; XVIII mistura para panificação. VIII por NCM 0302 a 0305.
+  - Produto compatível com o inciso → sem alerta (resta a carga de 7%). Fora de todos os incisos → conclusão (SP020030 indevido).
+- Art. 39: SP020390 declarado com carga de 12%, destinatário conhecido e produto fora do art. 3º → sem alerta de hipótese.
+- `acordos-st-sp.json`: PR e MG em `ufs_mapeadas` (Confaz, 16/12/2026); só as direções UF → SP e SP ↔ UF.
+  - Ato sem lista de CEST → `escopo: ncm_descricao` → `nao_mapeado` citando o ato (não prova acordo nem ausência).
+- Lote: CESTA_SEM_CORRESPONDENCIA 281 → 81; CESTA_ART3_COMPATIVEL 127 → 0; ART39_HIPOTESE 398 → 104. Conclusivos 70,3% → 79,2%.
+- Pendente: o contador deve validar as palavras do art. 3º; falta o CEST dos atos de ST com escopo por NCM.
