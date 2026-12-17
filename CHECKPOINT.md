@@ -818,3 +818,9 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - Snapshot: 1147 registros lidos com vigência + 24 mantidos do anterior (páginas com células fora de ordem). Sem anexo: 425 → 5. Sem vigência: 1475 → 24. CEST distintos: 969 → 1041.
 - Lote loja 1: CEST_SEM_CORRESPONDENCIA 112 → 63. Aviso do snapshot não lista mais contagem zero.
 - Pendente: os 24 sem vigência (ler à mão ou com o HTML); CEST_AUSENTE_CANDIDATOS (423) depende de casar a descrição do produto com a do anexo.
+
+## CEST: casamento da descrição com o anexo (2026-12-17)
+- `cest.casar_descricao` compara a descrição do produto com as linhas candidatas do Conv. ICMS 142/2018 (núcleo, exceções, embalagem, capacidade).
+- Uma linha → CEST_OBRIGATORIO_AUSENTE "CEST X"; família → "CEST A ou B" (depende de embalagem ou capacidade); nenhuma linha compatível e sem indício de ST no XML → sem alerta (vai só para `pesquisa_cest`).
+- Lote loja 1: CEST_AUSENTE_CANDIDATOS 423 → 5; CEST_AUSENTE_ST 97 → 33; CEST_OBRIGATORIO_AUSENTE 0 → 200.
+- Pendente: o contador precisa validar o casamento por palavras (regra heurística; a fonte é o Anexo do Conv. 142/2018).

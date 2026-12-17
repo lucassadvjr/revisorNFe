@@ -64,7 +64,8 @@ def test_cest_avalia_descricao_vigencia_e_extração(catalogo_cest_historico: Ca
     item = Item(1, "Sardinha em conserva", "16041310", None, "00", None, None, "5102")
     emissao = date(2026, 6, 1)
     historico = catalogo_cest_historico
-    assert conferir_enquadramento_cest(replace(item, descricao="Outro peixe"), historico, emissao)["estado"] == "cobertura_insuficiente"
+    # Descrição que não corresponde à linha candidata (sardinha): sem indício de linha do anexo.
+    assert conferir_enquadramento_cest(replace(item, descricao="Outro peixe"), historico, emissao)["estado"] == "sem_candidato_compativel"
     assert conferir_enquadramento_cest(item, historico, date(2026, 9, 1))["estado"] == "dispensado"
     assert conferir_enquadramento_cest(item, historico, date(2026, 12, 1))["estado"] == "cobertura_insuficiente"
     sem_candidato = replace(item, ncm="03043100", descricao="Filé de tilápia resfriado")
@@ -100,7 +101,8 @@ def test_registro_oficial_e_alertas_cest(monkeypatch):
     assert any(r.startswith("1707700 (") and "Anexo XVII, item 77.0" in r for r in resultado.itens[0]["referencias_cest"])
     assert resultado.itens[1]["referencias_cest"]
     assert resultado.itens[2]["referencias_cest"] == []
-    assert any(alerta.startswith("Item 2: ") and codigo_de(alerta) == "CEST_AUSENTE_ST" for alerta in resultado.alertas)
+    # Salsicha sem embalagem: linha geral 17.077.00 (ou 17.077.01, em lata) exigida pela descrição.
+    assert any(alerta.startswith("Item 2: ") and codigo_de(alerta) == "CEST_OBRIGATORIO_AUSENTE" for alerta in resultado.alertas)
     assert sum(alerta.startswith("Item 3: ") and codigo_de(alerta) == "CEST_SEM_CORRESPONDENCIA"
                for alerta in resultado.alertas) == 1
     assert any("Item 3: O NCM não coincide" in alerta for alerta in resultado.alertas)
@@ -237,3 +239,10 @@ def test_embalagem_escolhe_e_sem_embalagem_fica_a_familia():
 
 def test_produto_de_outra_familia_nao_casa():
     assert casar_descricao("CREME CASTANHA CAJU C CARAMELO 180G", ENERGETICO) == ("nenhum", [])
+
+
+def test_linha_que_exige_embalagem_nao_vence_sem_embalagem_no_produto():
+    salsicha = [_r("1707700", "Salsicha e linguiça, exceto as descritas nos CEST 17.077.01"), _r("1707701", "Salsicha em lata")]
+    estado, codigos = casar_descricao("Salsicha fictícia", salsicha)
+    assert "1707700" in codigos and (estado == "unico" or "1707701" in codigos)
+    assert casar_descricao("SALSICHA VIENA LATA 180G", salsicha) == ("unico", ["1707701"])

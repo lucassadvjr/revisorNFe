@@ -164,6 +164,115 @@ class CatalogoCEST:
         return ((hoje or date.today()) - consultada).days
 
 
+# --- Casamento da descrição do produto com a do anexo -----------------------------------------------------
+# Recorte heurístico (Convênio ICMS 142/18, cláusula sétima: CEST pela descrição e NCM do anexo). Pendente: validar
+# as abreviações e as faixas com o contador; o resultado "nenhum" só dispensa o alerta, não afirma a dispensa legal.
+_ABREVIACOES = {
+    "CERV": "CERVEJA", "REFRIG": "REFRIGERANTE", "REFRI": "REFRIGERANTE", "BISC": "BISCOITO", "CHOC": "CHOCOLATE",
+    "BEB": "BEBIDA", "LTE": "LEITE", "QJO": "QUEIJO", "IOG": "IOGURTE", "DESINF": "DESINFETANTE",
+    "AMAC": "AMACIANTE", "DET": "DETERGENTE", "PAP": "PAPEL", "ABS": "ABSORVENTE", "REQ": "REQUEIJAO",
+    "MANT": "MANTEIGA", "MARG": "MARGARINA", "ACHOC": "ACHOCOLATADO", "SAB": "SABAO", "LT": "LATA",
+    "LN": "VIDRO", "LONG": "VIDRO", "GARRAFA": "VIDRO", "MAIZENA": "MAISENA", "CRACKER": "CRACKER",
+}
+_VAZIAS = {"DE", "DO", "DA", "DOS", "DAS", "E", "OU", "OS", "AS", "O", "A", "PARA", "COM", "SEM", "TIPO", "TIPOS",
+           "OUTROS", "OUTRAS", "SIMILARES", "INCLUSIVE", "TODOS", "TODAS", "EM", "NO", "NA", "AO", "AOS", "UM", "UMA",
+           "MESMO", "QUE", "SE", "SUAS", "SEUS", "DERIVADOS", "PRODUTOS", "PREPARACOES", "CONTEUDO", "EMBALAGEM",
+           "EMBALAGENS", "RECIPIENTE", "RECIPIENTES", "CAPACIDADE", "INFERIOR", "SUPERIOR", "IGUAL", "KG", "ML",
+           "LITRO", "LITROS", "G", "L"}
+_EMBALAGENS = {"LATA", "VIDRO", "PET", "ALUMINIO", "RETORNAVEL", "DESCARTAVEL"}
+_UNIDADE = {"KG": ("massa", 1000), "G": ("massa", 1), "GR": ("massa", 1), "L": ("volume", 1000),
+            "LT": ("volume", 1000), "LITRO": ("volume", 1000), "LITROS": ("volume", 1000), "ML": ("volume", 1)}
+
+
+def _palavras(texto: str) -> list[str]:
+    limpo = unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode().upper()
+    return [_ABREVIACOES.get(p, p) for p in re.findall(r"[A-Z]+", limpo)]
+
+
+def _raiz(palavra: str) -> str:
+    return palavra[:5]
+
+
+def _quantidade(descricao: str) -> tuple[str, float] | None:
+    limpo = unicodedata.normalize("NFKD", descricao or "").encode("ascii", "ignore").decode().upper()
+    marca = re.search(r"(\d+(?:[.,]\d+)?)\s*(KG|GR|G|ML|LT|L)\b", limpo)
+    if not marca:
+        return None
+    tipo, fator = _UNIDADE[marca.group(2)]
+    return tipo, float(marca.group(1).replace(",", ".")) * fator
+
+
+def _faixas(descricao: str) -> list[tuple[str, str, float]]:
+    """Restrições de quantidade do anexo: (operador, tipo, valor em g ou ml)."""
+    limpo = unicodedata.normalize("NFKD", descricao).encode("ascii", "ignore").decode().lower()
+    saida = []
+    padroes = [("<=", r"inferior ou igual a"), (">=", r"igual ou superior a"), ("<", r"inferior a"),
+               (">", r"superior a"), ("==", r"(?<!ou )igual a")]
+    for operador, frase in padroes:
+        for marca in re.finditer(frase + r"\s+(\d+(?:[.,]\d+)*)\s*(kg|g|ml|litros?|l)\b", limpo):
+            numero = float(marca.group(1).replace(".", "").replace(",", "."))
+            tipo, fator = _UNIDADE[marca.group(2).upper()]
+            saida.append((operador, tipo, numero * fator))
+        limpo = re.sub(frase + r"\s+\d", " ", limpo)  # evita contar "inferior a" dentro de "inferior ou igual a"
+    return saida
+
+
+def _cabe(quantidade: tuple[str, float] | None, faixas: list) -> bool:
+    if not quantidade:
+        return True
+    tipo, valor = quantidade
+    teste = {"<=": valor.__le__, ">=": valor.__ge__, "<": valor.__lt__, ">": valor.__gt__, "==": valor.__eq__}
+    return all(teste[op](limite) for op, t, limite in faixas if t == tipo)
+
+
+def casar_descricao(descricao: str, candidatos: list["RegistroCEST"]) -> tuple[str, list[str]]:
+    """("unico" | "familia" | "nenhum", CESTs) pela descrição do produto contra as linhas vigentes candidatas.
+
+    Família: algum substantivo do início da descrição do anexo aparece no produto. Pontuação: palavras da parte
+    positiva somam, as do trecho "exceto" subtraem. Quantidade e embalagem descartam linhas incompatíveis.
+    """
+    produto = {_raiz(p) for p in _palavras(descricao) if p not in _VAZIAS}
+    embalagem_produto = {p for p in _palavras(descricao) if p in _EMBALAGENS}
+    quantidade = _quantidade(descricao)
+    familia = []
+    for registro in candidatos:
+        texto = registro.descricao or ""
+        partes = re.split(r"(?i)\bexceto\b", texto, maxsplit=1)
+        positiva, excecao = partes[0], partes[1] if len(partes) > 1 else ""
+        cabeca = re.split(r"(?i)\b(em|de conteúdo|com capacidade)\b|[(;]", positiva)[0]
+        nucleo = {_raiz(p) for p in _palavras(cabeca) if p not in _VAZIAS}
+        if not nucleo & produto:
+            continue
+        pontos = len({_raiz(p) for p in _palavras(positiva) if p not in _VAZIAS} & produto)
+        pontos -= 2 * len({_raiz(p) for p in _palavras(excecao) if p not in _VAZIAS} & produto - nucleo)
+        embalagem_anexo = {p for p in _palavras(positiva) if p in _EMBALAGENS}
+        if embalagem_produto and embalagem_anexo and not embalagem_produto & embalagem_anexo:
+            continue
+        if not _cabe(quantidade, _faixas(positiva)):
+            continue
+        proprias = {_raiz(p) for p in _palavras(positiva) if p not in _VAZIAS and p not in _EMBALAGENS}
+        familia.append((pontos, registro.cest, proprias, bool(embalagem_anexo)))
+    if familia:
+        comuns = set.intersection(*(f[2] for f in familia))
+        alguma_sem_embalagem = not all(f[3] for f in familia)
+        # Palavra que distingue a linha das irmãs ("maisena", "grão") e falta no produto tira um ponto; a linha que
+        # exige embalagem ("em lata") também perde um ponto se o produto não cita embalagem e há irmã sem exigência.
+        familia = [(p - len(proprias - comuns - produto)
+                    - int(exige and not embalagem_produto and alguma_sem_embalagem), c)
+                   for p, c, proprias, exige in familia]
+    if not familia:
+        return ("nenhum", []) if not any(_nucleo_casa(r, produto) for r in candidatos) else ("familia", [])
+    melhor = max(p for p, _ in familia)
+    codigos = sorted({c for p, c in familia if p == melhor})
+    return ("unico", codigos) if len(codigos) == 1 else ("familia", codigos)
+
+
+def _nucleo_casa(registro: "RegistroCEST", produto: set[str]) -> bool:
+    positiva = re.split(r"(?i)\bexceto\b", registro.descricao or "", maxsplit=1)[0]
+    cabeca = re.split(r"(?i)\b(em|de conteúdo|com capacidade)\b|[(;]", positiva)[0]
+    return bool({_raiz(p) for p in _palavras(cabeca) if p not in _VAZIAS} & produto)
+
+
 def avaliar_enquadramento_cest(
     item: Item, catalogo: CatalogoCEST | None, emissao: date | None, *, indicio_st_xml: bool,
 ) -> dict[str, object]:
@@ -187,7 +296,25 @@ def avaliar_enquadramento_cest(
     ]
     codigos = {r.cest for r in compativeis}
     esperado = next(iter(codigos)) if len(codigos) == 1 else None
-    if esperado is not None:
+    casamento = ("", [])
+    if esperado is None and not item.cest and fonte_adequada:
+        vigentes = [r for r, vigente in registros
+                    if vigente is True and not r.anexo_derivado and r.anexo != ANEXO_NAO_IDENTIFICADO]
+        casamento = casar_descricao(item.descricao, vigentes) if vigentes else ("", [])
+        if casamento[0] == "unico":
+            esperado = casamento[1][0]
+    if esperado is not None and casamento[0] == "unico":
+        estado, resumo = "obrigatorio_ausente", (
+            f"CEST {esperado} exigido pela linha vigente do anexo (descrição do produto compatível com a do anexo; "
+            "confira a ficha do produto).")
+    elif casamento[0] == "familia" and casamento[1]:
+        estado, resumo = "obrigatorio_ausente", (
+            f"CEST {' ou '.join(casamento[1])} exigido pela linha vigente do anexo (descrição compatível; "
+            "o código depende da embalagem ou da capacidade).")
+    elif casamento[0] == "nenhum" and not indicio_st_xml:
+        estado, resumo = "sem_candidato_compativel", (
+            "Os CEST candidatos pelo NCM não correspondem à descrição do produto; sem indício de linha do anexo.")
+    elif esperado is not None:
         if item.cest == esperado:
             estado, resumo = "validado", f"CEST {esperado} localizado em linha vigente com NCM e descrição coincidentes."
         elif not item.cest:

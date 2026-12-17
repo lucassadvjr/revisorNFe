@@ -62,7 +62,8 @@ def test_so_alertas_de_enquadramento_vao_para_a_ia(resultado) -> None:
     pacote, fora = pesquisa_ia.montar_pacote(resultado, _pendentes(resultado))
     codigos = {a["codigo"] for a in pacote}
     assert codigos and codigos <= {"CEST_AUSENTE_ST", "CFOP_ST_SUBSTITUIDO_CST", "ART39_HIPOTESE", "CBENEF_AUSENTE",
-                                   "CEST_CATALOGO_PARCIAL", "CEST_SNAPSHOT_PENDENTE", "CESTA_SEM_CORRESPONDENCIA"}
+                                   "CEST_CATALOGO_PARCIAL", "CEST_SNAPSHOT_PENDENTE", "CESTA_SEM_CORRESPONDENCIA",
+                                   "CEST_OBRIGATORIO_AUSENTE"}
     assert any("Regime do destinatário" in f for f in fora)  # só a pessoa sabe
     assert all({e["id"] for e in a["evidencias"]} >= {"motor"} for a in pacote)
 
@@ -150,7 +151,9 @@ def test_rota_429_do_google_search_tenta_mesmo_gemini_sem_busca(servidor, monkey
         inicializador(self, *args, **(kwargs | {"catalogo_cest": catalogo}))
 
     monkeypatch.setattr(PainelHTTP, "__init__", configurar)
-    xml = (RAIZ / "tests/fixtures/xml_sinteticos/cst_00.xml").read_bytes()
+    # Descrição compatível com a linha do anexo (hortícolas cozidos congelados) para gerar o alerta de CEST.
+    xml = (RAIZ / "tests/fixtures/xml_sinteticos/cst_00.xml").read_bytes().replace(
+        b"ITEM SINTETICO DE TESTE", b"HORTICOLAS COZIDOS CONGELADOS")
     cliente.request("POST", "/api/revisar?destinatario=lucro_real", xml, {"Content-Type": "application/xml"})
     resposta = cliente.getresponse()
     assert resposta.status == 200

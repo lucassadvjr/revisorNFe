@@ -233,7 +233,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("CEST_CATALOGO_PARCIAL", "NCM_CEST", r"^O catálogo NCM × CEST é um recorte"),
     _p("CEST_AUSENTE_CFOP_ST", "NCM_CEST", r"^CEST ausente para o CFOP de ST"),
     _p("CEST_AUSENTE_CANDIDATOS", "NCM_CEST", r"^CEST não informado\. Há registros"),
-    _p("CEST_OBRIGATORIO_AUSENTE", "NCM_CEST", r"^CEST não informado\. CEST \d+ exigido pela linha vigente"),
+    _p("CEST_OBRIGATORIO_AUSENTE", "NCM_CEST", r"^CEST não informado\. CEST \d+(?: ou \d+)* exigido pela linha vigente"),
     _p("CEST_AUSENTE_ST", "NCM_CEST", r"^CEST ausente em item com ST"),
     _p("CEST_SEM_CANDIDATOS_LOCAL", "NCM_CEST", r"^Nenhum candidato CEST localizado no snapshot local"),
     _p("CEST_SEM_CORRESPONDENCIA", "NCM_CEST", r"^(O NCM não coincide com as linhas|CEST ausente do recorte|CEST \d+ (?:ausente do recorte|sem correspondência vigente))"),

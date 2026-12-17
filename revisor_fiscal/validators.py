@@ -186,6 +186,9 @@ def alertas_cest(item: Item, registros: list, correspondencias: list[str],
     estado = diagnostico.get("estado") if diagnostico else None
     if estado == "obrigatorio_ausente":
         return [f"CEST não informado. {diagnostico['resumo']} A exigência independe da incidência de ST ({CV142})."]
+    if estado == "sem_candidato_compativel":
+        dados["pesquisa_cest"] = diagnostico["resumo"]
+        return []
     if estado == "divergente":
         return [f"CEST {item.cest} sem correspondência vigente comprovada com o NCM e a descrição. "
                 f"{diagnostico['resumo']} ({CV142})."]
