@@ -9,6 +9,7 @@ from typing import Any
 from .cadastro import Contexto
 from .icms import conferir_carga
 from .models import Item, Nota, Regime
+from .prova import prova
 from .vigencias import aviso_sem_vigencia, vigencia_cobre
 
 ART3 = "https://legislacao.fazenda.sp.gov.br/Paginas/an2art003.aspx"
@@ -83,7 +84,7 @@ def inciso_art3(ncm: str, descricao: str) -> tuple[str, str | None] | None:
     """
     texto = re.sub(r"^(?:\S*\d\S*\s+)+", "", _normalizar(descricao))  # tira códigos internos do início
     if re.fullmatch(r"030[2-5][0-9]{4}", ncm):
-        return "VIII", None
+        return "VIII", "ncm"
     for inciso, prefixos in _ART3_NCM.items():
         if not any(ncm.startswith(p) for p in prefixos):
             continue
@@ -95,11 +96,34 @@ def inciso_art3(ncm: str, descricao: str) -> tuple[str, str | None] | None:
             continue
         if inciso == "XIV":
             continue  # tratado à parte em _art3_inciso_xiv (bisnaga e ressalva de frutas e chocolate)
-        return inciso, None
+        return inciso, ("descricao" if inciso in ("XX", "XXI", "XVIII") else "ncm")
     for inciso, padrao, prefixo in _ART3_DESCRICAO:
         if re.search(padrao, texto) and ncm.startswith(prefixo):
-            return inciso, None
+            return inciso, "descricao"
     return None
+
+
+def prova_art3(item: Item) -> dict[str, str] | None:
+    """Grau de prova do enquadramento no art. 3º (SP020030); None sem esse cBenef. Critério: revisor_fiscal/prova.py."""
+    if item.cbenef != "SP020030":
+        return None
+    if item.ncm in _ART3_XIV:
+        return prova("presumido", "inciso XIV pelo NCM; bisnaga e ressalva de frutas e chocolate pelas palavras da "
+                                  "descrição (ficha técnica não lida)")
+    achado = inciso_art3(item.ncm, item.descricao)
+    if achado is None:
+        return prova("presumido", "nenhum inciso casou pelo NCM nem pelas palavras da descrição")
+    inciso, base = achado
+    if base == "ncm":
+        return prova("comprovado_norma", f"NCM citado no inciso {inciso} do art. 3º")
+    return prova("presumido", f"inciso {inciso} do art. 3º pelas palavras da descrição")
+
+
+def prova_art39(item: Item) -> dict[str, str] | None:
+    """Art. 39 aceito sem alerta: inciso pelo capítulo do NCM; a descrição exigida pelo inciso não é conferida."""
+    inciso = classificar_inciso_art39(item.ncm) if item.cbenef == "SP020390" else None
+    return prova("presumido", f"inciso {inciso} do art. 39 pelo capítulo do NCM; descrição exigida não conferida") \
+        if inciso else None
 
 
 def classificar_inciso_art39(ncm: str) -> str | None:

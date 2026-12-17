@@ -16,6 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .models import Item, Nota
+from .prova import prova
 
 FONTE = "https://www.nfe.fazenda.gov.br/portal/principal.aspx"
 FONTE_NT = "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=B7DBKw%2BUPbs%3D"
@@ -90,7 +91,10 @@ def _avaliar_condicoes(ncm: str, descricao: str, condicao: str) -> tuple[str | N
     ("exceto salmonídeos…") é o resumo das exclusões codificadas e só pesa quando não há código na linha.
     "Sem adição de açúcar" é presumida quando a descrição não cita açúcar, xarope ou calda (simplificação).
     """
-    segmentos = [c.strip() for c in condicao.split("\n") if c.strip() and not _REQUISITO_GENERICO.match(c.strip())]
+    todos = [c.strip() for c in condicao.split("\n") if c.strip()]
+    presuncoes = ["requisito da legislação específica presumido atendido"] if any(
+        _REQUISITO_GENERICO.match(c) for c in todos) else []
+    segmentos = [c for c in todos if not _REQUISITO_GENERICO.match(c)]
     tem_codigo = any(re.search(r"exce(?:to|tuad)", c, re.I) and _CODIGO_NCM.search(c) for c in segmentos)
     pendentes = []
     for segmento in segmentos:
@@ -110,9 +114,10 @@ def _avaliar_condicoes(ncm: str, descricao: str, condicao: str) -> tuple[str | N
                 if (especie := re.match(r"\s*(?:os |as )?(.+?)\s+classificad", partes[1], re.I)):
                     raizes = [_normalizar(w)[:4] for w in re.split(r"[ ,]+", especie.group(1)) if len(w) > 3]
                     if any(r in _normalizar(descricao) for r in raizes):
-                        return f"a espécie está entre as excluídas ({especie.group(1)})", []
+                        return f"a espécie está entre as excluídas ({especie.group(1)})", [], presuncoes
+                    presuncoes.append(f"espécie excluída ({especie.group(1)}) afastada pela descrição")
                     continue
-                return f"o NCM está entre os excluídos ({', '.join(excluidos)})", []
+                return f"o NCM está entre os excluídos ({', '.join(excluidos)})", [], presuncoes
             continue
         if re.match(r"^exce(?:to|tuad)", segmento, re.I) and tem_codigo:
             continue
@@ -121,27 +126,36 @@ def _avaliar_condicoes(ncm: str, descricao: str, condicao: str) -> tuple[str | N
                 pendentes.append(segmento)
             elif re.search(r"conservante", segmento, re.I):
                 pendentes.append("sem conservantes")
+            else:
+                presuncoes.append("sem adição de açúcar presumida pela descrição")
             continue
         if segmento.strip(" ;,.e"):
             pendentes.append(segmento)
-    return None, pendentes
+    return None, pendentes, presuncoes
 
 
-def _merito_anexo_lc214(ncm: str, classe: str, descricao: str = "") -> tuple[str | None, str | None, dict | None]:
-    """(divergência, pendência, linha) do mérito do cClassTrib pelo anexo da LC 214/2025."""
+def _merito_anexo_lc214(ncm: str, classe: str, descricao: str = "") -> tuple[str | None, str | None, dict | None, dict | None]:
+    """(divergência, pendência, linha, prova) do mérito do cClassTrib pelo anexo da LC 214/2025."""
     anexo = _anexos_lc214().get(classe)
     if anexo is None or not ncm:
-        return None, None, None
+        return None, None, None, None
     linha = linha_anexo_lc214(ncm, classe)
-    exclusao, pendentes = _avaliar_condicoes(ncm, descricao, linha["condicao"] or "") if linha else (None, [])
+    exclusao, pendentes, presuncoes = (_avaliar_condicoes(ncm, descricao, linha["condicao"] or "") if linha
+                                       else (None, [], []))
     if linha is None or exclusao:
         motivo = f" ({exclusao})" if exclusao else ""
+        base = "pela descrição" if exclusao and "espécie" in exclusao else "pelo NCM"
         return (f"cClassTrib {classe} exige produto do Anexo {anexo['anexo']} da LC 214/2025 (art. {anexo['artigo']}); "
-                f"o NCM {ncm} não consta do Anexo {anexo['anexo']} da LC 214/2025{motivo}."), None, linha
-    if not pendentes:
-        return None, None, linha
-    return None, (f"NCM {ncm} consta do Anexo {linha['anexo']}, item {linha['item']}, da LC 214/2025 sob condição: "
-                  f"\"{'; '.join(pendentes)}\". Confirme pela descrição do produto."), linha
+                f"o NCM {ncm} não consta do Anexo {anexo['anexo']} da LC 214/2025{motivo}."), None, linha, prova(
+            "refutado", f"Anexo {anexo['anexo']} da LC 214/2025 afasta o produto {base}")
+    referencia = f"Anexo {linha['anexo']}, item {linha['item']}, da LC 214/2025"
+    if pendentes:
+        return None, (f"NCM {ncm} consta do {referencia} sob condição: "
+                      f"\"{'; '.join(pendentes)}\". Confirme pela descrição do produto."), linha, prova(
+            "hipotese", f"{referencia}: condição pendente")
+    if presuncoes:
+        return None, None, linha, prova("presumido", f"{referencia}; " + "; ".join(presuncoes))
+    return None, None, linha, prova("comprovado_norma", f"NCM no {referencia}, sem condição")
 
 
 def _vigente(registro: dict, emissao: date) -> bool:
@@ -276,7 +290,7 @@ def conferir_enquadramento_ibscbs(item: Item, emissao: date | None) -> dict[str,
                              if reducoes and not evidencias else "."))
     if hipotese:
         pendencias.append("A hipótese de alíquota zero da cesta básica depende de comprovação do enquadramento.")
-    divergencia_anexo, pendencia_anexo, linha_anexo = _merito_anexo_lc214(item.ncm, classe, item.descricao)
+    divergencia_anexo, pendencia_anexo, linha_anexo, prova_anexo = _merito_anexo_lc214(item.ncm, classe, item.descricao)
     if divergencia_anexo:
         evidencias.append(divergencia_anexo)
     elif pendencia_anexo and not hipotese:
@@ -290,6 +304,7 @@ def conferir_enquadramento_ibscbs(item: Item, emissao: date | None) -> dict[str,
         "pendencias": pendencias,
         "hipotese_cesta": hipotese,
         "anexo_lc214": linha_anexo,
+        "prova": prova_anexo,
         "fonte": FONTE_NT,
         "fonte_tabela": FONTE_CLASSIFICACAO,
         "alcance": "Compatibilidade documental de CST/cClassTrib e percentuais com a tabela oficial de cClassTrib.",

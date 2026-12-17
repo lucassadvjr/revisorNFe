@@ -8,6 +8,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from .models import Item
+from .prova import prova
 
 FONTE_CEST = "https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18"
 
@@ -338,7 +339,23 @@ def avaliar_enquadramento_cest(
         estado = "cobertura_insuficiente"
         resumo = ("Confirme a descrição legal e a vigência dos registros candidatos."
                   if registros else "A extração local não sustenta concluir sobre a obrigatoriedade do CEST.")
+    por_palavras = casamento[0] in ("unico", "familia")
+    grau, base = {
+        "validado": ("comprovado_norma", "NCM e descrição idênticos à linha vigente do anexo"),
+        "obrigatorio_ausente": (("presumido", "linha do anexo casada pelas palavras da descrição") if por_palavras
+                                else ("comprovado_norma", "NCM e descrição idênticos à linha vigente do anexo")),
+        "divergente": ("refutado", "o anexo não sustenta o CEST declarado"),
+        "dispensado": ("comprovado_norma", "NCM fora dos anexos no período coberto pelo catálogo"),
+        "sem_candidato_compativel": ("presumido", "nenhuma linha candidata casou pelas palavras da descrição"),
+    }.get(estado, ("hipotese", "linha candidata sem casamento conclusivo"))
+    linhas_do_ncm = {r.cest for r, vigente in registros if vigente is True}
+    if estado == "cobertura_insuficiente" and item.cest and item.cest in linhas_do_ncm:
+        # CEST declarado é linha vigente do NCM: só o NCM decide quando ele tem uma linha só.
+        grau, base = (("comprovado_norma", "CEST declarado é a única linha vigente do NCM no anexo")
+                      if len(linhas_do_ncm) == 1 else
+                      ("presumido", f"CEST declarado entre as {len(linhas_do_ncm)} linhas do NCM; descrição não conferida"))
     return {
+        "prova": prova(grau, base),
         "estado": estado, "resumo": resumo, "declarado": item.cest, "esperado": esperado,
         "fonte": FONTE_CEST, "dispositivo": "Cláusulas 7ª e 20ª, I, do Convênio ICMS 142/18",
         "snapshot_sha256": catalogo.snapshot_sha256 if catalogo else None,

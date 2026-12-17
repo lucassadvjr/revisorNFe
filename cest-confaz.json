@@ -5,7 +5,7 @@
   "consulta": "2026-12-16",
   "consultada_em": "2026-12-16T23:44:55+00:00",
   "fonte_sha256": "cfe04de38020189bfce71be9ab03a20917bb99c045db40bfe97ae14f8af7481d",
-  "registros_lidos": 1171,
+  "registros_lidos": 1168,
   "registros_extraidos": 1147,
   "registros_fora_extracao": 0,
   "registros_mantidos_do_snapshot_anterior": 24,
@@ -13135,7 +13135,7 @@
       "vigencia_fim": null
     }
   ],
-  "snapshot_sha256": "698dd1a6d81231704ed31fff9e9a3fd876bbaf996b1b7f8cbaa2f472503a1f54",
+  "snapshot_sha256": "794ec5fcf36700cb2d053474eda8a391ae1b4212169293bde321ba8f70caa0fe",
   "vigencias_complementares": {
     "fonte": "https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18 (texto compilado, consulta 16/12/2026)",
     "cests": [
@@ -13161,5 +13161,8 @@
       "2502700",
       "2600101"
     ]
-  }
+  },
+  "cobertura_legal_inicio": "2019-01-01",
+  "cobertura_legal_fim": "2026-12-16",
+  "cobertura_legal_base": "Texto compilado do Conv. 142/2018 com as anotações de redação desde 2019; todos os registros com vigência própria após a complementação de 16/12/2026."
 }

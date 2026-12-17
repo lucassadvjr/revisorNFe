@@ -32,7 +32,8 @@ from .cest import CatalogoCEST
 from .llm_analyzer import Analisador, AnalisadorSimulado
 from .cadastro import Contexto
 from .st_exclusoes import conferir_exclusao_st
-from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml
+from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml, prova_art3, prova_art39
+from .prova import coletar as coletar_provas, resumo_provas
 from .validators import CST_COM_CBENEF, GRUPOS_CST, GRUPOS_CSOSN, validar_grupo_icms
 from .fichas import aplicar_ficha, validar_fichas
 from .regras import codigo_de, consolidar_achados, montar_achados
@@ -85,6 +86,8 @@ class Resultado:
     observacoes_nota: dict[str, object] | None = None
     # NF complementar (finNFe 2): ICMS-ST complementado contra a ST a menor apurada na revisão da original.
     complementar_st: dict[str, object] | None = None
+    # Itens comprovados (sem alerta e sem presunção), presumidos (sem alerta, com presunção) e sem conclusão.
+    provas_resumo: dict[str, int] | None = None
 
     def para_saida(self, nota: Nota, *, demonstracao: bool = False) -> dict[str, object]:
         """Serializa o resultado fiscal comum ao CLI e à API."""
@@ -264,6 +267,11 @@ def revisar(
                     )
             _conferir_tributos_do_item(nota, item, t)
             _conferir_st_e_valores(nota, item, t, contexto)
+            if destino_sp and (art3 := prova_art3(item)):
+                dados["prova_art3"] = art3
+            if (destino_sp and item.cbenef == "SP020390" and (art39 := prova_art39(item))
+                    and not any(codigo_de(a).startswith("ART39") for a in t.alertas)):
+                dados["prova_art39"] = art39
             if nota.uf_destinatario == "MG" and (item.cest or indica_st(item)):
                 dados["cobertura"]["Incidência e responsabilidade pela ST em MG"] = "inconclusivo"
                 dados["referencia_st_mg"] = FONTE_ST_MG
@@ -273,6 +281,7 @@ def revisar(
                         "Confira descrição, NCM, CEST, âmbito de aplicação e responsabilidade pelo "
                         "recolhimento no Anexo VII do RICMS/MG, na data da operação."
                     )
+            dados["provas"] = coletar_provas(dados)
             erros, alertas = t.erros, t.alertas
         # Atividade e CNAE descrevem o fornecedor, não o item: viram um único apontamento da nota.
         mensagens_contexto = set(contexto.avaliar())
@@ -298,6 +307,10 @@ def revisar(
     resultado.achados = [asdict(achado) for achado in montar_achados(
         resultado.erros, resultado.alertas, resultado.avisos_cobertura)]
     resultado.consolidacao = consolidar_achados(resultado.achados, resultado.itens)
+    # Duas taxas (revisor_fiscal/prova.py): comprovado × presumido, e o que ainda pede conferência.
+    com_alerta = {a.get("item") for a in resultado.achados
+                  if a.get("item") is not None and a.get("severidade") in ("alerta", "cobertura", "erro")}
+    resultado.provas_resumo = resumo_provas(resultado.itens, com_alerta)
     motor = analisador if analisador is not None else (AnalisadorSimulado() if demonstracao else None)
     if motor:
         resultado.parecer = motor.gerar(tuple(resultado.erros), tuple(resultado.alertas))

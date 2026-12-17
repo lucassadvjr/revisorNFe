@@ -26,6 +26,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from .memoria_calculo import moeda
 from .models import Item, Nota
+from .prova import prova
 
 CAMINHO_MAPA_NCM = Path(__file__).resolve().parents[1] / "mapa-pis-cofins-ncm.json"
 
@@ -237,7 +238,33 @@ def _condicao_pela_descricao(regra: dict, descricao: str, csts: dict) -> str | N
 
 
 def conferir_cst_ncm(item: Item, emissao: date | None, crt: str | None) -> dict[str, object] | None:
-    """Compara o CST do PIS/COFINS com o tratamento do NCM no mapa. None sem grupo de PIS/COFINS."""
+    """Compara o CST do PIS/COFINS com o tratamento do NCM no mapa. None sem grupo de PIS/COFINS.
+
+    Inclui ``prova`` (revisor_fiscal/prova.py): transferência pelo CFOP é comprovada pela nota; condição lida nas
+    palavras da descrição (inclusive a decisão do iogurte) é presumida.
+    """
+    resultado = _conferir_cst_ncm(item, emissao, crt)
+    if resultado is not None:
+        resultado["prova"] = _prova_cst_ncm(resultado)
+    return resultado
+
+
+def _prova_cst_ncm(r: dict) -> dict[str, str] | None:
+    estado, motivo = r.get("estado"), str(r.get("motivo", ""))
+    if estado == "verificado" and "transferência" in motivo:
+        return prova("comprovado_nota", "CFOP de transferência entre estabelecimentos")
+    if estado == "verificado" and "descrição" in motivo:
+        return prova("presumido", f"condição do {r.get('norma', 'mapa')} pelas palavras da descrição")
+    if estado == "verificado":
+        return prova("comprovado_norma", f"NCM no {r.get('norma') or 'mapa'} sem condição pendente")
+    if estado == "inconclusivo":
+        return prova("hipotese", f"condição do {r.get('norma', 'mapa')} não verificada")
+    if estado == "divergente":
+        return prova("refutado", f"CST incompatível com o tratamento do NCM ({r.get('norma', 'mapa')})")
+    return None
+
+
+def _conferir_cst_ncm(item: Item, emissao: date | None, crt: str | None) -> dict[str, object] | None:
     csts = {"PIS": item.pis.get("CST"), "COFINS": item.cofins.get("CST")}
     cst = csts["PIS"] or csts["COFINS"]
     if not cst:

@@ -76,14 +76,16 @@ def test_cest_avalia_descricao_vigencia_e_extração(catalogo_cest_historico: Ca
     assert conferir_enquadramento_cest(desconhecido, historico, emissao)["estado"] == "cobertura_insuficiente"
 
 
-def test_snapshot_real_sem_candidato_nao_atesta_dispensa() -> None:
-    """O recorte oficial extraído não atesta falta de CEST para pescado resfriado."""
+def test_snapshot_real_sem_candidato_atesta_dispensa() -> None:
+    """Cobertura histórica atestada (2019 até 16/12/2026): pescado resfriado fora dos anexos dispensa CEST."""
     raiz = Path(__file__).resolve().parents[1]
     catalogo = CatalogoCEST.carregar(raiz / "cest-confaz.json")
     item = Item(1, "Filé de tilápia resfriado", "03043100", None, "00", None, None, "5102")
     diagnostico = conferir_enquadramento_cest(item, catalogo, date(2026, 11, 15))
-    assert diagnostico["estado"] == "cobertura_insuficiente"
+    assert diagnostico["estado"] == "dispensado" and diagnostico["prova"]["grau"] == "comprovado_norma"
     assert diagnostico["candidatos"] == []
+    # Depois da data da consulta o catálogo não atesta: volta a ser lacuna.
+    assert conferir_enquadramento_cest(item, catalogo, date(2026, 12, 20))["estado"] == "cobertura_insuficiente"
 
 
 def test_registro_oficial_e_alertas_cest(monkeypatch):
@@ -105,13 +107,14 @@ def test_registro_oficial_e_alertas_cest(monkeypatch):
     assert any(alerta.startswith("Item 2: ") and codigo_de(alerta) == "CEST_OBRIGATORIO_AUSENTE" for alerta in resultado.alertas)
     assert sum(alerta.startswith("Item 3: ") and codigo_de(alerta) == "CEST_SEM_CORRESPONDENCIA"
                for alerta in resultado.alertas) == 1
-    assert any("Item 3: O NCM não coincide" in alerta for alerta in resultado.alertas)
+    # Catálogo com cobertura histórica atestada (2019 até a consulta): NCM fora dos anexos é conclusão, não lacuna.
+    assert any(alerta.startswith("Item 3: ") and "O NCM não consta dos anexos" in alerta for alerta in resultado.alertas)
     assert all(codigo_de(alerta) != NAO_CLASSIFICADO for alerta in resultado.alertas)
     # Vigências completadas pelo Confaz (consulta de 16/12/2026): nenhum registro fica sem vigência individual.
     assert not any("registro(s) sem vigência individual" in aviso for aviso in resultado.avisos_cobertura)
     assert not any(codigo_de(alerta).startswith("CEST_SNAPSHOT") for alerta in resultado.alertas)
 
-    assert "snapshot CEST local" in resultado.itens[2]["pesquisa_cest"]
+    assert resultado.itens[2]["diagnostico_cest"]["estado"] == "divergente"
 
 
 def test_pesquisa_quando_codigo_desconhecido(monkeypatch):

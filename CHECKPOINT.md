@@ -853,3 +853,15 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - Ligado só no sentido seguro: CEST "nenhuma linha por palavra" + linha semanticamente próxima (limiar 0,18 e vantagem 1,35) → volta a alertar (`cobertura_insuficiente`, com a similaridade no texto). Nunca conclui.
 - Painel: `_semantica_da_nota` com as mesmas condições do RAG (provedor externo autorizado e chave NVIDIA).
 - Lote: CEST_AUSENTE_CANDIDATOS 5 → 32 (27 itens deixam de passar em silêncio); conclusivos 79,2% → 78,8%.
+
+## Grau de prova e as duas taxas (2026-12-17)
+- `revisor_fiscal/prova.py`: graus comprovado_nota, comprovado_norma, presumido, hipotese e refutado; `coletar` (campo `provas` de cada item) e `resumo_provas` (`provas_resumo` do resultado).
+- Origens:
+  - CEST: linha idêntica, NCM com linha única ou NCM fora dos anexos → comprovado_norma; casamento por palavras ou declarado entre várias linhas do NCM → presumido.
+  - IBS/CBS (anexos da LC 214): sem condição → comprovado_norma; requisito genérico, "sem açúcar" ou espécie pela descrição → presumido; condição pendente → hipotese; fora do anexo → refutado.
+  - PIS/COFINS: transferência → comprovado_nota; condição pela descrição (inclusive iogurte) → presumido.
+  - Art. 3º: NCM do inciso → comprovado_norma; descrição ou inciso XIV → presumido. Art. 39 sem alerta → presumido (capítulo do NCM).
+- Catálogo CEST: cobertura histórica atestada (2019-01-01 até a consulta, 16/12/2026) e `registros_lidos` corrigido.
+  - NCM fora dos anexos passa a ser "dispensado" (sem CEST) ou "divergente" (com CEST). Depois de 16/12/2026, volta a lacuna até o catálogo ser atualizado.
+- Lote loja 1: comprovados 41,2%; presumidos 37,8% (CEST 1747, IBS/CBS 355, PIS 326, art. 3º 219, art. 39 216); sem conclusão 21,1%.
+- Pendente: o parecer da IA respeitar o grau (não chamar presumido de comprovado); fila de confirmação por produto.
