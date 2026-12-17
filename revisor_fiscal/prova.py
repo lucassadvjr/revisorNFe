@@ -40,15 +40,17 @@ def coletar(dados: dict) -> list[dict[str, str]]:
 
 
 def resumo_provas(itens: Iterable[dict], itens_com_alerta: set) -> dict[str, int]:
-    """Comprovados (sem alerta e sem prova fraca), presumidos (sem alerta, com prova fraca) e sem conclusão."""
-    total = comprovados = presumidos = 0
+    """Comprovados (sem alerta, com provas, nenhuma fraca), presumidos, não avaliados (sem prova) e sem conclusão."""
+    total = comprovados = presumidos = nao_avaliados = 0
     for item in itens:
         total += 1
         if item.get("numero") in itens_com_alerta:
             continue
-        if any(p.get("grau") in _FRACOS for p in item.get("provas") or []):
+        if not item.get("provas"):
+            nao_avaliados += 1  # sem nenhuma prova: ausência de alerta não é comprovação
+        elif any(p.get("grau") in _FRACOS for p in item.get("provas") or []):
             presumidos += 1
         else:
             comprovados += 1
-    return {"total": total, "comprovados": comprovados, "presumidos": presumidos,
-            "sem_conclusao": total - comprovados - presumidos}
+    return {"total": total, "comprovados": comprovados, "presumidos": presumidos, "nao_avaliados": nao_avaliados,
+            "sem_conclusao": total - comprovados - presumidos - nao_avaliados}

@@ -882,3 +882,11 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - painel.py: GET/POST `/api/fila-produtos`; a revisão de XML passa as decisões gravadas para `revisar(confirmacoes=...)`.
 - Tela `/fila-produtos` (web/js/fila.js): Confirmar/Rejeitar por produto e tema. Verificada no navegador.
 - Pendente: desfazer decisão pela tela; filtro por tema/fornecedor; revisões antigas sem `chave_produto` só entram na fila ao revisar de novo.
+
+## Matriz de cruzamentos (17/12/2026), etapa 1: reproduções da seção 4
+- validators.conferir_campos_grupo_icms: pRedBC em ICMS00/10 (erro); CST 20/70 com pRedBC ausente/zero/inválido (pendência); grupo com cobrança de ST sem vBCST/pICMSST/vICMSST (erro).
+- integridade.alertas_cfop_cst: inversa — CST 10/30/70 ou CSOSN 201/202/203 com CFOP de venda sem ST.
+- prova.resumo_provas: item sem nenhuma prova conta como `nao_avaliados`, não como comprovado.
+- Códigos novos: GRUPO_ICMS_PREDBC_INDEVIDO, GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL, GRUPO_ICMS_ST_INCOMPLETO, CST_ST_CFOP_SEM_ST. Golden regenerado (exemplo.xml e csosn_201).
+- Lote loja 1: nenhum achado novo (sem falso positivo); taxas inalteradas.
+- Pendente: demais itens P0 da matriz (C07, C10, C21, C24, C25, C29, C31 etc.) e mapa completo de campos por grupo/versão do leiaute.

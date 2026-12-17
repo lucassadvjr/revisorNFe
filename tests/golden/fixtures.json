@@ -53,6 +53,11 @@
    ],
    [
     1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
     "ICMS_INCONCLUSIVO",
     "alerta"
    ],
@@ -157,6 +162,11 @@
    ],
    [
     1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
     "ICMS_INCONCLUSIVO",
     "alerta"
    ],
@@ -257,6 +267,11 @@
    [
     1,
     "CARGA_DADOS_INSUFICIENTES",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
     "alerta"
    ],
    [
@@ -385,6 +400,11 @@
    ],
    [
     1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
     "ICMS_INCONCLUSIVO",
     "alerta"
    ],
@@ -499,6 +519,11 @@
    ],
    [
     1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
     "ICMS_INCONCLUSIVO",
     "alerta"
    ],
@@ -604,6 +629,11 @@
    [
     1,
     "CARGA_DADOS_INSUFICIENTES",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
     "alerta"
    ],
    [
@@ -737,6 +767,11 @@
    ],
    [
     1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
     "ICMS_INCONCLUSIVO",
     "alerta"
    ],
@@ -861,6 +896,11 @@
    ],
    [
     1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
     "ICMS_INCONCLUSIVO",
     "alerta"
    ],
@@ -981,6 +1021,11 @@
    [
     1,
     "CARGA_DADOS_INSUFICIENTES",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
     "alerta"
    ],
    [
@@ -18743,6 +18788,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ],
@@ -18817,6 +18872,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ],
@@ -18888,6 +18953,16 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -18970,6 +19045,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -19039,6 +19124,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -19105,6 +19200,16 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -19182,6 +19287,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -19251,6 +19366,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -19317,6 +19442,16 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -19394,6 +19529,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ],
@@ -19468,6 +19613,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ],
@@ -19539,6 +19694,16 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -19621,6 +19786,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -19690,6 +19865,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -19756,6 +19941,16 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -19833,6 +20028,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -19902,6 +20107,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -19968,6 +20183,16 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -20045,6 +20270,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ],
@@ -20119,6 +20354,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ],
@@ -20190,6 +20435,16 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -20272,6 +20527,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -20341,6 +20606,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -20407,6 +20682,16 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -20484,6 +20769,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -20553,6 +20848,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -20619,6 +20924,16 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -23825,6 +24140,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ],
@@ -23899,6 +24224,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ],
@@ -23970,6 +24305,16 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -24052,6 +24397,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ]
@@ -24121,6 +24476,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ]
@@ -24187,6 +24552,16 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -24264,6 +24639,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ]
@@ -24333,6 +24718,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ]
@@ -24399,6 +24794,16 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -24481,6 +24886,11 @@
    ],
    [
     1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
     "VIGENCIA_AUSENTE",
     "alerta"
    ]
@@ -24555,6 +24965,11 @@
    ],
    [
     1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
     "VIGENCIA_AUSENTE",
     "alerta"
    ]
@@ -24626,6 +25041,11 @@
     1,
     "CBENEF_AUSENTE",
     "erro"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
    ],
    [
     1,
@@ -24705,6 +25125,11 @@
     1,
     "CBENEF_AUSENTE",
     "erro"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
    ]
   ],
   "art39_compativeis": [],
@@ -24774,6 +25199,11 @@
     1,
     "CBENEF_AUSENTE",
     "erro"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
    ]
   ],
   "art39_compativeis": [],
@@ -24843,6 +25273,11 @@
     1,
     "CBENEF_AUSENTE",
     "erro"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
    ]
   ],
   "art39_compativeis": [],
@@ -24917,6 +25352,11 @@
     1,
     "CBENEF_AUSENTE",
     "erro"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
    ]
   ],
   "art39_compativeis": [],
@@ -24986,6 +25426,11 @@
     1,
     "CBENEF_AUSENTE",
     "erro"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
    ]
   ],
   "art39_compativeis": [],
@@ -25055,6 +25500,11 @@
     1,
     "CBENEF_AUSENTE",
     "erro"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
    ]
   ],
   "art39_compativeis": [],
@@ -25129,6 +25579,16 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -25211,6 +25671,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ],
@@ -25287,6 +25757,16 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -25374,6 +25854,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ]
@@ -25448,6 +25938,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ]
@@ -25519,6 +26019,16 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -25601,6 +26111,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ]
@@ -25675,6 +26195,16 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ]
@@ -25746,6 +26276,16 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -29523,6 +30063,21 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ],
@@ -29607,6 +30162,21 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ],
@@ -29688,6 +30258,21 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -29780,6 +30365,21 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ]
@@ -29859,6 +30459,21 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ]
@@ -29935,6 +30550,21 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,
@@ -30022,6 +30652,21 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ]
@@ -30101,6 +30746,21 @@
    ],
    [
     1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
+   ],
+   [
+    1,
     "ICMS_ST_INCONCLUSIVO",
     "alerta"
    ]
@@ -30177,6 +30837,21 @@
     1,
     "CEST_AUSENTE_ST",
     "alerta"
+   ],
+   [
+    1,
+    "CST_ST_CFOP_SEM_ST",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL",
+    "alerta"
+   ],
+   [
+    1,
+    "GRUPO_ICMS_ST_INCOMPLETO",
+    "erro"
    ],
    [
     1,

@@ -2,6 +2,7 @@
 import re
 from collections.abc import Mapping
 from datetime import date
+from decimal import Decimal
 
 from .catalogs import BENEFICIOS_SP, CBENEF_GENERICOS, NCM_CEST, Beneficio
 from .cest import CatalogoCEST, avaliar_enquadramento_cest
@@ -70,6 +71,40 @@ def validar_grupo_icms(item: Item) -> list[str]:
     if codigo not in permitidos:
         return [f"Grupo {item.grupo_icms} incompatível com o código declarado. Esperado: {', '.join(sorted(permitidos))}."]
     return []
+
+
+# Grupos sem redução da base própria e grupos com cobrança de ST nesta saída (MOC 7.0, Anexo I, N02–N10h).
+# Fonte: https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=ndIjl+iEFdE%3D
+# Pendente: mapa completo de campos obrigatórios/proibidos por grupo, versão do leiaute e regras de validação da UF.
+GRUPOS_SEM_REDUCAO = frozenset({"ICMS00", "ICMS10"})
+GRUPOS_COM_REDUCAO = frozenset({"ICMS20", "ICMS70"})
+GRUPOS_COBRANCA_ST = frozenset({"ICMS10", "ICMS30", "ICMS70", "ICMSSN201", "ICMSSN202"})
+
+
+def conferir_campos_grupo_icms(item: Item) -> tuple[list[str], list[str]]:
+    """(erros, alertas) dos campos esperados pelo grupo de ICMS: pRedBC fora do grupo, redução anunciada sem
+    percentual e cobrança de ST sem o trio vBCST/pICMSST/vICMSST. Ausente e zero são estados distintos."""
+    erros: list[str] = []
+    alertas: list[str] = []
+    grupo = item.grupo_icms or ""
+    if grupo in GRUPOS_SEM_REDUCAO and item.reducao is not None:
+        erros.append(f"pRedBC {item.reducao} informado no grupo {grupo}, que não admite redução da base própria. "
+                     "A redução da base da ST é o campo pRedBCST.")
+    if grupo in GRUPOS_COM_REDUCAO:
+        try:
+            percentual = Decimal(item.reducao) if item.reducao is not None else None
+        except ArithmeticError:
+            percentual = None
+        if percentual is None or not percentual.is_finite() or percentual <= 0:
+            situacao = "ausente" if item.reducao is None else f"igual a {item.reducao}"
+            alertas.append(f"CST {item.cst} anuncia redução da base própria, mas pRedBC está {situacao}. "
+                           "A redução não se comprova pelo XML: confirme o enquadramento com o fornecedor.")
+    if grupo in GRUPOS_COBRANCA_ST:
+        faltantes = [nome for nome, valor in (("vBCST", item.base_icms_st), ("pICMSST", item.aliquota_st),
+                                               ("vICMSST", item.icms_st)) if valor is None]
+        if faltantes:
+            erros.append(f"Grupo {grupo} cobra ICMS-ST nesta saída, mas faltam {', '.join(faltantes)}.")
+    return erros, alertas
 
 
 def validar_regime(item: Item, regime: Regime, crt: str | None) -> list[str]:

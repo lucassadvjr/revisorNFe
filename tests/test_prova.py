@@ -55,4 +55,4 @@ def test_resumo_separa_comprovados_de_presumidos():
         {"numero": 4, "provas": [{"tema": "art3", "grau": "comprovado_norma", "base": "NCM"}]},
     ]
     resumo = resumo_provas(itens, itens_com_alerta={4})
-    assert resumo == {"total": 4, "comprovados": 2, "presumidos": 1, "sem_conclusao": 1}
+    assert resumo == {"total": 4, "comprovados": 1, "presumidos": 1, "nao_avaliados": 1, "sem_conclusao": 1}

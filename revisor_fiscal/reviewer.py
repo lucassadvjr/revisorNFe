@@ -35,7 +35,7 @@ from .st_exclusoes import conferir_exclusao_st
 from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml, prova_art3, prova_art39
 from .prova import coletar as coletar_provas, resumo_provas
 from .confirmacoes import aplicar as aplicar_confirmacoes, chave_produto
-from .validators import CST_COM_CBENEF, GRUPOS_CST, GRUPOS_CSOSN, validar_grupo_icms
+from .validators import CST_COM_CBENEF, GRUPOS_CST, GRUPOS_CSOSN, conferir_campos_grupo_icms, validar_grupo_icms
 from .fichas import aplicar_ficha, validar_fichas
 from .regras import codigo_de, consolidar_achados, montar_achados
 from .icms import (
@@ -343,6 +343,10 @@ def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho, tolerancias: Tole
     """Grupo ICMS, ICMS próprio, base, carga, CFOP, alíquota interestadual e passo final da ST."""
     erros_grupo = validar_grupo_icms(item)
     t.erros.extend(erros_grupo)
+    if not erros_grupo:
+        erros_campos, alertas_campos = conferir_campos_grupo_icms(item)
+        t.erros.extend(erros_campos)
+        t.alertas.extend(alertas_campos)
     reconhecido = item.grupo_icms in GRUPOS_CST or item.grupo_icms in GRUPOS_CSOSN
     if item.grupo_icms and not reconhecido:
         t.alertas.append(f"Grupo {item.grupo_icms} fora do catálogo de grupos ICMS. Conferir o leiaute vigente.")

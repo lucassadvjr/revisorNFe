@@ -248,6 +248,9 @@ def alertas_cfop_cst(item: Item) -> list[str]:
                 f"O padrão é CST 10, 30 ou 70, ou CSOSN 201, 202 ou 203. Confirme o tratamento ({FONTE_CFOP}). "
                 "Se a retenção era devida, peça ao fornecedor a NF complementar com o ICMS-ST; a carta de correção "
                 "não corrige valor de imposto."]
+    if item.cfop in CFOP_SEM_ST and codigo in {"10", "30", "70", "201", "202", "203"}:
+        return [f"CST/CSOSN {codigo} cobra ICMS-ST nesta saída, mas o CFOP {item.cfop} é de venda sem ST. "
+                f"O padrão para o substituto é 5401, 5403, 6401 ou 6403. Confirme o CFOP ({FONTE_CFOP})."]
     if item.cfop in CFOP_SEM_ST and codigo in {"60", "500"}:
         return [f"CST/CSOSN {codigo} indica ICMS retido anteriormente por ST, mas o CFOP {item.cfop} é de venda sem ST. "
                 f"O padrão para mercadoria sujeita a ST é 5405 ou 6404. Confirme o tratamento ({FONTE_CFOP})."]
