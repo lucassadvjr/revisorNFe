@@ -242,3 +242,13 @@ def test_st_do_simples_no_motor_e_na_pesquisa_do_gemini():
     alerta = next(a for a in dados["alertas"] if codigo_de(a) == "ST_SIMPLES_LIMITE")
     (pacote,), fora = montar_pacote(dados, [alerta])
     assert fora == [] and "optante do Simples substituto" in pacote["pergunta"]
+
+
+def test_csosn_com_credito_sem_os_campos_e_incompleto():
+    """C24 da matriz de cruzamentos: CSOSN 101/201 exigem pCredSN e vCredICMSSN; ausência não é silêncio."""
+    item = Item(numero=1, descricao="P", ncm="22021000", cest=None, cst=None, csosn="101", cbenef=None,
+                cfop="5102", grupo_icms="ICMSSN101", v_prod="100.00")
+    conferencia = conferir_credito_simples(item)
+    assert conferencia is not None and conferencia["estado"] == "incompleto"
+    assert any("pCredSN" in a for a in alertas_credito_simples(conferencia))
+    assert conferir_credito_simples(replace(item, csosn="900", grupo_icms="ICMSSN900")) is None

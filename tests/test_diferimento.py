@@ -25,3 +25,14 @@ def test_diferimento_cst51(valor, estado, codigo):
     assert {a["codigo"] for a in resultado.achados if a["codigo"].startswith("DIFERIMENTO_")} == (
         {codigo} if codigo else set()
     )
+
+
+def test_vicmsop_confere_com_base_e_aliquota():
+    """C21 da matriz de cruzamentos: vICMSOp = vBC × pICMS, além das duas contas do diferimento."""
+    from revisor_fiscal.diferimento import conferir_diferimento
+    campos = {"vICMSOp": "18.00", "pDif": "50.00", "vICMSDif": "9.00", "vICMS": "9.00"}
+    assert conferir_diferimento(campos, vbc="100.00", aliquota="18.00")["estado"] == "verificado"
+    errado = conferir_diferimento({**campos, "vICMSOp": "20.00", "vICMSDif": "10.00", "vICMS": "10.00"},
+                                  vbc="100.00", aliquota="18.00")
+    assert errado["estado"] == "divergente" and errado["vICMSOp_calculado"] == "18.00"
+    assert conferir_diferimento(campos)["estado"] == "verificado"  # sem vBC/pICMS: só as contas do diferimento
