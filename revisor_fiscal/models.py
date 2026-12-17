@@ -64,6 +64,7 @@ class Item:
     fcp: dict[str, str] = field(default_factory=dict)
     diferimento: dict[str, str | None] = field(default_factory=dict)
     modalidade_base_st: str | None = None
+    modalidade_base: str | None = None  # modBC do ICMS próprio (0 margem, 1 pauta, 2 preço tabelado, 3 operação)
     ind_tot: str | None = None
     codigo_produto: str | None = None
     gtin: str | None = None

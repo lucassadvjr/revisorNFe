@@ -314,6 +314,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("CFOP_ST_SUBSTITUIDO_CST", "CFOP_CST", r"^CFOP \d+ indica mercadoria sujeita a ST na condição de substituído"),
     _p("CFOP_ST_SUBSTITUTO_CST", "CFOP_CST", r"^CFOP \d+ indica ST na condição de substituto"),
     _p("CST_ST_CFOP_SEM_ST", "CFOP_CST", r"^CST/CSOSN \d+ cobra ICMS-ST nesta saída"),
+    _p("ALIQUOTA_INTERNA_SEM_FUNDAMENTO", "CFOP_CST", r"^pICMS \S+% abaixo dos 18% da operação interna"),
     _p("CST_ST_CFOP_COMUM", "CFOP_CST", r"^CST/CSOSN \d+ indica ICMS retido anteriormente por ST"),
     _p("ST_EXCLUIDA_SP", "ST_EXCLUIDA_SP", r"^CEST [\d.]+ excluído da substituição tributária em SP"),
     _p("CESTA_VIGENCIA", "CESTA_ART3", r"^Revisar a vigência do rol da cesta"),

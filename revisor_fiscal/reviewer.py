@@ -34,6 +34,7 @@ from .cadastro import Contexto
 from .st_exclusoes import conferir_exclusao_st
 from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml, prova_art3, prova_art39
 from .prova import coletar as coletar_provas, resumo_provas
+from .aliquotas_sp import conferir_aliquota_interna
 from .confirmacoes import aplicar as aplicar_confirmacoes, chave_produto
 from .validators import CST_COM_CBENEF, GRUPOS_CST, GRUPOS_CSOSN, conferir_campos_grupo_icms, validar_grupo_icms
 from .fichas import aplicar_ficha, validar_fichas
@@ -362,6 +363,7 @@ def _conferir_aritmetica(nota: Nota, item: Item, t: _Trabalho, tolerancias: Tole
     erros_cfop_uf = validar_cfop_uf(item, nota.uf_emitente, nota.uf_destinatario, nota.tipo_operacao)
     t.erros.extend(erros_cfop_uf)
     t.alertas.extend(alertas_cfop_cst(item) + conferir_exclusao_st(nota, item) + conferir_produto(item, tolerancias))
+    t.alertas.extend(conferir_aliquota_interna(item, nota.uf_emitente, nota.uf_destinatario))
     base_icms = t.dados["conferencia_base_icms"] = conferir_base_icms(item, nota.finalidade_nfe, nota.ind_final, tolerancias)
     carga_conf = conferir_carga(item, nota.ind_final, tolerancias)
     if carga_conf:

@@ -46,6 +46,10 @@ def _dec(valor: str | None) -> Decimal | None:
     return Decimal(valor) if valor is not None and _NUMERO.fullmatch(valor) else None
 
 
+MODALIDADES_BC = {"0": "margem de valor agregado", "1": "pauta", "2": "preço tabelado máximo",
+                  "3": "valor da operação"}  # MOC N13
+
+
 def conferir_base_icms(item: Item, finalidade: str | None, ind_final: str | None = None,
                        tolerancias: Tolerancias = PADRAO) -> dict[str, str]:
     """Compara vBC com a base integral do item, reduzida por pRedBC nos CST 20 e 70.
@@ -89,9 +93,21 @@ def conferir_base_icms(item: Item, finalidade: str | None, ind_final: str | None
     diferenca = Decimal(item.base_icms) - esperado
     if incluir_ipi:
         base["ipi_na_base"] = "vIPI somado à base: indFinal=1 (CF, art. 155, § 2º, XI)."
+    fecha = abs(diferenca) <= tolerancia
+    modalidade = item.modalidade_base
+    if modalidade is not None and modalidade != "3":
+        # Matriz de cruzamentos, C07: a composição pelo valor da operação só vale para modBC 3. Pendente: refazer
+        # margem (0), pauta (1) e preço tabelado (2) quando houver tabela oficial do produto.
+        nome = MODALIDADES_BC.get(modalidade, "modalidade desconhecida")
+        if fecha:
+            base["observacao"] = (f"modBC {modalidade} ({nome}) declarado, mas a base é o valor da operação; "
+                                  "a modalidade informada não corresponde à conta.")
+        else:
+            return {**base, "base_integral": f"{integral:.2f}", "vBC": item.base_icms, "estado": "inconclusivo",
+                    "motivo": f"modBC {modalidade} ({nome}): a base não se recalcula pelo valor da operação."}
     return {**base, "base_integral": f"{integral:.2f}", "calculado": str(esperado), "vBC": item.base_icms,
             "diferenca": f"{diferenca:.2f}", "tolerancia": f"{tolerancia:.2f}",
-            "estado": "verificado" if abs(diferenca) <= tolerancia else "divergente"}
+            "estado": "verificado" if fecha else "divergente"}
 
 
 def conferir_icms_st(item: Item, tolerancias: Tolerancias = PADRAO) -> dict[str, str]:

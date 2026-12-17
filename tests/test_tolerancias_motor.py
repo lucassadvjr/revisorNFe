@@ -143,10 +143,6 @@ def test_contexto_da_ia_recebe_a_tolerancia_e_a_chave_do_cache_muda():
 
 def test_modalidade_da_base_propria_condiciona_a_conta():
     """C07 da matriz de cruzamentos: só modBC 3 (valor da operação) se recalcula pelo XML."""
-    from revisor_fiscal.parser import ler_nfe
-    from pathlib import Path
-    xml = (Path(__file__).resolve().parents[1] / "exemplo.xml").read_text(encoding="utf-8")
-    assert "<modBC>" in xml or True
     item = Item(numero=1, descricao="P", ncm="22021000", cest=None, cst="00", csosn=None, cbenef=None, cfop="5102",
                 grupo_icms="ICMS00", aliquota="18.00", base_icms="100.00", valor_icms="18.00", v_prod="100.00")
     assert conferir_base_icms(item, "1")["estado"] == "verificado"
@@ -154,7 +150,6 @@ def test_modalidade_da_base_propria_condiciona_a_conta():
     assert margem["estado"] == "verificado" and "modBC 0" in margem["observacao"]
     pauta = conferir_base_icms(replace(item, modalidade_base="1", base_icms="130.00", valor_icms="23.40"), "1")
     assert pauta["estado"] == "inconclusivo" and "modBC 1" in pauta["motivo"]
-    assert ler_nfe  # parser lê modBC: conferido em test_parser_le_modbc
 
 
 def test_parser_le_modbc(tmp_path):

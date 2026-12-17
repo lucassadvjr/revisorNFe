@@ -83,6 +83,24 @@ def avisos(ncm: str | None, tabela=None) -> list[str]:
             f"alíquota na tabela da loja. {FONTE}" for aliquota, refs in por_aliquota.items()]
 
 
+def conferir_aliquota_interna(item, uf_emitente: str | None, uf_destinatario: str | None, tabela=None) -> list[str]:
+    """Matriz de cruzamentos, C10: CST 00/10 em operação interna de SP com pICMS abaixo de 18% (art. 52, I) e sem
+    cBenef precisa de alíquota interna diferenciada para o NCM (arts. 53 a 55-A); sem ela, a carga reduzida não tem
+    fundamento identificado. Pendente: condições de cada inciso e benefícios concedidos por crédito outorgado."""
+    if uf_emitente != "SP" or uf_destinatario != "SP" or item.cst not in ("00", "10") or item.cbenef:
+        return []
+    if not (item.cfop or "").startswith("5") or not re.fullmatch(r"[0-9]{1,3}(\.[0-9]{1,4})?", item.aliquota or ""):
+        return []
+    aliquota = float(item.aliquota)
+    if aliquota >= 18 or aliquota == 0:
+        return []
+    if any(float(s["aliquota"]) == aliquota for s in sugestoes(item.ncm, tabela)):
+        return []
+    return [f"pICMS {item.aliquota}% abaixo dos 18% da operação interna (RICMS/SP, art. 52, I) com CST {item.cst} e "
+            f"sem cBenef, e o NCM {item.ncm} não aparece com essa alíquota nos arts. 53 a 55-A. Confirme o "
+            f"fundamento da carga reduzida com o fornecedor. {FONTE}"]
+
+
 def main() -> int:
     """Gera aliquotas-internas-sp.json a partir do Livro I do corpus."""
     linhas = extrair((RAIZ / "corpus" / "ricms-sp" / "livro_I.txt").read_text(encoding="utf-8"))

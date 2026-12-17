@@ -903,3 +903,9 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - C29 já coberto: CST × cClassTrib (prefixo), tabela oficial de reduções, alíquota efetiva e CST 410 sem valores.
 - Lote loja 1: sem mudança (grupos completos).
 - Pendente P0: C07 (modBC/composição da base própria), C10 (carga esperada por CST), C05 (separar S de H), C32–C35.
+
+## Matriz de cruzamentos, etapa 4: C07 e C10
+- C07: parser lê modBC (`Item.modalidade_base`). icms.conferir_base_icms só recalcula pelo valor da operação no modBC 3 (ou ausente). modBC 0/1/2 com base igual ao valor da operação: "verificado" com `observacao` (modalidade declarada não corresponde); base diferente: "inconclusivo".
+- Lote loja 1: 258 itens com modBC 0, todos com base = valor da operação (margem zero na prática).
+- C10: aliquotas_sp.conferir_aliquota_interna — CST 00/10, operação interna SP, pICMS < 18%, sem cBenef e NCM sem essa alíquota nos arts. 53–55-A → alerta ALIQUOTA_INTERNA_SEM_FUNDAMENTO. Lote: 3 alertas (torresmo/pururuca a 4,5%); os 110 itens a 12% estão mapeados no art. 54.
+- Pendente: condições de cada inciso das alíquotas internas; refazer margem/pauta da base própria.
