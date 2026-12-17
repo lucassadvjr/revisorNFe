@@ -258,6 +258,23 @@ def conferir_sentido_operacao(nota: Nota) -> list[str]:
     return erros
 
 
+def conferir_consumidor_final(nota: Nota, finalidade: str) -> list[str]:
+    """Matriz de cruzamentos, C33: indFinal e indIEDest coerentes com a finalidade declarada e com a IE.
+
+    indFinal=1 numa compra para revenda ou industrialização altera IPI na base, DIFAL e benefícios condicionados a
+    contribuinte; indIEDest 9 com IE informada contradiz o próprio cadastro do destinatário. Fonte: MOC 7.0, B25a e
+    E16a. Pendente: casos de contribuinte isento de IE (indIEDest 2) e produtor rural.
+    """
+    alertas = []
+    if nota.ind_final == "1" and finalidade in {"revenda", "industrializacao"}:
+        alertas.append(f"indFinal=1 (consumidor final) numa compra declarada para {finalidade}. Confirme com o "
+                       "fornecedor: o indicador afeta o IPI na base do ICMS, o DIFAL e benefícios condicionados.")
+    if nota.ind_ie_destinatario == "9" and nota.ie_destinatario and nota.destino_operacao == "1":
+        alertas.append(f"indIEDest 9 (não contribuinte) com IE do destinatário informada ({nota.ie_destinatario}). "
+                       "Confira o cadastro do destinatário no fornecedor.")
+    return alertas
+
+
 def alertas_cfop_cst(item: Item) -> list[str]:
     """Sinaliza combinações de CFOP de ST e CST/CSOSN que costumam divergir.
 

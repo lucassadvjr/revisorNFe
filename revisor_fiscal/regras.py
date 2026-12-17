@@ -315,6 +315,8 @@ PADROES: tuple[_Padrao, ...] = (
     _p("CFOP_ST_SUBSTITUTO_CST", "CFOP_CST", r"^CFOP \d+ indica ST na condição de substituto"),
     _p("CST_ST_CFOP_SEM_ST", "CFOP_CST", r"^CST/CSOSN \d+ cobra ICMS-ST nesta saída"),
     _p("ID_DEST_UF", "CFOP_CST", r"^idDest \d \("),
+    _p("IND_FINAL_FINALIDADE", "CFOP_CST", r"^indFinal=1 \(consumidor final\) numa compra declarada"),
+    _p("IND_IE_DEST_COM_IE", "CFOP_CST", r"^indIEDest 9 \(não contribuinte\) com IE"),
     _p("ID_DEST_CFOP", "CFOP_CST", r"^CFOP \d+ incompatível com idDest"),
     _p("ST_RETIDA_EM_GRUPO_DE_COBRANCA", "GRUPO_ICMS", r"^Grupo \S+ cobra ICMS-ST nesta saída, mas traz vICMSSTRet"),
     _p("ST_COBRADA_EM_GRUPO_RETIDO", "GRUPO_ICMS", r"^Grupo \S+ é de ICMS-ST retido anteriormente"),

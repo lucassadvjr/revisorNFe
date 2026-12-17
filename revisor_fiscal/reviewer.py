@@ -44,7 +44,7 @@ from .icms import (
     conferir_icms_st, conferir_st_simples, conferir_aliquota_interna_mg, inconsistencias_rota_mg, FONTE_ST_MG,
 )
 from .integridade import (
-    alertas_cfop_cst, conferir_produto, conferir_sentido_operacao, conferir_totais, conferir_vnf, validar_autorizacao,
+    alertas_cfop_cst, conferir_consumidor_final, conferir_produto, conferir_sentido_operacao, conferir_totais, conferir_vnf, validar_autorizacao,
     validar_cfop_uf, validar_chave, validar_cnpjs,
 )
 from .models import UFS_DESTINO_REVISADAS, Item, Nota, Regime
@@ -183,7 +183,8 @@ def revisar(
         resultado.erros.extend(erros_chave + validar_cnpjs(nota) + conferir_sentido_operacao(nota))
         resultado.alertas.extend(alertas_chave + validar_autorizacao(nota) + conferir_totais(nota, tolerancias) + conferir_vnf(nota, tolerancias)
                                  + conferir_cobranca(nota, tolerancias)
-                                 + conferir_totais_ibscbs(nota) + conferir_totais_pis_cofins(nota))
+                                 + conferir_totais_ibscbs(nota) + conferir_totais_pis_cofins(nota)
+                                 + conferir_consumidor_final(nota, finalidade_compra))
         resultado.emissao_propria, alertas_emissao = conferir_emissao_propria(nota)
         resultado.alertas.extend(alertas_emissao)
         resultado.observacoes_nota, alertas_observacoes = conferir_observacoes(nota)

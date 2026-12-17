@@ -914,3 +914,8 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - C05: conferir_campos_grupo_icms separa ST cobrada (vBCST/vICMSST) de retida (vICMSSTRet): cobrança em ICMS60/ICMSSN500 e retenção em grupo de cobrança viram erro estrutural.
 - C32: integridade.conferir_sentido_operacao — tpNF 1: idDest × UFs e idDest × primeiro dígito do CFOP (1→5, 2→6, 3→7); CFOP malformado fica para a regra própria.
 - Lote loja 1: tudo coerente, nenhum achado novo.
+
+## Matriz de cruzamentos, etapa 6: C33
+- integridade.conferir_consumidor_final: indFinal=1 em compra declarada para revenda/industrialização (IND_FINAL_FINALIDADE) e indIEDest 9 com IE informada em operação interna (IND_IE_DEST_COM_IE).
+- Lote loja 1 com finalidade revenda: 71 de 651 notas com indFinal=1 (31 fornecedores; 2 concentram 25) e 2 com indIEDest 9.
+- C34/C35 já cobertos em integridade (totais, vNF, chave, CNPJ, protocolo). Pendente: soma do IBS/CBS por NT nova, validação de esquema XSD.
