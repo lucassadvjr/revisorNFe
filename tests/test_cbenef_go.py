@@ -54,3 +54,45 @@ def test_revisao_de_nota_go_para_sp_confere_o_cbenef_goiano():
     resultado = revisar(nota_go, Regime.NORMAL, Regime.LUCRO_REAL)
     assert any("GO811023" in e for e in resultado.erros)
     assert not any("Tabela cBenef SP fora da análise para emitente de GO" in a for a in resultado.avisos_cobertura)
+
+
+# --- IN 1.563/2023-GSE: vICMSDeson; RCTE Anexo IX art. 1º §§ 3º e 3º-A: PROTEGE ---
+from revisor_fiscal.cbenef_go import alertas_deson_go, erros_deson_go, exigencia_protege
+
+ISENTO = replace(ITEM, cst="40", cbenef="GO830001", aliquota=None, reducao=None, origem="0",
+                 cfop="6102", v_prod="88.00", grupo_icms="ICMS40")
+REDUZIDO = replace(ITEM, cfop="6102", origem="0", aliquota="12.00", reducao="50.00", v_prod="100.00")
+
+
+def test_deson_ausente_e_erro_para_isencao_e_reducao():
+    assert any("vICMSDeson" in e for e in erros_deson_go(ISENTO, EMISSAO, "3", "1", TABELA))
+    assert any("vICMSDeson" in e for e in erros_deson_go(REDUZIDO, EMISSAO, "3", "1", TABELA))
+
+
+def test_deson_dispensado_simples_devolucao_nao_incidencia_e_antes_da_vigencia():
+    assert erros_deson_go(ISENTO, EMISSAO, "1", "1", TABELA) == []
+    assert erros_deson_go(ISENTO, EMISSAO, "3", "4", TABELA) == []
+    assert erros_deson_go(replace(ISENTO, cst="41", cbenef="GO800001"), EMISSAO, "3", "1", TABELA) == []
+    assert erros_deson_go(ISENTO, date(2023, 6, 30), "3", "1", TABELA) == []
+
+
+def test_deson_confere_a_formula_oficial():
+    # isenção: 88 / (1 - 0,12) * 0,12 = 12,00
+    assert alertas_deson_go(replace(ISENTO, v_icms_deson="12.00"), EMISSAO, "3", "1", TABELA) == []
+    assert any("12.00" in a for a in alertas_deson_go(replace(ISENTO, v_icms_deson="5.00"), EMISSAO, "3", "1", TABELA))
+    # redução: 100 * (1 - 0,12 * 0,5) / 0,88 - 100 = 6,82
+    assert alertas_deson_go(replace(REDUZIDO, v_icms_deson="6.82"), EMISSAO, "3", "1", TABELA) == []
+    assert any("6.82" in a for a in alertas_deson_go(replace(REDUZIDO, v_icms_deson="12.00"), EMISSAO, "3", "1", TABELA))
+    # origem importada: 4%
+    assert alertas_deson_go(replace(ISENTO, origem="1", v_prod="96.00", v_icms_deson="4.00"),
+                            EMISSAO, "3", "1", TABELA) == []
+
+
+def test_protege_por_dispositivo_e_vigencia():
+    assert exigencia_protege("RCTE, Anexo IX, Art 8º, Inciso VIII", EMISSAO)[0] == "15"
+    assert exigencia_protege("RCTE, Anexo IX, Art 11, Inciso LV", EMISSAO)[0] == "10"
+    assert exigencia_protege("RCTE, Anexo IX, Art 11, Inciso XII", EMISSAO)[0] == "5"
+    assert exigencia_protege("RCTE, Anexo IX, Art 11, Inciso LXXIX", EMISSAO)[0] == "7"
+    assert exigencia_protege("RCTE, Anexo IX, Art 11, Inciso LXXIX", date(2025, 1, 10)) is None
+    assert exigencia_protege("RCTE, Anexo IX, Art 8º, Inciso XXXIII", EMISSAO) is None
+    assert exigencia_protege("RCTE, Art 79, Inciso I, alínea \"a\"", EMISSAO) is None
