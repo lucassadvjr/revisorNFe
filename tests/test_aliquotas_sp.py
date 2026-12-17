@@ -58,3 +58,17 @@ def test_difal_sem_tabela_da_loja_avisa_alíquota_diferenciada(tmp_path, monkeyp
     assert any("alíquota interna de 25%" in d for d in item["detalhes"])
     comum = orientar_entrada(_dados("uso_consumo", cest=None, ncm="85171231"))["itens"][0]
     assert not any("alíquota interna de" in d and "presumidos" in d for d in comum["detalhes"])
+
+
+def test_carga_reduzida_por_aliquota_sem_fundamento_mapeado():
+    """C10 da matriz de cruzamentos: CST 00/10 com pICMS abaixo de 18% precisa de alíquota interna ou benefício."""
+    from revisor_fiscal.aliquotas_sp import conferir_aliquota_interna
+    from revisor_fiscal.models import Item
+    tabela = ({"prefixo": "1902", "aliquota": "12", "artigo": "54", "inciso": "II"},)
+    item = Item(numero=1, descricao="TORRESMO", ncm="02101200", cest=None, cst="00", csosn=None, cbenef=None,
+                cfop="5102", grupo_icms="ICMS00", aliquota="4.50", base_icms="100.00", valor_icms="4.50")
+    assert any("4.50" in m for m in conferir_aliquota_interna(item, "SP", "SP", tabela))
+    assert conferir_aliquota_interna(item.__class__(**{**item.__dict__, "ncm": "19021900", "aliquota": "12.00"}),
+                                     "SP", "SP", tabela) == []          # alíquota interna do art. 54
+    assert conferir_aliquota_interna(item, "SP", "MG", tabela) == []   # interestadual: outra regra
+    assert conferir_aliquota_interna(item.__class__(**{**item.__dict__, "cbenef": "SP000001"}), "SP", "SP", tabela) == []
