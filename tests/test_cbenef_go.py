@@ -59,7 +59,7 @@ def test_revisao_de_nota_go_para_sp_confere_o_cbenef_goiano():
 # --- IN 1.563/2023-GSE: vICMSDeson; RCTE Anexo IX art. 1º §§ 3º e 3º-A: PROTEGE ---
 from revisor_fiscal.cbenef_go import alertas_deson_go, erros_deson_go, exigencia_protege
 
-ISENTO = replace(ITEM, cst="40", cbenef="GO830001", aliquota=None, reducao=None, origem="0",
+ISENTO = replace(ITEM, cst="40", cbenef="GO811002", aliquota=None, reducao=None, origem="0",
                  cfop="6102", v_prod="88.00", grupo_icms="ICMS40")
 REDUZIDO = replace(ITEM, cfop="6102", origem="0", aliquota="12.00", reducao="50.00", v_prod="100.00")
 
