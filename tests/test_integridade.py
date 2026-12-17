@@ -217,3 +217,13 @@ def test_sentido_da_operacao_idDest_ufs_e_cfop():
     nota = _nota(tipo_operacao="1", destino_operacao="1", itens=(replace(ITEM, cfop="6102"),))
     assert any("6102" in e for e in conferir_sentido_operacao(nota))
     assert conferir_sentido_operacao(_nota(tipo_operacao=None, destino_operacao=None)) == []
+
+
+def test_consumidor_final_e_contribuinte_coerentes_com_a_finalidade():
+    """C33 da matriz de cruzamentos: indFinal × indIEDest × finalidade declarada da compra."""
+    from revisor_fiscal.integridade import conferir_consumidor_final
+    assert conferir_consumidor_final(_nota(ind_final="0", ind_ie_destinatario="1"), "revenda") == []
+    assert any("indFinal=1" in a for a in conferir_consumidor_final(_nota(ind_final="1"), "revenda"))
+    assert conferir_consumidor_final(_nota(ind_final="1"), "uso_consumo") == []
+    nao_contribuinte = _nota(ind_ie_destinatario="9", ie_destinatario="123456789012", destino_operacao="1")
+    assert any("indIEDest 9" in a for a in conferir_consumidor_final(nao_contribuinte, ""))
