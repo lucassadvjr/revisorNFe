@@ -107,7 +107,8 @@ def test_registro_oficial_e_alertas_cest(monkeypatch):
                for alerta in resultado.alertas) == 1
     assert any("Item 3: O NCM não coincide" in alerta for alerta in resultado.alertas)
     assert all(codigo_de(alerta) != NAO_CLASSIFICADO for alerta in resultado.alertas)
-    assert any("registro(s) sem vigência individual" in aviso for aviso in resultado.avisos_cobertura)
+    # Vigências completadas pelo Confaz (consulta de 16/12/2026): nenhum registro fica sem vigência individual.
+    assert not any("registro(s) sem vigência individual" in aviso for aviso in resultado.avisos_cobertura)
     assert not any(codigo_de(alerta).startswith("CEST_SNAPSHOT") for alerta in resultado.alertas)
 
     assert "snapshot CEST local" in resultado.itens[2]["pesquisa_cest"]
@@ -199,8 +200,7 @@ def test_aviso_do_snapshot_nao_lista_contagem_zero():
     catalogo = CatalogoCEST.carregar(raiz / "cest-confaz.json")
     resultado = revisar(ler_nfe(raiz / "exemplo.xml"), Regime.LUCRO_REAL, Regime.SIMPLES_NACIONAL,
                         demonstracao=False, catalogo_cest=catalogo)
-    [aviso] = [a for a in resultado.avisos_cobertura if a.startswith("Snapshot CEST:")]
-    assert "0 registro(s)" not in aviso
+    assert all("0 registro(s)" not in a for a in resultado.avisos_cobertura if a.startswith("Snapshot CEST:"))
 
 
 # --- Casamento da descrição do produto com a do anexo ------------------------------------------------

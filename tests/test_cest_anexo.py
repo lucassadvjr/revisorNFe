@@ -47,7 +47,7 @@ def test_snapshot_real_nao_tem_mais_anexo_indefinido_e_o_arquivo_nao_muda():
     sem_anexo = sum(r["anexo"] == ANEXO_NAO_IDENTIFICADO for r in bruto["registros"])
     catalogo = CatalogoCEST.carregar(SNAPSHOT_REAL)  # valida o hash do arquivo original, inalterado
     registros = [r for grupo in catalogo.por_cest.values() for r in grupo]
-    assert sem_anexo > 0
+    assert sem_anexo == 0  # anexo dos itens 123 e 124 confirmado no Confaz (Anexo XX)
     assert sum(r.anexo_derivado for r in registros) == sem_anexo
     assert not any(r.anexo == ANEXO_NAO_IDENTIFICADO for r in registros)
     # A derivação nunca contradiz um anexo declarado: o mapa é unívoco por construção.
