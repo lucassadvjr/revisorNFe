@@ -42,3 +42,12 @@ def test_cst_com_cobranca_de_st_e_cfop_de_venda_sem_st():
 def test_item_sem_nenhuma_prova_nao_conta_como_comprovado():
     resumo = resumo_provas([{"numero": 1, "provas": []}], set())
     assert resumo["comprovados"] == 0 and resumo["nao_avaliados"] == 1
+
+
+def test_st_cobrada_e_retida_nao_se_confundem():
+    """C05 da matriz: ST desta saída (vICMSST) num grupo de retenção anterior, e vice-versa."""
+    erros, _ = conferir_campos_grupo_icms(_item(cst="60", grupo_icms="ICMS60", aliquota=None, base_icms=None,
+                                                valor_icms=None, icms_st="9.00"))
+    assert any("retenção anterior" in e for e in erros)
+    erros, _ = conferir_campos_grupo_icms(_item(cst="10", grupo_icms="ICMS10", icms_st_retido="5.00", **ST))
+    assert any("vICMSSTRet" in e for e in erros)

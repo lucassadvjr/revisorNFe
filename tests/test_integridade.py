@@ -207,3 +207,13 @@ def test_total_com_valor_invalido_em_item_fica_inconclusivo_e_nao_vira_zero():
     nota = ler_nfe(Path(__file__).parent.parent / "exemplo.xml")
     nota = replace(nota, totais={"vICMS": "0.00"}, itens=(replace(nota.itens[0], valor_icms="1,50"),))
     assert any("ICMSTot/vICMS inconclusivo" in a for a in conferir_totais(nota))
+
+
+def test_sentido_da_operacao_idDest_ufs_e_cfop():
+    """C32 da matriz de cruzamentos: idDest × UFs × primeiro dígito do CFOP (tpNF 1)."""
+    from revisor_fiscal.integridade import conferir_sentido_operacao
+    assert conferir_sentido_operacao(_nota(tipo_operacao="1", destino_operacao="1")) == []
+    assert any("idDest 2" in e for e in conferir_sentido_operacao(_nota(tipo_operacao="1", destino_operacao="2")))
+    nota = _nota(tipo_operacao="1", destino_operacao="1", itens=(replace(ITEM, cfop="6102"),))
+    assert any("6102" in e for e in conferir_sentido_operacao(nota))
+    assert conferir_sentido_operacao(_nota(tipo_operacao=None, destino_operacao=None)) == []
