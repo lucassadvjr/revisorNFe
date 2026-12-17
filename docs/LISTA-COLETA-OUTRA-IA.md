@@ -67,16 +67,46 @@ Itens a baixar:
 
 Entregue um JSON no formato de `acordos-st-sp.json`: ato, ufs, segmentos, cest, excecoes, inicio, fim e fonte, mais a lista `ufs_mapeadas`.
 
-## P4. IBS/CBS, mérito por NCM (G4): 398 alertas
+## P4. IBS/CBS, mérito por NCM (G4): 398 alertas (PRIORIDADE ATUAL)
 
-| # | Baixar | O que extrair |
-|---|---|---|
-| 1 | LC 214/2025, Anexo I (cesta básica nacional, alíquota zero) | tabela NCM, descrição e condição |
-| 2 | LC 214/2025, anexos de redução de 60% (alimentos; higiene e limpeza) | tabela NCM, descrição e condição |
-| 3 | LC 214/2025, anexo de hortícolas, frutas e ovos (alíquota zero) | tabela NCM |
-| 4 | Correlação anexo → cClassTrib | `cclasstrib-oficial.json`, campo de anexo / LC 214 |
+O revisor já confere o percentual declarado contra o cClassTrib. O que falta é saber se **o produto** (NCM + descrição) cabe no anexo que dá a alíquota zero ou a redução. Hoje sai "IBS/CBS: enquadramento não concluído… Confira o enquadramento do produto… art. 125 e Anexo I da LC 214/2025" (cClassTrib 200003 e hipótese de cesta básica).
 
-A numeração dos anexos deve ser conferida no texto do Planalto. O corpus tem os artigos da LC 214, mas **não** tem as tabelas dos anexos.
+### Baixar (fonte oficial: Planalto, `www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm`, redação vigente com as alterações da LC 224/2025)
+
+| # | Anexo da LC 214/2025 | Benefício | Artigo |
+|---|---|---|---|
+| 1 | Anexo I: Cesta Básica Nacional de Alimentos | alíquota zero | art. 125 |
+| 2 | Anexo VII: alimentos destinados ao consumo humano | redução de 60% | art. 135 |
+| 3 | Anexo VIII: higiene pessoal e limpeza | redução de 60% | art. 136 |
+| 4 | Anexo XV: hortícolas, frutas e ovos | alíquota zero | art. 148 |
+
+Confira a numeração no texto do Planalto; se divergir, use a numeração do texto e avise.
+
+### Entregar: `lc214-anexos.json`, neste formato exato
+
+```json
+{
+  "fonte": "LC 214/2025, redação vigente em <data da consulta>, URL",
+  "anexos": [
+    {
+      "anexo": "I",
+      "artigo": "125",
+      "beneficio": "aliquota_zero",
+      "cclasstrib": ["200003"],
+      "itens": [
+        {"item": "1", "ncm": ["0401.10.10", "0401.10.90"], "descricao": "texto literal da linha", "condicao": "texto literal da condição/exclusão, ou null"}
+      ]
+    }
+  ]
+}
+```
+
+Regras:
+- **Texto literal** da lei em `descricao` e `condicao`. Não resuma nem interprete.
+- NCM como aparece na lei (posição de 4 dígitos, subposição, item); não expanda para 8 dígitos.
+- Linha com "exceto" ou "desde que": a ressalva vai em `condicao`.
+- `cclasstrib`: os códigos que a tabela oficial (calculadora da Receita/Serpro) associa ao anexo. Se não achar a correlação oficial, deixe `[]`; não deduza.
+- Inclua também o PDF ou HTML baixado, para eu conferir.
 
 ## P5. Art. 39 e art. 3º do Anexo II do RICMS (G1/G5): 651 avisos de vigência e cerca de 400 alertas por inciso
 
