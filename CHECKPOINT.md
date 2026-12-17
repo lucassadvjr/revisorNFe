@@ -843,3 +843,13 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
   - Ato sem lista de CEST → `escopo: ncm_descricao` → `nao_mapeado` citando o ato (não prova acordo nem ausência).
 - Lote: CESTA_SEM_CORRESPONDENCIA 281 → 81; CESTA_ART3_COMPATIVEL 127 → 0; ART39_HIPOTESE 398 → 104. Conclusivos 70,3% → 79,2%.
 - Pendente: o contador deve validar as palavras do art. 3º; falta o CEST dos atos de ST com escopo por NCM.
+
+## Piloto de embeddings no motor: CEST e art. 3º (2026-12-17)
+- `revisor_fiscal/semantica.py` + `vetores-oficiais-nvidia.json` (1117 linhas oficiais, int8, 1,6 MB; gerado por `tools/gerar_vetores_oficiais.py`). Sem dependência nova.
+- Calibração no lote da loja 1:
+  - famílias de CEST (várias linhas): a vantagem fica em ~1,0–1,1 e não desempata;
+  - linha única: acerta ~3 em 4 (erra pururuca/torresmo → carne fresca, saco cristal → saco de lixo);
+  - art. 3º: com os limiares, erra mais do que acerta (água de coco → água mineral, camarão → pescados, pão de leite → leite em pó). **Não ligado.**
+- Ligado só no sentido seguro: CEST "nenhuma linha por palavra" + linha semanticamente próxima (limiar 0,18 e vantagem 1,35) → volta a alertar (`cobertura_insuficiente`, com a similaridade no texto). Nunca conclui.
+- Painel: `_semantica_da_nota` com as mesmas condições do RAG (provedor externo autorizado e chave NVIDIA).
+- Lote: CEST_AUSENTE_CANDIDATOS 5 → 32 (27 itens deixam de passar em silêncio); conclusivos 79,2% → 78,8%.

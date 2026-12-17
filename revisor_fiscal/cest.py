@@ -275,6 +275,7 @@ def _nucleo_casa(registro: "RegistroCEST", produto: set[str]) -> bool:
 
 def avaliar_enquadramento_cest(
     item: Item, catalogo: CatalogoCEST | None, emissao: date | None, *, indicio_st_xml: bool,
+    semantica=None,
 ) -> dict[str, object]:
     """Distingue inclusão nos anexos nacionais de incidência estadual de ICMS-ST.
 
@@ -311,6 +312,14 @@ def avaliar_enquadramento_cest(
         estado, resumo = "obrigatorio_ausente", (
             f"CEST {' ou '.join(casamento[1])} exigido pela linha vigente do anexo (descrição compatível; "
             "o código depende da embalagem ou da capacidade).")
+    elif (casamento[0] == "nenhum" and not indicio_st_xml and semantica is not None
+          and (proxima := semantica.escolher(item.descricao, [r.descricao for r in vigentes])) is not None):
+        # As palavras não casaram, mas a descrição é semanticamente próxima de uma linha (revisor_fiscal/semantica.py):
+        # o item não fica em silêncio. A similaridade nunca conclui sozinha (erra cerca de 1 em 4 no lote calibrado).
+        cest_proximo = next(r.cest for r in vigentes if r.descricao == proxima[0])
+        estado, resumo = "cobertura_insuficiente", (
+            f"A descrição do produto é semanticamente próxima da linha do CEST {cest_proximo} (similaridade "
+            f"{proxima[1]:.2f}), mas não casa pelas palavras do anexo. Confirme se o produto está nessa linha.")
     elif casamento[0] == "nenhum" and not indicio_st_xml:
         estado, resumo = "sem_candidato_compativel", (
             "Os CEST candidatos pelo NCM não correspondem à descrição do produto; sem indício de linha do anexo.")

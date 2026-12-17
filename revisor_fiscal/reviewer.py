@@ -105,8 +105,11 @@ def revisar(
     hoje: date | None = None,
     tolerancias: Tolerancias = PADRAO,
     originais: Mapping[str, Mapping] | None = None,
+    semantica=None,
 ) -> Resultado:
     """Filtra o escopo, agrega os achados por item e solicita o parecer.
+
+    ``semantica`` (opcional, revisor_fiscal/semantica.py): vetores da nota e das linhas oficiais para o CEST.
 
     ``originais``: revisões já gravadas das NF-e referenciadas (refNFe), por chave, para conferir a NF complementar.
     """
@@ -239,7 +242,7 @@ def revisar(
                                     avaliar_art39=not (pescado and pescado["alternativas"]))
             if pescado:
                 t.alertas.extend(alertas_icms_pescado(pescado))
-            _consultar_cest(item, t, catalogo_cest, nota.emissao)
+            _consultar_cest(item, t, catalogo_cest, nota.emissao, semantica)
             _cest_errado_no_alerta_de_st(t)
             _cobertura(nota, item, t, estados, resultado)
             if pescado:
@@ -406,9 +409,10 @@ def _juntar_por_codigo(rotulos: list[str]) -> list[str]:
     return [f"{codigo} ({'; '.join(d)})" if d else codigo for codigo, d in grupos.items()]
 
 
-def _consultar_cest(item: Item, t: _Trabalho, catalogo_cest: CatalogoCEST | None, emissao: date | None) -> None:
+def _consultar_cest(item: Item, t: _Trabalho, catalogo_cest: CatalogoCEST | None, emissao: date | None,
+                    semantica=None) -> None:
     """Referências do snapshot CEST e o apontamento único de CEST do item."""
-    diagnostico = conferir_enquadramento_cest(item, catalogo_cest, emissao)
+    diagnostico = conferir_enquadramento_cest(item, catalogo_cest, emissao, semantica)
     t.dados["diagnostico_cest"] = diagnostico
     if catalogo_cest and len(item.ncm) == 8 and item.ncm.isascii() and item.ncm.isdecimal():
         registros = catalogo_cest.buscar(item.ncm, item.cest)

@@ -169,10 +169,10 @@ def indica_st(item: Item) -> bool:
 
 
 def conferir_enquadramento_cest(
-    item: Item, catalogo: CatalogoCEST | None, emissao: date | None,
+    item: Item, catalogo: CatalogoCEST | None, emissao: date | None, semantica=None,
 ) -> dict[str, object]:
-    """Dá um diagnóstico de CEST separado dos indícios documentais de ST."""
-    return avaliar_enquadramento_cest(item, catalogo, emissao, indicio_st_xml=indica_st(item))
+    """Dá um diagnóstico de CEST separado dos indícios documentais de ST (semântica opcional: semantica.py)."""
+    return avaliar_enquadramento_cest(item, catalogo, emissao, indicio_st_xml=indica_st(item), semantica=semantica)
 
 
 def alertas_cest(item: Item, registros: list, correspondencias: list[str],

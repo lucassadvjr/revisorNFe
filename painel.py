@@ -35,6 +35,7 @@ from revisor_fiscal.rag.cache import CacheLocal, ClienteComReserva
 from revisor_fiscal.rag.ingestao import COLECAO_ALIAS
 from revisor_fiscal.rag.qdrant import ClienteQdrant, QdrantIndisponivel
 from revisor_fiscal.rag.recuperador import RecuperadorLegislacao
+from revisor_fiscal.semantica import Semantica, preparar as preparar_semantica
 from revisor_fiscal.llm_analyzer import (
     MODELO_GEMINI_PADRAO, AnalisadorEazyData, AnalisadorComReserva, AnalisadorContextual, AnalisadorFreeLLM, AnalisadorGemini, AnalisadorNvidia, AnalisadorOllama, AnalisadorOpenRouter, FalhaTemporaria, ParecerIndisponivel, ParecerInconsistente,
 )
@@ -233,6 +234,30 @@ def _recuperador_legislacao(analisador) -> RecuperadorLegislacao | None:
             return None
         return RecuperadorLegislacao(cliente, EmbeddingsGemini(ativo._chave))
     except ValueError:
+        return None
+
+
+_VETORES_OFICIAIS: list[Semantica | None] = []
+
+
+def _semantica_da_nota(nota, analisador) -> Semantica | None:
+    """Casamento semântico do CEST (revisor_fiscal/semantica.py) com os vetores oficiais versionados da NVIDIA.
+
+    Mesmas condições do RAG: só com provedor externo autorizado no painel (a descrição dos itens sai da máquina) e
+    chave da NVIDIA (provedor ativo ou NVIDIA_API_KEY). Sem isso, ou com falha da API, o motor segue sem semântica.
+    """
+    ativo = getattr(analisador, "principal", analisador)
+    if not isinstance(ativo, (AnalisadorGemini, AnalisadorNvidia, AnalisadorOpenRouter, AnalisadorEazyData,
+                              AnalisadorFreeLLM)):
+        return None
+    if not _VETORES_OFICIAIS:
+        _VETORES_OFICIAIS.append(Semantica.carregar())
+    chave = ativo._chave if isinstance(ativo, AnalisadorNvidia) else _chave_configurada("NVIDIA_API_KEY")
+    if not chave or _VETORES_OFICIAIS[0] is None:
+        return None
+    try:
+        return preparar_semantica(_VETORES_OFICIAIS[0], [i.descricao for i in nota.itens], EmbeddingsNvidia(chave))
+    except (EmbeddingsIndisponiveis, ValueError):
         return None
 
 
@@ -1577,6 +1602,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 demonstracao=demonstracao,
                 catalogo_cest=self.catalogo_cest, contexto=contexto, fichas=fichas,
                 tolerancias=self._tolerancias_ativas(), finalidade_compra=finalidade,
+                semantica=(None if demonstracao else _semantica_da_nota(nota, self.configuracao.analisador)),
             )
         except XMLInvalido as exc:
             self._json(HTTPStatus.BAD_REQUEST, {

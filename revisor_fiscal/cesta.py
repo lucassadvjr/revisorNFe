@@ -57,6 +57,13 @@ _ART3_DESCRICAO: list[tuple[str, str, str]] = [  # (inciso, regex na descrição
     ("XXVI", r"^ARROZ\b", ""),
     ("XXVII", r"^FEIJAO\b", ""),
 ]
+def textos_art3() -> dict[str, str]:
+    """Texto literal de cada inciso (e alínea) do art. 3º, para o casamento semântico (revisor_fiscal/semantica.py)."""
+    return {i["inciso"] + (f"-{i['alinea']}" if i["alinea"] else ""): i["descricao"]
+            for artigo in json.loads(CAMINHO_ART3.read_text(encoding="utf-8"))["artigos"] if artigo["artigo"] == "3"
+            for i in artigo["incisos"]}
+
+
 _ART3_XX_FORA = re.compile(r"CHOC|CACAU|RECHEA|COBERT|AMANTEIG|WAFER")
 _ART3_XXI = re.compile(r"\b(FRANCES|PAO DE SAL|CARIOQUINHA)\b")
 _ART3_XVIII = re.compile(r"PANIF|MISTURA (PARA |P/ ?)?PAO")
