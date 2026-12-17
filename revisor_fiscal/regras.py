@@ -357,6 +357,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("TOTAL_INCONCLUSIVO", "TOTAIS", r"^ICMSTot/(vProd|vBC|vICMS|vST|vIPI|vFrete|vDesc|vICMSDeson|vSeg|vOutro|vBCST|vFCP|vFCPST|vFCPSTRet) inconclusivo"),
     _p("CREDITO_SIMPLES_DIVERGE", "CREDITO_SIMPLES", r"^Crédito do Simples: vCredICMSSN "),
     _p("CREDITO_SIMPLES_PERCENTUAL", "CREDITO_SIMPLES", r"^Crédito do Simples: pCredSN "),
+    _p("CREDITO_SIMPLES_INCOMPLETO", "CREDITO_SIMPLES", r"^Crédito do Simples: CSOSN \d+ declara crédito do Simples, mas"),
     _p("CREDITO_SIMPLES_CSOSN", "CREDITO_SIMPLES", r"^Crédito do Simples: CSOSN "),
     _p("DESONERACAO_LIMITE", "DESONERACAO", r"^ICMS desonerado: "),
     _p("ST_RETIDO_DIVERGE", "ST_RETIDO", r"^ST retido anteriormente: vICMSSTRet "),

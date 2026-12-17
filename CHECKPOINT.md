@@ -890,3 +890,10 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - Códigos novos: GRUPO_ICMS_PREDBC_INDEVIDO, GRUPO_ICMS_REDUCAO_SEM_PERCENTUAL, GRUPO_ICMS_ST_INCOMPLETO, CST_ST_CFOP_SEM_ST. Golden regenerado (exemplo.xml e csosn_201).
 - Lote loja 1: nenhum achado novo (sem falso positivo); taxas inalteradas.
 - Pendente: demais itens P0 da matriz (C07, C10, C21, C24, C25, C29, C31 etc.) e mapa completo de campos por grupo/versão do leiaute.
+
+## Matriz de cruzamentos, etapa 2: C21 e C24 (C25 já coberto)
+- diferimento.conferir_diferimento(vbc=, aliquota=): vICMSOp = vBC × pICMS, além das contas de vICMSDif e vICMS.
+- credito_simples: CSOSN 101/201 sem pCredSN e vCredICMSSN → estado "incompleto" e alerta CREDITO_SIMPLES_INCOMPLETO (no 900 continua opcional).
+- C25 (CST PIS/COFINS × grupo) já era verificado por pis_cofins._conferir/GRUPO_POR_CST.
+- test_interestadual: o item sintético de CST 51 herdava vBC incoerente com vICMSOp; base corrigida para 100,00.
+- Lote loja 1: nenhum achado novo; taxas inalteradas.

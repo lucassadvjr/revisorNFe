@@ -683,14 +683,15 @@ def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Conte
         t.dados["cobertura"]["ICMS-ST retido anteriormente"] = retido["estado"]
         t.alertas.extend(alertas_st_retido(retido))
     if item.diferimento:
-        dif = t.dados["conferencia_diferimento"] = conferir_diferimento(item.diferimento)
+        dif = t.dados["conferencia_diferimento"] = conferir_diferimento(item.diferimento, vbc=item.base_icms, aliquota=item.aliquota)
         t.dados["cobertura"]["Diferimento ICMS"] = dif["estado"]
         if dif.get("invalidos"):
             t.erros.append("Formato inválido no diferimento do ICMS: " + ", ".join(dif["invalidos"]))
         if dif.get("ausentes"):
             t.alertas.append("Diferimento do ICMS inconclusivo. Campos ausentes: " + ", ".join(dif["ausentes"]))
         if dif["estado"] == "divergente":
-            t.alertas.append(f"Cálculo do diferimento do ICMS diverge: esperado vICMSDif={dif['vICMSDif_calculado']} e vICMS={dif['vICMS_calculado']}.")
+            t.alertas.append(f"Cálculo do diferimento do ICMS diverge: esperado vICMSDif={dif['vICMSDif_calculado']} e vICMS={dif['vICMS_calculado']}"
+                             + (f" e vICMSOp={dif['vICMSOp_calculado']} (vBC × pICMS)" if "vICMSOp_calculado" in dif else "") + ".")
     if item.fcp:
         t.dados["conferencia_fcp"] = conferir_fcp(item.fcp, item.cst, item.base_icms)
         t.alertas.extend(alertas_percentual_fcp(item.fcp))

@@ -186,7 +186,7 @@ def test_cbenef_sp_para_mg_valida_codigo_declarado_sem_presumir_ausencia():
 
 def test_mg_interna_confere_fcp_e_diferimento_do_xml():
     item = replace(
-        ITEM, cfop="5102", cst="51", grupo_icms="ICMS51", aliquota="18.00",
+        ITEM, cfop="5102", cst="51", grupo_icms="ICMS51", aliquota="18.00", base_icms="100.00",
         diferimento={"vICMSOp": "18.00", "pDif": "50.00", "vICMSDif": "9.00", "vICMS": "9.00"},
         fcp={"vBCFCP": "100.00", "pFCP": "2.00", "vFCP": "3.00"},
     )

@@ -24,6 +24,7 @@ from .models import Item
 
 FONTE = "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm"
 CSOSN_COM_CREDITO = frozenset({"101", "201", "900"})
+CSOSN_CREDITO_OBRIGATORIO = frozenset({"101", "201"})  # no 900 os campos são opcionais
 TETO_PERCENTUAL = Decimal("4.79")
 CENTAVO = Decimal("0.01")
 
@@ -52,6 +53,11 @@ def _bases(item: Item) -> dict[str, Decimal]:
 def conferir_credito_simples(item: Item) -> dict[str, object] | None:
     """Estado da conferência do crédito do Simples; None quando o item não informa crédito."""
     valor_texto, percentual_texto = item.credito_simples, item.percentual_credito
+    if item.csosn in CSOSN_CREDITO_OBRIGATORIO and valor_texto is None and percentual_texto is None:
+        # Matriz de cruzamentos, C24: o grupo ICMSSN101/201 traz pCredSN e vCredICMSSN (MOC N29/N30).
+        return {"CSOSN": item.csosn, "pCredSN": None, "vCredICMSSN": None, "fonte": FONTE, "estado": "incompleto",
+                "motivos": [f"CSOSN {item.csosn} declara crédito do Simples, mas o XML não traz pCredSN nem "
+                            "vCredICMSSN."]}
     if not item.csosn or (valor_texto is None and percentual_texto is None):
         return None
     motivos: list[str] = []
@@ -88,7 +94,7 @@ def conferir_credito_simples(item: Item) -> dict[str, object] | None:
 
 def alertas_credito_simples(conferencia: dict[str, object] | None) -> list[str]:
     """Mensagens do crédito do Simples; só divergências viram alerta."""
-    if not conferencia or conferencia["estado"] != "divergente":
+    if not conferencia or conferencia["estado"] not in ("divergente", "incompleto"):
         return []
     return [f"Crédito do Simples: {motivo} Confirme com o fornecedor antes de apropriar: o crédito é limitado ao "
             "ICMS devido no Simples e valor não se corrige por carta de correção (Convênio SINIEF s/nº de 1970, "

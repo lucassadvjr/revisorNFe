@@ -16920,6 +16920,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ],
@@ -16942,6 +16947,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -16989,6 +16995,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ],
@@ -17011,6 +17022,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -17058,6 +17070,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ],
@@ -17080,6 +17097,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -17132,6 +17150,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -17149,6 +17172,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -17196,6 +17220,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -17213,6 +17242,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -17260,6 +17290,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -17277,6 +17312,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -17329,6 +17365,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -17346,6 +17387,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -17393,6 +17435,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -17410,6 +17457,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -17457,6 +17505,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "REGIME_CODIGO_ICMS",
     "erro"
    ]
@@ -17474,6 +17527,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -18788,6 +18842,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "CST_ST_CFOP_SEM_ST",
     "alerta"
    ],
@@ -18820,6 +18879,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -18872,6 +18932,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "CST_ST_CFOP_SEM_ST",
     "alerta"
    ],
@@ -18904,6 +18969,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -18956,6 +19022,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "CST_ST_CFOP_SEM_ST",
     "alerta"
    ],
@@ -18988,6 +19059,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -19045,6 +19117,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "CST_ST_CFOP_SEM_ST",
     "alerta"
    ],
@@ -19072,6 +19149,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -19124,6 +19202,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "CST_ST_CFOP_SEM_ST",
     "alerta"
    ],
@@ -19151,6 +19234,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -19203,6 +19287,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "CST_ST_CFOP_SEM_ST",
     "alerta"
    ],
@@ -19230,6 +19319,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -19287,6 +19377,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "CST_ST_CFOP_SEM_ST",
     "alerta"
    ],
@@ -19314,6 +19409,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -19366,6 +19462,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "CST_ST_CFOP_SEM_ST",
     "alerta"
    ],
@@ -19393,6 +19494,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
@@ -19445,6 +19547,11 @@
    ],
    [
     1,
+    "CREDITO_SIMPLES_INCOMPLETO",
+    "alerta"
+   ],
+   [
+    1,
     "CST_ST_CFOP_SEM_ST",
     "alerta"
    ],
@@ -19472,6 +19579,7 @@
      "CEST": "referências candidatas",
      "CFOP × operação": "verificado",
      "Correspondência cBenef na edição": "sem código no item",
+     "Crédito do Simples (cálculo)": "incompleto",
      "Formato do CFOP": "verificado",
      "Grupo e código ICMS": "verificado",
      "ICMS em reais": "fora do recorte",
