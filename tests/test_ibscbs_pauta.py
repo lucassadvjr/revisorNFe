@@ -108,7 +108,8 @@ def test_cst_e_classe_incompativeis_sem_base_calculavel() -> None:
     assert conferir_ibscbs(item) is None
     resultado = conferir_enquadramento_ibscbs(item, date(2026, 11, 30))
     assert resultado["estado"] == "divergente"
-    assert resultado["divergencias"] == ["CST 000 incompatível com cClassTrib 200003."]
+    assert resultado["divergencias"][0] == "CST 000 incompatível com cClassTrib 200003."
+    assert "não consta do Anexo I" in resultado["divergencias"][1]  # cerveja não é cesta básica
 
 
 def test_cst_410_sem_valor_fecha_e_com_valor_diverge():

@@ -43,4 +43,32 @@ def test_ncm_fora_do_anexo_e_divergencia():
 def test_condicao_descritiva_vira_pendencia_com_texto_da_lei():
     resultado = conferir_enquadramento_ibscbs(_item("20091200", "200034"), EMISSAO)  # suco de laranja
     assert resultado["divergencias"] == []
-    assert any("Anexo VII, item 10" in p and "sem adição de açúcar" in p for p in resultado["pendencias"])
+    assert any("Anexo VII, item 10" in p and "sem conservantes" in p for p in resultado["pendencias"])
+
+
+def test_exclusao_por_codigo_da_alinea():
+    # XV/2: exceto cogumelos da subposição 0709.5; batata (0701) fica dentro.
+    assert conferir_enquadramento_ibscbs(_item("07019000", "200014"), EMISSAO)["pendencias"] == []
+    cogumelo = replace(_item("07095100", "200014"), descricao="COGUMELO SHIMEJI")
+    assert any("excluídas (cogumelos e trufas)" in d for d in conferir_enquadramento_ibscbs(cogumelo, EMISSAO)["divergencias"])
+    # I/19 d): frango (0207.1) dentro; foie gras (0207.43.00) fora.
+    assert conferir_enquadramento_ibscbs(_item("02071200", "200003"), EMISSAO)["pendencias"] == []
+    assert conferir_enquadramento_ibscbs(_item("02074300", "200003"), EMISSAO)["divergencias"]
+
+
+def test_fruta_sem_acucar_presumida_pela_descricao():
+    item = replace(_item("08119000", "200014"), descricao="POLPA FRUTA CONGELADA MORANGO")
+    assert conferir_enquadramento_ibscbs(item, EMISSAO)["pendencias"] == []
+    adocada = replace(item, descricao="MORANGO CONGELADO C/ ACUCAR")
+    assert conferir_enquadramento_ibscbs(adocada, EMISSAO)["pendencias"]
+
+
+def test_exclusao_por_especie_dentro_do_codigo():
+    """XV/2 exclui só os cogumelos e trufas do código 0710.80.00; chuchu congelado fica no anexo."""
+    chuchu = replace(_item("07108000", "200014"), descricao="CHUCHU ORG 600 G")
+    assert conferir_enquadramento_ibscbs(chuchu, EMISSAO)["divergencias"] == []
+    cogumelo = replace(_item("07108000", "200014"), descricao="COGUMELO PARIS CONGELADO")
+    assert conferir_enquadramento_ibscbs(cogumelo, EMISSAO)["divergencias"]
+    # I/20 c): salmão na 0304.4 sai; tilápia na mesma subposição fica.
+    salmao = replace(_item("03044100", "200003"), descricao="FILE DE SALMAO")
+    assert conferir_enquadramento_ibscbs(salmao, EMISSAO)["divergencias"]

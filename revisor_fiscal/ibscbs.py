@@ -9,6 +9,7 @@ da base e obter elementos da operação para concluir o enquadramento jurídico.
 """
 import json
 import re
+import unicodedata
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from functools import lru_cache
@@ -21,6 +22,11 @@ FONTE_NT = "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=B7
 FONTE_CLASSIFICACAO = "https://dfe-portal.svrs.rs.gov.br/Cff/ClassificacaoTributaria"
 FONTE_CESTA_IBSCBS = "https://www2.camara.leg.br/legin/fed/leicom/2025/leicomplementar-214-16-janeiro-2025-796905-normaatualizada-pl.pdf#page=261"
 TABELA_CCLASSTRIB = Path(__file__).resolve().parents[1] / "cclasstrib-oficial.json"
+# Anexos I, VII, VIII e XV da LC 214/2025, texto compilado do Planalto (consulta de 16/12/2026), com o cClassTrib de
+# cada anexo pelo campo NroAnexo da tabela oficial. Pendente: anexos de outros benefícios (saúde, educação etc.).
+TABELA_ANEXOS_LC214 = Path(__file__).resolve().parents[1] / "lc214-anexos.json"
+# Requisito genérico de conformidade sanitária: o produto regularmente vendido o atende; não exige prova na nota.
+_REQUISITO_GENERICO = re.compile(r"^em conformidade com os requisitos da legisla[çc][ãa]o espec[íi]fica", re.I)
 CENTAVO = Decimal("0.01")
 _NUMERO = re.compile(r"[0-9]{1,13}(?:\.[0-9]{1,4})?")
 PARES = (("IBS UF", "pIBSUF", "vIBSUF", "IBSUF"), ("IBS município", "pIBSMun", "vIBSMun", "IBSMun"),
@@ -34,6 +40,108 @@ def _classes() -> dict[tuple[str, str], list[dict]]:
     for classe in json.loads(TABELA_CCLASSTRIB.read_text(encoding="utf-8"))["classes"]:
         grupos.setdefault((classe["cclasstrib"], classe["cst"]), []).append(classe)
     return grupos
+
+
+@lru_cache(maxsize=1)
+def _anexos_lc214() -> dict[str, dict]:
+    """Anexos da LC 214/2025 indexados pelo cClassTrib que dá o benefício."""
+    anexos = json.loads(TABELA_ANEXOS_LC214.read_text(encoding="utf-8"))["anexos"]
+    return {classe: anexo for anexo in anexos for classe in anexo["cclasstrib"]}
+
+
+def _prefixo_ncm(referencia: str) -> str:
+    """Grafia da lei → prefixo de dígitos; capítulo citado sem zero à esquerda ("7") vira "07"."""
+    digitos = re.sub(r"\D", "", referencia)
+    return digitos.zfill(2) if "." not in referencia and len(digitos) <= 2 else digitos
+
+
+def linha_anexo_lc214(ncm: str, classe: str) -> dict | None:
+    """Linha do anexo da LC 214/2025 ligado ao cClassTrib que abrange o NCM (prefixo mais longo); None se não houver."""
+    anexo = _anexos_lc214().get(classe)
+    if anexo is None:
+        return None
+    candidatas = [(len(_prefixo_ncm(ref)), linha) for linha in anexo["itens"] for ref in linha["ncm"]
+                  if ncm.startswith(_prefixo_ncm(ref))]
+    if not candidatas:
+        return None
+    linha = max(candidatas, key=lambda c: c[0])[1]
+    return {**linha, "anexo": anexo["anexo"], "artigo": anexo["artigo"]}
+
+
+_CODIGO_NCM = re.compile(r"\b\d{2}\.\d{2}(?:\.\d{1,2}(?:\.\d{2})?|\.?\d{1,2})?\b|\b\d{4}\.\d{1,2}(?:\.\d{2})?\b")
+_SEM_ACUCAR = re.compile(r"sem adi[çc][ãa]o de a[çc][úu]car", re.I)
+_COM_ACUCAR = re.compile(r"A[CÇ]UCAR|ADO[CÇ]AD|XAROPE|CALDA|EDULCOR|\bC/\s*ACUC", re.I)
+_RESSALVA_ANEXOS = re.compile(r"ressalvad[oa]s .*?produtos relacionados nos? Anexos? ([IVX]+)(?: e ([IVX]+))?", re.I)
+
+
+def _normalizar(texto: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", texto.upper()) if not unicodedata.combining(c))
+
+
+def _no_anexo(ncm: str, numero: str) -> bool:
+    return any(ncm.startswith(_prefixo_ncm(ref)) for anexo in _anexos_lc214().values() if anexo["anexo"] == numero
+               for linha in anexo["itens"] for ref in linha["ncm"])
+
+
+def _avaliar_condicoes(ncm: str, descricao: str, condicao: str) -> tuple[str | None, list[str]]:
+    """Resolve pelo código o que a lei exclui por NCM; devolve (motivo de exclusão, condições que ficam pendentes).
+
+    Linhas "a) 03.02; exceto 0302.1…" valem só para o NCM da sua alínea. A ressalva por espécie sem código
+    ("exceto salmonídeos…") é o resumo das exclusões codificadas e só pesa quando não há código na linha.
+    "Sem adição de açúcar" é presumida quando a descrição não cita açúcar, xarope ou calda (simplificação).
+    """
+    segmentos = [c.strip() for c in condicao.split("\n") if c.strip() and not _REQUISITO_GENERICO.match(c.strip())]
+    tem_codigo = any(re.search(r"exce(?:to|tuad)", c, re.I) and _CODIGO_NCM.search(c) for c in segmentos)
+    pendentes = []
+    for segmento in segmentos:
+        if (m := _RESSALVA_ANEXOS.search(segmento)):
+            em_outro = [n for n in m.groups() if n and _no_anexo(ncm, n)]
+            if em_outro:
+                pendentes.append(f"o NCM também consta do Anexo {' e '.join(em_outro)} (ressalva da linha)")
+            segmento = segmento[:m.start()] + segmento[m.end():]
+        partes = re.split(r"exce(?:to|tuad[oa]s?)", segmento, maxsplit=1, flags=re.I)
+        if len(partes) == 2 and _CODIGO_NCM.search(partes[1]):
+            alinea = [_prefixo_ncm(c) for c in _CODIGO_NCM.findall(partes[0])]
+            if alinea and not any(ncm.startswith(a) for a in alinea):
+                continue  # exclusão de outra alínea da linha
+            excluidos = [c for c in _CODIGO_NCM.findall(partes[1]) if ncm.startswith(_prefixo_ncm(c))]
+            if excluidos:
+                # "exceto os cogumelos e trufas classificados no código X": só a espécie nomeada sai do código.
+                if (especie := re.match(r"\s*(?:os |as )?(.+?)\s+classificad", partes[1], re.I)):
+                    raizes = [_normalizar(w)[:4] for w in re.split(r"[ ,]+", especie.group(1)) if len(w) > 3]
+                    if any(r in _normalizar(descricao) for r in raizes):
+                        return f"a espécie está entre as excluídas ({especie.group(1)})", []
+                    continue
+                return f"o NCM está entre os excluídos ({', '.join(excluidos)})", []
+            continue
+        if re.match(r"^exce(?:to|tuad)", segmento, re.I) and tem_codigo:
+            continue
+        if _SEM_ACUCAR.search(segmento):
+            if _COM_ACUCAR.search(descricao):
+                pendentes.append(segmento)
+            elif re.search(r"conservante", segmento, re.I):
+                pendentes.append("sem conservantes")
+            continue
+        if segmento.strip(" ;,.e"):
+            pendentes.append(segmento)
+    return None, pendentes
+
+
+def _merito_anexo_lc214(ncm: str, classe: str, descricao: str = "") -> tuple[str | None, str | None, dict | None]:
+    """(divergência, pendência, linha) do mérito do cClassTrib pelo anexo da LC 214/2025."""
+    anexo = _anexos_lc214().get(classe)
+    if anexo is None or not ncm:
+        return None, None, None
+    linha = linha_anexo_lc214(ncm, classe)
+    exclusao, pendentes = _avaliar_condicoes(ncm, descricao, linha["condicao"] or "") if linha else (None, [])
+    if linha is None or exclusao:
+        motivo = f" ({exclusao})" if exclusao else ""
+        return (f"cClassTrib {classe} exige produto do Anexo {anexo['anexo']} da LC 214/2025 (art. {anexo['artigo']}); "
+                f"o NCM {ncm} não consta do Anexo {anexo['anexo']} da LC 214/2025{motivo}."), None, linha
+    if not pendentes:
+        return None, None, linha
+    return None, (f"NCM {ncm} consta do Anexo {linha['anexo']}, item {linha['item']}, da LC 214/2025 sob condição: "
+                  f"\"{'; '.join(pendentes)}\". Confirme pela descrição do produto."), linha
 
 
 def _vigente(registro: dict, emissao: date) -> bool:
@@ -168,8 +276,11 @@ def conferir_enquadramento_ibscbs(item: Item, emissao: date | None) -> dict[str,
                              if reducoes and not evidencias else "."))
     if hipotese:
         pendencias.append("A hipótese de alíquota zero da cesta básica depende de comprovação do enquadramento.")
-    elif classe == "200003":
-        pendencias.append("Confira o enquadramento do produto e da venda no art. 125 e Anexo I da LC 214/2025.")
+    divergencia_anexo, pendencia_anexo, linha_anexo = _merito_anexo_lc214(item.ncm, classe, item.descricao)
+    if divergencia_anexo:
+        evidencias.append(divergencia_anexo)
+    elif pendencia_anexo and not hipotese:
+        pendencias.append(pendencia_anexo)
     return {
         "estado": "divergente" if evidencias else "inconclusivo" if pendencias else "verificado",
         "cst": cst,
@@ -178,6 +289,7 @@ def conferir_enquadramento_ibscbs(item: Item, emissao: date | None) -> dict[str,
         "divergencias": evidencias,
         "pendencias": pendencias,
         "hipotese_cesta": hipotese,
+        "anexo_lc214": linha_anexo,
         "fonte": FONTE_NT,
         "fonte_tabela": FONTE_CLASSIFICACAO,
         "alcance": "Compatibilidade documental de CST/cClassTrib e percentuais com a tabela oficial de cClassTrib.",

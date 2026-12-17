@@ -824,3 +824,12 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - Uma linha → CEST_OBRIGATORIO_AUSENTE "CEST X"; família → "CEST A ou B" (depende de embalagem ou capacidade); nenhuma linha compatível e sem indício de ST no XML → sem alerta (vai só para `pesquisa_cest`).
 - Lote loja 1: CEST_AUSENTE_CANDIDATOS 423 → 5; CEST_AUSENTE_ST 97 → 33; CEST_OBRIGATORIO_AUSENTE 0 → 200.
 - Pendente: o contador precisa validar o casamento por palavras (regra heurística; a fonte é o Anexo do Conv. 142/2018).
+
+## Entrega da outra IA: CEST e LC 214 (2026-12-17)
+- CEST: vigências dos 21 CEST pendentes (Conv. 142/2018 compilado, Confaz, 16/12/2026). O catálogo não tem mais registro sem vigência nem sem anexo.
+- IBS/CBS: `lc214-anexos.json` (Anexos I, VII, VIII e XV, Planalto) ligado ao cClassTrib 200003/200034/200035/200014.
+  - NCM fora do anexo → divergência.
+  - Exclusão por código → resolvida pelo NCM; exclusão por espécie ("exceto os cogumelos… classificados") → pela descrição.
+  - "Em conformidade com a legislação específica" → não bloqueia. "Sem adição de açúcar" → presumida se a descrição não cita açúcar, xarope ou calda.
+  - Lote: IBSCBS_ENQUADRAMENTO_PENDENTE 398 → 96; divergências novas 37 (tomate com código da cesta, cebola seca no XV etc.). Conclusivos 67,7% → 70,3%.
+- Pendente: integrar `anexo2-art3-art39.json` e `acordos-st-pr-mg.json` (mesma entrega); o contador deve validar as presunções acima.
