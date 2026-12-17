@@ -897,3 +897,9 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - C25 (CST PIS/COFINS × grupo) já era verificado por pis_cofins._conferir/GRUPO_POR_CST.
 - test_interestadual: o item sintético de CST 51 herdava vBC incoerente com vICMSOp; base corrigida para 100,00.
 - Lote loja 1: nenhum achado novo; taxas inalteradas.
+
+## Matriz de cruzamentos, etapa 3: C31
+- ibscbs.conferir_ibscbs: esfera sem alíquota ou valor deixa o grupo "inconclusivo" (com `faltantes`), em vez de "verificado" pelas demais esferas.
+- C29 já coberto: CST × cClassTrib (prefixo), tabela oficial de reduções, alíquota efetiva e CST 410 sem valores.
+- Lote loja 1: sem mudança (grupos completos).
+- Pendente P0: C07 (modBC/composição da base própria), C10 (carga esperada por CST), C05 (separar S de H), C32–C35.

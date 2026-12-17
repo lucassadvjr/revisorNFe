@@ -184,10 +184,12 @@ def conferir_ibscbs(item: Item) -> dict[str, object] | None:
     base = _dec(campos.get("vBC"))
     if base is None:
         return {"estado": "inconclusivo", "motivo": "vBC do IBS/CBS ausente ou inválido."}
-    parcelas, divergentes = {}, []
+    parcelas, divergentes, faltantes = {}, [], []
     for nome, aliquota, valor, sufixo in PARES:
         p, v = _dec(campos.get(aliquota)), _dec(campos.get(valor))
         if p is None or v is None:
+            # Matriz de cruzamentos, C31: esfera incompleta não pode ficar escondida atrás das demais.
+            faltantes.extend(tag for tag, numero in ((aliquota, p), (valor, v)) if numero is None)
             continue
         efetiva = _dec(campos.get(f"pAliqEfet{sufixo}"))  # gRed: redução de alíquota da esfera
         aplicada = efetiva if efetiva is not None else p
@@ -203,6 +205,10 @@ def conferir_ibscbs(item: Item) -> dict[str, object] | None:
         divergentes.append(f"vIBS R$ {total} × vIBSUF + vIBSMun R$ {uf + (municipio or 0)}")
     if not parcelas:
         return {"estado": "inconclusivo", "motivo": "Alíquotas ou valores do IBS/CBS ausentes."}
+    if faltantes and not divergentes:
+        return {"estado": "inconclusivo", "base": str(base), "parcelas": parcelas, "faltantes": faltantes,
+                "motivo": f"Esferas conferidas: {', '.join(parcelas)}. Faltam {', '.join(faltantes)}; "
+                          "o grupo não fica comprovado por uma esfera só.", "fonte": FONTE}
     return {"estado": "divergente" if divergentes else "verificado", "base": str(base),
             "parcelas": parcelas, "divergencias": divergentes, "fonte": FONTE}
 
