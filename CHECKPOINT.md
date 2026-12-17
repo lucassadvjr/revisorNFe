@@ -934,7 +934,21 @@ Passos já feitos — não repetir:
 6. `pytest`: 3170 passed, 18 skipped; README de exemplo: `revisada`.
 
 Pendente:
-- Conferir dispositivo do RCTE por código (faltam RCTE integral e Anexo IX na coleta).
-- Fase B: ST GO↔SP (precisa do Anexo VIII e dos Convênios/Protocolos SP–GO; candidatos vieram vazios).
+- Conferir dispositivo do RCTE por código (RCTE integral e Anexo IX estão em `fontes/go/brutos`, em HTML ainda não extraído).
+- Fase B: ST GO↔SP (Anexo VIII e Conv. 142/2018 estão em `fontes/go/brutos`; `acordos-sp-go-candidatos.json` veio vazio).
 - Fase C: destinatário GO (GO→GO, SP→GO) — o projeto hoje assume destinatária SP.
 - Fase D: corpus/Qdrant de GO — só com aprovação; não mexer no índice `legislacao`.
+
+## Frente GO — levantamento de lacunas (17/12/2026)
+
+Correção: os brutos trazem RCTE integral, Anexo VIII (ST, 31 menções a SP), Anexo IX (benefícios, 33 menções ao PROTEGE),
+Anexo XII, Anexo XVI (FUNDEINFRA, só o índice) e os Convênios ICMS 142/2018, 109/2024 e 38/2013. Faltam o Anexo XIX
+e os metadados do Anexo XVII (monofásico); o Anexo VI veio vazio. Lote 1: nenhuma nota de emitente GO.
+
+Lacunas, por prioridade, para destinatária SP:
+1. vICMSDeson GO (IN 1.563/2023, efeitos a partir de 01/07/2023): isenção e redução exigem o desonerado pela fórmula e o cBenef; o Simples fica dispensado; não incidência e devolução dispensam o valor.
+2. Dispositivo e condição de cada cBenef pelo Anexo IX, com a marca "exige PROTEGE" (art. 1º §§ 3º e 3º-A).
+   O PROTEGE é recolhido na apuração e não aparece no XML: só dá para informar, não para acusar.
+3. ST GO→SP: Anexo VIII art. 32 § 6º X e protocolos com SP, cruzados com o CEST e a MVA.
+4. Adicional de 2% do PROTEGE (CTE e Anexo XIV) e FUNDEINFRA: só valem em operação interna de GO ou em produto específico; fora do escopo SP.
+5. Destinatário GO (Fase C) e corpus/Qdrant (Fase D): sem mudança.
