@@ -126,6 +126,26 @@ INSTRUCOES += (
     "fundamentam regras gerais (base, alíquota, crédito, ST), não o enquadramento de um produto específico."
 )
 
+INSTRUCOES += (
+    "\n\nCada item traz provas: o grau de prova de cada enquadramento apurado pelo motor (comprovado_nota, "
+    "comprovado_norma, presumido, hipotese, refutado) e a base que o sustenta. Nunca apresente como comprovado um "
+    "enquadramento com grau presumido ou hipotese: diga que é presumido, cite a base (por exemplo, palavras da "
+    "descrição ou capítulo do NCM) e indique em para_concluir o documento que confirmaria (ficha técnica, laudo, "
+    "declaração do fornecedor). Grau refutado significa que a norma afasta o enquadramento declarado."
+)
+# Grau de prova do motor (revisor_fiscal/prova.py) por regra do parecer: limita a certeza do fundamento.
+TEMAS_DA_REGRA = {"CEST": ("cest",), "IBS/CBS (classificação e redução)": ("ibscbs_anexo",),
+                  "PIS/COFINS (CST × NCM)": ("pis_cofins_ncm",),
+                  "Correspondência cBenef na edição": ("art3", "art39")}
+
+
+def prova_fraca(item: dict, regra: str) -> dict | None:
+    """Prova presumida ou hipotética do motor para a regra do fundamento; None se comprovada ou ausente."""
+    temas = TEMAS_DA_REGRA.get(regra, ())
+    return next((p for p in item.get("provas") or [] if p.get("tema") in temas
+                 and p.get("grau") in ("presumido", "hipotese")), None)
+
+
 # Grau de certeza de cada fundamento, do mais forte ao mais fraco (rótulos mostrados no painel e no texto).
 CERTEZAS = {"comprovado": "Comprovado pela nota", "fundamentado": "Interpretação com fonte",
             "interpretacao": "Interpretação sem fonte citada", "falta_dado": "Falta dado para concluir"}
@@ -307,6 +327,7 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
             "conferencia_icms", "carga_nominal_xml", "cobertura", "aliquota", "reducao", "ficha_declarada", "dispositivo_cbenef", "comparacao_art39",
             "conferencia_aliquota_interna_mg", "conferencia_base_mva", "referencia_st_mg",
             "origem", "n_fci", "conferencia_pis_cofins", "conferencia_ipi", "conferencia_aliquota_interestadual", "conferencia_mva_interestadual",
+            "provas",
         ) if campo in item}
         for item in dados["itens"]
     ]
@@ -591,6 +612,10 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                     if campo == "criterio" and detalhe == "conferência documental pendente":
                         valor = "A confirmação do enquadramento exige fonte aplicável ao produto e à operação."
                     partes.append(f"{rotulo}: {' '.join(valor.split())}")
+            fraca = None if conferencia_concluida else prova_fraca(itens[f["item"]], regra)
+            if fraca:
+                rotulo_prova = "presumido" if fraca["grau"] == "presumido" else "hipótese"
+                conclusao = f"Enquadramento {rotulo_prova} pelo motor ({fraca['base']}). " + conclusao
             partes.append("Conclusão: " + " ".join(conclusao.split()))
             if ids:
                 chave = (f["item"], regra, frozenset(ids), frozenset(refs), tuple(partes[1:-1]))
@@ -599,6 +624,9 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                 fundamentos_vistos.add(chave)
             certeza = ("falta_dado" if detalhe == "conferência documental pendente" else
                        _certeza(f, estado_regra, refs, bool(decisoes_registradas) or confirmado_pelo_revisor))
+            if fraca and certeza == "comprovado":
+                # O motor presumiu: a nota não comprova, seja o que for que o modelo declare.
+                certeza = "fundamentado" if refs else "interpretacao"
             partes.append("Certeza: Conferência registrada" if conferencia_concluida else "Certeza: " + CERTEZAS[certeza])
             falta = f.get("para_concluir")
             if certeza != "comprovado" and not lacuna and not conferencia_concluida:

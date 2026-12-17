@@ -865,3 +865,7 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
   - NCM fora dos anexos passa a ser "dispensado" (sem CEST) ou "divergente" (com CEST). Depois de 16/12/2026, volta a lacuna até o catálogo ser atualizado.
 - Lote loja 1: comprovados 41,2%; presumidos 37,8% (CEST 1747, IBS/CBS 355, PIS 326, art. 3º 219, art. 39 216); sem conclusão 21,1%.
 - Pendente: o parecer da IA respeitar o grau (não chamar presumido de comprovado); fila de confirmação por produto.
+
+## Parecer respeita o grau de prova
+- llm_analyzer: itens levam `provas` ao contexto; fundamento de regra cujo tema tem prova presumida/hipótese (e conferência não concluída) recebe prefixo "Enquadramento presumido|hipótese pelo motor (base)" e a certeza "comprovado" é rebaixada.
+- Teste: tests/test_llm.py::test_parecer_nao_chama_de_comprovado_enquadramento_presumido_pelo_motor.

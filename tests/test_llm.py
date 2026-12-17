@@ -550,3 +550,18 @@ def test_parecer_mg_preserva_pendencia_st_e_acao():
     contexto = json.loads(llm_analyzer._preparar_contexto(dados))
     assert contexto["uf_destinatario"] == "MG"
     assert "premissa_alimentacao_humana" not in contexto
+
+
+def test_parecer_nao_chama_de_comprovado_enquadramento_presumido_pelo_motor():
+    from revisor_fiscal.llm_analyzer import _ler_parecer
+    dados = {"itens": [{"numero": 1, "ncm": "19059090",
+                        "cobertura": {"CEST": "referências candidatas"},
+                        "provas": [{"tema": "cest", "grau": "presumido", "base": "descrição do produto"}]}],
+             "fontes_legais": [{"codigo": "A", "itens": [1], "ncm": "19059090", "regra": "NCM_CEST"}]}
+    resposta = {"parecer": "Revisão", "fontes_citadas": ["A"], "fundamentos": [
+        {"item": 1, "regra": "CEST", "evidencia": "NCM 19059090.", "criterio": "Convênio 142/2018.",
+         "interpretacao": "Biscoito.", "conclusao": "CEST 17.", "certeza": "comprovado",
+         "para_concluir": "Ficha técnica.", "fontes": ["A"]}]}
+    texto, _ = _ler_parecer(json.dumps(resposta), dados)
+    assert "Certeza: Comprovado pela nota" not in texto
+    assert "Enquadramento presumido pelo motor (descrição do produto)" in texto
