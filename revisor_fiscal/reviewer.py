@@ -28,6 +28,7 @@ from dataclasses import asdict, dataclass, field
 
 from .catalogs import BENEFICIOS_SP, NCM_CEST, Beneficio
 from .cbenef import Edicao
+from .cbenef_go import carregar as carregar_cbenef_go, validar_cbenef_go
 from .cest import CatalogoCEST
 from .llm_analyzer import Analisador, AnalisadorSimulado
 from .cadastro import Contexto
@@ -169,7 +170,9 @@ def revisar(
         resultado.alertas.append("Regime do destinatário pendente. Confirme o enquadramento na data da emissão.")
     resultado.alertas.extend(nota.avisos_leitura)
     resultado.erros.extend(validar_crt(regime_emitente, nota.crt))
-    if nota.uf_emitente != "SP":
+    if nota.uf_emitente == "GO":
+        tabela_go = carregar_cbenef_go()
+    elif nota.uf_emitente != "SP":
         resultado.avisos_cobertura.append(f"Tabela cBenef SP fora da análise para emitente de {nota.uf_emitente}.")
     elif nota.emissao < INICIO_CBENEF_SP:
         resultado.avisos_cobertura.append("Tabela cBenef SP fora da análise para emissão anterior a 06/04/2026.")
@@ -227,6 +230,7 @@ def revisar(
             + validar_regime(item, regime_emitente, nota.crt)
             + (validar_cbenef(item, nota.uf_emitente, nota.emissao, catalogo,
                               exigir_ausente=destino_sp) if nota.uf_emitente == "SP" else [])
+            + (validar_cbenef_go(item, nota.emissao, nota.crt, tabela_go) if nota.uf_emitente == "GO" else [])
             + (validar_st(item) if demonstracao else validar_cfop(item))
         )
         alertas = alertas_item(item, nota.uf_emitente, nota.emissao, catalogo_ncm_cest, catalogo) if destino_sp else []

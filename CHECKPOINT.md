@@ -919,3 +919,22 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - integridade.conferir_consumidor_final: indFinal=1 em compra declarada para revenda/industrialização (IND_FINAL_FINALIDADE) e indIEDest 9 com IE informada em operação interna (IND_IE_DEST_COM_IE).
 - Lote loja 1 com finalidade revenda: 71 de 651 notas com indFinal=1 (31 fornecedores; 2 concentram 25) e 2 com indIEDest 9.
 - C34/C35 já cobertos em integridade (totais, vNF, chave, CNPJ, protocolo). Pendente: soma do IBS/CBS por NT nova, validação de esquema XSD.
+
+## Frente GO — Fase A: cBenef de emitente goiano (17/12/2026)
+
+Origem: coleta `coleta-legislacao-go-2026-12-17` (rar enviado pelo usuário; extraído fora do repo com `unar`).
+Passos já feitos — não repetir:
+1. Extração: 133 arquivos; 7 brutos falharam; `pendencias/acordos-sp-go-candidatos.json` veio vazio.
+2. Importador `tools/importar_cbenef_go.py` (`python -m tools.importar_cbenef_go <in-1518-2022-gse-tabelas-fonte.json> [saida]`)
+   gerou `cbenef-go-20261217.json`: 303 códigos, 6 revogados, 27 com início; CST sem cBenef 00/10/51/60; literal `SEM CBENEF` só CST 90;
+   Simples (CRT 1/2/4) dispensado (IN 1.518 art. 1º par. único).
+3. RED `tests/test_cbenef_go.py` (commit próprio), GREEN `revisor_fiscal/cbenef_go.py` (`carregar`, `validar_cbenef_go`).
+4. `reviewer.revisar`: emitente GO deixa de receber o aviso "fora da análise" e passa pela validação goiana.
+5. Códigos estáveis: CBENEF_GO_AUSENTE, _SEM_BENEF, _OUTRA_UF, _DESCONHECIDO, _VIGENCIA, _CST.
+6. `pytest`: 3170 passed, 18 skipped; README de exemplo: `revisada`.
+
+Pendente:
+- Conferir dispositivo do RCTE por código (faltam RCTE integral e Anexo IX na coleta).
+- Fase B: ST GO↔SP (precisa do Anexo VIII e dos Convênios/Protocolos SP–GO; candidatos vieram vazios).
+- Fase C: destinatário GO (GO→GO, SP→GO) — o projeto hoje assume destinatária SP.
+- Fase D: corpus/Qdrant de GO — só com aprovação; não mexer no índice `legislacao`.
