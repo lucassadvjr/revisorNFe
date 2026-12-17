@@ -164,3 +164,17 @@ def test_alerta_de_st_avisa_cest_que_nao_corresponde_ao_ncm():
     t = SimpleNamespace(alertas=[st])
     _cest_errado_no_alerta_de_st(t)
     assert t.alertas == [st]
+
+
+def test_parcela_incompleta_nao_deixa_o_grupo_verificado():
+    """C31 da matriz de cruzamentos: o sucesso de uma esfera não comprova o grupo inteiro."""
+    from revisor_fiscal.ibscbs import conferir_ibscbs
+    from revisor_fiscal.models import Item
+    completo = {"CST": "000", "cClassTrib": "000001", "vBC": "100.00", "pIBSUF": "0.10", "vIBSUF": "0.10",
+                "pIBSMun": "0.00", "vIBSMun": "0.00", "vIBS": "0.10", "pCBS": "0.90", "vCBS": "0.90"}
+    item = Item(numero=1, descricao="P", ncm="22021000", cest=None, cst="00", csosn=None, cbenef=None,
+                cfop="5102", ibscbs=completo)
+    assert conferir_ibscbs(item)["estado"] == "verificado"
+    sem_uf = {k: v for k, v in completo.items() if k != "vIBSUF"}
+    conferencia = conferir_ibscbs(replace(item, ibscbs=sem_uf))
+    assert conferencia["estado"] == "inconclusivo" and "vIBSUF" in conferencia["motivo"]
