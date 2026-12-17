@@ -34,6 +34,7 @@ from .cadastro import Contexto
 from .st_exclusoes import conferir_exclusao_st
 from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml, prova_art3, prova_art39
 from .prova import coletar as coletar_provas, resumo_provas
+from .confirmacoes import aplicar as aplicar_confirmacoes, chave_produto
 from .validators import CST_COM_CBENEF, GRUPOS_CST, GRUPOS_CSOSN, validar_grupo_icms
 from .fichas import aplicar_ficha, validar_fichas
 from .regras import codigo_de, consolidar_achados, montar_achados
@@ -109,10 +110,13 @@ def revisar(
     tolerancias: Tolerancias = PADRAO,
     originais: Mapping[str, Mapping] | None = None,
     semantica=None,
+    confirmacoes: Mapping[str, Mapping[str, Mapping[str, str]]] | None = None,
 ) -> Resultado:
     """Filtra o escopo, agrega os achados por item e solicita o parecer.
 
     ``semantica`` (opcional, revisor_fiscal/semantica.py): vetores da nota e das linhas oficiais para o CEST.
+
+    ``confirmacoes``: decisões do contador por produto (chave de revisor_fiscal/confirmacoes.py) e tema.
 
     ``originais``: revisões já gravadas das NF-e referenciadas (refNFe), por chave, para conferir a NF complementar.
     """
@@ -282,6 +286,14 @@ def revisar(
                         "recolhimento no Anexo VII do RICMS/MG, na data da operação."
                     )
             dados["provas"] = coletar_provas(dados)
+            chave = chave_produto(item.gtin, nota.cnpj_emitente, item.codigo_produto)
+            dados["chave_produto"] = chave
+            if confirmacoes and chave in confirmacoes:
+                dados["provas"] = aplicar_confirmacoes(dados["provas"], confirmacoes[chave])
+                for p in dados["provas"]:
+                    if p["grau"] == "refutado" and p["base"].startswith("rejeitado pelo"):
+                        t.alertas.append(f"Enquadramento ({p['tema']}) rejeitado pelo contador para este produto: "
+                                         f"{p['base']}. Corrija o cadastro ou a nota.")
             erros, alertas = t.erros, t.alertas
         # Atividade e CNAE descrevem o fornecedor, não o item: viram um único apontamento da nota.
         mensagens_contexto = set(contexto.avaliar())

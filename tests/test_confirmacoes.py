@@ -50,3 +50,20 @@ def test_cest_declarado_comprovado_quando_ncm_palavras_e_semantica_concordam():
     cruzado = conferir_enquadramento_cest(item, catalogo, emissao, semantica=semantica)
     assert cruzado["prova"]["grau"] == "comprovado_norma"
     assert "concordam" in cruzado["prova"]["base"]
+
+
+def test_revisao_aplica_a_decisao_do_contador_ao_produto():
+    from revisor_fiscal.models import Regime
+    from revisor_fiscal.reviewer import revisar
+    nota = ler_nfe(RAIZ / "exemplo.xml")
+    item = nota.itens[0]
+    chave = chave_produto(item.gtin, nota.cnpj_emitente, item.codigo_produto)
+    base = revisar(nota, Regime.LUCRO_REAL, Regime.LUCRO_REAL)
+    temas = [p["tema"] for p in base.itens[0]["provas"] if p["grau"] in ("presumido", "hipotese")]
+    assert base.itens[0]["chave_produto"] == chave
+    if not temas:
+        return
+    decisoes = {chave: {temas[0]: {"decisao": "rejeitado", "por": "contador", "em": "2026-12-17"}}}
+    r = revisar(nota, Regime.LUCRO_REAL, Regime.LUCRO_REAL, confirmacoes=decisoes)
+    assert any(p["grau"] == "refutado" for p in r.itens[0]["provas"])
+    assert any("rejeitado pelo contador" in a["mensagem"] and a["item"] == 1 for a in r.achados)

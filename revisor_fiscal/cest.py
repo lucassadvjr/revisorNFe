@@ -354,6 +354,18 @@ def avaliar_enquadramento_cest(
         grau, base = (("comprovado_norma", "CEST declarado é a única linha vigente do NCM no anexo")
                       if len(linhas_do_ncm) == 1 else
                       ("presumido", f"CEST declarado entre as {len(linhas_do_ncm)} linhas do NCM; descrição não conferida"))
+        if grau == "presumido" and semantica is not None and fonte_adequada:
+            # Cruzamento de sinais: NCM, palavras da descrição e similaridade semântica apontam a mesma linha que o
+            # fornecedor declarou. Palavra ou semântica isoladas continuam presumidas (a semântica erra ~1 em 4).
+            linhas = [r for r, vigente in registros
+                      if vigente is True and not r.anexo_derivado and r.anexo != ANEXO_NAO_IDENTIFICADO]
+            palavras = casar_descricao(item.descricao, linhas)
+            proxima = semantica.escolher(item.descricao, [r.descricao for r in linhas])
+            if (palavras == ("unico", [item.cest]) and proxima is not None
+                    and {r.cest for r in linhas if r.descricao == proxima[0]} == {item.cest}):
+                grau, base = "comprovado_norma", (
+                    f"NCM, palavras da descrição e similaridade semântica ({proxima[1]:.2f}) concordam no CEST "
+                    f"declarado {item.cest}")
     return {
         "prova": prova(grau, base),
         "estado": estado, "resumo": resumo, "declarado": item.cest, "esperado": esperado,

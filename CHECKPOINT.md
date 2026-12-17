@@ -869,3 +869,10 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 ## Parecer respeita o grau de prova
 - llm_analyzer: itens levam `provas` ao contexto; fundamento de regra cujo tema tem prova presumida/hipótese (e conferência não concluída) recebe prefixo "Enquadramento presumido|hipótese pelo motor (base)" e a certeza "comprovado" é rebaixada.
 - Teste: tests/test_llm.py::test_parecer_nao_chama_de_comprovado_enquadramento_presumido_pelo_motor.
+
+## Casar informações: cruzamento de sinais do CEST e fila de confirmação por produto
+- cest.py: CEST declarado entre várias linhas do NCM vira comprovado_norma quando NCM, palavras da descrição (único) e similaridade semântica concordam na linha declarada. Sinal isolado continua presumido.
+- revisor_fiscal/confirmacoes.py: `chave_produto` (GTIN válido ou CNPJ+cProd), `aplicar` (confirmado → comprovado_norma; rejeitado → refutado com alerta) e `fila` (presunções agrupadas por produto e tema).
+- reviewer.revisar(confirmacoes=...) e `chave_produto` em cada item.
+- Lote loja 1: 55 provas de CEST promovidas (os itens seguem presumidos pelo art. 3º). Fila: 2446 decisões cobrem 4098 presunções; as 500 primeiras cobrem 44%.
+- Pendente: persistir as decisões no painel; examinar 434 itens em que as palavras apontam linha diferente do CEST declarado.
