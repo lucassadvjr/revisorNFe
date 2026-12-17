@@ -1494,3 +1494,9 @@ table.memoria tr[data-estado="inconclusivo"] { background: var(--aviso-fundo); }
 .aviso-chave-ia { margin: 12px 0; padding: 10px 14px; border: 1px solid #d9a441; border-left-width: 4px;
   border-radius: 6px; background: color-mix(in srgb, #d9a441 12%, transparent); font-size: 14px; }
 .aviso-chave-ia a { color: inherit; font-weight: 700; }
+
+/* Fila de confirmação por produto */
+#fila-lista { list-style: none; padding: 0; }
+#fila-lista li { padding: 0.75rem 0; border-bottom: 1px solid var(--borda, #dde3e6); }
+#fila-lista li > strong, #fila-lista li > span.hint { display: block; }
+#fila-lista li > p.hint { margin: 0.25rem 0 0.5rem; }

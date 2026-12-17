@@ -21,6 +21,7 @@ from io import BytesIO
 from pathlib import Path
 from threading import Lock, Thread, Event
 from revisor_fiscal.conclusao import concluir
+from revisor_fiscal.confirmacoes import TEMAS as TEMAS_PROVA
 from revisor_fiscal import backup, fila_ia, jogo_drive, parametros, pesquisa_ia
 from revisor_fiscal.banco import VERSAO_ESQUEMA
 from urllib.error import HTTPError, URLError
@@ -63,7 +64,7 @@ LIMITE_XML = 5 * 1024 * 1024
 ROTA_REVISAO_HISTORICO = r"/api/historico/([1-9][0-9]{0,17})"
 COOKIE_RENDER = "__Host-revisor-sessao"
 DURACAO_SESSAO_RENDER = 8 * 60 * 60
-PAGINAS_RENDER = frozenset({"/", "/revisao", "/historico", "/guia-entrada", "/configuracoes", "/blueajuda"})
+PAGINAS_RENDER = frozenset({"/", "/revisao", "/historico", "/guia-entrada", "/configuracoes", "/blueajuda", "/fila-produtos"})
 # Finalidade da compra pela loja: muda o CFOP de entrada e o direito ao crédito no ERP.
 FINALIDADES = frozenset({"", *ROTULOS_FINALIDADE})
 ARQUIVOS = {
@@ -71,8 +72,10 @@ ARQUIVOS = {
     "/revisao": ("index.html", "text/html; charset=utf-8"),
     "/historico": ("index.html", "text/html; charset=utf-8"),
     "/guia-entrada": ("index.html", "text/html; charset=utf-8"),
+    "/fila-produtos": ("index.html", "text/html; charset=utf-8"),
     "/configuracoes": ("index.html", "text/html; charset=utf-8"),
     "/js/rotas.js": ("js/rotas.js", "text/javascript; charset=utf-8"),
+    "/js/fila.js": ("js/fila.js", "text/javascript; charset=utf-8"),
     "/js/movimento.js": ("js/movimento.js", "text/javascript; charset=utf-8"),
     "/js/circuito.js": ("js/circuito.js", "text/javascript; charset=utf-8"),
     "/js/arena.js": ("js/arena.js", "text/javascript; charset=utf-8"),
@@ -793,6 +796,12 @@ class PainelHTTP(BaseHTTPRequestHandler):
         if self.path == "/api/configuracao-tolerancias":
             self._responder_tolerancias()
             return
+        if self.path == "/api/fila-produtos":
+            if self.historico is None:
+                self._json(HTTPStatus.CONFLICT, {"mensagem": "Sem banco de histórico para a fila de produtos."})
+            else:
+                self._json(HTTPStatus.OK, self.historico.fila_produtos())
+            return
         if self.path == "/api/historico" or self.path.startswith("/api/historico/"):
             self._consultar_historico()
             return
@@ -1129,6 +1138,28 @@ class PainelHTTP(BaseHTTPRequestHandler):
             "personalizada": ativas != PADRAO, "atualizado_em": gravada["atualizado_em"] if gravada else None,
             "editavel": self.tolerancias is None and self.historico is not None,
         })
+
+    def _decidir_produto(self) -> None:
+        """Grava a decisão do contador (confirmado/rejeitado) para um produto e um tema da fila."""
+        if self.historico is None:
+            self._json(HTTPStatus.CONFLICT, {"mensagem": "Sem banco de histórico para a fila de produtos."})
+            return
+        try:
+            tamanho = int(self.headers.get("Content-Length", "0"))
+            if not 0 < tamanho <= 4096:
+                raise ValueError
+            dados = json.loads(self.rfile.read(tamanho).decode("utf-8"))
+            chave, tema, decisao = dados["chave"], dados["tema"], dados["decisao"]
+            if (not isinstance(chave, str) or not re.fullmatch(r"(gtin|cprod):[0-9A-Za-z:._/-]{1,80}", chave)
+                    or tema not in TEMAS_PROVA or decisao not in ("confirmado", "rejeitado")):
+                raise ValueError
+        except (ValueError, KeyError, TypeError, UnicodeDecodeError):
+            self._json(HTTPStatus.BAD_REQUEST, {"mensagem": "Informe chave do produto, tema e decisão "
+                                                            "(confirmado ou rejeitado)."})
+            return
+        descricao = str(dados.get("descricao", ""))[:200]
+        self.historico.decidir_produto(chave, tema, decisao, descricao=descricao)
+        self._json(HTTPStatus.OK, {"salvo": True})
 
     def _salvar_tolerancias(self) -> None:
         if self.tolerancias is not None or self.historico is None:
@@ -1534,6 +1565,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                    "/api/configuracao-ia": self._salvar_configuracao,
                    "/api/configuracao-qdrant": self._salvar_qdrant,
                    "/api/configuracao-tolerancias": self._salvar_tolerancias,
+                   "/api/fila-produtos": self._decidir_produto,
                    "/api/bluesoft/importar": self._importar_bluesoft}
         if destino.path in simples:
             simples[destino.path]()
@@ -1603,6 +1635,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
                 catalogo_cest=self.catalogo_cest, contexto=contexto, fichas=fichas,
                 tolerancias=self._tolerancias_ativas(), finalidade_compra=finalidade,
                 semantica=(None if demonstracao else _semantica_da_nota(nota, self.configuracao.analisador)),
+                confirmacoes=(self.historico.confirmacoes_produto() if self.historico and not demonstracao else None),
             )
         except XMLInvalido as exc:
             self._json(HTTPStatus.BAD_REQUEST, {

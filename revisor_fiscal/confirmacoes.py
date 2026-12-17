@@ -14,6 +14,8 @@ from .gtin import gtin_valido
 from .prova import prova
 
 _FRACOS = frozenset({"presumido", "hipotese"})
+# Temas de prova de revisor_fiscal/prova.coletar que aceitam decisão do contador.
+TEMAS = frozenset({"cest", "ibscbs_anexo", "pis_cofins_ncm", "art3", "art39"})
 
 
 def chave_produto(gtin: str | None, cnpj_emitente: str | None, codigo_produto: str | None) -> str | None:

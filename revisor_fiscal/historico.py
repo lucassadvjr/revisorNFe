@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from functools import cache
 from pathlib import Path
 from .conclusao import concluir
+from .confirmacoes import fila
 from .banco import conectar
 
 from .gtin import gtin_valido
@@ -34,6 +35,7 @@ CAMPOS_MEMORIA_ITEM = (
 REGRAS_SEM_MEMORIA = frozenset({
     "ICMS_PROPRIO", "BASE_ICMS", "ICMS_ST", "PMPF", "BASE_MVA", "TOTAIS", "PRODUTO", "DIFERIMENTO", "FCP", "IBSCBS", "PIS_COFINS", "GTIN", "IPI", "CREDITO_SIMPLES", "ST_RETIDO", "ST_SIMPLES", "DESONERACAO", "IVA_REFERENCIA",
 })
+
 
 
 class RevisaoDuplicada(Exception):
@@ -215,6 +217,10 @@ class Historico:
             banco.execute("""CREATE TABLE IF NOT EXISTS preferencias (
                 chave TEXT PRIMARY KEY, valor TEXT NOT NULL, atualizado_em TEXT NOT NULL
             )""")
+            banco.execute("""CREATE TABLE IF NOT EXISTS confirmacoes_produto (
+                chave TEXT NOT NULL, tema TEXT NOT NULL, decisao TEXT NOT NULL, por TEXT NOT NULL,
+                em TEXT NOT NULL, descricao TEXT NOT NULL DEFAULT '', PRIMARY KEY (chave, tema)
+            )""")
             banco.execute("""
                 CREATE TABLE IF NOT EXISTS embeddings_itens (
                     revisao_id INTEGER NOT NULL,
@@ -241,6 +247,36 @@ class Historico:
     def apagar_preferencia(self, chave: str) -> None:
         with closing(conectar(self.caminho)) as banco, banco:
             banco.execute("DELETE FROM preferencias WHERE chave=?", (chave,))
+
+    def confirmacoes_produto(self) -> dict[str, dict[str, dict[str, str]]]:
+        """Decisões do contador por produto e tema, no formato de revisor_fiscal/confirmacoes.aplicar."""
+        with closing(conectar(self.caminho)) as banco:
+            linhas = banco.execute("SELECT chave, tema, decisao, por, em FROM confirmacoes_produto").fetchall()
+        saida: dict[str, dict[str, dict[str, str]]] = {}
+        for chave, tema, decisao, por, em in linhas:
+            saida.setdefault(chave, {})[tema] = {"decisao": decisao, "por": por, "em": em}
+        return saida
+
+    def decidir_produto(self, chave: str, tema: str, decisao: str, por: str = "contador", descricao: str = "") -> None:
+        """Grava (ou substitui) a decisão do contador para o produto e o tema."""
+        if decisao not in ("confirmado", "rejeitado"):
+            raise ValueError("Decisão deve ser confirmado ou rejeitado.")
+        em = datetime.now(timezone.utc).date().isoformat()
+        with closing(conectar(self.caminho)) as banco, banco:
+            banco.execute("INSERT OR REPLACE INTO confirmacoes_produto VALUES (?,?,?,?,?,?)",
+                          (chave, tema, decisao, por, em, descricao))
+
+    def fila_produtos(self, limite: int = 200) -> dict[str, object]:
+        """Presunções ainda sem decisão, agrupadas por produto e tema, a partir das revisões gravadas."""
+        decididas = {(c, t) for c, temas in self.confirmacoes_produto().items() for t in temas}
+        with closing(conectar(self.caminho)) as banco:
+            linhas = banco.execute("SELECT json_extract(resultado, '$.itens') FROM revisoes").fetchall()
+        entradas = [{"chave": item.get("chave_produto"), "descricao": item.get("descricao", ""),
+                     "provas": [p for p in item.get("provas") or []
+                                if (item.get("chave_produto"), p.get("tema")) not in decididas]}
+                    for (bruto,) in linhas if bruto for item in json.loads(bruto) if isinstance(item, dict)]
+        grupos = fila(entradas)
+        return {"fila": grupos[:limite], "total": len(grupos), "decididos": len(decididas)}
 
     def tutorial_blueajuda(self, tema: str, hash_fonte: str) -> dict | None:
         """Último tutorial gerado para o tema com o conteúdo-fonte atual; None se o material mudou ou nunca foi gerado."""

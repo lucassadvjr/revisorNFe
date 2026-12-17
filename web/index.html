@@ -16,6 +16,7 @@
   <script src="/js/bluesoft.js" defer></script>
   <script src="/js/ferramentas.js" defer></script>
   <script src="/js/danfe.js" defer></script>
+  <script src="/js/fila.js" defer></script>
   <script src="/js/rotas.js" defer></script>
   <script src="/js/movimento.js" defer></script>
   <script src="/js/circuito.js" defer></script>
@@ -26,7 +27,7 @@
   <header class="masthead">
     <div class="wrap masthead-content">
       <div class="brand"><button type="button" class="monogram chip-rf" id="abrir-arena" aria-label="RF: abrir Arena 55" aria-haspopup="dialog" title="Abrir Arena 55">RF</button><button type="button" class="monogram chip-rf" id="abrir-kof" data-link="https://www.retrogames.cc/arcade-games/the-king-of-fighters-2002-magic-plus-bootleg-bootleg.html" aria-label="Abrir KOF" title="Abrir KOF">KOF</button><span>Revisor Fiscal</span></div>
-      <nav class="atalhos" aria-label="Navegação principal"><a href="/revisao" data-rota>Revisão</a><a href="/historico" data-rota>Histórico</a><a href="/guia-entrada" data-rota>Guia de entrada</a><a href="/configuracoes" data-rota>Configurações</a></nav>
+      <nav class="atalhos" aria-label="Navegação principal"><a href="/revisao" data-rota>Revisão</a><a href="/historico" data-rota>Histórico</a><a href="/guia-entrada" data-rota>Guia de entrada</a><a href="/fila-produtos" data-rota>Fila de produtos</a><a href="/configuracoes" data-rota>Configurações</a></nav>
       <label class="tema-controle">Tema <select id="tema-painel"><option value="auto">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
     </div>
   </header>
@@ -311,6 +312,12 @@
       </div>
       <p class="hint" id="historico-estado" role="status"></p>
       <ul id="historico-lista"></ul>
+    </section>
+    <section id="pagina-fila" class="sheet history" aria-labelledby="fila-titulo" hidden>
+      <h1 id="fila-titulo" tabindex="-1">Fila de confirmação por produto</h1>
+      <p class="hint">Enquadramentos que o motor presumiu. Confirme ou rejeite uma vez por produto: a decisão vale para as próximas revisões e conta como prova.</p>
+      <p class="hint" id="fila-estado" role="status"></p>
+      <ul id="fila-lista"></ul>
     </section>
     <section id="pagina-guia-entrada" class="sheet guia-entrada" aria-labelledby="titulo-guia-entrada" hidden>
       <header class="guia-cabecalho">

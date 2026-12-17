@@ -876,3 +876,9 @@ Nota mínima 0,25 → 0,37 (recall 97% dos certos, ~43% do ruído cortado, pass@
 - reviewer.revisar(confirmacoes=...) e `chave_produto` em cada item.
 - Lote loja 1: 55 provas de CEST promovidas (os itens seguem presumidos pelo art. 3º). Fila: 2446 decisões cobrem 4098 presunções; as 500 primeiras cobrem 44%.
 - Pendente: persistir as decisões no painel; examinar 434 itens em que as palavras apontam linha diferente do CEST declarado.
+
+## Fila de produtos no painel
+- Tabela `confirmacoes_produto` (historico.py): `confirmacoes_produto`, `decidir_produto`, `fila_produtos` (presunções das revisões gravadas, sem as já decididas).
+- painel.py: GET/POST `/api/fila-produtos`; a revisão de XML passa as decisões gravadas para `revisar(confirmacoes=...)`.
+- Tela `/fila-produtos` (web/js/fila.js): Confirmar/Rejeitar por produto e tema. Verificada no navegador.
+- Pendente: desfazer decisão pela tela; filtro por tema/fornecedor; revisões antigas sem `chave_produto` só entram na fila ao revisar de novo.

@@ -3,6 +3,7 @@ const telasPainel = {
   "/revisao": {painel: "pagina-revisao", titulo: "titulo", nome: "Revisão de NF-e"},
   "/historico": {painel: "pagina-historico", titulo: "historico-titulo", nome: "Histórico"},
   "/guia-entrada": {painel: "pagina-guia-entrada", titulo: "titulo-guia-entrada", nome: "Guia de entrada"},
+  "/fila-produtos": {painel: "pagina-fila", titulo: "fila-titulo", nome: "Fila de produtos"},
   "/configuracoes": {painel: "configuracoes", titulo: "titulo-config", nome: "Configurações"},
 };
 
@@ -19,6 +20,7 @@ function mostrarTelaPainel(moverFoco = false) {
   document.querySelector(".pular-resultado").hidden = caminho !== "/revisao";
   document.title = tela.nome + " | Revisor Fiscal";
   if (caminho === "/historico") carregarHistorico();
+  if (caminho === "/fila-produtos") carregarFila();
   if (moverFoco) {
     window.scrollTo(0, 0);
     el(tela.titulo).focus({preventScroll: true});
