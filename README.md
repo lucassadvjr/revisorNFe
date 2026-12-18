@@ -50,7 +50,13 @@ Para um piloto com XML real, inicie o painel com `python painel.py --banco pilot
 Para vendas internas GO→GO de 01/01/2026 a 18/12/2026, emitente CRT 3,
 origem 0, CST 00 (CFOP 5101/5102) ou próprio ICMS do CST 10 (CFOP 5401/5403),
 sem redução, desoneração, diferimento ou cBenef declarado, o motor compara
-NCM e descrição com um recorte de mercadorias de 12%, 19% e 25%. Aos produtos
+NCM e descrição com um recorte de mercadorias de 12%, 19% e 25%.
+Carcaças bovinas e suínas identificadas pelos códigos de carcaça/meia-carcaça
+e espécie coerente, além dos itens de higiene/limpeza do art. 27, II, h
+(incluindo papel higiênico), têm referência nominal de 12%, sem adicional.
+Cachaça/aguardente de cana identificada no NCM 2208.40.00 tem referência de
+25% + 2 p.p. Sem dispensar o exame de benefícios próprios do fornecedor.
+Aos produtos
 identificados no Anexo XIV soma 2 pontos percentuais. Não usa a alíquota
 geral de 19% para concluir sobre mercadoria não identificada. A ausência
 do grupo de FCP próprio não é erro por si só: o Decreto 9.290/2018 autoriza

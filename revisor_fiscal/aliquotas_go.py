@@ -1,7 +1,7 @@
 """Recorte documental de alíquotas internas de GO e do adicional do PROTEGE.
 
-CTE (Lei 11.651/1991), art. 27, I, II, a, III, b e § 5º; RCTE (Decreto
-4.852/1997), art. 20, I, § 1º, I, c e II, a, 1, § 6º e Anexos I e XIV.
+CTE (Lei 11.651/1991), art. 27, I, II, a, b, h, III, b e § 5º; RCTE (Decreto
+4.852/1997), art. 20, I, § 1º, I, c e II, a, itens 1, 6 e 9, § 6º e Anexos I e XIV.
 Decreto 9.290/2018, art. 1º: na dispensa dos campos FCP, pICMS e vICMS
 incluem o adicional. A ADI 7371 invalidou a exceção da cerveja de mandioca.
 Fontes oficiais abaixo, consultadas em 18/12/2026. Recorte de emissões de 2026
@@ -32,27 +32,50 @@ FONTE_ADI = "https://portal.stf.jus.br/processos/listarProcessos.asp?classe=ADI&
 CONSULTADO_EM = date(2026, 12, 18)
 INICIO_RECORTE = date(2026, 1, 1)
 
-# O inciso II, a do art. 27 enumera produtos por nome, sem NCM. Os prefixos
-# abaixo são identificadores conservadores para cruzar com o nome cadastral,
-# NÃO códigos transcritos do dispositivo. O mesmo critério limita os itens
-# dos anexos: não classificar por NCM sozinho, nem estender a toda a posição.
+# As alíneas a, b e h do inciso II do art. 27 enumeram produtos por nome,
+# sem NCM. Estes códigos são chaves de identificação, não uma transcrição de
+# códigos daquele dispositivo. Cada padrão guarda o dispositivo específico:
+# a mesma alíquota de 12% tem fundamentos distintos para alimentos, carnes
+# e higiene/limpeza. Consultas de nomenclatura: tabela oficial MAPA (Portaria
+# 835/2025, posições 02.01, 02.02, 02.03), TIPI e NCM do Convênio 142/2018.
+# Pendente: demais cortes/carcaças de outras espécies, outras apresentações
+# de higiene, regimes especiais, benefício do art. 8º VIII e ST/MVA.
+_ALIMENTOS_12 = "CTE art. 27, II, a; RCTE art. 20, § 1º, II, a, 1"
+_CARNES_12 = "CTE art. 27, II, b; RCTE art. 20, § 1º, II, a, 6"
+_HIGIENE_12 = "CTE art. 27, II, h; RCTE art. 20, § 1º, II, a, 9"
+_GERAL_19 = "CTE art. 27, I; RCTE art. 20, I"
+_ANEXO_I_25 = "CTE art. 27, III, b; RCTE art. 20, § 1º, I, c e Anexo I"
+_CARCACA_BOVINA = r"(?:meias?[- ]+)?carcacas? (?:de )?(?:bovin[ao]s?|boi|vaca)\b"
+_CARCACA_SUINA = r"(?:meias?[- ]+)?carcacas? (?:de )?(?:suin[ao]s?|porco|porca)\b"
 _PRODUTOS = (
-    (r"1006[0-9]{4}", r"arroz\b", "arroz", 12, 0),
-    (r"071333[0-9]{2}", r"feijao\b", "feijão", 12, 0),
-    (r"09012[12][0-9]{2}", r"cafe\b", "café torrado", 12, 0),
-    (r"11022000", r"fuba\b", "fubá", 12, 0),
-    (r"19021900", r"macarrao\b", "macarrão", 12, 0),
-    (r"48181000", r"papel higienico\b", "papel higiênico", 19, 0),
-    (r"22021000", r"refrigerantes?\b", "refrigerante", 19, 2),
-    (r"210500[0-9]{2}", r"(?:sorvetes?|picoles?|picole)\b", "sorvete/picolé", 19, 2),
-    (r"33051000", r"(?:shampoo|xampu)\b", "shampoo", 19, 2),
-    (r"330300[0-9]{2}", r"perfume\b", "perfume", 19, 2),
+    (r"1006[0-9]{4}", r"arroz\b", "arroz", 12, 0, _ALIMENTOS_12),
+    (r"071333[0-9]{2}", r"feijao\b", "feijão", 12, 0, _ALIMENTOS_12),
+    (r"09012[12][0-9]{2}", r"cafe\b", "café torrado", 12, 0, _ALIMENTOS_12),
+    (r"11022000", r"fuba\b", "fubá", 12, 0, _ALIMENTOS_12),
+    (r"19021900", r"macarrao\b", "macarrão", 12, 0, _ALIMENTOS_12),
+    (r"020[12]1000", _CARCACA_BOVINA, "carcaça bovina", 12, 0, _CARNES_12),
+    (r"0203[12]100", _CARCACA_SUINA, "carcaça suína", 12, 0, _CARNES_12),
+    (r"48181000", r"papel higienico\b", "papel higiênico", 12, 0, _HIGIENE_12),
+    (r"96190000", r"absorvente(?: higienico)? feminino\b", "absorvente higiênico", 12, 0, _HIGIENE_12),
+    (r"28289011", r"agua sanitaria\b", "água sanitária", 12, 0, _HIGIENE_12),
+    (r"36050000", r"fosforos?\b", "fósforo", 12, 0, _HIGIENE_12),
+    (r"33061000", r"(?:pasta dental|creme dental)\b", "pasta dental", 12, 0, _HIGIENE_12),
+    (r"34011900", r"sabao (?:em )?barra\b", "sabão em barra", 12, 0, _HIGIENE_12),
+    (r"34011190", r"sabonete\b", "sabonete em barra", 12, 0, _HIGIENE_12),
+    (r"22021000", r"refrigerantes?\b", "refrigerante", 19, 2, _GERAL_19),
+    (r"210500[0-9]{2}", r"(?:sorvetes?|picoles?|picole)\b", "sorvete/picolé", 19, 2, _GERAL_19),
+    (r"33051000", r"(?:shampoo|xampu)\b", "shampoo", 19, 2, _GERAL_19),
+    (r"330300[0-9]{2}", r"perfume\b", "perfume", 19, 2, _GERAL_19),
     (r"22029900", r"(?:bebida energetica|energetico|isotonico|bebida hidroeletrolitica)\b",
-     "bebida energética/isotônica", 19, 2),
-    (r"22029100", r"cerveja (?:sem alcool|zero alcool)\b", "cerveja sem álcool", 19, 2),
-    (r"22030000", r"(?:cervejas?|chope|chopp)\b", "cerveja/chope", 25, 2),
-    (r"2204[0-9]{4}", r"vinhos?\b", "vinho", 25, 2),
+     "bebida energética/isotônica", 19, 2, _GERAL_19),
+    (r"22029100", r"cerveja (?:sem alcool|zero alcool)\b", "cerveja sem álcool", 19, 2, _GERAL_19),
+    (r"22030000", r"(?:cervejas?|chope|chopp)\b", "cerveja/chope", 25, 2, _ANEXO_I_25 + "; ADI 7371"),
+    (r"2204[0-9]{4}", r"vinhos?\b", "vinho", 25, 2, _ANEXO_I_25),
+    (r"22084000", r"(?:cachaca|aguardente de cana|caninha)\b", "cachaça/aguardente de cana", 25, 2, _ANEXO_I_25),
 )
+# Códigos de carcaças bovinas/suínas, distintos de cortes, restos e miúdos.
+_CARCACAS_FRESCAS = frozenset({"02011000", "02031100"})
+_CARCACAS_CONGELADAS = frozenset({"02021000", "02032100"})
 
 
 def _texto(descricao: str) -> str:
@@ -60,18 +83,39 @@ def _texto(descricao: str) -> str:
                             if not unicodedata.combining(c)).split())
 
 
-def _identificar(item: Item) -> tuple[str, int, int] | None:
+def _identificar(item: Item) -> tuple[str, int, int, str] | None:
     texto = _texto(item.descricao)
     # Ressalvas do Anexo XIV, item 2202.9, e identidades contraditórias.
     if item.ncm.startswith("2202") and re.search(
         r"\b(?:refrescos?|sucos?|nectar(?:es)?|soja|leite|cacau)\b", texto
     ):
         return None
-    if item.ncm.startswith("2203") and re.search(r"\b(?:sem|zero|0(?:[.,]0)?%?)\s*alcool\b", texto):
+    if item.ncm.startswith(("2203", "2204", "2208")) and re.search(
+        r"\b(?:sem|zero|0(?:[.,]0)?%?)\s*alcool\b", texto
+    ):
         return None
-    for ncm, descricao, produto, base, adicional in _PRODUTOS:
+    if item.ncm in _CARCACAS_FRESCAS | _CARCACAS_CONGELADAS:
+        # Não confirmar carcaça sem espécie, nem resíduo/não comestível ou
+        # descrição conflitante quanto à espécie e conservação.
+        if re.search(r"\b(?:racao|graxaria|residuos?|nao comestiv(?:el|eis)|uso nao humano|"
+                     r"descarte|farinha|sucata|motor)\b", texto):
+            return None
+        if item.ncm in _CARCACAS_FRESCAS and re.search(r"\bcongelad[ao]s?\b", texto):
+            return None
+        if item.ncm in _CARCACAS_CONGELADAS and re.search(r"\b(?:resfriad[ao]s?|fresc[ao]s?)\b", texto):
+            return None
+        especie_contraria = (r"\b(?:suin[ao]s?|porc[ao]s?|frango|aves?)\b"
+                             if item.ncm.startswith(("0201", "0202"))
+                             else r"\b(?:bovin[ao]s?|boi|vaca|frango|aves?)\b")
+        if re.search(especie_contraria, texto):
+            return None
+    if item.ncm == "96190000" and re.search(r"\b(?:hospitalar|pos[- ]operatorio|incontinencia|fraldas?)\b", texto):
+        return None
+    if item.ncm == "34011190" and re.search(r"\b(?:liquido|gel|espuma)\b", texto):
+        return None
+    for ncm, descricao, produto, base, adicional, dispositivo in _PRODUTOS:
         if re.fullmatch(ncm, item.ncm) and re.match(descricao, texto):
-            return produto, base, adicional
+            return produto, base, adicional, dispositivo
     return None
 
 
@@ -114,19 +158,16 @@ def conferir_aliquota_interna_go(nota: Nota, item: Item) -> dict[str, object] | 
     identidade = _identificar(item)
     if identidade is None:
         return _inconclusivo(dados, "NCM e descrição fora do recorte seguro; 19% é referência geral, não conclusão.")
-    produto, base, adicional = identidade
-    dispositivo = (
-        "CTE art. 27, II, a; RCTE art. 20, § 1º, II, a, 1" if base == 12 else
-        "CTE art. 27, III, b; Anexo I; ADI 7371 quando aplicável" if base == 25 else
-        "CTE art. 27, I; RCTE art. 20, I"
-    )
+    produto, base, adicional, dispositivo = identidade
     if adicional:
         dispositivo += "; CTE art. 27, § 5º; RCTE art. 20, § 6º e Anexo XIV"
     dados.update(produto=produto, aliquota_base=f"{base}.00",
                  adicional_protege=f"{adicional}.00", esperada=f"{base + adicional}.00",
                  dispositivo=dispositivo)
     if base == 25:
-        dados.update(fonte_anexo_i=FONTE_ANEXO_I, fonte_adi=FONTE_ADI)
+        dados["fonte_anexo_i"] = FONTE_ANEXO_I
+        if item.ncm == "22030000":
+            dados["fonte_adi"] = FONTE_ADI
     taxa = _decimal(item.aliquota)
     if taxa is None or taxa > 100:
         return _inconclusivo(dados, "pICMS ausente ou inválido.")
