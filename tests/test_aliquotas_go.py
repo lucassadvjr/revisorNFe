@@ -51,7 +51,7 @@ def _achados(resultado):
     ("09012100", "CAFÉ TORRADO FICTICIO", "12.00", "0.00"),
     ("11022000", "FUBÁ FICTICIO", "12.00", "0.00"),
     ("19021900", "MACARRÃO FICTICIO", "12.00", "0.00"),
-    ("48181000", "PAPEL HIGIÊNICO FICTICIO", "19.00", "0.00"),
+    ("48181000", "PAPEL HIGIÊNICO FICTICIO", "12.00", "0.00"),
 ])
 def test_referencia_por_produto_combinando_ncm_e_descricao(ncm, descricao, base, adicional):
     total = str(Decimal(base) + Decimal(adicional))
@@ -148,7 +148,7 @@ def test_beneficio_ou_operacao_fora_do_recorte_nao_aplica(campos):
 def test_papel_higienico_com_18_gera_apenas_indicio():
     resultado = _revisar(ncm="48181000", descricao="PAPEL HIGIENICO", aliquota="18.00")
     evidencia = resultado.itens[0][CAMPO]
-    assert evidencia["esperada"] == "19.00"
+    assert evidencia["esperada"] == "12.00"
     assert evidencia["estado"] == "divergente"
     assert len(_achados(resultado)) == 1
     assert not any(CODIGO in erro for erro in resultado.erros)
@@ -157,4 +157,88 @@ def test_papel_higienico_com_18_gera_apenas_indicio():
 def test_aliquota_ausente_nao_gera_conclusao():
     resultado = _revisar(aliquota=None)
     assert resultado.itens[0][CAMPO]["estado"] == "inconclusivo"
+    assert not _achados(resultado)
+
+
+@pytest.mark.parametrize("ncm,descricao,base,adicional,dispositivo", [
+    ("02011000", "CARCAÇA BOVINA RESFRIADA", "12.00", "0.00", "II, b"),
+    ("02021000", "MEIA-CARCAÇA BOVINA CONGELADA", "12.00", "0.00", "II, b"),
+    ("02031100", "CARCAÇA SUÍNA FRESCA", "12.00", "0.00", "II, b"),
+    ("02032100", "MEIA CARCAÇA DE PORCO CONGELADA", "12.00", "0.00", "II, b"),
+    ("22084000", "CACHAÇA ARTESANAL 700 ML", "25.00", "2.00", "III, b"),
+    ("22084000", "AGUARDENTE DE CANA 1 L", "25.00", "2.00", "III, b"),
+    ("48181000", "PAPEL HIGIÊNICO FOLHA DUPLA", "12.00", "0.00", "II, h"),
+    ("96190000", "ABSORVENTE HIGIÊNICO FEMININO", "12.00", "0.00", "II, h"),
+    ("28289011", "ÁGUA SANITÁRIA 1L", "12.00", "0.00", "II, h"),
+    ("36050000", "FÓSFOROS CAIXA", "12.00", "0.00", "II, h"),
+    ("33061000", "PASTA DENTAL 90G", "12.00", "0.00", "II, h"),
+    ("34011900", "SABÃO EM BARRA", "12.00", "0.00", "II, h"),
+    ("34011190", "SABONETE EM BARRA 90G", "12.00", "0.00", "II, h"),
+])
+def test_ampliacao_nominal_go_com_dispositivo_especifico(ncm, descricao, base, adicional, dispositivo):
+    total = str(Decimal(base) + Decimal(adicional))
+    resultado = _revisar(ncm=ncm, descricao=descricao, aliquota=total, valor_icms=total)
+    evidencia = resultado.itens[0][CAMPO]
+    assert (evidencia["aliquota_base"], evidencia["adicional_protege"], evidencia["esperada"]) == (base, adicional, total)
+    assert evidencia["estado"] == "verificado"
+    assert dispositivo in evidencia["dispositivo"]
+    if base == "12.00":
+        item = "6" if dispositivo == "II, b" else "9"
+        assert f"II, a, {item}" in evidencia["dispositivo"]
+    if ncm == "22084000":
+        assert "ADI 7371" not in evidencia["dispositivo"]
+        assert "fonte_adi" not in evidencia
+    assert evidencia["prova"]["grau"] == "presumido"
+    assert not _achados(resultado)
+
+
+@pytest.mark.parametrize("ncm,descricao", [
+    ("02011000", "CARCAÇA SUÍNA RESFRIADA"),
+    ("02031100", "CARCAÇA BOVINA FRESCA"),
+    ("02021000", "CARCAÇA BOVINA PARA RAÇÃO"),
+    ("02011000", "CARCAÇA BOVINA NÃO COMESTÍVEL"),
+    ("02021000", "CARCAÇA BOVINA RESÍDUO"),
+    ("02011000", "CARCAÇA BOVINA CONGELADA"),
+    ("02021000", "CARCAÇA BOVINA RESFRIADA"),
+    ("02011000", "CARCAÇA"),
+    ("02071400", "CARCAÇA DE FRANGO"),
+    ("02011000", "CARCAÇA DE MOTOR"),
+    ("22084000", "CACHAÇA SEM ÁLCOOL"),
+    ("22084000", "CACHAÇA ZERO ALCOOL"),
+    ("22084000", "DOCE DE CACHAÇA"),
+    ("22084000", "BEBIDA GENÉRICA"),
+    ("96190000", "ABSORVENTE HIGIÊNICO HOSPITALAR"),
+    ("96190000", "FRALDA DESCARTÁVEL"),
+    ("28289011", "HIPOCLORITO DE SÓDIO PARA PISCINA"),
+    ("34011900", "SABÃO EM PÓ"),
+    ("34011190", "SABONETE LÍQUIDO"),
+    ("33069000", "ENXAGUANTE BUCAL"),
+])
+def test_vetos_na_ampliacao_nao_deduzem_enquadramento(ncm, descricao):
+    resultado = _revisar(ncm=ncm, descricao=descricao, aliquota="19.00", valor_icms="19.00")
+    evidencia = resultado.itens[0][CAMPO]
+    assert evidencia["estado"] == "inconclusivo"
+    assert evidencia["esperada"] is None
+    assert not _achados(resultado)
+
+
+@pytest.mark.parametrize("ncm,descricao,aliquota,fcp,esperada", [
+    ("22084000", "CACHAÇA 700ML", "25.00", {}, "27.00"),
+    ("22084000", "CACHAÇA 700ML", "27.00", {"pFCP": "2.00", "vFCP": "2.00"}, "27.00"),
+    ("02011000", "CARCAÇA BOVINA", "14.00", {}, "12.00"),
+    ("02031100", "CARCAÇA SUÍNA", "12.00", {"pFCP": "2.00", "vFCP": "2.00"}, "12.00"),
+    ("48181000", "PAPEL HIGIÊNICO", "19.00", {}, "12.00"),
+])
+def test_indicio_de_adicional_indevido_ou_ausente(ncm, descricao, aliquota, fcp, esperada):
+    resultado = _revisar(ncm=ncm, descricao=descricao, aliquota=aliquota, valor_icms=aliquota, fcp=fcp)
+    evidencia = resultado.itens[0][CAMPO]
+    assert evidencia["esperada"] == esperada
+    assert evidencia["estado"] == "divergente"
+    assert len(_achados(resultado)) == 1
+
+
+def test_cachaca_com_reducao_cbenef_nao_recebe_alerta_da_aliquota_nominal():
+    resultado = _revisar(ncm="22084000", descricao="CACHAÇA 1L", cst="20", grupo_icms="ICMS20",
+                         aliquota="27.00", reducao="62.96", cbenef="GO821005")
+    assert CAMPO not in resultado.itens[0]
     assert not _achados(resultado)
