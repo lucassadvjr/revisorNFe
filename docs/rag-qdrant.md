@@ -168,3 +168,21 @@ falhas de ranking, chunking e fontes antes de calibrar. A linha de base
 lexical de 30 perguntas no corpus completo, sem reserva por origem,
 foi pass@1 43,3%, pass@5 56,7%, MRR@5 0,492. Não é recall da NVIDIA
 nem uma taxa de acerto fiscal nas NF-e.
+
+### Reserva de recuperação por origem GO
+
+Cada consulta única de uma nota com emitente GO faz duas buscas no mesmo
+lote: ranking global elegível e ranking adicional com `uf_emitente=GO`.
+Mantém a primeira fonte global, reserva até duas posições para as melhores
+fontes específicas da origem e completa com as demais, sem duplicar.
+O vetor é o mesmo e os filtros de vigência, modelo, destino e nota mínima
+não são relaxados. Se não houver fontes da origem, mantém o ranking global.
+O limite geral de 20 fontes por nota continua; em notas grandes a seleção
+global por similaridade ainda pode reduzir a cobertura por item.
+
+No conjunto congelado de 30 perguntas contextuais, corpus inteiro e
+vetorizador lexical, após reserva: pass@1 43,3%, pass@5 **86,7%** (26/30,
+antes 17/30), MRR@5 0,633. Quatro falhas: vigência IN 1518 art. 2º,
+revogação GO890002, precedência PMPF bebidas e alíquota interna geral.
+Meta de 90% ainda não atingida nesse baseline; não equivale ao teste
+NVIDIA/Qdrant. O teste da candidata não foi realizado nesta sessão.

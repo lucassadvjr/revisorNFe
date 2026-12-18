@@ -101,7 +101,8 @@ def test_busca_contextual_remota_usa_colecao_candidata_e_filtro():
             assert nome == "legislacao_v20"
             assert consultas[0]["filter"] == filtro_da_rota("GO", "GO", date(2026, 12, 18), MODELO)
             assert consultas[0]["score_threshold"] == nota_minima(MODELO)
-            return [[{"payload": {"codigo": "A"}}]]
+            assert len(consultas) == 2
+            return [[{"payload": {"codigo": "A"}}], [{"payload": {"codigo": "A"}}]]
 
     assert buscar_contextual_qdrant(PERGUNTAS, Busca(), Vet(), "legislacao_v20", 5) == [["A"]]
 

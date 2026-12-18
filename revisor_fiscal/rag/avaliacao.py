@@ -139,6 +139,7 @@ def _filtro_pergunta(pergunta: dict, modelo: str) -> dict:
 def buscar_contextual_local(perguntas: Sequence[dict], trechos, vetorizador, limite: int = 5) -> list[list[str]]:
     """Linha de base com os mesmos filtros de rota e período da produção, sem corte de score."""
     from .cache import _atende
+    from .recuperador import mesclar_origem
     trechos = list(trechos)
     vetores = vetorizador.gerar([texto_para_vetor(t) for t in trechos], "RETRIEVAL_DOCUMENT")
     if len(vetores) != len(trechos):
@@ -152,28 +153,27 @@ def buscar_contextual_local(perguntas: Sequence[dict], trechos, vetorizador, lim
         filtro = _filtro_pergunta(pergunta, vetorizador.modelo)
         elegiveis = (i for i, p in enumerate(payloads) if _atende(p, filtro))
         ordem = sorted(elegiveis, key=lambda i: -cosseno_denso(consulta, vetores[i]))
-        respostas.append([trechos[i].codigo for i in ordem[:limite]])
+        if pergunta["origem"] == "GO":
+            geral = [{"payload": {"codigo": trechos[i].codigo}} for i in ordem[:limite]]
+            escopo = [{"payload": {"codigo": trechos[i].codigo}} for i in ordem if trechos[i].uf_emitente == "GO"][:limite]
+            respostas.append([p["payload"]["codigo"] for p in mesclar_origem(geral, escopo, limite)])
+        else:
+            respostas.append([trechos[i].codigo for i in ordem[:limite]])
     return respostas
 
 
 def buscar_contextual_qdrant(perguntas: Sequence[dict], cliente, vetorizador,
                               colecao: str = COLECAO_ALIAS, limite: int = 5) -> list[list[str]]:
     """Avalia coleção candidata sem alterar alias, com filtro e corte reais."""
-    from .recuperador import nota_minima
+    from .recuperador import buscar_com_reserva_origem, nota_minima
     vetores = vetorizador.gerar([p["pergunta"] for p in perguntas], "RETRIEVAL_QUERY")
     if len(vetores) != len(perguntas):
         raise ValueError("Quantidade de vetores de perguntas incorreta.")
     consultas = [{"query": v, "filter": _filtro_pergunta(p, vetorizador.modelo),
                   "limit": limite, "score_threshold": nota_minima(vetorizador.modelo)}
                  for p, v in zip(perguntas, vetores, strict=True)]
-    respostas = []
-    for inicio in range(0, len(consultas), 64):
-        lote = consultas[inicio:inicio + 64]
-        pontos = cliente.buscar_lote(colecao, lote)
-        if len(pontos) != len(lote):
-            raise ValueError("Número de resultados de busca incompatível.")
-        respostas.extend([[(p.get("payload") or {}).get("codigo", "") for p in r] for r in pontos])
-    return respostas
+    return [[(p.get("payload") or {}).get("codigo", "") for p in pontos]
+            for pontos in buscar_com_reserva_origem(cliente, colecao, consultas, [p["origem"] for p in perguntas])]
 
 
 def calibrar(certos: Sequence[float], errados: Sequence[float], recall: float = 0.95) -> dict:

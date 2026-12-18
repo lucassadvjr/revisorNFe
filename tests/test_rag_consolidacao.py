@@ -216,8 +216,9 @@ def test_recuperador_deduplica_consultas_sem_perder_itens():
 
     class Busca:
         def buscar_lote(self, nome, consultas):
-            assert len(consultas) == 1
-            return [[{"score": 0.9, "payload": BASE.payload(MODELO)}]]
+            assert len(consultas) == 2
+            assert consultas[0]["query"] == consultas[1]["query"]
+            return [[{"score": 0.9, "payload": BASE.payload(MODELO)}], []]
 
     item = Item(numero=1, descricao="produto", ncm="22021000", cest="0301001",
                 cst="10", csosn=None, cbenef=None, cfop="5403")

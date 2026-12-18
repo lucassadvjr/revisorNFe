@@ -61,6 +61,51 @@ def filtro_da_rota(origem: str, destino: str, emissao: date, modelo: str) -> dic
     ]}
 
 
+def mesclar_origem(gerais: list[dict], da_origem: list[dict], limite: int) -> list[dict]:
+    """Preserva o melhor global e reserva até duas posições a normas da origem.
+
+    Não relaxa filtro ou score, nem altera a evidência fiscal. Se a origem
+    não tiver achados, devolve o ranking global; não duplica códigos.
+    """
+    vistos = set()
+    mesclados = []
+    for ponto in [*gerais[:1], *da_origem[:2], *gerais[1:], *da_origem[2:]]:
+        codigo = (ponto.get("payload") or {}).get("codigo")
+        if isinstance(codigo, str) and codigo not in vistos:
+            vistos.add(codigo)
+            mesclados.append(ponto)
+    return mesclados[:limite]
+
+
+def buscar_com_reserva_origem(cliente, colecao: str, consultas: list[dict],
+                               origens: list[str]) -> list[list[dict]]:
+    """Agrupa buscas global e de origem GO no mesmo lote, sem novo embedding.
+
+    O segundo filtro é mais restritivo, não substitui o primeiro. A reserva
+    só opera para GO, estado com corpus de origem documentado nesta etapa.
+    """
+    fila = []
+    pares = []
+    for consulta, origem in zip(consultas, origens, strict=True):
+        principal = len(fila)
+        fila.append(consulta)
+        secundaria = None
+        if origem == "GO":
+            secundaria = len(fila)
+            fila.append({**consulta, "filter": {"must": [
+                *consulta["filter"]["must"], {"key": "uf_emitente", "match": {"value": "GO"}}]}})
+        pares.append((principal, secundaria, consulta.get("limit", POR_ITEM)))
+    resultados = []
+    for inicio in range(0, len(fila), 64):
+        lote = fila[inicio:inicio + 64]
+        pontos = cliente.buscar_lote(colecao, lote)
+        if len(pontos) != len(lote):
+            raise QdrantIndisponivel("Número de resultados de consulta incompatível.")
+        resultados.extend(pontos)
+    return [mesclar_origem(resultados[a], resultados[b], k) if b is not None else resultados[a]
+            for a, b, k in pares]
+
+
 class RecuperadorLegislacao:
     def __init__(self, cliente, vetorizador, colecao: str = COLECAO_ALIAS) -> None:
         self.cliente = cliente
@@ -77,15 +122,9 @@ class RecuperadorLegislacao:
         if len(vetores) != len(unicas):
             raise QdrantIndisponivel("Número de vetores de consulta incompatível.")
         filtro = filtro_da_rota(nota.uf_emitente, nota.uf_destinatario, nota.emissao, self.vetorizador.modelo)
-        resultados = []
-        for inicio in range(0, len(vetores), 64):
-            lote = vetores[inicio:inicio + 64]
-            pontos = self.cliente.buscar_lote(self.colecao, [
-                {"query": vetor, "filter": filtro, "limit": POR_ITEM, "score_threshold": nota_minima(self.vetorizador.modelo)}
-                for vetor in lote])
-            if len(pontos) != len(lote):
-                raise QdrantIndisponivel("Número de resultados de consulta incompatível.")
-            resultados.extend(pontos)
+        resultados = buscar_com_reserva_origem(self.cliente, self.colecao, [
+            {"query": vetor, "filter": filtro, "limit": POR_ITEM, "score_threshold": nota_minima(self.vetorizador.modelo)}
+            for vetor in vetores], [nota.uf_emitente] * len(vetores))
         por_consulta = dict(zip(unicas, resultados, strict=True))
         fontes: dict[str, dict] = {}
         for item, consulta in zip(nota.itens, consultas, strict=True):
