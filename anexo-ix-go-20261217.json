@@ -1,5 +1,11 @@
 {
  "codigos": {
+  "GO811013": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso XIV",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XIV - a entrada de reprodutor e matriz dos animais mencionados no inciso anterior, importados do exterior pelo titular do estabelecimento agropecuário em condições de obter no País os registros ali ex"
+  },
   "GO811015": {
    "dispositivo": "RCTE Anexo IX, art. 6º, inciso XVI",
    "somente_interna": true,
@@ -24,11 +30,17 @@
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "XXX - a saída interna dos bens a que se refere o inciso anterior, em retorno ao estabelecimento de origem (Convênio ICMS 70/90, cláusula primeira, III);"
   },
-  "GO811038": {
-   "dispositivo": "RCTE Anexo IX, art. 6º, inciso XXXIX",
+  "GO811041": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso XLII",
    "somente_interna": true,
-   "status_coleta": "REDAÇÃO EXTRAÍDA",
-   "trecho": "XXXIX - a saída interna de veículo, bem como da parcela do imposto devida à unidade federada na operação realizada na forma prevista do Capítulo XXII do Anexo XII, quando adquirido pela Secretaria de "
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XLII - relativamente ao diferencial de alíquotas, a entrada, no local de construção do Centro Integrado de Apoio à Criança - CIAC -, de peça de argamassa armada ou de concreto armado, proveniente de e"
+  },
+  "GO811042": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso XLIII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XLIII - a saída interna de gado asinino, bovino, bufalino, caprino, equino, muar, ovino e suíno destinado a criar, recriar ou engorda, realizada entre produtores agropecuários, desde que acobertada po"
   },
   "GO811045": {
    "dispositivo": "RCTE Anexo IX, art. 6º, inciso XLVI",
@@ -42,17 +54,59 @@
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "XLIX - a saída interna de produto hortifrutícola destinado à industrialização (Lei nº 12.181/93, art. 6º);"
   },
+  "GO811052": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso LIII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LIII - relativamente ao diferencial de alíquotas, a entrada interestadual de máquina, aparelho, equipamento, tubo e acessório, bem como suas partes e peças, e a prestação de serviços de transporte a e"
+  },
   "GO811053": {
    "dispositivo": "RCTE Anexo IX, art. 6º, inciso LIV",
    "somente_interna": true,
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "LIV - a saída interna de mercadoria constante da CESTA BÁSICA, conforme definida em ato do Secretário da Fazenda, quando adquirida, direta ou indiretamente, pelo Governo Estadual, e desde que destinad"
   },
+  "GO811055": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso LVI",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LVI - o recebimento de amostra do exterior, sem valor comercial, tal como definida pela legislação federal que outorga a isenção do Imposto de Importação, observado o seguinte (Convênio ICMS 18/95, cl"
+  },
+  "GO811056": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso LVII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LVII - o ingresso de bem procedente do exterior integrante de bagagem de viajante, observado o seguinte (Convênio ICMS 18/95, cláusula primeira, VI, §1º, § 4º):\na) somente se aplica quando não tenha h"
+  },
+  "GO811057": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso LIX",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LIX - a entrada do exterior de aparelho, máquina, equipamento, instrumento técnico-científico laboratorial, parte e peça de reposição, acessório, matéria-prima e produto intermediário destinados à pes"
+  },
+  "GO811059": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso LXI",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LXI - a entrada, a qualquer título, de equipamento científico e de informática, suas partes, peças de reposição e acessórios, bem como reagentes químicos, efetuada por órgão da administração pública d"
+  },
+  "GO811061": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso LXIII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LXIII - a operação e a prestação internas de fornecimento de energia elétrica e de prestação serviço de telecomunicação, destinadas ao consumo por órgão da administração pública estadual direta e suas"
+  },
   "GO811063": {
    "dispositivo": "RCTE Anexo IX, art. 6º, inciso LXVI",
    "somente_interna": true,
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "LXVI - a saída interna com mamona em baga (Convênio ICMS 85/96);"
+  },
+  "GO811065": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso LXIX",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LXIX - a importação e a saída interna de mercadoria destinada à ampliação do sistema de informática da Secretaria de Estado da Fazenda de Goiás, desde que o contribuinte deduza do preço da mercadoria "
   },
   "GO811066": {
    "dispositivo": "RCTE Anexo IX, art. 6º, inciso LXXIV",
@@ -65,6 +119,12 @@
    "somente_interna": true,
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "LXXVI - a saída interna de produção própria de caroço de algodão com destino à industrialização (Lei nº 13.506/99, art. 8º, II);"
+  },
+  "GO811069": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso LXXVII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LXXVII - a importação de bem sob o amparo do Regime Especial Aduaneiro de Admissão Temporária previsto na legislação federal específica, quando ocorrer a suspensão total do pagamento dos tributos fede"
   },
   "GO811070": {
    "dispositivo": "RCTE Anexo IX, art. 6º, inciso LXXVIII",
@@ -96,6 +156,12 @@
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "LXXXVIII - na saída interna de produção própria do estabelecimento apicultor remetente, inclusive da cooperativa de que faça parte o estabelecimento apicultor, de abelha rainha; apitoxina; cera de abe"
   },
+  "GO811083": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso XCII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XCII - relativamente à aplicação do diferencial de alíquotas na aquisição interestadual de bem, exceto veículo automotor de transporte de passageiro ou de carga e de passeio, inclusive motocicleta, de"
+  },
   "GO811085": {
    "dispositivo": "RCTE Anexo IX, art. 6º, inciso XCV",
    "somente_interna": true,
@@ -107,6 +173,12 @@
    "somente_interna": true,
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "XCVI - a saída interna de bambu produzido no Estado de Goiás com destino à industrialização ou à construção civil (Lei nº 13.453/99, art. 2º, II, “r”);"
+  },
+  "GO811087": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso XCVII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XCVII - as sucessivas saídas internas de produto reciclado no Estado de Goiás, com destino à industrialização (Lei nº 13.453/99, art. 2º, II, “s”);"
   },
   "GO811088": {
    "dispositivo": "RCTE Anexo IX, art. 6º, inciso C",
@@ -126,11 +198,35 @@
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "CIII - a saída interna de produto típico do cerrado goiano a seguir enumerado, exceto a lenha e a madeira, com destino à industrialização, sem prejuízo da isenção na saída interna de hortifrutícola de"
   },
+  "GO811094": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso CVI",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "CVI - a saída de produto farmacêutico e de fralda geriátrica da Fundação Oswaldo Cruz - FIOCRUZ - com destino à farmácia que faça parte do Programa Farmácia Popular do Brasil, instituído pela Lei nº 1"
+  },
   "GO811095": {
    "dispositivo": "RCTE Anexo IX, art. 6º, inciso CVII",
    "somente_interna": true,
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "CVII - a saída interna de soja, produzida no Estado de Goiás, em retorno ao estabelecimento que a tenha remetido para industrialização, ficando mantido o crédito (Lei nº 13.453/99, art. 2º, II, “u”);"
+  },
+  "GO811096": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso CVIII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "CVIII - a importação de máquinas, aparelhos e equipamentos industriais, bem como suas partes e peças, relacionados no Apêndice XXVIII deste Anexo, desde que não exista similar produzido no país, desti"
+  },
+  "GO811099": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso CXIII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "CXIII - relativamente ao diferencial de alíquotas, a aquisição interestadual de bem para integrar o ativo imobilizado de estabelecimento industrial de empresa que implantar, no Estado de Goiás, projet"
+  },
+  "GO811102": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso CXVI",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "CXVI - a saída interna de asinino, ave, bovino, bufalino, caprino, equino, leporídeo, muar, ovino, ranídeo e suíno realizada por produtor agropecuário, destinada ao abate em estabelecimento frigorífic"
   },
   "GO811103": {
    "dispositivo": "RCTE Anexo IX, art. 6º, inciso CXVII",
@@ -138,11 +234,35 @@
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "CXVII - a saída interna de peixe produzido no Estado de Goiás, destinada a produção, reprodução, abate, comercialização ou industrialização, em estado natural, resfriado, congelado, salgado, seco, evi"
   },
+  "GO811109": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso CXXIII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "CXXIII - o valor agregado nas sucessivas saídas internas relacionadas ao processo de industrialização de vestuário, de roupas de cama, de mesa e de banho, por encomenda do industrial fabricante, inclu"
+  },
+  "GO811110": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso CXXIV",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "CXXIV – as aquisições interestaduais de mercadorias para utilização como matéria-prima na fabricação de nova espécie de mercadoria ou de mercadorias expressamente excepcionadas do pagamento no Apêndic"
+  },
   "GO811113": {
    "dispositivo": "RCTE Anexo IX, art. 6º, inciso CXXVII",
    "somente_interna": true,
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "CXXVII - a saída interna de areia artificial de produção própria do estabelecimento com destino à industrialização (Lei nº 13.194/97, art. 2º, VII)."
+  },
+  "GO811118": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso CXXXII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "CXXXII - a operação realizada por industrial fabricante de máquinas, equipamentos e componentes destinados à aferição ou à produção de energia elétrica por meio de fontes renováveis, de partes e peças"
+  },
+  "GO811119": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso CXXXIII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "CXXXIII - a operação realizada por industrial de veículos automotores, de máquinas rodoviárias relacionadas no Apêndice LVI deste Anexo ou de implementos e máquinas agrícolas relacionados no Apêndice "
   },
   "GO811120": {
    "dispositivo": "RCTE Anexo IX, art. 6º, inciso CXXXIV",
@@ -156,6 +276,12 @@
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "CXXXV - a saída interna de mercadoria resultante da industrialização do açafrão, cujo processo industrial tenha sido realizado no Estado de Goiás (Lei nº 13.453/99, art. 2º, II, “y”)."
   },
+  "GO811123": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso CXXXVII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "CXXXVII - a operação realizada por industrial beneficiário dos Programas FOMENTAR, PRODUZIR ou PROGOIÁS fabricante de extintores de incêndio descartáveis de polímero de engenharia, de uso automotivo e"
+  },
   "GO811125": {
    "dispositivo": "RCTE Anexo IX, art. 6º, inciso CXL",
    "somente_interna": true,
@@ -167,6 +293,12 @@
    "somente_interna": true,
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "CXLIII - a operação interna com óleo diesel destinado à empresa de transporte coletivo detentora de contrato de concessão celebrado com a Companhia Metropolitana de Transportes Coletivos - CMTC e às e"
+  },
+  "GO811132": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso CXLIX",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "CXLIX - nas sucessivas saídas internas de trigo, com destino à industrialização, ficando mantido o crédito (Lei nº 13.194/97, art. 2º, VIII). (Redação acrescida pelo Decreto n°8.928 - vigência: 04.04."
   },
   "GO811133": {
    "dispositivo": "RCTE Anexo IX, art. 6º, inciso CLI",
@@ -198,17 +330,59 @@
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "CLXIV - as saídas internas das biomassas, a seguir relacionadas, para o uso na geração de energia elétrica ou a vapor (Lei nº 13.453, de 1999, art. 2º, II, \"aa\"):\na) cavaco e tora de eucalipto;\nb) ser"
   },
+  "GO812001": {
+   "dispositivo": "RCTE Anexo IX, art. 7º, inciso I",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "I - a entrada de mercadoria importada do exterior, para ser utilizada no processo de fracionamento e industrialização de componente e derivado do sangue ou na sua embalagem, acondicionamento ou recond"
+  },
+  "GO812002": {
+   "dispositivo": "RCTE Anexo IX, art. 7º, inciso II",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "II - a entrada ou o recebimento, inclusive em doação, dos bens a seguir relacionados, sem similares produzidos no País, exceto quando tratar-se de doação, importados do exterior diretamente por órgão "
+  },
+  "GO812004": {
+   "dispositivo": "RCTE Anexo IX, art. 7º, inciso V",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "V - a entrada do exterior dos medicamentos a seguir relacionados, sem similares produzidos no País, desde que importados diretamente pela Associação de Pais e Amigos dos Excepcionais - APAE - (Convêni"
+  },
   "GO812008": {
    "dispositivo": "RCTE Anexo IX, art. 7º, inciso X",
    "somente_interna": true,
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "X - a prestação interna de serviço de transporte de calcário, desde que vinculado a programa estadual de preservação ambiental reconhecido por ato do Secretário da Fazenda (Convênio ICMS 29/93);"
   },
+  "GO812010": {
+   "dispositivo": "RCTE Anexo IX, art. 7º, inciso XV",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XV - a entrada de bem destinado à implantação de projeto de saneamento básico por companhia estadual de saneamento, importado do exterior, como resultado de concorrência internacional com participação"
+  },
   "GO812015": {
    "dispositivo": "RCTE Anexo IX, art. 7º, inciso XXV",
    "somente_interna": true,
    "status_coleta": "VERIFICAR",
    "trecho": "XXV - a saída interna com os seguintes insumos agropecuários, aplicando-se, também, a isenção quando os insumos forem destinados à utilização na apicultura, aqüicultura, avicultura, cunicultura, ranic"
+  },
+  "GO812021": {
+   "dispositivo": "RCTE Anexo IX, art. 7º, inciso XXXIII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XXXIII - a importação realizada pela Fundação Nacional de Saúde e pelo Ministério da Saúde, por meio da Coordenação-Geral de Recursos Logísticos, CNPJ base 00.394.544, ou qualquer de suas unidades, do"
+  },
+  "GO812024": {
+   "dispositivo": "RCTE Anexo IX, art. 7º, inciso XXXVIII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XXXVIII - a importação de soro conservante de córnea, classificado no código 3001.90.10 da NBM/SH, realizada pela Fundação Banco de Olhos de Goiás, CNPJ nº 02.600.740/0001-94, reconhecida como entidad"
+  },
+  "GO812025": {
+   "dispositivo": "RCTE Anexo IX, art. 7º, inciso XXXIX",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XXXIX - a importação de matéria-prima, sem similar produzida no país, destinada à produção de fármaco, ambos relacionados no Apêndice XXIII, desde que seja comprovado o efetivo emprego da matéria-prim"
   },
   "GO812027": {
    "dispositivo": "RCTE Anexo IX, art. 7º, inciso XLI",
@@ -234,17 +408,83 @@
    "status_coleta": "VERIFICAR",
    "trecho": "XLVI - a saída interna de bem relacionado no Apêndice XXVII destinado a integrar o ativo imobilizado de empresa beneficiada pelo Regime Tributário para Incentivo à Modernização e à Ampliação da Estrut"
   },
+  "GO812033": {
+   "dispositivo": "RCTE Anexo IX, art. 7º, inciso XLVII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XLVII - relativamente ao diferencial de alíquotas, a entrada no território goiano de 280 (duzentos e oitenta) acumuladores elétricos e seus separadores, mesmo de forma quadrada ou retangular de chumbo"
+  },
+  "GO812035": {
+   "dispositivo": "RCTE Anexo IX, art. 7º, inciso L",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "L - a importação de máquinas, aparelhos e equipamentos industriais, bem como suas partes e peças relacionados no Apêndice XXIX, desde que não exista similar produzido no país, destinados a integrar o "
+  },
+  "GO812037": {
+   "dispositivo": "RCTE Anexo IX, art. 7º, inciso LII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LII - a importação de máquina, equipamento, aparelho, instrumento, suas respectivas partes, peças e acessórios, arrolados no Apêndice XXXI, sem similar produzido no país, efetuada por empresa concessi"
+  },
+  "GO812042": {
+   "dispositivo": "RCTE Anexo IX, art. 7º, inciso LXI",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LXI - a importação do exterior, quando efetuada diretamente por produtor, de pós-larvas de camarão e reprodutores SPF (Livres de Patógenos Específicos), para fins de melhoramento genético (Convênio IC"
+  },
+  "GO812045": {
+   "dispositivo": "RCTE Anexo IX, art. 7º, inciso LXIX",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LXIX - as operações internas destinadas à Associação para Cuidado de Câncer em Goiás - ACCEG ou ao Hospital de Câncer de Inhumas, inscrito sob o CNPJ nº 20.827.343/0002-12, com as mercadorias relacion"
+  },
+  "GO812053": {
+   "dispositivo": "RCTE Anexo IX, art. 7º, inciso LXXX",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LXXX - as operações internas e relativamente à diferença entre as alíquotas internas e interestaduais com os produtos a seguir relacionados e os correspondentes códigos da NCM/SH, quando destinados à "
+  },
   "GO812054": {
    "dispositivo": "RCTE Anexo IX, art. 7º, inciso LXXXI",
    "somente_interna": true,
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "LXXXI - as saídas internas decorrentes de doação de bens, veículos, motores, agregados, máquinas e equipamentos destinados ao Serviço Nacional de Aprendizagem Industrial - SENAI (Convênio ICMS nº 26/2"
   },
+  "GO812055": {
+   "dispositivo": "RCTE Anexo IX, art. 7º, inciso LXXXII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LXXXII - as aquisições internas e as aquisições interestaduais, em relação ao ICMS devido em razão da diferença entre as alíquotas internas e interestaduais, de bens destinados ao ativo imobilizado de"
+  },
   "GO812056": {
    "dispositivo": "RCTE Anexo IX, art. 7º, inciso LXXXIII",
    "somente_interna": true,
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "LXXXIII - a operação interna com biometano destinado a empresa de transporte coletivo que execute serviços da RMTC e possua contrato de concessão com a CMTC, celebrado nos termos da Lei Complementar n"
+  },
+  "GO812057": {
+   "dispositivo": "RCTE Anexo IX, art. 7º, inciso LXXXIV",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LXXXIV - as operações internas com escória de refino mineral (Convênio ICMS nº 91/25)."
+  },
+  "GO812058": {
+   "dispositivo": "RCTE Anexo IX, art. 7º, inciso LXXXV",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LXXXV - as operações com materiais de construção e equipamentos destinados às obras de edificação de templos de qualquer culto religioso, observado o seguinte (Convênio ICMS nº 116/25):\na) a isenção é"
+  },
+  "GO821002": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso II",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "II - para 50% (cinqüenta por cento), na saída interna de leite pasteurizado tipo especial, com 3,2% (três inteiros e dois décimos por cento) de gordura e de leite pasteurizado magro, reconstituído ou "
+  },
+  "GO821005": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso VIII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "VIII - de tal forma que resulte aplicação sobre o valor da operação do equivalente ao percentual de 10% (dez por cento) para o contribuinte industrial ou de 11% (onze por cento) para o comerciante ata"
   },
   "GO821008": {
    "dispositivo": "RCTE Anexo IX, art. 8º, inciso XIII",
@@ -270,20 +510,140 @@
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "XXIII - na operação interna com os produtos a seguir especificados, de tal forma que resulte a aplicação do percentual equivalente a 17% (dezessete por cento) sobre o valor da operação (Lei nº 13.194/"
   },
+  "GO821015": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso XXVIII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XXVIII - de tal forma que resulte aplicação sobre o valor da operação do percentual equivalente a 7% (sete por cento), na saída interna de telha, tijolo, tijoleira e tapa-viga cerâmicos, não esmaltado"
+  },
+  "GO821016": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso XXIX",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XXIX - de tal forma que resulte aplicação sobre o valor da operação do percentual equivalente a 15% (quinze por cento), na saída interna de gasolina de aviação, ficando mantido o crédito (Lei nº 13.19"
+  },
+  "GO821017": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso XXX",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XXX - de tal forma que resulte a aplicação sobre o valor da operação do percentual de 7% (sete por cento), na saída interna de bem, exceto veículo automotor de transporte de passageiro ou de carga e d"
+  },
+  "GO821019": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso XXXIII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XXXIII - de tal forma que resulte a aplicação sobre o valor da operação do equivalente ao percentual de 7% (sete por cento) na operação interna com açúcar, arroz industrializado no Estado de Goiás, ca"
+  },
+  "GO821020": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso XXXIV",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XXXIV - de tal forma que resulte aplicação sobre o valor da operação do percentual equivalente a 9% (nove por cento) na saída interna com fralda descartável, produzida no Estado de Goiás, classificada"
+  },
+  "GO821021": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso XXXV",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XXXV - de tal forma que resulte aplicação sobre o valor da operação do percentual equivalente a 9% (nove por cento) na saída interna de veículo automotor caminhão com peso em carga máxima superior a 5"
+  },
+  "GO821022": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso XXXVI",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XXXVI - de tal forma que resulte aplicação sobre o valor da operação do percentual equivalente a 12% (doze por cento) na saída interna dos produtos a seguir indicados (Lei nº 13.453/99, art. 1º, II, “"
+  },
+  "GO821023": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso XXXVII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XXXVII - de tal forma que resulte aplicação sobre o valor da operação do percentual equivalente a 12% (doze por cento) na saída interna de mármore e granito produzidos no Estado de Goiás (Lei nº 13.45"
+  },
   "GO821026": {
    "dispositivo": "RCTE Anexo IX, art. 8º, inciso XLIII",
    "somente_interna": true,
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "XLIII - na operação interna com massa asfáltica, de tal forma que resulte a aplicação sobre o valor da operação do equivalente ao percentual de 3% (três por cento), devendo ser observado o seguinte (L"
   },
+  "GO821030": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso XLVII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XLVII - de tal forma que resulte aplicação sobre o valor da operação do percentual equivalente a 9% (nove por cento) na saída interna de veículo automotor ônibus ou de chassi com motor para ônibus (Le"
+  },
+  "GO821033": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso L",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "L - para 70% (setenta por cento) na saída interna de mercadoria ou bem destinado à construção e instalação de linha de transmissão e subestação de energia elétrica produzida a partir do bagaço de cana"
+  },
+  "GO821034": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso LII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LII - de tal forma que resulte a aplicação sobre o valor da operação do percentual equivalente a 7% (sete por cento), na operação interna de embalagem destinada ao industrial fabricante de adubo e fer"
+  },
+  "GO821036": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso LVI",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LVI - de tal forma que resulte na aplicação sobre o valor da operação do equivalente ao percentual de 10% (dez por cento), na saída interna realizada por pessoa jurídica integrante de grupo econômico "
+  },
+  "GO821038": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso LIX",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LIX - de tal forma que resulte a aplicação sobre o valor da operação do equivalente ao percentual de 12% (doze por cento), mantido o crédito, na saída interna de veículo automotor identificado pelos s"
+  },
+  "GO821041": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso LXII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LXII - em 70% (setenta por cento), na prestação interna de serviço de comunicação, em substituição à apropriação de quaisquer créditos relativos ao ICMS correspondentes à entrada das mercadorias ou do"
+  },
+  "GO821042": {
+   "dispositivo": "RCTE Anexo IX, art. 8º, inciso LXIII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LXIII - de tal forma que a carga tributária do imposto resulte na aplicação de 12% (doze por cento) sobre o valor da operação nas saídas internas com biogás e biometano, observado o seguinte (Convênio"
+  },
+  "GO821043": {
+   "dispositivo": "RCTE Anexo IX, art. 6º, inciso LXXVII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "LXXVII - a importação de bem sob o amparo do Regime Especial Aduaneiro de Admissão Temporária previsto na legislação federal específica, quando ocorrer a suspensão total do pagamento dos tributos fede"
+  },
+  "GO822003": {
+   "dispositivo": "RCTE Anexo IX, art. 9º, inciso V",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "V - de tal forma que resulte a aplicação sobre o valor da operação do equivalente ao percentual de 12,85% (doze inteiros e oitenta e cinco centésimos por cento), na saída interna dos seguintes produto"
+  },
+  "GO822006": {
+   "dispositivo": "RCTE Anexo IX, art. 9º, inciso IX",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "IX - para 40% (quarenta por cento) na saída interna de farelo gordo de arroz, destinado à alimentação animal ou ao emprego na fabricação de ração animal (Convênio ICMS 100/97, cláusula terceira);"
+  },
+  "GO822013": {
+   "dispositivo": "RCTE Anexo IX, art. 9º, inciso XXXII",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XXXII - de tal forma que resulte aplicação sobre o valor da operação do percentual equivalente a 3% (três por cento), na saída interna de madeira de produção própria do estabelecimento produtor, produ"
+  },
   "GO822017": {
    "dispositivo": "RCTE Anexo IX, art. 9º, inciso XXXVII",
    "somente_interna": true,
    "status_coleta": "REDAÇÃO EXTRAÍDA",
    "trecho": "XXXVII - na saída interna de querosene de aviação - QAV-, promovida por distribuidora de combustível com destino a consumo de empresa de transporte aéreo de carga ou de pessoas, de forma que a carga t"
+  },
+  "GO822020": {
+   "dispositivo": "RCTE Anexo IX, art. 9º, inciso XL",
+   "somente_interna": true,
+   "status_coleta": "CONFIRMADO (fechamento)",
+   "trecho": "XL - de tal forma que a carga tributária seja equivalente à aplicação de 5% (cinco por cento) sobre o valor da operação interna com gás natural veicular - GNV destinado a empresa de transporte coletiv"
   }
  },
  "consultado_em": "2026-12-17",
- "criterio": "inciso iniciado por saída/operação/prestação interna, sem menção a interestadual",
+ "criterio": "inciso iniciado por saída/operação/prestação interna, sem menção a interestadual; ajustado pelo fechamento de 18/12/2026 (interestadual NÃO confirmado entra; VERIFICAR/SIM sai)",
  "fonte": "https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_09_Beneficio_Fiscal.htm"
 }

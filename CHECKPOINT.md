@@ -991,3 +991,28 @@ Não aproveitado (pendente):
 - **Anexo XIX** (monofásico), **pautas** (painel BI sem export integral) e **Anexo VI**: só fontes brutas.
 - **FUNDEINFRA:** Anexo XVI revogado, com efeitos até 31/12/2025 (Lei GO 24.133/2026). Não implementar.
 - **Correção de referência:** o adicional de 2% do PROTEGE está no CTE art. 27 § 5º e no RCTE art. 20 § 6º.
+
+## Frente GO — coleta de fechamento do GPT (18/12/2026)
+
+Entrada: `coleta-go-fechamento-2026-12-18.zip` (467 arquivos, 75 MB), extraído fora do repo (scratchpad/go_fech).
+O próprio relatório pede revisão humana antes de usar em produção.
+
+Aproveitado (não repetir):
+1. **ST GO→SP:** `conferir_exclusao_st` passou a cobrir a entrada interestadual em SP com retenção pelo remetente
+   (CST 10/30/70, CSOSN 201–203 ou CFOP 6401/6403) quando o CEST saiu da ST paulista. Usa o catálogo `st-exclusoes-sp.json`, que já estava validado.
+   CST 60 e CFOP 6404 ficam de fora: são ST da origem, não retenção para SP.
+   No lote 1, nenhum alerta interestadual novo; os 34 ST_EXCLUIDA_SP continuam sendo internos.
+2. **Anexo IX:** `tools/importar_anexo_ix_go.py --fechado` incorpora os incisos com interestadual NÃO e status CONFIRMADO, e retira os marcados VERIFICAR ou SIM.
+   `anexo-ix-go-20261217.json` passou de 47 para 107 códigos; o GO811038 (art. 6º XXXIX) saiu.
+3. Testes: 3180 passed; README: revisada.
+
+Candidatos para revisão humana (não importados):
+- **ST:** 611 exclusões CONFIRMADO da coleta; cerca de 60 CEST não estão em `st-exclusoes-sp.json` ou têm data de exclusão anterior.
+  São Portarias CAT 57/2021, CAT 91/2021, SRE 18/2022, SRE 69/2022, SRE 64/2025, SRE 94/2025, SRE 9/2026 e CAT 68/2019 (02.024.00).
+  Conferir cada ato antes de acrescentar ao catálogo.
+- **ST:** só 4 linhas confirmam "remetente GO responsável" e 2 "destinatário SP"; 440 seguem VERIFICAR. A MVA ajustada 12%/4% não está comprovada.
+- **Apêndices do Anexo IX:** nenhuma das 4.006 linhas liberada (3.670 VERIFICAR).
+- **Pautas:** 894 linhas confirmadas, 2.863 VERIFICAR. Pauta é base mínima de GO, pouco útil para destinatária SP.
+- **Anexo XIX:** 6 linhas ad rem confirmadas; combustível fora do foco atual.
+- **Crédito outorgado:** 226 códigos de ajuste da EFD-GO (tabela 5.1.1 v74). Não há campo na NF-e, então não dá para conferir pela nota.
+- **PROTEGE:** não há indicador na NF-e, o que confirma que a regra deve ficar só como aviso.
