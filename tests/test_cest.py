@@ -416,3 +416,57 @@ def test_revisao_gera_achado_estavel_de_indicio_por_descricao(
     assert classe_de(achado["codigo"], achado["severidade"]) == "indício de irregularidade jurídica"
     assert resultado.itens[0]["cest"] == "0302100"
     assert resultado.itens[0]["diagnostico_cest"]["esperado"] is None
+
+
+@pytest.mark.parametrize(("ncm", "descricao"), [
+    ("18063220", "CHOCOLATE FICTICIO 40% CACAU 80G"),
+    ("18069000", "BARRA DE PROTEINA CACAU 45G"),
+    ("18069000", "BARRA 25G"),
+    ("18069000", "BARRA CHOCOLATE 40% CACAU 80G"),
+    ("18069000", "CACAU FICTICIO 100G"),
+    ("19049000", "CEREAL MATINAL 300G"),
+    ("19049000", "BARRA PROTEICA 45G"),
+    ("19049000", "BARRA DE CHOCOLATE 80G"),
+    ("22029900", "BEBIDA LATA 350ML"),
+    ("22029900", "CREME COM CACAU 180G"),
+    ("22029900", "BEBIDA DE CACAU 200ML"),
+])
+def test_termo_generico_nao_prova_familia_cest(
+    catalogo_cest_oficial: CatalogoCEST, ncm: str, descricao: str,
+) -> None:
+    """Ingrediente, embalagem ou parte de um nome composto não decide o CEST."""
+    linhas = [r for r in catalogo_cest_oficial.buscar(ncm, None) if r.vigencia_em(date(2026, 11, 20)) is True]
+    assert casar_descricao(descricao, linhas) == ("familia", [])
+
+
+@pytest.mark.parametrize(("ncm", "descricao", "esperado"), [
+    ("18069000", "CHOC FICTICIO 40% CACAU 80G", "1700400"),
+    ("18069000", "BARRA DE CEREAIS COM CACAU 25G", "1704300"),
+    ("18063220", "BARRA CEREAL CACAU 25G", "1704300"),
+    ("19049000", "BARRA DE CEREAIS 20G", "1704200"),
+    ("18069000", "OVO DE PASCOA CHOCOLATE 250G", "1700501"),
+    ("18069000", "CAIXA BOMBOM CACAU 250G", "1700700"),
+    ("22029900", "BEBIDA ENERGETICA LATA 250ML", "0301300"),
+    ("22029900", "NECTAR UVA 200ML", "1711200"),
+])
+def test_identidade_especifica_preserva_casamento(
+    catalogo_cest_oficial: CatalogoCEST, ncm: str, descricao: str, esperado: str,
+) -> None:
+    """O veto não retira casamentos com sinais específicos e explícitos."""
+    linhas = [r for r in catalogo_cest_oficial.buscar(ncm, None) if r.vigencia_em(date(2026, 11, 20)) is True]
+    assert casar_descricao(descricao, linhas) == ("unico", [esperado])
+
+
+@pytest.mark.parametrize("declarado", ["1704300", "1700301", None])
+def test_chocolate_generico_nao_passa_prova_nem_sugere_barra_de_cereais(
+    catalogo_cest_oficial: CatalogoCEST, declarado: str | None,
+) -> None:
+    """O veto vale para promoção de prova, alerta de divergência e CEST omisso."""
+    item = Item(1, "CHOCOLATE FICTICIO 40% CACAU 80G", "18063220", declarado, "00", None, None, "5102")
+    d = conferir_enquadramento_cest(item, catalogo_cest_oficial, date(2026, 11, 20))
+    assert d["estado"] == "cobertura_insuficiente"
+    assert d["prova"]["grau"] == ("presumido" if declarado else "hipotese")
+    assert d["esperado"] is None and d.get("candidato_descricao") is None
+    codigos = [codigo_de(a) for a in _alertas_diagnostico_cest(item, catalogo_cest_oficial, d)]
+    assert "CEST_DESCRICAO_INDICIO" not in codigos
+    assert "CEST_OBRIGATORIO_AUSENTE" not in codigos
