@@ -10,6 +10,8 @@ Trabalho pendente: cópia local de reserva quando o Qdrant estiver fora (docs/ra
 """
 from __future__ import annotations
 
+from datetime import date
+
 from ..models import Nota
 from .ingestao import COLECAO_ALIAS
 from .qdrant import QdrantIndisponivel
@@ -39,6 +41,26 @@ def consulta_do_item(item) -> str:
     return " | ".join(partes)
 
 
+def filtro_da_rota(origem: str, destino: str, emissao: date, modelo: str) -> dict:
+    """Filtro exato de rota, vigência, horizonte documentado e modelo.
+
+    Pontos antigos sem UF emitente ou consulta continuam compatíveis.
+    A data de consulta não é data de revogação. Fonte do formato de filtro:
+    https://qdrant.tech/documentation/concepts/filtering/
+    """
+    dia = emissao.toordinal()
+    return {"must": [
+        {"key": "uf_destinatario", "match": {"any": [destino, "*"]}},
+        {"should": [{"key": "uf_emitente", "match": {"any": [origem, "*"]}},
+                    {"is_empty": {"key": "uf_emitente"}}]},
+        {"key": "modelo_embeddings", "match": {"value": modelo}},
+        {"key": "inicio_dia", "range": {"lte": dia}},
+        {"key": "fim_dia", "range": {"gte": dia}},
+        {"should": [{"key": "consultado_dia", "range": {"gte": dia}},
+                    {"is_empty": {"key": "consultado_dia"}}]},
+    ]}
+
+
 class RecuperadorLegislacao:
     def __init__(self, cliente, vetorizador, colecao: str = COLECAO_ALIAS) -> None:
         self.cliente = cliente
@@ -49,20 +71,25 @@ class RecuperadorLegislacao:
         """Devolve fontes no formato de ``fontes_legais``; levanta QdrantIndisponivel/EmbeddingsIndisponiveis."""
         if not nota.itens or nota.emissao is None:
             return []
-        vetores = self.vetorizador.gerar([consulta_do_item(i) for i in nota.itens], "RETRIEVAL_QUERY")
-        dia = nota.emissao.toordinal()
-        filtro = {"must": [
-            {"key": "uf_destinatario", "match": {"any": [nota.uf_destinatario, "*"]}},
-            {"key": "modelo_embeddings", "match": {"value": self.vetorizador.modelo}},
-            {"key": "inicio_dia", "range": {"lte": dia}},
-            {"key": "fim_dia", "range": {"gte": dia}},
-        ]}
-        resultados = self.cliente.buscar_lote(self.colecao, [
-            {"query": vetor, "filter": filtro, "limit": POR_ITEM, "score_threshold": nota_minima(self.vetorizador.modelo)}
-            for vetor in vetores])
+        consultas = [consulta_do_item(item) for item in nota.itens]
+        unicas = list(dict.fromkeys(consultas))
+        vetores = self.vetorizador.gerar(unicas, "RETRIEVAL_QUERY")
+        if len(vetores) != len(unicas):
+            raise QdrantIndisponivel("Número de vetores de consulta incompatível.")
+        filtro = filtro_da_rota(nota.uf_emitente, nota.uf_destinatario, nota.emissao, self.vetorizador.modelo)
+        resultados = []
+        for inicio in range(0, len(vetores), 64):
+            lote = vetores[inicio:inicio + 64]
+            pontos = self.cliente.buscar_lote(self.colecao, [
+                {"query": vetor, "filter": filtro, "limit": POR_ITEM, "score_threshold": nota_minima(self.vetorizador.modelo)}
+                for vetor in lote])
+            if len(pontos) != len(lote):
+                raise QdrantIndisponivel("Número de resultados de consulta incompatível.")
+            resultados.extend(pontos)
+        por_consulta = dict(zip(unicas, resultados, strict=True))
         fontes: dict[str, dict] = {}
-        for item, pontos in zip(nota.itens, resultados):
-            for ponto in pontos:
+        for item, consulta in zip(nota.itens, consultas, strict=True):
+            for ponto in por_consulta[consulta]:
                 p = ponto.get("payload") or {}
                 codigo = p.get("codigo")
                 if not isinstance(codigo, str) or codigo in ja_presentes:
@@ -74,7 +101,8 @@ class RecuperadorLegislacao:
                         "url": str(p.get("url", "")), "inicio": p.get("inicio"), "fim": p.get("fim"),
                         "resumo": "Trecho recuperado por similaridade (confira se se aplica ao item): "
                                   + str(p.get("texto", ""))[:LIMITE_RESUMO],
-                        "uf_destinatario": p.get("uf_destinatario"), "regra": p.get("regra"),
+                        "uf_destinatario": p.get("uf_destinatario"), "uf_emitente": p.get("uf_emitente", "*"),
+                        "consultado_em": p.get("consultado_em"), "regra": p.get("regra"),
                         "geral": False, "origem": "rag", "itens": [], "similaridade": 0.0,
                     }
                 if item.numero not in fonte["itens"]:

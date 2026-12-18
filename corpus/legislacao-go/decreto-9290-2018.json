@@ -1,0 +1,24 @@
+[
+  {
+    "codigo": "GO-DECRETO-9290-2018-art1",
+    "dispositivo": "GO, Decreto 9.290/2018, art. 1",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_09290.htm",
+    "texto": "Art. 1º Os contribuintes que operem com mercadorias sujeitas ao adicional de 2% (dois por cento) na alíquota do ICMS ficam dispensados do preenchimento dos novos campos da Nota Fiscal Eletrônica - NF-e, destinados ao percentual e valor do ICMS relativos ao Fundo de Proteção Social do Estado de Goiás - PROTEGE GOIÁS (Fundo de Combate à Pobreza - FCP), hipótese em que, nos campos Alíquota do Imposto (pICMS) e Valor do ICMS (vICMS), devem constar, respectivamente, a alíquota prevista para as operações internas, sem a subtração do referido adicional na alíquota, e o valor correspondente do ICMS.",
+    "inicio": "2018-08-08",
+    "fim": null,
+    "uf_destinatario": "GO",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-18"
+  },
+  {
+    "codigo": "GO-DECRETO-9290-2018-art2",
+    "dispositivo": "GO, Decreto 9.290/2018, art. 2",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_09290.htm",
+    "texto": "Art. 2º Este Decreto entra em vigor na data de sua publicação.",
+    "inicio": "2018-08-08",
+    "fim": null,
+    "uf_destinatario": "GO",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-18"
+  }
+]

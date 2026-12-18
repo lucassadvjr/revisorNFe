@@ -111,3 +111,38 @@ python -m revisor_fiscal.rag.ingestao --pasta corpus/ --versao 1
 indicado no campo dispositivo). Linha de base lexical offline: pass@1 60,2%, pass@5 83,0%, MRR@5 0,686. Definição,
 comandos para o motor Gemini/Qdrant e falhas em `.claude/evals/rag-legislacao.md`; histórico em
 `.claude/evals/rag-legislacao.log`. Pendente: rodar com Gemini (meta pass@5 ≥ 90%) e criar perguntas a partir de itens reais.
+
+## E2d — nova publicação segura (18/12/2026)
+
+O comando de ingestão mudou: **prepara uma coleção nova sem mudar o alias**.
+A ativação é separada e confere exatamente a contagem, os IDs e metadados
+da candidata; se o acervo anterior contiver código que não está no novo
+corpus, ou modelo diferente, recusa a troca. A coleção anterior permanece
+para rollback. Não executar dois publicadores simultaneamente (a API de
+alias não oferece compare-and-swap; há uma segunda leitura antes da troca,
+não um bloqueio distribuído).
+
+A leitura de `--pasta corpus` é recursiva; códigos duplicados entre
+pastas, corpus vazio, vetores de quantidade/dimensão incompatíveis,
+NaN/Inf e vetores nulos são recusados. Novo payload opcional:
+`uf_emitente` (padrão `*`), `consultado_em` (ISO ou nulo) e
+`consultado_dia` (ordinal ou nulo); jamais transformar data de consulta
+em revogação. Busca e reserva SQLite aplicam a mesma lógica de rota,
+vigência, horizonte e modelo; pontos legados sem campos novos permanecem
+compatíveis. Consultas de itens idênticos reaproveitam embedding e busca,
+mantendo todos os números de itens; buscas por lotes de até 64.
+
+Modelo de produção: NVIDIA `nvidia/nemotron-3.5-embed-1b`. Com as
+variáveis de ambiente já disponíveis por meio seguro e versão N livre:
+
+```bash
+python -m revisor_fiscal.rag.ingestao --pasta corpus --versao N --motor nvidia --validar
+python -m revisor_fiscal.rag.ingestao --pasta corpus --versao N --motor nvidia --cache-vetores rag-vetores-nvidia.jsonl
+# Homologar a candidata e confirmar inventário; só então ativar:
+python -m revisor_fiscal.rag.ingestao --pasta corpus --versao N --motor nvidia --ativar
+```
+
+A ativação não gera embeddings. O comando de preparação requer
+QDRANT_URL, QDRANT_CHAVE_ESCRITA e NVIDIA_API_KEY; ativação requer somente
+as duas variáveis de Qdrant. Não enviar chaves pelo chat nem commitar o
+cache de vetores. Qdrant real não acessado na sessão sem credenciais.

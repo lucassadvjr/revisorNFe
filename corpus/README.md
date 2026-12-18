@@ -87,3 +87,24 @@ dispositivo é decreto avulso ou artigo fora do corpus; 2 SP04 (decreto); 4 SP09
 - Portaria SRE 32/2026 e Portaria CAT 10/2026: COAD bloqueia acesso automatizado,
   AFISCOM falha na conexão segura e o Normas Legais não achou pela busca. Baixar na máquina local.
 - Artigos revogados continuam no texto com a anotação de revogação.
+
+## legislacao-go/ — consolidação E2d (18/12/2026)
+
+40 trechos de 12 arquivos, de fontes oficiais previamente coletadas (HTML),
+com reconsulta em 18/12 quando disponível: cBenef e atos alteradores,
+vICMSDeson, PMPF, base ST, PROTEGE e recortes de alíquota própria/FCP.
+Os textos do Anexo VIII/IX são recortes identificados do HTML de 17/12,
+não artigos integrais; não foram extrapolados para 18/12 quando não foi
+possível confirmar a fonte. A janela de consulta não é término legal.
+Proveniência e hashes: [docs/rag-fontes-go.md](../docs/rag-fontes-go.md).
+
+Os preços/MVA não são vetorizados na forma de grandes tabelas: continuam
+nos catálogos determinísticos. Os trechos de GO exigem `uf_emitente=GO`;
+ST interna/PMPF também `uf_destinatario=GO`. cBenef/desoneração da origem
+podem ser recuperados para GO→SP. Não confundir hipótese com incidência.
+
+Validação recursiva de todo o corpus (evita publicar só uma pasta):
+`python -m revisor_fiscal.rag.ingestao --pasta corpus --versao N --motor nvidia --validar`.
+Em 18/12/2026: 3.497 trechos (1.219 RICMS-SP, 6 portarias-SP,
+19 protocolos, 2.213 legislação complementar, 40 legislação-GO).
+A contagem é do repositório, não do Qdrant publicado.

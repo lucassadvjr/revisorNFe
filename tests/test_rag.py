@@ -84,10 +84,16 @@ def test_txt_sem_metadados_e_recusado(tmp_path):
         ler_corpus(tmp_path)
 
 
-def test_ingestao_grava_colecao_versionada_e_troca_alias():
+def test_ingestao_grava_colecao_versionada_e_nao_troca_alias():
     class Cliente:
         def __init__(self):
             self.log = []
+
+        def listar_colecoes(self):
+            return set()
+
+        def contar_pontos(self, nome):
+            return len(self.log[1][2])
 
         def criar_colecao(self, nome, dimensao):
             self.log.append(("criar", nome, dimensao))
@@ -106,7 +112,7 @@ def test_ingestao_grava_colecao_versionada_e_troca_alias():
     assert pontos[0]["payload"]["modelo_embeddings"] == "falso-1"
     assert pontos[0]["payload"]["fim_dia"] == date(2030, 12, 31).toordinal()
     assert pontos[0]["id"] != pontos[1]["id"]
-    assert cliente.log[2] == ("alias", "legislacao", "legislacao_v3")
+    assert len(cliente.log) == 2
     assert vetorizador.chamadas[0][1] == "RETRIEVAL_DOCUMENT"
 
 
