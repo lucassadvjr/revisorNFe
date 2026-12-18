@@ -241,11 +241,39 @@ def _cabe(quantidade: tuple[str, float] | None, faixas: list) -> bool:
     return all(teste[op](limite) for op, t, limite in faixas if t == tipo)
 
 
+def _identidade_suficiente(cabeca: str, produto: set[str]) -> bool:
+    """Veto lexical para famílias em que uma palavra comum não identifica a mercadoria."""
+    # Recorte dos Anexos IV e XVII do Conv. ICMS 142/18 (FONTE_CEST, snapshot de 16/12/2026).
+    # São sinais mínimos da descrição, não condições legais completas. Pendente: homologar no lote real
+    # e com o contador; outras famílias, sinônimos, composição e exceções não estão integralmente cobertos.
+    texto = " ".join(_palavras(cabeca))
+    if texto.startswith(("BARRA DE CEREAIS", "BARRAS DE CEREAIS")):
+        return {"BARRA", "CEREA"} <= produto
+    if texto.startswith("OVOS DE PASCOA"):
+        return "PASCO" in produto and bool({"OVO", "OVOS"} & produto)
+    if texto.startswith("CAIXAS DE BOMBONS"):
+        return {"CAIXA", "BOMBO"} <= produto
+    if texto.startswith("BEBIDAS ENERGETICAS"):
+        return "ENERG" in produto
+    if texto.startswith("BEBIDAS HIDROELETROLITICAS"):
+        return bool({"HIDRO", "ISOTO"} & produto)
+    if texto.startswith("BEBIDAS ALIMENTARES PRONTAS A BASE DE"):
+        return "BEBID" in produto and bool({"ALIME", "SOJA", "LEITE", "CACAU", "LACTE"} & produto)
+    if "CONTENDO CACAU" in texto or "QUE CONTENHAM CACAU" in texto:
+        # O ingrediente sozinho não é o produto. Em "outras preparações alimentícias", a cabeça
+        # restante é genérica: não basta para isolar uma linha só pelas palavras.
+        identidade = re.split(r"\b(?:CONTENDO|QUE CONTENHAM) CACAU\b", texto, maxsplit=1)[0]
+        return bool({_raiz(p) for p in identidade.split()
+                     if p not in _VAZIAS and p not in {"ALIMENTICIA", "ALIMENTICIAS"}} & produto)
+    return True
+
+
 def casar_descricao(descricao: str, candidatos: list["RegistroCEST"]) -> tuple[str, list[str]]:
     """("unico" | "familia" | "nenhum", CESTs) pela descrição do produto contra as linhas vigentes candidatas.
 
     Família: algum substantivo do início da descrição do anexo aparece no produto. Pontuação: palavras da parte
     positiva somam, as do trecho "exceto" subtraem. Quantidade e embalagem descartam linhas incompatíveis.
+    Uma identidade genérica na linha vencedora veta a conclusão, sem promover a segunda colocada.
     """
     palavras = _palavras(descricao)
     produto = {_raiz(p) for p in palavras if p not in _VAZIAS}
@@ -271,7 +299,8 @@ def casar_descricao(descricao: str, candidatos: list["RegistroCEST"]) -> tuple[s
         if not _cabe(quantidade, _faixas(positiva)):
             continue
         proprias = {_raiz(p) for p in _palavras(positiva) if p not in _VAZIAS and p not in _EMBALAGENS}
-        familia.append((pontos, registro.cest, proprias, bool(embalagem_anexo)))
+        familia.append((pontos, registro.cest, proprias, bool(embalagem_anexo),
+                        _identidade_suficiente(cabeca, produto)))
     if familia:
         # Nas famílias de cerveja/refrigerante, volume ou "garrafa" genérica não identifica material
         # nem autoriza concluir "outras embalagens" só pela ausência de palavras qualificadoras.
@@ -283,12 +312,15 @@ def casar_descricao(descricao: str, candidatos: list["RegistroCEST"]) -> tuple[s
         # Palavra que distingue a linha das irmãs ("maisena", "grão") e falta no produto tira um ponto; a linha que
         # exige embalagem ("em lata") também perde um ponto se o produto não cita embalagem e há irmã sem exigência.
         familia = [(p - len(proprias - comuns - produto)
-                    - int(exige and not embalagem_produto and alguma_sem_embalagem), c)
-                   for p, c, proprias, exige in familia]
+                    - int(exige and not embalagem_produto and alguma_sem_embalagem), c, identidade)
+                   for p, c, proprias, exige, identidade in familia]
     if not familia:
         return ("nenhum", []) if not any(_nucleo_casa(r, produto) for r in candidatos) else ("familia", [])
-    melhor = max(p for p, _ in familia)
-    codigos = sorted({c for p, c in familia if p == melhor})
+    melhor = max(p for p, _, _ in familia)
+    # Não escolher a segunda linha nem transformar um empate em conclusão só por eliminar o termo fraco.
+    if any(not identidade for p, _, identidade in familia if p == melhor):
+        return ("familia", [])
+    codigos = sorted({c for p, c, _ in familia if p == melhor})
     return ("unico", codigos) if len(codigos) == 1 else ("familia", codigos)
 
 
@@ -384,7 +416,7 @@ def avaliar_enquadramento_cest(
             # uma única linha e ela é a que o fornecedor declarou. A similaridade semântica, quando há, só veta
             # (aponta outra linha); sozinha nunca conclui (erra ~1 em 4 no lote calibrado).
             # Fonte: critério interno de revisão (18/12/2026), sobre os anexos do Convênio ICMS 142/2018.
-            # Pendente: revisar casamentos duvidosos por palavra genérica ("barra", "cacau") na fila de produtos.
+            # Pendente: ampliar os vetos de identidade e homologar as famílias restantes na fila de produtos.
             linhas = [r for r, vigente in registros
                       if vigente is True and not r.anexo_derivado and r.anexo != ANEXO_NAO_IDENTIFICADO]
             estado_palavras, codigos_palavras = casar_descricao(item.descricao, linhas)
