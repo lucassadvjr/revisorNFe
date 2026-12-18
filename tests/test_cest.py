@@ -306,3 +306,113 @@ def test_descricao_long_neck_promove_apenas_cest_descartavel(
     assert conferir_enquadramento_cest(item, catalogo_cest_oficial, emissao)["prova"]["grau"] == "comprovado_norma"
     retornavel = replace(item, cest="0302100")
     assert conferir_enquadramento_cest(retornavel, catalogo_cest_oficial, emissao)["prova"]["grau"] == "presumido"
+
+
+def _item_cerveja_cest() -> Item:
+    return Item(1, "CERV FICTICIA LN 330ML", "22030000", "0302100", "00", None, None, "5102")
+
+
+def _alertas_diagnostico_cest(item: Item, catalogo: CatalogoCEST, diagnostico: dict) -> list[str]:
+    registros = catalogo.buscar(item.ncm, item.cest)
+    correspondencias = [r.rotulo for r in registros if item.ncm.startswith(r.prefixos)]
+    return alertas_cest(item, registros, correspondencias, {}, diagnostico=diagnostico)
+
+
+def test_outra_linha_por_palavras_gera_indicio_sem_substituir_cest(
+    catalogo_cest_oficial: CatalogoCEST,
+) -> None:
+    """Uma embalagem específica sugere outro CEST, mas não prova irregularidade ou ST."""
+    item = _item_cerveja_cest()
+    d = conferir_enquadramento_cest(item, catalogo_cest_oficial, date(2026, 11, 20))
+    assert d["estado"] == "a_verificar"
+    assert d["declarado"] == "0302100" and d["candidato_descricao"] == "0302101"
+    assert d["esperado"] is None and d["prova"]["grau"] == "presumido"
+    assert d["estado_icms_st"] == "inconclusivo"
+    [alerta] = _alertas_diagnostico_cest(item, catalogo_cest_oficial, d)
+    assert codigo_de("Item 1: " + alerta) == "CEST_DESCRICAO_INDICIO"
+    assert "0302100" in alerta and "0302101" in alerta
+
+
+@pytest.mark.parametrize(("linha_semantica", "gera_indicio"), [
+    ("0302101", True),
+    ("0302100", False),
+    ("0302103", False),
+    (None, True),
+])
+def test_semantica_so_veta_indicio_de_outra_linha(
+    catalogo_cest_oficial: CatalogoCEST, linha_semantica: str | None, gera_indicio: bool,
+) -> None:
+    """O sinal semântico consistente permite o alerta; outro código o veta."""
+    from revisor_fiscal.semantica import Semantica, chave_texto
+
+    item = _item_cerveja_cest()
+    emissao = date(2026, 11, 20)
+    linhas = [r for r in catalogo_cest_oficial.buscar(item.ncm, None) if r.vigencia_em(emissao) is True]
+    vetores = {chave_texto(r.descricao): [1.0, 0.0] if linha_semantica in (r.cest, None) else [0.0, 1.0]
+               for r in linhas}
+    semantica = Semantica("teste", vetores, {item.descricao: [1.0, 0.05]})
+    d = conferir_enquadramento_cest(item, catalogo_cest_oficial, emissao, semantica=semantica)
+    assert d["prova"]["grau"] == "presumido"
+    alertas = _alertas_diagnostico_cest(item, catalogo_cest_oficial, d)
+    assert ("CEST_DESCRICAO_INDICIO" in [codigo_de(a) for a in alertas]) is gera_indicio
+    assert (d.get("candidato_descricao") == "0302101") is gera_indicio
+
+
+@pytest.mark.parametrize(("descricao", "declarado", "codigo_existente"), [
+    ("CERV FICTICIA LN 330ML", "0302101", None),
+    ("CERV FICTICIA GARRAFA 600ML", "0302100", None),
+    ("CERV FICTICIA LN RETORNAVEL 330ML", "0302100", None),
+    ("MERCADORIA FICTICIA", "0302100", None),
+    ("CERV FICTICIA LN 330ML", "9999999", "CEST_SEM_CORRESPONDENCIA"),
+    ("CERV FICTICIA LN 330ML", None, "CEST_OBRIGATORIO_AUSENTE"),
+    ("Cerveja em garrafa de vidro descartável", "0302100", "CEST_SEM_CORRESPONDENCIA"),
+])
+def test_indicio_nao_duplica_checagens_nem_resolve_familias(
+    catalogo_cest_oficial: CatalogoCEST, descricao: str, declarado: str | None, codigo_existente: str | None,
+) -> None:
+    """Preserva os fluxos anteriores: candidato igual, ambiguidade, omissão e divergência literal."""
+    item = replace(_item_cerveja_cest(), descricao=descricao, cest=declarado)
+    d = conferir_enquadramento_cest(item, catalogo_cest_oficial, date(2026, 11, 20))
+    assert d.get("candidato_descricao") is None
+    alertas = _alertas_diagnostico_cest(item, catalogo_cest_oficial, d)
+    assert [codigo_de(a) for a in alertas] == ([codigo_existente] if codigo_existente else [])
+    if descricao == "Cerveja em garrafa de vidro descartável":
+        assert d["prova"]["grau"] == "refutado"
+
+
+@pytest.mark.parametrize(("alteracoes", "emissao"), [
+    ({}, date(2026, 12, 20)),
+    ({"fonte_sha256": None}, date(2026, 11, 20)),
+    ({"registros_fora_extracao": 1}, date(2026, 11, 20)),
+])
+def test_indicio_exige_cobertura_historica_atestada(
+    catalogo_cest_oficial: CatalogoCEST, alteracoes: dict, emissao: date,
+) -> None:
+    """Vigência, procedência e cobertura são pré-condições, mesmo com descrição persuasiva."""
+    catalogo = replace(catalogo_cest_oficial, **alteracoes)
+    item = _item_cerveja_cest()
+    d = conferir_enquadramento_cest(item, catalogo, emissao)
+    assert d.get("candidato_descricao") is None
+    assert not _alertas_diagnostico_cest(item, catalogo, d)
+
+
+def test_revisao_gera_achado_estavel_de_indicio_por_descricao(
+    catalogo_cest_oficial: CatalogoCEST,
+) -> None:
+    """O caminho completo do motor registra o indício como alerta, não como erro."""
+    from revisor_fiscal.regras import classe_de
+
+    nota = ler_nfe(Path(__file__).resolve().parents[1] / "exemplo.xml")
+    item = replace(nota.itens[0], descricao="CERV FICTICIA LN 330ML", ncm="22030000", cest="0302100",
+                   cfop="5102", cst="00", icms_st=None, icms_st_retido=None)
+    nota = replace(nota, itens=(item,), emissao=date(2026, 11, 20))
+    resultado = revisar(nota, Regime.LUCRO_REAL, Regime.LUCRO_REAL, demonstracao=False,
+                        catalogo_cest=catalogo_cest_oficial)
+    [achado] = [a for a in resultado.achados if a["codigo"] == "CEST_DESCRICAO_INDICIO"]
+    assert achado["item"] == item.numero and achado["regra"] == "NCM_CEST"
+    assert achado["severidade"] == "alerta"
+    assert achado["mensagem"].startswith(f"Item {item.numero}: ")
+    assert achado["fonte"] == FONTE_CEST
+    assert classe_de(achado["codigo"], achado["severidade"]) == "indício de irregularidade jurídica"
+    assert resultado.itens[0]["cest"] == "0302100"
+    assert resultado.itens[0]["diagnostico_cest"]["esperado"] is None
