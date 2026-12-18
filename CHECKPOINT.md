@@ -1081,3 +1081,26 @@ cBenef SP aplicado à entrada em GO, outras UFs de origem e parâmetros do parec
 - Verificação: 22/22 novos casos verdes; testes de CEST e confirmações: 79 passed. `pytest -v`: 3245 passed, 1 skipped (Playwright opcional não instalado neste ambiente). Golden inalterado; `python main.py --real --xml exemplo.xml`: revisada. Aplicado o fluxo de diagnóstico, TDD e verificação do Superpowers.
 - Pendente: medir precisão, falsos negativos e grau de prova nas 651 notas do lote 1 (não disponibilizado; 44,9% comprovados é a medição anterior, não desta etapa). Homologar as amostras e ampliar os vetos para outras famílias, sinônimos, composição e exceções. Preferir indeterminação a uma conclusão artificial; isso pode diminuir o percentual de comprovados. Etapas B e C ficam na branch de desenvolvimento até autorização de subida à main.
 - Próxima etapa sugerida: D, conferência oficial dos candidatos à exclusão de ST paulista, sem importar exclusões ainda não verificadas.
+
+## ST paulista — etapa D: lacunas históricas auditadas (18/12/2026)
+
+- Conferidos os 60 CEST candidatos do fechamento GO no HTML oficial da [CAT 68/2019 consolidada](https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx) e nos sete atos abaixo, consultados em 18/12/2026. Cruzamento literal anexo/item/CEST; a data é de efeitos, não de assinatura ou DOE.
+- RED: 85d5e21, `tests/test_st_exclusoes_historicas.py`: 110 casos positivos (55 CEST × SP→SP e GO→SP, véspera e primeiro dia) falharam antes da mudança; 9 controles passaram.
+- GREEN: 55 lacunas corrigidas em `st-exclusoes-sp.json` (52 CEST distintos novos e 3 datas antecipadas, de 440 para 492 CEST explícitos, sem contar regras por segmento). Mantida a regra/código `ST_EXCLUIDA_SP`. Mensagem e metadados esclarecem que o CEST revogado não prova por si só a dispensa da ST para a mercadoria; conferir NCM, descrição e outro enquadramento.
+- Conferência por ato (os CEST individuais constam do teste e do catálogo):
+
+| Ato oficial | Dispositivo | Efeitos | CEST lacunas | Resultado |
+|---|---|---|---:|---|
+| [CAT 68/2019](https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx) | art. 2º, Anexo X item 24 | 2020-02-01 | 1 | 02.024.00: corrigido de 2026-01-01 |
+| [CAT 57/2021](https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-57-de-2021.aspx) | arts. 1º a 4º, Anexo III itens 1, 2, 4, 14, 16 | 2021-08-07 | 5 | não importados como exclusão da ST: reenquadramento |
+| [CAT 91/2021](https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-91-de-2021.aspx) | arts. 1º e 4º, Anexo XVI itens 5 e 6 | 2022-01-01 | 2 | incluídos |
+| [SRE 18/2022](https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-18-de-2022.aspx) | arts. 1º e 3º, Anexo XVII itens 17, 19, 37, 56, 71 | 2022-04-01 | 5 | incluídos |
+| [SRE 69/2022](https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-69-de-2022.aspx) | arts. 2º e 4º, Anexo XIV item 112 | 2022-10-01 | 1 | 01.110.00: corrigido de 2026-10-01 |
+| [SRE 64/2025](https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-64-de-2025.aspx) | art. 1º, III e VI, Anexo XIV item 15, Anexo XVII item 32 | 2026-01-01 | 2 | 01.015.00: corrigido de 2026-10-01; 10.033.00 incluído |
+| [SRE 94/2025](https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-94-de-2025.aspx) | arts. 1º e 4º, Anexo XI | 2026-04-01 | 27 | incluídos (69 CEST distintos no anexo completo) |
+| [SRE 9/2026](https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-9-de-2026.aspx) | art. 1º, I, d e art. 3º, Anexo XIX | 2026-07-01 | 17 | incluídos (34 CEST distintos no anexo completo) |
+
+- **Não importar como ausência de ST os cinco CEST da CAT 57/2021:** 03.001.00, 03.002.00, 03.004.00, 03.014.00, 03.016.00. A CAT 57 alterou/acrescentou linhas das mesmas famílias de água, energéticos e isotônicos no Anexo III. Os códigos antigos saíram em 07/08/2021 (a coleta anterior indicava erroneamente 01/09/2021; o art. 4º fixa efeitos na publicação, salvo inciso II do art. 1º, não a revogação). Para a mercadoria concreta, conferir o CEST sucessor e a vigência respectiva. Não é uma pendência de obter o texto: é uma pendência de regra específica de reenquadramento. Nenhum desses cinco gera o alerta de exclusão automático.
+- Verificação: 119/119 novos casos verdes; testes focais de ST e regras: 266 passed. `pytest -v`: 3364 passed, 1 skipped (Playwright opcional não instalado). Golden inalterado; `python main.py --real --xml exemplo.xml`: revisada. Sem nova dependência do projeto (BeautifulSoup usada somente no ambiente temporário de conferência dos HTMLs). ECC indisponível nesta sessão; pesquisa oficial e TDD executados diretamente.
+- Pendente: lote 1 (651 notas) não disponível; impacto em alertas e provas não medido. Reavaliar outros atos/itens de ST não incluídos no recorte, reenquadramento de CEST e validação do NCM e da descrição, sem deduzir dispensa legal. Não alterar Qdrant ou embeddings. Etapas B/C/D mantidas na branch de desenvolvimento.
+- Próxima etapa sugerida: E, alíquota interna e adicional PROTEGE de GO (apenas conferência documental, com fonte oficial vigente); posteriormente ST/MVA e DIFAL.

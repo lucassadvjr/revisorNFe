@@ -1,9 +1,12 @@
 """Item declarado com ST depois que o CEST saiu do regime em SP (Portarias SRE 64/2025, 94/2025, 9, 19, 20, 34, 52 e
 54/2026).
 
-Fonte: st-exclusoes-sp.json (conferido em 12/12/2026 no portal de legislação da SEFAZ-SP). Vigência: a partir da
+Fonte: st-exclusoes-sp.json, CAT 68/2019 e atos alteradores (https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx). Vigência: a partir da
 data de cada ato. Limites: operação interna SP→SP e entrada interestadual com retenção para SP (CST 10/30/70, CSOSN 201-203 ou CFOP 6401/6403); só itens com CEST; exclusões de 2026 extraídas das anotações do texto
-consolidado da Portaria CAT 68/2019 (pendente: conferir cada ato no DOE); não cobre revogações anteriores a 2026. Itens 13, 13.1, 13.2 e 15 do Anexo III
+consolidado da Portaria CAT 68/2019. Em 18/12/2026 foram conferidos no portal oficial 55 CEST com lacunas
+de inclusão ou datas (CAT 68/2019, CAT 91/2021, SRE 18/2022, 69/2022, 64/2025, 94/2025, 9/2026).
+A CAT 57/2021 revogou códigos de bebidas com reenquadramento: não tratá-los como dispensa da ST.
+Pendente: conferir os demais atos e validar NCM, descrição e outras hipóteses aplicáveis à operação. Itens 13, 13.1, 13.2 e 15 do Anexo III
 (energéticos e isotônicos; SRE 54/2026, desde 01/04/2027): CEST 03.013.00, 03.013.01, 03.013.02 e 03.015.00. Itens 1, 23, 44, 88, 98, 103 e 104 do Anexo XXII (SRE 52/2026, desde 01/02/2027): CEST
 conferido no texto consolidado da Portaria CAT 68/2019 (21.001.00, 21.023.00, 21.045.00, 21.087.00, 21.098.00,
 21.102.00 e 21.103.00); o restante do Anexo XXII sai em 01/04/2027 (SRE 54/2026). A regra aponta a incoerência; a tributação correta e o estoque (Portaria CAT 28/2020) ficam
@@ -62,5 +65,5 @@ def conferir_exclusao_st(nota: Nota, item: Item) -> list[str]:
             inicio = date.fromisoformat(e["inicio"]).strftime("%d/%m/%Y")
             return [f"CEST {_formatar(cest)} excluído da substituição tributária em SP desde {inicio} ({e['ato']}, "
                     f"{e['trecho']}), mas o item veio com ST{contexto} (CST/CSOSN {item.cst or item.csosn}, CFOP {item.cfop}). "
-                    f"Confira a tributação pelo regime normal e o estoque (Portaria CAT 28/2020). {e['fonte']}"]
+                    f"Confirme NCM, descrição, eventual outro enquadramento de ST e, se aplicável, a tributação normal e o estoque (Portaria CAT 28/2020). {e['fonte']}"]
     return []
