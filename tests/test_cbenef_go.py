@@ -130,3 +130,8 @@ def test_deson_aceita_preco_com_ipi_quando_cabivel():
     com_ipi = replace(ISENTO, v_ipi="10.00", v_icms_deson="13.36")
     assert alertas_deson_go(com_ipi, EMISSAO, "3", "1", TABELA) == []
     assert alertas_deson_go(replace(com_ipi, v_icms_deson="12.00"), EMISSAO, "3", "1", TABELA) == []
+
+
+def test_anexo_ix_incorpora_o_fechamento_da_coleta():
+    assert "GO811013" in ANEXO_IX["codigos"]      # art. 6º XIV: CONFIRMADO, interestadual NÃO
+    assert "GO811038" not in ANEXO_IX["codigos"]  # art. 6º XXXIX: interestadual VERIFICAR

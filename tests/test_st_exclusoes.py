@@ -83,3 +83,13 @@ def test_sorvetes_saem_da_st_em_julho_de_2026(cest):
     assert conferir_exclusao_st(_nota(date(2026, 6, 30)), sorvete) == []
     [mensagem] = conferir_exclusao_st(_nota(date(2026, 7, 1)), sorvete)
     assert "Portaria SRE 9/2026" in mensagem and "Anexo IV" in mensagem
+
+
+def test_entrada_interestadual_com_st_retida_para_sp_em_cest_excluido():
+    # GO→SP: remetente goiano reteve ST para SP (CST 10, CFOP 6401) em produto que saiu da ST paulista.
+    nota = replace(_nota(date(2027, 5, 1)), uf_emitente="GO")
+    retido = replace(MARGARINA, cst="10", cfop="6401")
+    [mensagem] = conferir_exclusao_st(nota, retido)
+    assert "entrada interestadual" in mensagem and codigo_de(f"Item 1: {mensagem}") == "ST_EXCLUIDA_SP"
+    # CST 60 em interestadual é ST da origem, não retenção para SP: fora da regra.
+    assert conferir_exclusao_st(nota, replace(MARGARINA, cfop="6404")) == []
