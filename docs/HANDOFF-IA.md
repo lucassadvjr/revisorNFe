@@ -49,6 +49,24 @@ Entregue cada lote como **um arquivo JSON e um relatório curto**, com contagem 
 ### `st-exclusoes-sp.json` (itens que saíram da ST)
 Cada entrada traz CEST ou segmento, o ato, o dispositivo e a data `inicio` em que o item deixa a ST. Siga o formato das entradas existentes (SRE 54/2026 e SRE 9/2026).
 
+### `mva-st-go.json` (MVA de Goiás — recorte inicial)
+
+Cada entrada é uma linha legal do Apêndice II do Anexo VIII. Campos:
+`cest` de 7 dígitos, `ncm` (lista de códigos da linha sem pontos e sem
+expansão), `descricao`, `ato`, `dispositivo`, `fonte`, `inicio`,
+`fim` (nulo se não houver prazo legal), `consultado_em`,
+`mva_interna`, `mva_4`, `mva_7`, `mva_12` (textos decimais)
+e `condicao`. Não equiparar fim da janela consultada a revogação.
+Não sobrepor períodos para o mesmo CEST e NCM.
+
+Condições admitidas no recorte: `art39_sem_preco` (art. 40, II, com
+precedência do art. 39) e `art40_par12_preco_sugerido` (sorvetes).
+A segunda é somente referência documental; não ativa alertas. As
+margens interestaduais transcritas não autorizam reter a ST sem
+verificar a rota e o acordo. Não inventar alíquota interna ou adicional.
+O motor exige ainda identidade de mercadoria em `st_go.py`; adicionar
+linhas de catálogo não habilita automaticamente produtos.
+
 ### Outros (formato no próprio arquivo e no módulo do mesmo nome)
 - `aliquotas-internas-sp.json`
 - `cbenef-sp-*.json`

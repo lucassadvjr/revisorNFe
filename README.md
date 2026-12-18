@@ -76,19 +76,41 @@ e validação; a contribuição por fruição de benefício do Anexo IX é outra
 
 ### Conferência documental da ST por MVA de GO
 
-Recorte GO→GO, CRT 3, CST 10, CFOP 5401/5403, revenda a contribuinte,
-modBCST 4 e emissão de 21/10/2025 até a consulta em 18/12/2026: CEST
-20.064.00, aparelhos e lâminas de barbear (8212.10.20/8212.20.10), margem
-interna de referência de 30%, com NCM e descrição coerentes. Compara a
-margem legal e, separadamente, recompõe a base usando a MVA declarada e
-vProd, frete, seguro, outros e IPI, ao centavo. Exclui redução,
-descontos, desoneração, outras modalidades e menção de regime especial.
-O grau é presumido: o XML não demonstra ausência de preço tabelado/sugerido,
-encargos adicionais nem aplicabilidade integral da norma. Não presume
-incidência, não calcula MVA ajustada para outras UFs e não aplica pauta do
-Apêndice I. Fontes: [Decreto 10.799/2025, Anexo Único, VIII, item 1.0](https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_10799.htm);
-[RCTE, Anexo VIII, arts. 39 e 40, II](https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_08_Substituicao_Tributaria.htm).
-Pendente ampliar por mercadoria, vigência, pauta e acordo.
+O catálogo `mva-st-go.json` conserva cada linha legal com CEST, NCM
+(posição/subposição/item sem expansão), descrição, ato, dispositivo, fonte,
+data inicial, fim legal (nulo se não fixado), data de consulta e margens
+interna/4%/7%/12%. A seleção exige uma única linha compatível na data da
+nota, até a data da consulta; catálogo ausente, inválido ou sobreposto
+impede o uso das referências e gera aviso de cobertura.
+
+Recorte ativo GO→GO, CRT 3, CST 10, CFOP 5401/5403, revenda a contribuinte,
+modBCST 4 e emissão de 21/10/2025 até a consulta em 18/12/2026:
+
+| CEST | NCM | MVA interna de referência | Aplicação |
+|---|---|---:|---|
+| 20.064.00 | 8212.10.20 / 8212.20.10 | 30% | Aparelhos e lâminas de barbear |
+| 09.005.00 | 8539.52.00 | 63,67% | Lâmpadas LED |
+
+É necessário NCM, CEST e descrição coerentes. Compara a margem legal e,
+separadamente, recompõe a base usando a MVA declarada e vProd, frete,
+seguro, outros e IPI, ao centavo. Exclui redução, descontos, desoneração,
+outras modalidades e menção de regime especial. O grau é presumido:
+o XML não demonstra ausência de preço tabelado/sugerido, encargos
+adicionais nem aplicabilidade integral da norma. Não presume incidência
+nem calcula MVA ajustada para outras UFs; as colunas interestaduais
+são apenas transcrição da tabela legal.
+
+As duas linhas de sorvetes (23.001.00, MVA 70%) e preparados em máquina
+(23.002.00, MVA 328%) foram documentadas, mas **não são comparadas
+automaticamente**. O art. 40, § 12, II, prevê a hipótese de MVA quando
+a operação própria alcança 80% do preço sugerido; não se deduz
+essa condição a partir da declaração de modBCST.
+
+Fontes (consulta 18/12/2026):
+[Decreto 10.799/2025, Anexo Único, VIII, IX e XVIII](https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_10799.htm);
+[RCTE, Anexo VIII, arts. 39 e 40](https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_08_Substituicao_Tributaria.htm).
+Pendente ampliar tabelas e modalidades, obter preço sugerido de sorvetes,
+validar pauta do Apêndice I, incidência, acordo e alíquota de ST.
 
 ### Tolerâncias aritméticas
 
