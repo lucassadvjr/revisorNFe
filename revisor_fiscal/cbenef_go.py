@@ -14,11 +14,29 @@ from pathlib import Path
 from .models import Item
 
 ARQUIVO = Path(__file__).resolve().parents[1] / "cbenef-go-20261217.json"
+ARQUIVO_ANEXO_IX = Path(__file__).resolve().parents[1] / "anexo-ix-go-20261217.json"
 
 
 def carregar(caminho: Path = ARQUIVO) -> dict:
     """Lê a tabela goiana normalizada pelo importador."""
     return json.loads(caminho.read_text(encoding="utf-8"))
+
+
+def carregar_anexo_ix(caminho: Path = ARQUIVO_ANEXO_IX) -> dict:
+    """Lê os cBenef do Anexo IX restritos à operação interna (tools/importar_anexo_ix_go.py)."""
+    return json.loads(caminho.read_text(encoding="utf-8"))
+
+
+def alertas_interna_go(item: Item, anexo: dict) -> list[str]:
+    """Benefício goiano restrito à saída interna declarado em operação interestadual (CFOP 6xxx).
+
+    Fonte: RCTE Anexo IX, texto vigente do inciso. Pendente: validação jurídica dos incisos VERIFICAR.
+    """
+    dados = anexo["codigos"].get((item.cbenef or "").strip())
+    if not dados or not item.cfop.startswith("6"):
+        return []
+    return [f"cBenef {item.cbenef} ({dados['dispositivo']}) restrito à saída interna em GO; "
+            f"operação interestadual com CFOP {item.cfop} não está amparada pelo benefício."]
 
 
 def validar_cbenef_go(item: Item, emissao: date, crt: str | None, tabela: dict) -> list[str]:
@@ -82,17 +100,20 @@ def erros_deson_go(item: Item, emissao: date, crt: str | None, finalidade: str |
     return []
 
 
-def deson_esperado(item: Item) -> Decimal | None:
+def deson_esperado(item: Item, com_ipi: bool = False) -> Decimal | None:
     """Fórmula da IN 1.563/2023 para operação interestadual; None quando faltar dado.
 
-    Preço NF = vProd + vFrete + vSeg + vOutro - vDesc. Pendente: IPI "quando cabível" e
-    AlíqN de operação interna goiana (com adicional do PROTEGE), fora do escopo destinatária SP.
+    Preço NF = vProd + vFrete + vSeg + vOutro - vDesc (+ vIPI com com_ipi). O IPI fica fora quando a
+    operação entre contribuintes for para comercialização ou industrialização (RCTE art. 14, I; CTE art. 21, I).
+    Pendente: AlíqN de operação interna goiana (com adicional do PROTEGE), fora do escopo destinatária SP.
     """
     preco = _dec(item.v_prod)
     if preco is None or not item.cfop.startswith("6"):
         return None
     for campo, sinal in ((item.v_frete, 1), (item.v_seg, 1), (item.v_outro, 1), (item.v_desc, -1)):
         preco += sinal * (_dec(campo) or 0)
+    if com_ipi:
+        preco += _dec(item.v_ipi) or 0
     if item.cst in CST_ISENCAO:
         aliq = Decimal("0.04") if item.origem in ORIGENS_4 else Decimal("0.12")
         valor = preco / (1 - aliq) * aliq
@@ -112,8 +133,10 @@ def alertas_deson_go(item: Item, emissao: date, crt: str | None, finalidade: str
     declarado, esperado = _dec(item.v_icms_deson), deson_esperado(item)
     if declarado is None or declarado <= 0 or esperado is None:
         return []
-    if abs(declarado - esperado) <= max(Decimal("0.05"), esperado * Decimal("0.005")):
-        return []
+    # A destinação (revenda x uso/consumo) não está no XML: aceita o Preço NF com ou sem IPI.
+    for candidato in {esperado, deson_esperado(item, com_ipi=True)}:
+        if abs(declarado - candidato) <= max(Decimal("0.05"), candidato * Decimal("0.005")):
+            return []
     return [f"vICMSDeson {declarado:.2f} difere do calculado pela IN 1.563/2023-GSE ({esperado:.2f}) "
             f"para cBenef {item.cbenef}."]
 

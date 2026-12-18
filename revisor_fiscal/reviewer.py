@@ -29,7 +29,7 @@ from dataclasses import asdict, dataclass, field
 from .catalogs import BENEFICIOS_SP, NCM_CEST, Beneficio
 from .cbenef import Edicao
 from .cbenef_go import (
-    alertas_deson_go, alertas_protege_go, carregar as carregar_cbenef_go, erros_deson_go, validar_cbenef_go,
+    alertas_deson_go, alertas_interna_go, alertas_protege_go, carregar as carregar_cbenef_go, carregar_anexo_ix, erros_deson_go, validar_cbenef_go,
 )
 from .cest import CatalogoCEST
 from .llm_analyzer import Analisador, AnalisadorSimulado
@@ -173,7 +173,7 @@ def revisar(
     resultado.alertas.extend(nota.avisos_leitura)
     resultado.erros.extend(validar_crt(regime_emitente, nota.crt))
     if nota.uf_emitente == "GO":
-        tabela_go = carregar_cbenef_go()
+        tabela_go, anexo_ix_go = carregar_cbenef_go(), carregar_anexo_ix()
     elif nota.uf_emitente != "SP":
         resultado.avisos_cobertura.append(f"Tabela cBenef SP fora da análise para emitente de {nota.uf_emitente}.")
     elif nota.emissao < INICIO_CBENEF_SP:
@@ -240,7 +240,8 @@ def revisar(
         alertas = alertas_item(item, nota.uf_emitente, nota.emissao, catalogo_ncm_cest, catalogo) if destino_sp else []
         if nota.uf_emitente == "GO":
             alertas.extend(alertas_deson_go(item, nota.emissao, nota.crt, nota.finalidade_nfe, tabela_go)
-                           + alertas_protege_go(item, nota.emissao, tabela_go))
+                           + alertas_protege_go(item, nota.emissao, tabela_go)
+                           + alertas_interna_go(item, anexo_ix_go))
         if not destino_sp and nota.uf_emitente == "SP" and item.cbenef:
             alertas.extend(
                 alerta for alerta in alertas_item(item, nota.uf_emitente, nota.emissao, {}, catalogo)

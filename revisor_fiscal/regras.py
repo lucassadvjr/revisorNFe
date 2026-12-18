@@ -259,6 +259,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("CBENEF_GO_CST", "CBENEF", r"^cBenef \S+ incompatível com CST \d+ na tabela goiana"),
     _p("DESON_GO_AUSENTE", "CBENEF", r"^vICMSDeson ausente para cBenef GO"),
     _p("DESON_GO_DIVERGENTE", "CBENEF", r"^vICMSDeson \S+ difere do calculado pela IN 1\.563"),
+    _p("CBENEF_GO_SO_INTERNA", "CBENEF", r"^cBenef GO\d+ \(.*\) restrito à saída interna em GO"),
     _p("PROTEGE_GO", "CBENEF", r"^cBenef GO\d+ \(.*\) condicionado à contribuição"),
     _p("CBENEF_AUSENTE", "CBENEF", r"^cBenef ausente para CST"),
     _p("CBENEF_SEM_BENEF_VEDADO", "CBENEF", r"^O preenchimento '[^']*' \(sem cBenef\) deixou de ser permitido"),

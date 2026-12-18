@@ -1,0 +1,45 @@
+"""Gera anexo-ix-go-AAAAMMDD.json: cBenef goianos cujo inciso do RCTE Anexo IX se restringe à saída interna.
+
+Uso: python -m tools.importar_anexo_ix_go <anexo-ix-dispositivos.json> [saida]
+Entrada: coleta complementar GO de 17/12/2026 (texto vigente por inciso, extraído do HTML oficial
+https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_09_Beneficio_Fiscal.htm).
+Critério conservador: o inciso começa por "saída/operação/prestação interna" e o texto não menciona
+"interestadual". Pendente: validação jurídica linha a linha (a coleta marca parte como VERIFICAR).
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+INTERNA = re.compile(r"^[IVXLCl]+(?:-[A-Z])?\s*-\s*(?:a |o |as |os |na |nas |no |em )?"
+                     r"(?:sa[ií]da|opera[cç][aã]o|fornecimento|presta[cç][aã]o)s? intern", re.I)
+
+
+def importar(dispositivos: list[dict]) -> dict:
+    """Seleciona os códigos cBenef de incisos restritos a operação interna."""
+    codigos = {}
+    for d in dispositivos:
+        texto = (d.get("texto_vigente") or "").strip()
+        if not INTERNA.search(texto) or re.search("interestadu", texto, re.I):
+            continue
+        for ref in d.get("cbenef", []):
+            codigos[ref["cbenef"]] = {
+                "dispositivo": f"RCTE Anexo IX, art. {d['artigo']}º, inciso {d['inciso']}",
+                "somente_interna": True, "status_coleta": d.get("status"), "trecho": texto[:200],
+            }
+    return codigos
+
+
+def main(argv: list[str]) -> None:
+    """Lê a coleta e grava o JSON consumido por revisor_fiscal.cbenef_go.carregar_anexo_ix."""
+    entrada = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
+    saida = Path(argv[1]) if len(argv) > 1 else Path("anexo-ix-go-20261217.json")
+    dados = {"fonte": entrada["fonte_url"], "consultado_em": entrada["consultado_em"],
+             "criterio": "inciso iniciado por saída/operação/prestação interna, sem menção a interestadual",
+             "codigos": importar(entrada["dispositivos"])}
+    saida.write_text(json.dumps(dados, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"{len(dados['codigos'])} códigos restritos à operação interna")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

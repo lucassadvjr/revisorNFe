@@ -971,3 +971,23 @@ Pendente:
 - PROTEGE por contribuinte (§ 3º II-A b–d e III b: soja/milho, aves/suínos, frigorífico, Produzir/ProGoiás): exige cadastro.
 - Crédito outorgado (art. 11) não tem cBenef na IN 1.518, então o PROTEGE dele só aparece pelo dispositivo, nunca pela nota.
 - Nenhuma nota GO no lote 1 para medir.
+
+## Frente GO — coleta complementar do GPT (18/12/2026)
+
+Entrada: `coleta-go-complemento-2026-12-17.zip` (587 arquivos, 228 MB), extraído fora do repo (scratchpad/go_comp).
+O próprio relatório da coleta diz "PARCIAL — não liberar para importação automática".
+
+Aproveitado (não repetir):
+1. **PROTEGE:** o `protege.json` da coleta (418 remissões, 58 vigentes) bate 100% com a tabela curada em `cbenef_go._PROTEGE`. Nenhuma mudança.
+2. **IPI no Preço NF:** RCTE art. 14, I / CTE art. 21, I. Na revenda ou industrialização entre contribuintes o IPI fica fora; no uso/consumo entra.
+   Como a destinação não está no XML, `alertas_deson_go` aceita o valor calculado com ou sem IPI.
+3. **Anexo IX:** `tools/importar_anexo_ix_go.py` gera `anexo-ix-go-20261217.json` com 47 cBenef cujo inciso começa por "saída/operação/prestação interna" e não cita "interestadual".
+   O critério é mais estrito que o `interestadual=false` da coleta, que trazia casos errados, como o art. 8º XLI (7% na interestadual).
+4. **Nova regra:** `alertas_interna_go` gera o alerta CBENEF_GO_SO_INTERNA quando um desses códigos aparece com CFOP 6xxx. Testes: 3178 passed; README: revisada.
+
+Não aproveitado (pendente):
+- **ST GO→SP** (`st-go-sp.json`, 326 linhas): acordos e direção não fechados, e nenhuma MVA ajustada 12%/4% confiável por CEST. Só usar depois de revisão humana.
+- **Anexo IX:** NCM e apêndices (39) ainda sem validação tabular; 197 dispositivos marcados VERIFICAR.
+- **Anexo XIX** (monofásico), **pautas** (painel BI sem export integral) e **Anexo VI**: só fontes brutas.
+- **FUNDEINFRA:** Anexo XVI revogado, com efeitos até 31/12/2025 (Lei GO 24.133/2026). Não implementar.
+- **Correção de referência:** o adicional de 2% do PROTEGE está no CTE art. 27 § 5º e no RCTE art. 20 § 6º.
