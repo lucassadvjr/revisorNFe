@@ -1,0 +1,242 @@
+[
+  {
+    "id": "GO-01",
+    "pergunta": "Fornecedor goiano optante pelo Simples Nacional precisa preencher o código de benefício fiscal na NF-e modelo 55?",
+    "esperado": "GO-IN-1518-2022-art1",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-02",
+    "pergunta": "Onde está prevista a tabela goiana de códigos de benefício fiscal para emissão de nota fiscal eletrônica?",
+    "esperado": "GO-IN-1518-2022-art1",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-03",
+    "pergunta": "Desde quando a redação alterada exige a tabela cBenef na NF-e de Goiás?",
+    "esperado": "GO-IN-1518-2022-art2",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-04",
+    "pergunta": "O que compõe o Preço NF para calcular desoneração de ICMS, incluindo IPI quando cabível?",
+    "esperado": "GO-IN-1563-2023-art2",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-05",
+    "pergunta": "O que é a alíquota efetiva para cálculo do vICMSDeson e como considerar PROTEGE GOIÁS?",
+    "esperado": "GO-IN-1563-2023-art2",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-06",
+    "pergunta": "Qual fórmula do valor de ICMS desonerado em operação isenta?",
+    "esperado": "GO-IN-1563-2023-art3",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-07",
+    "pergunta": "Como calcular o valor desonerado em uma saída com redução de base de cálculo?",
+    "esperado": "GO-IN-1563-2023-art4",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-08",
+    "pergunta": "Quando a norma de benefício só informa carga tributária efetiva, como encontrar o percentual de redução da base?",
+    "esperado": "GO-IN-1563-2023-art4",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-09",
+    "pergunta": "NF-e com isenção ou redução de base: qual a obrigação quanto ao código próprio de benefício fiscal?",
+    "esperado": "GO-IN-1563-2023-art5",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-10",
+    "pergunta": "Na devolução de mercadoria, pode dispensar vICMSDeson sem dispensar o cBenef?",
+    "esperado": "GO-IN-1563-2023-art6",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-11",
+    "pergunta": "Operação de não incidência: a instrução dispensa o preenchimento de valor de desoneração?",
+    "esperado": "GO-IN-1563-2023-art6",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-12",
+    "pergunta": "O código GO811023 ainda integra a tabela goiana ou foi revogado?",
+    "esperado": "GO-IN-1563-2023-art8",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-13",
+    "pergunta": "Quando passaram a produzir efeitos os artigos 1 a 6 sobre desoneração do ICMS?",
+    "esperado": "GO-IN-1563-2023-art9",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-14",
+    "pergunta": "Qual norma revogou especificamente o código GO890002?",
+    "esperado": "GO-IN-1566-2023-art3",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-15",
+    "pergunta": "Na venda de refrigerantes em embalagem contendo várias unidades, como calcular a base de ST com preço médio ponderado final por unidade?",
+    "esperado": "GO-IN-001-2019-art1",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-16",
+    "pergunta": "GTIN da cerveja diverge da descrição da pauta, qual informação prevalece?",
+    "esperado": "GO-IN-001-2019-art1",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-17",
+    "pergunta": "Os códigos de barras da pauta de bebidas indicam a unidade ou o pack?",
+    "esperado": "GO-IN-001-2019-art1",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-18",
+    "pergunta": "A atualização de preços da IN 128/2026-SIF começou a produzir efeitos em que data?",
+    "esperado": "GO-IN-128-2026-art3",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-19",
+    "pergunta": "Na ST interna de Goiás, qual a ordem entre preço final de órgão competente e preço sugerido pelo fabricante?",
+    "esperado": "GO-RCTE-AnexoVIII-art39",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-20",
+    "pergunta": "No Apêndice II da ST goiana, frete, IPI e seguro integram o cálculo antes de aplicar a margem de valor agregado?",
+    "esperado": "GO-RCTE-AnexoVIII-art40-II",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-21",
+    "pergunta": "Para mercadoria do Apêndice I, qual o maior valor entre preço de pauta atacadista e valor da operação própria?",
+    "esperado": "GO-RCTE-AnexoVIII-art40-I",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-22",
+    "pergunta": "No caso de bebidas, quando prevalece a média ponderada de preços ao consumidor final em lugar da MVA?",
+    "esperado": "GO-RCTE-AnexoVIII-art40-par1",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-23",
+    "pergunta": "Sorvete e preparado para máquina: em que limiar do preço sugerido a base passa para a margem do inciso II?",
+    "esperado": "GO-RCTE-AnexoVIII-art40-par12",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-24",
+    "pergunta": "O que constitui a base da contribuição PROTEGE por fruição de benefício fiscal, diferença entre imposto integral e beneficiado?",
+    "esperado": "GO-RCTE-AnexoIX-art1-par3",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-25",
+    "pergunta": "Qual a contribuição sobre o benefício do art. 11 inciso LXXVIII em maio de 2025?",
+    "esperado": "GO-RCTE-AnexoIX-art1-par3A-2024",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2025-05-01"
+  },
+  {
+    "id": "GO-26",
+    "pergunta": "Qual percentual de PROTEGE para benefício do inciso LXXIX do art. 11 do Anexo IX, redação de junho de 2025?",
+    "esperado": "GO-RCTE-AnexoIX-art1-par3A",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-27",
+    "pergunta": "Quem paga a contribuição ao PROTEGE se o benefício for aplicável ao ICMS devido por substituição tributária?",
+    "esperado": "GO-RCTE-AnexoIX-art1-par4-I",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-28",
+    "pergunta": "Qual é a alíquota geral nas operações internas de Goiás desde abril de 2024?",
+    "esperado": "GO-CTE-art27-I",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-29",
+    "pergunta": "Qual alíquota nominal interna alcança arroz, farinha de trigo, feijão, macarrão, café e fubá?",
+    "esperado": "GO-CTE-art27-II-a",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "GO-30",
+    "pergunta": "O adicional goiano de 2% precisa obrigatoriamente estar em campo FCP separado ou pode constar de pICMS e vICMS?",
+    "esperado": "GO-DECRETO-9290-2018-art1",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  }
+]

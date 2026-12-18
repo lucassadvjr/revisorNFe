@@ -146,3 +146,25 @@ A ativação não gera embeddings. O comando de preparação requer
 QDRANT_URL, QDRANT_CHAVE_ESCRITA e NVIDIA_API_KEY; ativação requer somente
 as duas variáveis de Qdrant. Não enviar chaves pelo chat nem commitar o
 cache de vetores. Qdrant real não acessado na sessão sem credenciais.
+
+### Eficiência e avaliação da candidata
+
+`--reutilizar-ativos` lê os vetores do alias ativo e só reutiliza aqueles
+com o mesmo código, texto, dispositivo e modelo, dimensão válida e sem
+ambiguidade; alterações de conteúdo são novas chamadas. Como a coleção
+usa similaridade cosseno, o vetor armazenado normalizado é reutilizável.
+O cache JSONL continua útil para a retomada em caso de limite/rede.
+
+```bash
+python -m revisor_fiscal.rag.ingestao --pasta corpus --versao N --motor nvidia --reutilizar-ativos --cache-vetores rag-vetores-nvidia.jsonl
+python -m revisor_fiscal.rag.avaliacao --corpus corpus --perguntas docs/rag-perguntas-go.json --motor nvidia --via qdrant --colecao legislacao_vN --k 5 --minimo 0.90
+python -m revisor_fiscal.rag.avaliacao --corpus corpus --motor nvidia --via qdrant --colecao legislacao_vN --k 5 --minimo 0.90
+```
+
+A primeira avaliação tem 30 perguntas sintéticas anotadas em GO com
+emissão, rota e dispositivo esperado. A segunda mede o conjunto cBenef
+SP tradicional. Não ativar se qualquer uma ficar abaixo da meta; investigar
+falhas de ranking, chunking e fontes antes de calibrar. A linha de base
+lexical de 30 perguntas no corpus completo, sem reserva por origem,
+foi pass@1 43,3%, pass@5 56,7%, MRR@5 0,492. Não é recall da NVIDIA
+nem uma taxa de acerto fiscal nas NF-e.

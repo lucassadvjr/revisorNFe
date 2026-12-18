@@ -223,13 +223,67 @@ def ativar_colecao(trechos: list[Trecho], cliente, modelo: str, versao: int) -> 
     return colecao
 
 
-def ingerir(trechos: list[Trecho], cliente, vetorizador, versao: int, *, publicar: bool = False) -> str:
+def gerar_com_reuso(trechos: list[Trecho], cliente, vetorizador) -> tuple[list[list[float]], int]:
+    """Reaproveita vetores cosseno do alias ativo se código, texto e modelo coincidirem.
+
+    Não reutiliza vetores sem dimensão conhecida, inválidos ou ambíguos.
+    O Qdrant normaliza os vetores de coleções Cosine ao inserir; o cosseno
+    preserva a ordenação. Não muda a coleção ativa nem o cache existente.
+    """
+    anterior = cliente.aliases().get(COLECAO_ALIAS)
+    dimensao = getattr(vetorizador, "dimensao", None)
+    esperados = {t.codigo: t for t in trechos}
+    guardados = {}
+    vistos = set()
+    if anterior and type(dimensao) is int and dimensao > 0:
+        total = 0
+        for ponto in cliente.percorrer(anterior):
+            total += 1
+            payload = ponto.get("payload") or {}
+            codigo = payload.get("codigo")
+            if not isinstance(codigo, str) or codigo not in esperados:
+                continue
+            if codigo in vistos:
+                guardados.pop(codigo, None)
+                continue
+            vistos.add(codigo)
+            t = esperados[codigo]
+            if (payload.get("modelo_embeddings") != vetorizador.modelo
+                    or payload.get("dispositivo") != t.dispositivo or payload.get("texto") != t.texto):
+                continue
+            vetor = ponto.get("vector")
+            if not isinstance(vetor, list) or len(vetor) != dimensao:
+                continue
+            try:
+                _validar_vetores([vetor], 1)
+            except ValueError:
+                continue
+            guardados[codigo] = vetor
+        if total != cliente.contar_pontos(anterior) or cliente.aliases().get(COLECAO_ALIAS) != anterior:
+            raise ValueError("Índice ativo mudou ou inventário incompleto durante o reuso.")
+    faltantes = [t for t in trechos if t.codigo not in guardados]
+    novos = vetorizador.gerar([texto_para_vetor(t) for t in faltantes], "RETRIEVAL_DOCUMENT") if faltantes else []
+    if faltantes:
+        _validar_vetores(novos, len(faltantes))
+    obtidos = {**guardados, **{t.codigo: v for t, v in zip(faltantes, novos, strict=True)}}
+    vetores = [obtidos[t.codigo] for t in trechos]
+    tamanho = _validar_vetores(vetores, len(trechos))
+    if dimensao is not None and tamanho != dimensao:
+        raise ValueError("Dimensão dos vetores incompatível com o modelo escolhido.")
+    return vetores, len(guardados)
+
+
+def ingerir(trechos: list[Trecho], cliente, vetorizador, versao: int, *, publicar: bool = False, reutilizar_ativos: bool = False) -> str:
     """Prepara coleção nova; só troca o alias se solicitado e após conferência integral."""
     trechos = validar_conjunto(trechos)
     colecao = _colecao(versao)
     if colecao in cliente.listar_colecoes():
         raise ValueError(f"Coleção {colecao} já existe; escolha outra versão.")
-    vetores = vetorizador.gerar([texto_para_vetor(t) for t in trechos], "RETRIEVAL_DOCUMENT")
+    if reutilizar_ativos:
+        vetores, reusados = gerar_com_reuso(trechos, cliente, vetorizador)
+        print(f"Vetores reaproveitados do alias: {reusados}; textos restantes: {len(trechos) - reusados}.")
+    else:
+        vetores = vetorizador.gerar([texto_para_vetor(t) for t in trechos], "RETRIEVAL_DOCUMENT")
     dimensao = _validar_vetores(vetores, len(trechos))
     cliente.criar_colecao(colecao, dimensao)
     cliente.gravar(colecao, [{"id": _id(t), "vector": vetor, "payload": t.payload(vetorizador.modelo)}
@@ -251,6 +305,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--motor", choices=("gemini", "nvidia"), default="gemini",
                         help="embeddings do índice; as consultas do painel precisam do mesmo (RAG_EMBEDDINGS=nvidia)")
     parser.add_argument("--lote", type=int, default=50, help="textos por chamada de embeddings (chave gratuita: 20)")
+    parser.add_argument("--reutilizar-ativos", action="store_true", help="reaproveita vetores idênticos da coleção ativa")
     parser.add_argument("--cache-vetores", type=Path, help="arquivo JSONL que guarda os vetores para retomar após a cota diária")
     modos = parser.add_mutually_exclusive_group()
     modos.add_argument("--validar", action="store_true", help="só valida o corpus, sem enviar nada")
@@ -282,7 +337,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cache_vetores:
         from .vetores_em_disco import VetorizadorComCache
         vetorizador = VetorizadorComCache(vetorizador, args.cache_vetores, lote=args.lote)
-    colecao = ingerir(trechos, cliente, vetorizador, args.versao)
+    colecao = ingerir(trechos, cliente, vetorizador, args.versao, reutilizar_ativos=args.reutilizar_ativos)
     print(f"Coleção {colecao} preparada; alias '{COLECAO_ALIAS}' inalterado. Avalie antes de usar --ativar.")
     return 0
 
