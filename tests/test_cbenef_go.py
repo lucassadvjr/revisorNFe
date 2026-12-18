@@ -105,3 +105,28 @@ def test_revisao_go_aponta_deson_ausente_e_avisa_protege():
     resultado = revisar(replace(nota, uf_emitente="GO", crt="3", itens=(item,)), Regime.NORMAL, Regime.LUCRO_REAL)
     assert any("vICMSDeson ausente" in e for e in resultado.erros)
     assert any("PROTEGE GOIÁS" in a and "15%" in a for a in resultado.alertas)
+
+
+# --- Anexo IX: benefício restrito à saída interna usado em GO→SP; IPI no Preço NF (RCTE art. 14, I) ---
+from revisor_fiscal.cbenef_go import alertas_interna_go, carregar_anexo_ix
+
+ANEXO_IX = carregar_anexo_ix()
+
+
+def test_anexo_ix_marca_beneficios_somente_internos():
+    assert ANEXO_IX["codigos"]["GO811053"]["somente_interna"] is True      # art. 6º LIV, cesta básica
+    assert "GO812012" not in ANEXO_IX["codigos"]                           # "saídas interna e interestadual"
+
+
+def test_beneficio_interno_em_operacao_interestadual_gera_alerta():
+    item = replace(ISENTO, cbenef="GO811053")
+    assert any("saída interna" in a for a in alertas_interna_go(item, ANEXO_IX))
+    assert alertas_interna_go(replace(item, cfop="5102"), ANEXO_IX) == []
+    assert alertas_interna_go(ISENTO, ANEXO_IX) == []
+
+
+def test_deson_aceita_preco_com_ipi_quando_cabivel():
+    # (88 + 10 de IPI) / 0,88 * 0,12 = 13,36: uso/consumo inclui o IPI; revenda não (RCTE art. 14, I)
+    com_ipi = replace(ISENTO, v_ipi="10.00", v_icms_deson="13.36")
+    assert alertas_deson_go(com_ipi, EMISSAO, "3", "1", TABELA) == []
+    assert alertas_deson_go(replace(com_ipi, v_icms_deson="12.00"), EMISSAO, "3", "1", TABELA) == []
