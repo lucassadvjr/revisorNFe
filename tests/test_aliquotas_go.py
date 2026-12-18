@@ -86,7 +86,8 @@ def test_protege_integrado_ou_separado_sem_contar_duas_vezes(p_icms, fcp, estado
     assert (evidencia["estado"], evidencia["forma"]) == (estado, forma)
     assert len(_achados(resultado)) == (1 if estado == "divergente" else 0)
     if estado == "divergente":
-        assert _achados(resultado)[0]["classe"] == "indício de irregularidade jurídica"
+        assert any(c["codigo"] == CODIGO and c["classe"] == "indício de irregularidade jurídica"
+                   for c in resultado.consolidacao["causas"])
     assert "D_09290.htm" in evidencia["fonte_nfe"]
 
 

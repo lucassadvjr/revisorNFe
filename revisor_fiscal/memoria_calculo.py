@@ -111,6 +111,15 @@ def passos_item(item: dict, nota: dict) -> list[dict[str, str]]:
     if mg := item.get("conferencia_aliquota_interna_mg"):
         leitura = mg.get("motivo") or f"{mg['produto']}: XML {pct(mg['pICMS'])}; referência {pct(mg['esperada'])}"
         passos.append(_passo("Alíquota interna de MG", leitura, mg["estado"], fonte=mg["fonte"]))
+    if go := item.get("conferencia_aliquota_interna_go"):
+        leitura = go.get("motivo") or (
+            f"{go['produto']}: referência {pct(go['aliquota_base'])} + "
+            f"{go['adicional_protege']} p.p. = {pct(go['esperada'])}; "
+            f"XML pICMS {pct(go['pICMS'])}, pFCP {pct(go['pFCP']) if go['pFCP'] is not None else 'não informado'}; "
+            f"forma {go['forma']}"
+        )
+        passos.append(_passo("Alíquota interna de GO", leitura, go["estado"], fonte=go["fonte"],
+                             nota="Triagem por NCM e descrição; verificar classificação e regimes especiais."))
     st = item.get("conferencia_icms_st") or {}
     if st.get("estado") in ("verificado", "divergente"):
         proprio = f" − {moeda(st['vICMS'])} (ICMS próprio)" if "vICMS" in st else ""

@@ -76,6 +76,12 @@ REGRAS: dict[str, Regra] = {r.id: r for r in (
           "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2012/congresso/rsf-13-2012.htm", "RSF 22/1989 e RSF 13/2012",
           "12% ou 4% conforme a origem; exceções da RSF 13/2012 e FCI não verificadas.",
           "Confirmar a origem declarada com a FCI quando houver conteúdo de importação."),
+    Regra("GO_ALIQUOTA_INTERNA", "Referência da alíquota própria e do adicional PROTEGE em GO",
+          "https://appasp.economia.go.gov.br/Legislacao/arquivos/Cte/CTE.htm",
+          "Recorte 01/01/2026 a 18/12/2026; CTE art. 27, RCTE art. 20 e Anexos I e XIV",
+          "Vendas GO→GO, CRT 3, origem 0, CST 00/10, sem redução ou benefício declarado. "
+          "Compatibilidade de NCM e descrição é presumida; Decreto 9.290/2018 permite destaque integrado.",
+          "Homologar produtos, condições e regimes especiais; ampliar datas, mercadorias, ST e DIFAL."),
     Regra("MG_ALIMENTOS_ALIQUOTA", "Alíquota interna de alimentos nacionais em MG",
           "https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/ricms_2023_seco/anexoi2023_2.html",
           "RICMS/MG, Anexo I, Parte 1, subitem 4.2",
@@ -283,6 +289,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("BASE_ICMS_DIVERGENTE", "BASE_ICMS", r"^vBC R\$ \S+ difere da base integral"),
     _p("PREDBC_INVERTIDO", "CARGA_EFETIVA", r"^pRedBC \S+% parece indicar a base aplicada"),
     _p("BASE_ICMS_INCONCLUSIVA", "BASE_ICMS", r"^Base do ICMS inconclusiva"),
+    _p("GO_ALIQUOTA_INTERNA_DIVERGE", "GO_ALIQUOTA_INTERNA", r"^Alíquota interna de GO para "),
     _p("ALIQUOTA_INTERESTADUAL_DIVERGE", "ALIQUOTA_INTERESTADUAL", r"^Alíquota interestadual \S+% com origem"),
     _p("EMISSAO_PROPRIA_HIPOTESE", "EMISSAO_PROPRIA", r"^Emissão própria: hipótese"),
     _p("EMISSAO_PROPRIA_CFOP", "EMISSAO_PROPRIA", r"^Emissão própria: CFOP"),
@@ -494,7 +501,7 @@ CLASSES_ACHADO = (
 )
 _ESTRUTURAIS = ("CHAVE_", "GRUPO_", "MODBCST_", "NCM_FORMATO", "CFOP_FORMATO", "GTIN_", "TOTAL_")
 _INDICIOS = ("ST_MODALIDADE_INDICIO", "ST_ENTRADA_SEM_RETENCAO", "PMPF_BASE_DIVERGE", "ALIQUOTA_INTERESTADUAL_DIVERGE",
-             "OBSERVACAO_DIVERGE", "ST_ENTRADA_RETENCAO_OMITIDA")
+             "OBSERVACAO_DIVERGE", "ST_ENTRADA_RETENCAO_OMITIDA", "GO_ALIQUOTA_INTERNA_DIVERGE")
 
 
 def classe_de(codigo: str, severidade: str) -> str:

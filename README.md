@@ -1,6 +1,6 @@
 # Revisor fiscal de NF-e para SP, MG e GO
 
-Revisa NF-e modelo 55 destinada a empresa em SP. Para destinatários em MG, oferece conferência documental parcial de operações internas e compras de SP para MG; Para destinatários em GO, a conferência documental parcial cobre operações internas e compras de SP para GO (cBenef GO, vICMSDeson, aviso de PROTEGE e alíquota interestadual SP→GO de 7%). Nenhuma das duas equivale a uma revisão fiscal estadual completa. O painel e o CLI compartilham o motor. O painel acrescenta histórico, conferência manual, consultas cadastrais e parecer por IA.
+Revisa NF-e modelo 55 destinada a empresa em SP. Para destinatários em MG, oferece conferência documental parcial de operações internas e compras de SP para MG; Para destinatários em GO, a conferência documental parcial cobre operações internas e compras de SP para GO (cBenef GO, vICMSDeson, aviso de PROTEGE, alíquota interna GO e adicional de 2 p.p. em recorte de produtos, e alíquota interestadual SP→GO de 7%). Nenhuma das duas equivale a uma revisão fiscal estadual completa. O painel e o CLI compartilham o motor. O painel acrescenta histórico, conferência manual, consultas cadastrais e parecer por IA.
 
 
 ## Início rápido
@@ -44,6 +44,29 @@ Na tabela do painel, busque por descrição sem precisar digitar os acentos, ou 
 Use `python main.py --real --xml exemplo.xml` para executar o motor com os catálogos do painel. O emitente vem do CRT e o destinatário fica a confirmar quando omitido. O JSON identifica o modo de análise. O modo real do CLI funciona também sem conexão e deixa o parecer de IA para o painel. Sem `--real`, o CLI mantém a demonstração.
 
 Para um piloto com XML real, inicie o painel com `python painel.py --banco piloto.sqlite3 --base-legal-json exemplo-base-legal.json`. Se houver catálogos preparados para as datas do piloto, acrescente `--cbenef-json caminho.json`. Selecione o XML modelo 55, informe os regimes efetivos e compare as pendências com a legislação e com a tabela correspondente. Os catálogos incluídos têm cobertura parcial.
+
+### Conferência documental da alíquota interna de GO
+
+Para vendas internas GO→GO de 01/01/2026 a 18/12/2026, emitente CRT 3,
+origem 0, CST 00 (CFOP 5101/5102) ou próprio ICMS do CST 10 (CFOP 5401/5403),
+sem redução, desoneração, diferimento ou cBenef declarado, o motor compara
+NCM e descrição com um recorte de mercadorias de 12%, 19% e 25%. Aos produtos
+identificados no Anexo XIV soma 2 pontos percentuais. Não usa a alíquota
+geral de 19% para concluir sobre mercadoria não identificada. A ausência
+do grupo de FCP próprio não é erro por si só: o Decreto 9.290/2018 autoriza
+incluir o adicional no pICMS e vICMS. Quando declarado à parte, compara
+pICMS e pFCP separadamente, com o FCP aritmeticamente coerente na mesma base.
+Não compara a alíquota da ST nem seu FCP. O alerta é indício, não uma
+irregularidade comprovada. Confirme classificação, benefícios e regimes especiais.
+
+Fontes oficiais (consulta 18/12/2026): [CTE art. 27](https://appasp.economia.go.gov.br/Legislacao/arquivos/Cte/CTE.htm),
+[RCTE art. 20](https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/RCTE.htm),
+[Anexo I](https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_01_Aliquota_de_25.htm),
+[Anexo XIV](https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_14_MERCADORIAS_SUJEITAS_AO_ADICIONAL_DE_2_POR_CENTO_OPERACOES_INTERNAS.htm),
+[Decreto 9.290/2018](https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_09290.htm)
+e [ADI 7371](https://portal.stf.jus.br/processos/listarProcessos.asp?classe=ADI&numeroProcesso=7371).
+Demais mercadorias, períodos, alíquotas, ST/MVA e DIFAL de GO aguardam ampliação
+e validação; a contribuição por fruição de benefício do Anexo IX é outra regra.
 
 ### Tolerâncias aritméticas
 

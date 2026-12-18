@@ -38,6 +38,7 @@ from .st_exclusoes import conferir_exclusao_st
 from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml, prova_art3, prova_art39
 from .prova import coletar as coletar_provas, resumo_provas
 from .aliquotas_sp import conferir_aliquota_interna
+from .aliquotas_go import alertas_aliquota_interna_go, conferir_aliquota_interna_go
 from .confirmacoes import aplicar as aplicar_confirmacoes, chave_produto
 from .validators import CST_COM_CBENEF, GRUPOS_CST, GRUPOS_CSOSN, conferir_campos_grupo_icms, validar_grupo_icms
 from .fichas import aplicar_ficha, validar_fichas
@@ -153,8 +154,9 @@ def revisar(
         resultado.avisos_cobertura.append(
             "GO: conferência documental parcial para operações internas e compras SP→GO. Conferidos: cBenef GO "
             "(IN 1.518/2022-GSE), vICMSDeson (IN 1.563/2023-GSE), aviso de PROTEGE (RCTE Anexo IX, art. 1º §§ 3º e "
-            "3º-A) e alíquota interestadual SP→GO (7%; 4% para importados, RSF 22/1989 e 13/2012). Sem cobertura: "
-            "alíquotas internas de GO e adicional de 2% do PROTEGE (CTE art. 27 § 5º), ST e MVA de GO (RCTE Anexo "
+            "3º-A) e alíquota interestadual SP→GO (7%; 4% para importados, RSF 22/1989 e 13/2012). "
+            "Alíquota interna e adicional de 2% do PROTEGE comparados em recorte de produtos e emissões de 2026 "
+            "até 18/12/2026 (CTE art. 27 e RCTE Anexos I e XIV). Sem cobertura: demais alíquotas internas, ST e MVA de GO (RCTE Anexo "
             "VIII), DIFAL de GO, compatibilidade produto × benefício do Anexo IX e cBenef SP aplicado à entrada em GO. "
             "Fonte: https://appasp.economia.go.gov.br/legislacao/arquivos/rcte/RCTE.htm"
         )
@@ -292,6 +294,10 @@ def revisar(
                         "referência 12% (RICMS/MG, Anexo I, Parte 1, subitem 4.2). "
                         "Confirme o enquadramento e eventual regime especial."
                     )
+            if aliquota_go := conferir_aliquota_interna_go(nota, item):
+                dados["conferencia_aliquota_interna_go"] = aliquota_go
+                dados["cobertura"]["Alíquota interna de GO"] = aliquota_go["estado"]
+                t.alertas.extend(alertas_aliquota_interna_go(aliquota_go))
             _conferir_tributos_do_item(nota, item, t)
             _conferir_st_e_valores(nota, item, t, contexto)
             if destino_sp and (art3 := prova_art3(item)):
