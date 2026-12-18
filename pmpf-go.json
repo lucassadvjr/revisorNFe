@@ -1,0 +1,77 @@
+{
+  "escopo": "Recorte do Anexo I da IN 128/2026-SIF; não é a pauta completa. CEST e NCM são critérios de triagem do Apêndice II do Anexo VIII do RCTE, não constam da tabela de PMPF.",
+  "fonte_enquadramento": "https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_08_Substituicao_Tributaria.htm",
+  "itens": [
+    {
+      "pcms": "27134",
+      "gtin": "7894900526509",
+      "descricao": "Refrigerante Agua Saborizada Crystal Limao Zero Pet Descartavel 510 ml",
+      "fabricante": "Coca-Cola",
+      "cest": "0301001",
+      "ncm": [
+        "22021000",
+        "22029900"
+      ],
+      "preco": "3.75",
+      "ato": "IN 128/2026-SIF",
+      "dispositivo": "art. 1º e Anexo I",
+      "fonte": "https://appasp.economia.go.gov.br/Legislacao/arquivos/Superintendencia/SIF/IN/IN_128_2026.htm",
+      "inicio": "2026-11-01",
+      "fim": null,
+      "consultado_em": "2026-12-18"
+    },
+    {
+      "pcms": "27133",
+      "gtin": "7894900526004",
+      "descricao": "Refrigerante Agua Saborizada Crystal Maca Zero Pet Descartavel 510 ml",
+      "fabricante": "Coca-Cola",
+      "cest": "0301001",
+      "ncm": [
+        "22021000",
+        "22029900"
+      ],
+      "preco": "3.75",
+      "ato": "IN 128/2026-SIF",
+      "dispositivo": "art. 1º e Anexo I",
+      "fonte": "https://appasp.economia.go.gov.br/Legislacao/arquivos/Superintendencia/SIF/IN/IN_128_2026.htm",
+      "inicio": "2026-11-01",
+      "fim": null,
+      "consultado_em": "2026-12-18"
+    },
+    {
+      "pcms": "21735",
+      "gtin": "7894900523508",
+      "descricao": "Refrigerante Agua Saborizada Crystal Maracuja Zero Pet Descartavel 510 ml",
+      "fabricante": "Coca-Cola",
+      "cest": "0301001",
+      "ncm": [
+        "22021000",
+        "22029900"
+      ],
+      "preco": "3.75",
+      "ato": "IN 128/2026-SIF",
+      "dispositivo": "art. 1º e Anexo I",
+      "fonte": "https://appasp.economia.go.gov.br/Legislacao/arquivos/Superintendencia/SIF/IN/IN_128_2026.htm",
+      "inicio": "2026-11-01",
+      "fim": null,
+      "consultado_em": "2026-12-18"
+    },
+    {
+      "pcms": "27113",
+      "gtin": "7896045507887",
+      "descricao": "Cerveja Amstel Zero Alcool Lata Descartavel 350 ml",
+      "fabricante": "Heineken",
+      "cest": "0302203",
+      "ncm": [
+        "22029100"
+      ],
+      "preco": "3.40",
+      "ato": "IN 128/2026-SIF",
+      "dispositivo": "art. 1º e Anexo I",
+      "fonte": "https://appasp.economia.go.gov.br/Legislacao/arquivos/Superintendencia/SIF/IN/IN_128_2026.htm",
+      "inicio": "2026-11-01",
+      "fim": null,
+      "consultado_em": "2026-12-18"
+    }
+  ]
+}

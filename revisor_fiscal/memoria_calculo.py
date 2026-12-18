@@ -141,6 +141,12 @@ def passos_item(item: dict, nota: dict) -> list[dict[str, str]]:
                              go_st["base_estado"], xml=go_st["base_xml"], calculado=go_st["base_calculada"],
                              diferenca=go_st["diferenca_base"], tolerancia=go_st["tolerancia"],
                              fonte=go_st["fonte_base"], nota=go_st["limite"]))
+    if go_pmpf := item.get("conferencia_pmpf_go"):
+        passos.append(_passo("Base da ST pelo PMPF de GO",
+                             f"{go_pmpf['unidades']} unidades × {moeda(go_pmpf['preco'])} = {moeda(go_pmpf['base_calculada'])}",
+                             go_pmpf["estado"], xml=go_pmpf["base_xml"], calculado=go_pmpf["base_calculada"],
+                             diferenca=go_pmpf["diferenca_base"], tolerancia=go_pmpf["tolerancia"],
+                             fonte=go_pmpf["fonte"], nota=go_pmpf["limite"]))
     if leitura := item.get("conferencia_mva_interestadual"):
         passos.append(_passo("MVA em operação interestadual", f"[(1 + MVA original) × (1 − ALQ inter) ÷ (1 − ALQ intra)] − 1",
                              "informativo", nota=leitura["texto"], fonte=leitura["fonte"]))

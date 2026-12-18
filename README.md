@@ -74,6 +74,22 @@ e [ADI 7371](https://portal.stf.jus.br/processos/listarProcessos.asp?classe=ADI&
 Demais mercadorias, períodos, alíquotas e DIFAL de GO aguardam ampliação
 e validação; a contribuição por fruição de benefício do Anexo IX é outra regra.
 
+### Conferência documental por PMPF de GO
+
+`pmpf-go.json` contém quatro linhas do Anexo I da
+[IN 128/2026-SIF](https://appasp.economia.go.gov.br/Legislacao/arquivos/Superintendencia/SIF/IN/IN_128_2026.htm),
+com efeitos de 01/11/2026, consultadas em 18/12/2026. Compara apenas
+GO→GO, CRT 3, CST 10, CFOP 5401/5403, modalidade 5, unidade comercial e
+tributável UN, quantidades inteiras iguais e GTINs iguais ao código
+unitário oficial; exige descrição exata (ignorando caixa, acentos e
+espaços), NCM e CEST compatíveis. O cálculo é quantidade × PMPF unitário,
+com tolerância de R$ 0,01 e prova presumida. Não usa MVA nem pauta de SP.
+Na falta de concordância, não calcula; não demonstra incidência.
+Packs, descontos/encargos, outras modalidades e regimes especiais ficam
+fora. A [IN 001/2019-SIF, art. 1º](https://appasp.economia.go.gov.br/legislacao/arquivos/superintendencia/sif/in/IN_001_2019.htm)
+disciplina PMPF unitário, packs e a prevalência da descrição em caso de
+conflito; o recorte não tenta resolver esses conflitos.
+
 ### Conferência documental da ST por MVA de GO
 
 O catálogo `mva-st-go.json` conserva cada linha legal com CEST, NCM

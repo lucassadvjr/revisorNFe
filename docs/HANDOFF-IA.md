@@ -67,6 +67,19 @@ verificar a rota e o acordo. Não inventar alíquota interna ou adicional.
 O motor exige ainda identidade de mercadoria em `st_go.py`; adicionar
 linhas de catálogo não habilita automaticamente produtos.
 
+### `pmpf-go.json` (PMPF unitário de Goiás — recorte inicial)
+
+Uma linha por GTIN unitário e período, com PCMS, fabricante, descrição
+literal, preço decimal em reais, ato, dispositivo, fonte oficial, início,
+fim legal e data de consulta. CEST/NCM são filtros de enquadramento do
+Apêndice II do Anexo VIII, não códigos transcritos da IN de PMPF.
+Não sobrepor períodos do mesmo GTIN, não inferir códigos ausentes, não
+extrapolar para packs nem ignorar divergência de descrição. O motor
+exige compatibilidade de todas as identidades e modalidade 5.
+A IN 001/2019-SIF, art. 1º, §§ 1º a 4º, disciplina a unidade da pauta
+e a prevalência da descrição; conflitos devem ficar inconclusivos.
+O fim da janela consultada não significa revogação.
+
 ### Outros (formato no próprio arquivo e no módulo do mesmo nome)
 - `aliquotas-internas-sp.json`
 - `cbenef-sp-*.json`
