@@ -42,8 +42,10 @@ def test_cest_declarado_comprovado_quando_ncm_palavras_e_semantica_concordam():
     emissao = date(2026, 11, 20)
     item = replace(ler_nfe(RAIZ / "exemplo.xml").itens[0], ncm="19022000", cest="1704802", cfop="5102", cst="00",
                    descricao="MASSA RAVIOLI TOMATE E MUSSARELA 250G", icms_st=None, icms_st_retido=None)
+    # Casamento interno: NCM, palavras da descrição e CEST declarado pelo fornecedor apontam a mesma linha.
     sem_sinal = conferir_enquadramento_cest(item, catalogo, emissao)
-    assert sem_sinal["prova"]["grau"] == "presumido"
+    assert sem_sinal["prova"]["grau"] == "comprovado_norma"
+    assert "declarado pelo fornecedor" in sem_sinal["prova"]["base"]
     linhas = [r for r in catalogo.buscar("19022000", None) if r.vigencia_em(emissao) is True]
     vetores = {chave_texto(r.descricao): ([1.0, 0.0] if r.cest == "1704802" else [0.0, 1.0]) for r in linhas}
     semantica = Semantica("m", vetores, {item.descricao: [1.0, 0.05]})
@@ -67,3 +69,21 @@ def test_revisao_aplica_a_decisao_do_contador_ao_produto():
     r = revisar(nota, Regime.LUCRO_REAL, Regime.LUCRO_REAL, confirmacoes=decisoes)
     assert any(p["grau"] == "refutado" for p in r.itens[0]["provas"])
     assert any("rejeitado pelo contador" in a["mensagem"] and a["item"] == 1 for a in r.achados)
+
+
+def test_semantica_divergente_veta_o_casamento_interno():
+    catalogo = CatalogoCEST.carregar(RAIZ / "cest-confaz.json")
+    emissao = date(2026, 11, 20)
+    item = replace(ler_nfe(RAIZ / "exemplo.xml").itens[0], ncm="19022000", cest="1704802", cfop="5102", cst="00",
+                   descricao="MASSA RAVIOLI TOMATE E MUSSARELA 250G", icms_st=None, icms_st_retido=None)
+    linhas = [r for r in catalogo.buscar("19022000", None) if r.vigencia_em(emissao) is True]
+    vetores = {chave_texto(r.descricao): ([1.0, 0.0] if r.cest == "1704802" else [0.0, 1.0]) for r in linhas}
+    contra = Semantica("m", vetores, {item.descricao: [0.05, 1.0]})
+    assert conferir_enquadramento_cest(item, catalogo, emissao, semantica=contra)["prova"]["grau"] == "presumido"
+
+
+def test_palavras_sem_linha_unica_continuam_presumidas():
+    catalogo = CatalogoCEST.carregar(RAIZ / "cest-confaz.json")
+    item = replace(ler_nfe(RAIZ / "exemplo.xml").itens[0], ncm="22030000", cest="0302100", cfop="5102", cst="00",
+                   descricao="CERV BLUE MOON LN 355ML CX 24", icms_st=None, icms_st_retido=None)
+    assert conferir_enquadramento_cest(item, catalogo, date(2026, 11, 20))["prova"]["grau"] == "presumido"
