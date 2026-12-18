@@ -39,6 +39,7 @@ from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml, prova_
 from .prova import coletar as coletar_provas, resumo_provas
 from .aliquotas_sp import conferir_aliquota_interna
 from .aliquotas_go import alertas_aliquota_interna_go, conferir_aliquota_interna_go
+from .st_go import alertas_st_mva_go, conferir_st_mva_go
 from .confirmacoes import aplicar as aplicar_confirmacoes, chave_produto
 from .validators import CST_COM_CBENEF, GRUPOS_CST, GRUPOS_CSOSN, conferir_campos_grupo_icms, validar_grupo_icms
 from .fichas import aplicar_ficha, validar_fichas
@@ -702,6 +703,11 @@ def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Conte
                                f"referência {iva['margem_referencia']}%. Confirme a aplicabilidade da portaria.")
             elif iva["estado"] == "inconclusivo":
                 t.alertas.append("IVA-ST de referência inconclusivo. " + iva["motivo"])
+    if mva_go := conferir_st_mva_go(nota, item):
+        t.dados["conferencia_st_mva_go"] = mva_go
+        t.dados["cobertura"]["MVA-ST de referência em GO"] = mva_go["mva_estado"]
+        t.dados["cobertura"]["Base ICMS-ST por MVA declarada em GO"] = mva_go["base_estado"]
+        t.alertas.extend(alertas_st_mva_go(mva_go))
     if st_simples := conferir_st_simples(item):
         t.dados["conferencia_st_simples"] = st_simples
         t.dados["cobertura"]["ICMS-ST do Simples (limites)"] = st_simples["estado"]

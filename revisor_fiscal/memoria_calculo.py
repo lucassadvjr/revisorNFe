@@ -132,6 +132,15 @@ def passos_item(item: dict, nota: dict) -> list[dict[str, str]]:
                              f"(1 − {pct(mva['pRedBCST'])}) = {moeda(mva['calculado'])}", mva["estado"],
                              xml=mva.get("vBCST"), calculado=mva.get("calculado"), diferenca=mva.get("diferenca"),
                              tolerancia=mva.get("tolerancia"), fonte=mva.get("fonte", MOC)))
+    if go_st := item.get("conferencia_st_mva_go"):
+        passos.append(_passo("MVA-ST de referência em GO",
+                             f"XML {pct(go_st['mva_xml'])}; tabela {pct(go_st['mva_referencia'])}",
+                             go_st["mva_estado"], fonte=go_st["fonte_mva"], nota=go_st["limite"]))
+        passos.append(_passo("Base da ST pela MVA declarada em GO",
+                             f"{moeda(go_st['base_operacao'])} × (1 + {pct(go_st['mva_xml'])}) = {moeda(go_st['base_calculada'])}",
+                             go_st["base_estado"], xml=go_st["base_xml"], calculado=go_st["base_calculada"],
+                             diferenca=go_st["diferenca_base"], tolerancia=go_st["tolerancia"],
+                             fonte=go_st["fonte_base"], nota=go_st["limite"]))
     if leitura := item.get("conferencia_mva_interestadual"):
         passos.append(_passo("MVA em operação interestadual", f"[(1 + MVA original) × (1 − ALQ inter) ÷ (1 − ALQ intra)] − 1",
                              "informativo", nota=leitura["texto"], fonte=leitura["fonte"]))

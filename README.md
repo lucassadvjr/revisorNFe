@@ -71,8 +71,24 @@ Fontes oficiais (consulta 18/12/2026): [CTE art. 27](https://appasp.economia.go.
 [Anexo XIV](https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_14_MERCADORIAS_SUJEITAS_AO_ADICIONAL_DE_2_POR_CENTO_OPERACOES_INTERNAS.htm),
 [Decreto 9.290/2018](https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_09290.htm)
 e [ADI 7371](https://portal.stf.jus.br/processos/listarProcessos.asp?classe=ADI&numeroProcesso=7371).
-Demais mercadorias, períodos, alíquotas, ST/MVA e DIFAL de GO aguardam ampliação
+Demais mercadorias, períodos, alíquotas e DIFAL de GO aguardam ampliação
 e validação; a contribuição por fruição de benefício do Anexo IX é outra regra.
+
+### Conferência documental da ST por MVA de GO
+
+Recorte GO→GO, CRT 3, CST 10, CFOP 5401/5403, revenda a contribuinte,
+modBCST 4 e emissão de 21/10/2025 até a consulta em 18/12/2026: CEST
+20.064.00, aparelhos e lâminas de barbear (8212.10.20/8212.20.10), margem
+interna de referência de 30%, com NCM e descrição coerentes. Compara a
+margem legal e, separadamente, recompõe a base usando a MVA declarada e
+vProd, frete, seguro, outros e IPI, ao centavo. Exclui redução,
+descontos, desoneração, outras modalidades e menção de regime especial.
+O grau é presumido: o XML não demonstra ausência de preço tabelado/sugerido,
+encargos adicionais nem aplicabilidade integral da norma. Não presume
+incidência, não calcula MVA ajustada para outras UFs e não aplica pauta do
+Apêndice I. Fontes: [Decreto 10.799/2025, Anexo Único, VIII, item 1.0](https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_10799.htm);
+[RCTE, Anexo VIII, arts. 39 e 40, II](https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_08_Substituicao_Tributaria.htm).
+Pendente ampliar por mercadoria, vigência, pauta e acordo.
 
 ### Tolerâncias aritméticas
 
