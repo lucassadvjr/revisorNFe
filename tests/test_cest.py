@@ -249,3 +249,60 @@ def test_linha_que_exige_embalagem_nao_vence_sem_embalagem_no_produto():
     estado, codigos = casar_descricao("Salsicha fictícia", salsicha)
     assert "1707700" in codigos and (estado == "unico" or "1707701" in codigos)
     assert casar_descricao("SALSICHA VIENA LATA 180G", salsicha) == ("unico", ["1707701"])
+
+
+@pytest.fixture(scope="module")
+def catalogo_cest_oficial() -> CatalogoCEST:
+    """Usa o snapshot versionado para testar famílias e embalagens reais do Convênio."""
+    return CatalogoCEST.carregar(Path(__file__).resolve().parents[1] / "cest-confaz.json")
+
+
+@pytest.mark.parametrize(("ncm", "descricao", "esperado"), [
+    ("22030000", "CERV FICTICIA LN 330ML", "0302101"),
+    ("22030000", "CERV FICTICIA LONG NECK 330ML", "0302101"),
+    ("22030000", "CERV FICTICIA LT 350ML", "0302103"),
+    ("22030000", "CERV FICTICIA LATA 350ML", "0302103"),
+    ("22030000", "CERV FICTICIA PET 1L", "0302105"),
+    ("22030000", "CERV FICTICIA GARRAFA ALUMINIO 330ML", "0302102"),
+    ("22021000", "REFRIG FICTICIO LT 350ML", "0301002"),
+    ("22021000", "REFRIG FICTICIO PET 2L", "0301001"),
+    ("09012100", "CAFE FICTICIO CAPSULA 10UN", "1709604"),
+    ("09012100", "CAFE FICTICIO CAPSULAS 10UN", "1709604"),
+])
+def test_embalagens_abreviadas_com_anexo_oficial(
+    catalogo_cest_oficial: CatalogoCEST, ncm: str, descricao: str, esperado: str,
+) -> None:
+    """Abreviações inequívocas devem selecionar a linha correspondente."""
+    linhas = [r for r in catalogo_cest_oficial.buscar(ncm, None) if r.vigencia_em(date(2026, 11, 20)) is True]
+    assert casar_descricao(descricao, linhas) == ("unico", [esperado])
+
+
+@pytest.mark.parametrize(("ncm", "descricao"), [
+    ("22030000", "CERV FICTICIA 1 LT"),
+    ("22030000", "CERV FICTICIA 1L"),
+    ("22030000", "CERV FICTICIA LONG 600ML"),
+    ("22030000", "CERV FICTICIA GARRAFA 600ML"),
+    ("22030000", "CERV FICTICIA LN RETORNAVEL 330ML"),
+    ("22030000", "CERV FICTICIA LN PET 330ML"),
+    ("22021000", "REFRIG FICTICIO 2 LT"),
+    ("22021000", "REFRIG FICTICIO GARRAFA 1L"),
+])
+def test_embalagem_sem_prova_ou_contraditoria_nao_isola_cest(
+    catalogo_cest_oficial: CatalogoCEST, ncm: str, descricao: str,
+) -> None:
+    """Volume, garrafa genérica e embalagens conflitantes não provam uma linha."""
+    linhas = [r for r in catalogo_cest_oficial.buscar(ncm, None) if r.vigencia_em(date(2026, 11, 20)) is True]
+    estado, codigos = casar_descricao(descricao, linhas)
+    assert estado == "familia"
+    assert len(codigos) != 1
+
+
+def test_descricao_long_neck_promove_apenas_cest_descartavel(
+    catalogo_cest_oficial: CatalogoCEST,
+) -> None:
+    """O cruzamento com o CEST declarado não promove a garrafa retornável por engano."""
+    emissao = date(2026, 11, 20)
+    item = Item(1, "CERV FICTICIA LN 330ML", "22030000", "0302101", "00", None, None, "5102")
+    assert conferir_enquadramento_cest(item, catalogo_cest_oficial, emissao)["prova"]["grau"] == "comprovado_norma"
+    retornavel = replace(item, cest="0302100")
+    assert conferir_enquadramento_cest(retornavel, catalogo_cest_oficial, emissao)["prova"]["grau"] == "presumido"
