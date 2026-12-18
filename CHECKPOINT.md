@@ -1051,3 +1051,12 @@ Feito (não repetir):
 
 Pendente para destino GO: alíquotas internas de GO com o adicional de 2% (CTE art. 27 § 5º), ST e MVA de GO (Anexo VIII), DIFAL de GO,
 cBenef SP aplicado à entrada em GO, outras UFs de origem e parâmetros do parecer por IA/RAG específicos de GO.
+
+## CEST — etapa A: abreviações de embalagem com desempate conservador (18/12/2026)
+
+- RED: ce97b74, `tests/test_cest.py`, com 19 casos sintéticos contra o snapshot oficial (emissão 20/11/2026); 8 falharam e 11 passaram antes da mudança.
+- GREEN: `cest.py` expande LN/long neck para vidro descartável somente no contexto de cerveja/refrigerante; LONG isolado e GARRAFA sem material não significam vidro. LT após número é litro, LT independente continua lata. PET, LATA, CERV, REFRIG e cápsula(s) continuam reconhecidos. Também reconhece barril como embalagem.
+- Não isola uma linha só por volume ou garrafa genérica nas famílias de bebida, nem quando LN conflita com PET/lata/alumínio/barril/retornável. NCM, palavras e CEST declarado ainda precisam coincidir; a semântica continua podendo vetar. Fonte das linhas de embalagem: Convênio ICMS 142/2018, Anexo IV (https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18), snapshot de 16/12/2026. As abreviações são convenções heurísticas de cadastro, não texto legal; homologação com contador pendente.
+- Casos novos: 19/19 passaram; testes de CEST e confirmações: 41 passed. Suíte em Python 3.12/Linux: `pytest -v` 3207 passed, 1 skipped (módulo opcional de navegador, Playwright não instalado; sem mudanças de dependência). Golden inalterado. `python main.py --real --xml exemplo.xml`: revisada.
+- Lote loja 1 não disponível neste ambiente: não se estimou a mudança nos 44,9% comprovados, 33,7% presumidos e 21,4% sem conclusão da medição anterior. Pendente executar a comparação nas 651 notas, revisar falsos casamentos e homologar as convenções com o contador.
+- Próxima etapa: B, aviso de indício quando palavras isolarem uma linha diferente do CEST declarado (434 casos no diagnóstico anterior), com veto semântico, novo código estável e TDD. Etapa C (núcleo genérico) continua pendente.

@@ -173,21 +173,36 @@ _ABREVIACOES = {
     "BEB": "BEBIDA", "LTE": "LEITE", "QJO": "QUEIJO", "IOG": "IOGURTE", "DESINF": "DESINFETANTE",
     "AMAC": "AMACIANTE", "DET": "DETERGENTE", "PAP": "PAPEL", "ABS": "ABSORVENTE", "REQ": "REQUEIJAO",
     "MANT": "MANTEIGA", "MARG": "MARGARINA", "ACHOC": "ACHOCOLATADO", "SAB": "SABAO", "LT": "LATA",
-    "LN": "VIDRO", "LONG": "VIDRO", "GARRAFA": "VIDRO", "MAIZENA": "MAISENA", "CRACKER": "CRACKER",
+    "MAIZENA": "MAISENA", "CRACKER": "CRACKER",
 }
 _VAZIAS = {"DE", "DO", "DA", "DOS", "DAS", "E", "OU", "OS", "AS", "O", "A", "PARA", "COM", "SEM", "TIPO", "TIPOS",
            "OUTROS", "OUTRAS", "SIMILARES", "INCLUSIVE", "TODOS", "TODAS", "EM", "NO", "NA", "AO", "AOS", "UM", "UMA",
            "MESMO", "QUE", "SE", "SUAS", "SEUS", "DERIVADOS", "PRODUTOS", "PREPARACOES", "CONTEUDO", "EMBALAGEM",
            "EMBALAGENS", "RECIPIENTE", "RECIPIENTES", "CAPACIDADE", "INFERIOR", "SUPERIOR", "IGUAL", "KG", "ML",
            "LITRO", "LITROS", "G", "L"}
-_EMBALAGENS = {"LATA", "VIDRO", "PET", "ALUMINIO", "RETORNAVEL", "DESCARTAVEL"}
+_EMBALAGENS = {"LATA", "VIDRO", "PET", "ALUMINIO", "RETORNAVEL", "DESCARTAVEL", "BARRIL"}
+_BEBIDAS_COM_FAMILIA = {"CERVEJA", "CERVEJAS", "REFRIGERANTE", "REFRIGERANTES"}
 _UNIDADE = {"KG": ("massa", 1000), "G": ("massa", 1), "GR": ("massa", 1), "L": ("volume", 1000),
             "LT": ("volume", 1000), "LITRO": ("volume", 1000), "LITROS": ("volume", 1000), "ML": ("volume", 1)}
 
 
+def _tem_long_neck(palavras: list[str]) -> bool:
+    return bool(_BEBIDAS_COM_FAMILIA.intersection(palavras)) and (
+        "LN" in palavras or any(a == "LONG" and b == "NECK" for a, b in zip(palavras, palavras[1:]))
+    )
+
+
 def _palavras(texto: str) -> list[str]:
     limpo = unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode().upper()
-    return [_ABREVIACOES.get(p, p) for p in re.findall(r"[A-Z]+", limpo)]
+    # LT após um número é unidade de volume, não "lata"; _quantidade mantém a leitura do volume.
+    limpo = re.sub(r"(?<=\d)\s*LT\b", " ", limpo)
+    palavras = [_ABREVIACOES.get(p, p) for p in re.findall(r"[A-Z]+", limpo)]
+    # Convenção de cadastro, não definição legal: LN/long neck é indício de garrafa de vidro descartável.
+    # Fonte para a distinção das embalagens: Conv. ICMS 142/18, Anexo IV (FONTE_CEST).
+    # Pendente: homologar as abreviações e as apresentações efetivas no lote real com o contador.
+    if _tem_long_neck(palavras):
+        palavras.extend(("VIDRO", "DESCARTAVEL"))
+    return palavras
 
 
 def _raiz(palavra: str) -> str:
@@ -232,8 +247,12 @@ def casar_descricao(descricao: str, candidatos: list["RegistroCEST"]) -> tuple[s
     Família: algum substantivo do início da descrição do anexo aparece no produto. Pontuação: palavras da parte
     positiva somam, as do trecho "exceto" subtraem. Quantidade e embalagem descartam linhas incompatíveis.
     """
-    produto = {_raiz(p) for p in _palavras(descricao) if p not in _VAZIAS}
-    embalagem_produto = {p for p in _palavras(descricao) if p in _EMBALAGENS}
+    palavras = _palavras(descricao)
+    produto = {_raiz(p) for p in palavras if p not in _VAZIAS}
+    embalagem_produto = set(palavras) & _EMBALAGENS
+    if _tem_long_neck(palavras) and embalagem_produto & {"RETORNAVEL", "PET", "LATA", "ALUMINIO", "BARRIL"}:
+        # Sinais contraditórios: não arbitrar a embalagem por uma abreviação.
+        return ("familia", [])
     quantidade = _quantidade(descricao)
     familia = []
     for registro in candidatos:
@@ -254,6 +273,11 @@ def casar_descricao(descricao: str, candidatos: list["RegistroCEST"]) -> tuple[s
         proprias = {_raiz(p) for p in _palavras(positiva) if p not in _VAZIAS and p not in _EMBALAGENS}
         familia.append((pontos, registro.cest, proprias, bool(embalagem_anexo)))
     if familia:
+        # Nas famílias de cerveja/refrigerante, volume ou "garrafa" genérica não identifica material
+        # nem autoriza concluir "outras embalagens" só pela ausência de palavras qualificadoras.
+        codigos_familia = sorted({f[1] for f in familia})
+        if _BEBIDAS_COM_FAMILIA.intersection(palavras) and not embalagem_produto and len(codigos_familia) > 1:
+            return ("familia", codigos_familia)
         comuns = set.intersection(*(f[2] for f in familia))
         alguma_sem_embalagem = not all(f[3] for f in familia)
         # Palavra que distingue a linha das irmãs ("maisena", "grão") e falta no produto tira um ponto; a linha que
