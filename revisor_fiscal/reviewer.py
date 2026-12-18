@@ -136,7 +136,7 @@ def revisar(
         return resultado
     if nota.uf_loja not in UFS_DESTINO_REVISADAS:
         papel = "Emitente da nota de entrada" if nota.emissao_propria else "Destinatário"
-        resultado.mensagem = f"Nota ignorada. {papel} em {nota.uf_loja}, fora do escopo (SP e MG)."
+        resultado.mensagem = f"Nota ignorada. {papel} em {nota.uf_loja}, fora do escopo (SP, MG e GO)."
         return resultado
     if not nota.loja_empresa:
         resultado.mensagem = "Nota ignorada. Destinatário sem CNPJ no XML."
@@ -144,12 +144,21 @@ def revisar(
     modo = nota.modo_analise()
     if modo == "fora_escopo":
         resultado.mensagem = (
-            f"Nota ignorada. Rota {nota.uf_fornecedor}→MG fora do escopo. "
-            "A conferência documental de MG cobre operações internas e compras de SP."
+            f"Nota ignorada. Rota {nota.uf_fornecedor}→{nota.uf_loja} fora do escopo. "
+            f"A conferência documental de {nota.uf_loja} cobre operações internas e compras de SP."
         )
         return resultado
     destino_sp = modo == "real"
-    if not destino_sp:
+    if not destino_sp and nota.uf_loja == "GO":
+        resultado.avisos_cobertura.append(
+            "GO: conferência documental parcial para operações internas e compras SP→GO. Conferidos: cBenef GO "
+            "(IN 1.518/2022-GSE), vICMSDeson (IN 1.563/2023-GSE), aviso de PROTEGE (RCTE Anexo IX, art. 1º §§ 3º e "
+            "3º-A) e alíquota interestadual SP→GO (7%; 4% para importados, RSF 22/1989 e 13/2012). Sem cobertura: "
+            "alíquotas internas de GO e adicional de 2% do PROTEGE (CTE art. 27 § 5º), ST e MVA de GO (RCTE Anexo "
+            "VIII), DIFAL de GO, compatibilidade produto × benefício do Anexo IX e cBenef SP aplicado à entrada em GO. "
+            "Fonte: https://appasp.economia.go.gov.br/legislacao/arquivos/rcte/RCTE.htm"
+        )
+    elif not destino_sp:
         resultado.avisos_cobertura.append(
             "MG: conferência documental parcial para operações internas e compras SP→MG. "
             "Alíquota interestadual geral conferida apenas na rota SP→MG; alíquota interna comparada "

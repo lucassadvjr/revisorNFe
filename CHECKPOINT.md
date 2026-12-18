@@ -1036,3 +1036,18 @@ Pendente:
 - Cerca de 2 das 56 linhas casadas são duvidosas por palavra genérica (ex.: "CHOCOLATE ... CACAU" → barra de cereais contendo cacau).
 - Abreviações que resolveriam famílias: LN = long neck = vidro descartável; LT = lata; PET; cápsula.
 - Os 434 casos em que as palavras apontam outra linha seguem sem alerta.
+
+## Loja em GO habilitada (18/12/2026)
+
+Feito (não repetir):
+1. RED/GREEN em `tests/test_destino_go.py`.
+   - `models.UFS_DESTINO_REVISADAS` passou a incluir GO, e foi criado `ROTAS_DOCUMENTAIS` (MG: SP/MG; GO: SP/GO).
+   - `modo_rota_fiscal` agora devolve conferencia_documental para GO→GO e SP→GO; a rota RJ→GO continua fora_escopo.
+2. `reviewer`: aviso de cobertura "GO:" listando o que é e o que não é conferido. As mensagens de fora do escopo deixaram de ter "MG" fixo.
+3. `icms.conferir_aliquota_interestadual`: SP→GO espera 7%, ou 4% para importados (RSF 22/1989 e 13/2012).
+4. As regras de GO já existentes (cBenef, vICMSDeson, PROTEGE, Anexo IX) valem na rota GO→GO.
+   Os alertas que só fazem sentido em interestadual (Anexo IX interno, fórmula do desonerado) exigem CFOP 6.
+5. README atualizado. pytest: 3188 passed; README de exemplo: revisada.
+
+Pendente para destino GO: alíquotas internas de GO com o adicional de 2% (CTE art. 27 § 5º), ST e MVA de GO (Anexo VIII), DIFAL de GO,
+cBenef SP aplicado à entrada em GO, outras UFs de origem e parâmetros do parecer por IA/RAG específicos de GO.

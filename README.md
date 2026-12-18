@@ -1,6 +1,6 @@
-# Revisor fiscal de NF-e para SP e MG
+# Revisor fiscal de NF-e para SP, MG e GO
 
-Revisa NF-e modelo 55 destinada a empresa em SP. Para destinatários em MG, oferece conferência documental parcial de operações internas e compras de SP para MG; isso não equivale a uma revisão fiscal estadual completa. O painel e o CLI compartilham o motor. O painel acrescenta histórico, conferência manual, consultas cadastrais e parecer por IA.
+Revisa NF-e modelo 55 destinada a empresa em SP. Para destinatários em MG, oferece conferência documental parcial de operações internas e compras de SP para MG; Para destinatários em GO, a conferência documental parcial cobre operações internas e compras de SP para GO (cBenef GO, vICMSDeson, aviso de PROTEGE e alíquota interestadual SP→GO de 7%). Nenhuma das duas equivale a uma revisão fiscal estadual completa. O painel e o CLI compartilham o motor. O painel acrescenta histórico, conferência manual, consultas cadastrais e parecer por IA.
 
 
 ## Início rápido

@@ -325,14 +325,14 @@ def inconsistencias_rota_mg(nota: Nota, item: Item) -> list[str]:
 
 
 def conferir_aliquota_interestadual(nota: Nota, item: Item) -> dict[str, str] | None:
-    """Compara o pICMS nas entradas interestaduais para SP e de SP para MG.
+    """Compara o pICMS nas entradas interestaduais para SP e de SP para MG e GO.
 
-    Referências gerais: RSF 22/1989 (12%) e RSF 13/2012 (4%).
+    Referências gerais: RSF 22/1989 (12%; 7% de SP para N, NE, CO e ES, como SP→GO) e RSF 13/2012 (4%).
     Pendente: exceções por mercadoria, confirmação da FCI e demais UFs com destino a MG.
     """
     destino = nota.uf_destinatario
     origem = nota.uf_emitente
-    if ((destino != "SP" and (origem, destino) != ("SP", "MG"))
+    if ((destino != "SP" and (origem, destino) not in {("SP", "MG"), ("SP", "GO")})
             or origem in (destino, "", "EX") or not item.cfop.startswith("6")
             or item.cst not in {"00", "10", "20", "70", "90"}
             or item.origem not in {"0", "1", "2", "3", "4", "5", "6", "7", "8"}):
@@ -341,7 +341,7 @@ def conferir_aliquota_interestadual(nota: Nota, item: Item) -> dict[str, str] | 
         return None
     if motivos := inconsistencias_rota_mg(nota, item):
         return {"estado": "inconclusivo", "motivo": ". ".join(motivos), "fonte": FONTE}
-    esperada = Decimal(4 if item.origem in ORIGENS_4 else 12)
+    esperada = Decimal(4 if item.origem in ORIGENS_4 else 7 if (origem, destino) == ("SP", "GO") else 12)
     declarada = Decimal(item.aliquota)
     return {"origem": item.origem, "pICMS": item.aliquota, "esperada": f"{esperada:.2f}",
             "fonte": FONTE_ALIQUOTA_IMPORTADOS if esperada == 4 else FONTE_ALIQUOTA_INTERESTADUAL,

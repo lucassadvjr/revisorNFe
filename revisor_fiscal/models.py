@@ -4,14 +4,16 @@ from datetime import date
 from enum import StrEnum
 
 
-UFS_DESTINO_REVISADAS = frozenset({"SP", "MG"})
+UFS_DESTINO_REVISADAS = frozenset({"SP", "MG", "GO"})
+# UF da loja com conferência documental parcial -> origens aceitas (dados locais de cada UF).
+ROTAS_DOCUMENTAIS = {"MG": frozenset({"SP", "MG"}), "GO": frozenset({"SP", "GO"})}
 
 
 def modo_rota_fiscal(origem: str, destino: str) -> str:
     """Classifica a rota pela fronteira fiscal do produto."""
     if destino == "SP":
         return "real"
-    if destino == "MG" and origem in {"SP", "MG"}:
+    if origem in ROTAS_DOCUMENTAIS.get(destino, ()):
         return "conferencia_documental"
     return "fora_escopo"
 
