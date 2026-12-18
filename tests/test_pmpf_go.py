@@ -132,3 +132,13 @@ def test_catalogo_falha_fechado(tmp_path, alteracao):
             linha["fonte"] = "https://example.com"
         caminho.write_text(json.dumps(dados), encoding="utf-8")
     assert carregar_catalogo_pmpf_go(caminho) == ()
+
+
+def test_catalogo_ausente_nao_sugere_cobertura(tmp_path, monkeypatch):
+    from revisor_fiscal import pmpf_go
+
+    monkeypatch.setattr(pmpf_go, "ARQUIVO", tmp_path / "ausente.json")
+    resultado = _revisar()
+    assert CAMPO not in resultado.itens[0]
+    assert not _alertas(resultado)
+    assert any(a["codigo"] == "GO_PMPF_CATALOGO_PENDENTE" for a in resultado.achados)

@@ -1150,3 +1150,4 @@ cBenef SP aplicado à entrada em GO, outras UFs de origem e parâmetros do parec
 ## Loja em GO — etapa E2c: PMPF de bebidas (18/12/2026)
 
 - RED: 58 testes sintéticos em `tests/test_pmpf_go.py`, prova de unidade, GTIN × descrição × NCM × CEST, vigência, comparação de vBCST, código estável, vetos de modalidade, operação, quantidades/embalagens e catálogo inválido. Antes da implementação: 15 falharam e 43 passaram. O objetivo é conferir somente quatro linhas da IN 128/2026-SIF, sem presumir incidência nem estender a outras modalidades.
+- RED complementar: teste de aviso estável ao ficar sem catálogo PMPF (a mensagem genérica de cobertura não basta); falhou antes da implementação do aviso, com os 58 casos iniciais já verdes no trabalho ainda não commitado.
