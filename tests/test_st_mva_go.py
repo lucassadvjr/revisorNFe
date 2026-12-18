@@ -1,6 +1,7 @@
 """Casos sintéticos da primeira linha confirmada da MVA de GO."""
 from dataclasses import replace
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -95,3 +96,124 @@ def test_veto_dados_ou_produto_fora_do_recorte(campos):
     resultado = _revisar(replace(ITEM, **campos))
     assert all(CAMPO not in item for item in resultado.itens)
     assert not _codigos(resultado)
+
+
+LED = replace(ITEM, descricao="LÂMPADA LED 9W FICTÍCIA", cest="0900500", ncm="85395200",
+              mva_st="63.67", base_icms_st="163.67")
+
+
+@pytest.mark.parametrize("descricao", ["LÂMPADA LED 9W", "Lampadas de LED 12 W"])
+def test_led_recorte_oficial(descricao):
+    resultado = _revisar(replace(LED, descricao=descricao))
+    conf = resultado.itens[0][CAMPO]
+    assert conf["mva_referencia"] == "63.67"
+    assert conf["base_calculada"] == "163.67"
+    assert conf["mva_estado"] == conf["base_estado"] == "verificado"
+    assert "IX, item 5.0" in conf["dispositivo_mva"]
+    assert conf["prova"]["grau"] == "presumido"
+    assert not _codigos(resultado)
+
+
+@pytest.mark.parametrize("mva,bc,esperados", [
+    ("30.00", "130.00", {"GO_MVA_REFERENCIA_INDICIO"}),
+    ("63.67", "170.00", {"GO_BASE_MVA_INDICIO"}),
+    ("30.00", "163.67", CODIGOS),
+])
+def test_led_alertas_independentes(mva, bc, esperados):
+    resultado = _revisar(replace(LED, mva_st=mva, base_icms_st=bc))
+    assert _codigos(resultado) == esperados
+
+
+@pytest.mark.parametrize("campos", [
+    {"ncm": "85395100"}, {"cest": "0900100"}, {"cest": None},
+    {"descricao": "LED 9W"}, {"descricao": "LUMINÁRIA LED"},
+    {"descricao": "LÂMPADA LED TIPO FITA"},
+    {"descricao": "LÂMPADA LED NÃO LED"}, {"descricao": "LÂMPADA 9W"},
+    {"modalidade_base_st": "5"}, {"reducao_st": "10.00"}, {"v_desc": "1.00"},
+])
+def test_led_veta_produto_ou_modalidade_ambigua(campos):
+    resultado = _revisar(replace(LED, **campos))
+    assert all(CAMPO not in item for item in resultado.itens)
+    assert not _codigos(resultado)
+
+
+@pytest.mark.parametrize("emissao,coberto", [
+    (date(2025, 10, 20), False), (date(2025, 10, 21), True),
+    (date(2026, 12, 18), True), (date(2026, 12, 19), False),
+])
+def test_led_janela_documentada(emissao, coberto):
+    resultado = _revisar(LED, emissao=emissao)
+    assert (CAMPO in resultado.itens[0]) == coberto
+
+
+@pytest.mark.parametrize("cest,ncm,descricao,mva", [
+    ("2300100", "21050010", "SORVETE FICTÍCIO", "70"),
+    ("2300200", "21069090", "PREPARADO PARA SORVETE EM MÁQUINA", "328"),
+])
+def test_sorvetes_condicao_de_preco_nao_demonstrada(cest, ncm, descricao, mva):
+    # A linha legal deve ficar disponível para pesquisa, mas não gerar
+    # alerta só porque o XML declarou a modalidade 4.
+    from revisor_fiscal.mva_go import referencia_mva_go
+
+    referencia = referencia_mva_go(cest, ncm, GO.emissao)
+    assert referencia is not None
+    assert referencia.mva_interna == Decimal(mva)
+    assert referencia.condicao == "art40_par12_preco_sugerido"
+    resultado = _revisar(replace(ITEM, cest=cest, ncm=ncm, descricao=descricao))
+    assert all(CAMPO not in item for item in resultado.itens)
+    assert not _codigos(resultado)
+
+
+def test_catalogo_referencia_fonte_e_margens_por_data():
+    from revisor_fiscal.mva_go import referencia_mva_go
+
+    linha = referencia_mva_go("0900500", "85395200", date(2026, 12, 18))
+    assert linha is not None
+    assert linha.mva_interna == Decimal("63.67")
+    assert (linha.mva_4, linha.mva_7, linha.mva_12) == (
+        Decimal("93.98"), Decimal("87.92"), Decimal("77.81"))
+    assert linha.inicio == date(2025, 10, 21)
+    assert linha.fim is None
+    assert linha.consultado_em == date(2026, 12, 18)
+    assert linha.fonte.endswith("/D_10799.htm")
+    assert referencia_mva_go("0900500", "85395200", date(2026, 12, 19)) is None
+    assert referencia_mva_go("2300100", "210500", GO.emissao) is None  # NCM de XML tem 8 dígitos.
+
+
+@pytest.mark.parametrize("alteracao", ["ausente", "json_invalido", "margem_nan", "sobreposicao", "condicao_desconhecida"])
+def test_catalogo_danificado_falha_fechado(tmp_path, alteracao):
+    import json
+
+    from revisor_fiscal.mva_go import ARQUIVO, carregar_catalogo_mva_go, referencia_mva_go
+
+    caminho = tmp_path / "catalogo.json"
+    if alteracao == "json_invalido":
+        caminho.write_text("{", encoding="utf-8")
+    elif alteracao != "ausente":
+        dados = json.loads(ARQUIVO.read_text(encoding="utf-8"))
+        linha = dados["itens"][0]
+        if alteracao == "margem_nan":
+            linha["mva_interna"] = "NaN"
+        elif alteracao == "sobreposicao":
+            dados["itens"].append({**linha, "mva_interna": "99"})
+        else:
+            linha["condicao"] = "ignorar"
+        caminho.write_text(json.dumps(dados), encoding="utf-8")
+    assert referencia_mva_go("2006400", "82122010", GO.emissao,
+                            catalogo=carregar_catalogo_mva_go(caminho)) is None
+
+
+def test_aviso_go_informa_cobertura_parcial_e_codigo_estavel():
+    resultado = _revisar(LED)
+    assert any("ST/MVA" in aviso and "recorte" in aviso for aviso in resultado.avisos_cobertura if aviso.startswith("GO:"))
+    assert any(a["codigo"] == "GO_COBERTURA_DOCUMENTAL" for a in resultado.achados)
+
+
+def test_catalogo_ausente_avisa_sem_inventar_margem(tmp_path, monkeypatch):
+    from revisor_fiscal import mva_go
+
+    monkeypatch.setattr(mva_go, "ARQUIVO", tmp_path / "ausente.json")
+    resultado = _revisar(LED)
+    assert CAMPO not in resultado.itens[0]
+    assert not _codigos(resultado)
+    assert any(a["codigo"] == "GO_MVA_CATALOGO_PENDENTE" for a in resultado.achados)
