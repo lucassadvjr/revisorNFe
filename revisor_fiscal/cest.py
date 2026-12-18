@@ -372,6 +372,7 @@ def avaliar_enquadramento_cest(
         "dispensado": ("comprovado_norma", "NCM fora dos anexos no período coberto pelo catálogo"),
         "sem_candidato_compativel": ("presumido", "nenhuma linha candidata casou pelas palavras da descrição"),
     }.get(estado, ("hipotese", "linha candidata sem casamento conclusivo"))
+    candidato_descricao = None
     linhas_do_ncm = {r.cest for r, vigente in registros if vigente is True}
     if estado == "cobertura_insuficiente" and item.cest and item.cest in linhas_do_ncm:
         # CEST declarado é linha vigente do NCM: só o NCM decide quando ele tem uma linha só.
@@ -386,16 +387,30 @@ def avaliar_enquadramento_cest(
             # Pendente: revisar casamentos duvidosos por palavra genérica ("barra", "cacau") na fila de produtos.
             linhas = [r for r, vigente in registros
                       if vigente is True and not r.anexo_derivado and r.anexo != ANEXO_NAO_IDENTIFICADO]
-            if casar_descricao(item.descricao, linhas) == ("unico", [item.cest]):
+            estado_palavras, codigos_palavras = casar_descricao(item.descricao, linhas)
+            if estado_palavras == "unico":
+                codigo_palavras = codigos_palavras[0]
                 proxima = semantica.escolher(item.descricao, [r.descricao for r in linhas]) if semantica else None
                 linha_semantica = {r.cest for r in linhas if r.descricao == proxima[0]} if proxima else None
-                if linha_semantica is None:
-                    grau, base = "comprovado_norma", (
-                        f"NCM, palavras da descrição e CEST declarado pelo fornecedor concordam na linha {item.cest}")
-                elif linha_semantica == {item.cest}:
-                    grau, base = "comprovado_norma", (
-                        f"NCM, palavras da descrição e similaridade semântica ({proxima[1]:.2f}) concordam no CEST "
-                        f"declarado {item.cest}")
+                if linha_semantica is None or linha_semantica == {codigo_palavras}:
+                    if codigo_palavras == item.cest:
+                        if proxima is None:
+                            grau, base = "comprovado_norma", (
+                                f"NCM, palavras da descrição e CEST declarado pelo fornecedor concordam na linha {item.cest}")
+                        else:
+                            grau, base = "comprovado_norma", (
+                                f"NCM, palavras da descrição e similaridade semântica ({proxima[1]:.2f}) concordam no CEST "
+                                f"declarado {item.cest}")
+                    elif catalogo.cobre_emissao(emissao) and any(r.cest == item.cest for r in linhas):
+                        # Convênio ICMS 142/18, cláusula 7ª: NCM e descrição do anexo devem corresponder.
+                        # Palavras sugerem outra linha, mas não provam erro nem permitem trocar o CEST ou concluir ST.
+                        # Pendente: homologar amostras de divergências com o contador (especialmente núcleos genéricos).
+                        candidato_descricao = codigo_palavras
+                        estado = "a_verificar"
+                        resumo = (f"CEST {item.cest}: indício de divergência pela descrição. "
+                                  f"As palavras sugerem o CEST {codigo_palavras} para o NCM informado. "
+                                  "Confirme a ficha do produto e a descrição legal antes de decidir.")
+                        base = f"As palavras sugerem CEST {codigo_palavras}, diferente do declarado; conferência pendente"
     return {
         "prova": prova(grau, base),
         "estado": estado, "resumo": resumo, "declarado": item.cest, "esperado": esperado,
@@ -403,6 +418,7 @@ def avaliar_enquadramento_cest(
         "snapshot_sha256": catalogo.snapshot_sha256 if catalogo else None,
         "indicio_st_xml": indicio_st_xml, "estado_icms_st": "inconclusivo",
         "candidatos": _agrupar_candidatos(registros, item),
+        **({"candidato_descricao": candidato_descricao} if candidato_descricao is not None else {}),
     }
 
 

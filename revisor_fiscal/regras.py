@@ -237,6 +237,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("CEST_AUSENTE_ST", "NCM_CEST", r"^CEST ausente em item com ST"),
     _p("CEST_SEM_CANDIDATOS_LOCAL", "NCM_CEST", r"^Nenhum candidato CEST localizado no snapshot local"),
     _p("CEST_SEM_CORRESPONDENCIA", "NCM_CEST", r"^(O NCM não coincide com as linhas|CEST ausente do recorte|CEST \d+ (?:ausente do recorte|sem correspondência vigente))"),
+    _p("CEST_DESCRICAO_INDICIO", "NCM_CEST", r"^CEST \d{7}: indício de divergência pela descrição"),
     _p("CEST_SNAPSHOT_PENDENTE", "NCM_CEST", r"^Snapshot CEST:"),
     _p("CEST_SNAPSHOT_AUSENTE", "NCM_CEST", r"^Snapshot CEST ausente"),
     _p("CRT_INCOMPATIVEL", "REGIME", r"^CRT \S+ incompatível com o regime"),

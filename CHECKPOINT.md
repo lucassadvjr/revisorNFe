@@ -1060,3 +1060,14 @@ cBenef SP aplicado à entrada em GO, outras UFs de origem e parâmetros do parec
 - Casos novos: 19/19 passaram; testes de CEST e confirmações: 41 passed. Suíte em Python 3.12/Linux: `pytest -v` 3207 passed, 1 skipped (módulo opcional de navegador, Playwright não instalado; sem mudanças de dependência). Golden inalterado. `python main.py --real --xml exemplo.xml`: revisada.
 - Lote loja 1 não disponível neste ambiente: não se estimou a mudança nos 44,9% comprovados, 33,7% presumidos e 21,4% sem conclusão da medição anterior. Pendente executar a comparação nas 651 notas, revisar falsos casamentos e homologar as convenções com o contador.
 - Próxima etapa: B, aviso de indício quando palavras isolarem uma linha diferente do CEST declarado (434 casos no diagnóstico anterior), com veto semântico, novo código estável e TDD. Etapa C (núcleo genérico) continua pendente.
+
+## CEST — etapa B: indício de divergência por descrição (18/12/2026)
+
+- RED: 108f540, `tests/test_cest.py`: 16 casos novos; antes da implementação, 4 falharam e 12 passaram.
+- GREEN: `cest.avaliar_enquadramento_cest` identifica uma única linha diferente do CEST declarado quando ambas pertencem ao NCM e estão vigentes e identificadas no snapshot de cobertura histórica atestada. A semântica, quando escolhe outra linha, veta o indício; sinal ausente ou inconclusivo não veta.
+- `validators.alertas_cest` emite um único alerta `CEST_DESCRICAO_INDICIO` (regra NCM_CEST, classe indício de irregularidade jurídica), diagnóstico `a_verificar`, `candidato_descricao` separado de `esperado` (nulo), grau presumido. Não troca o CEST declarado, não determina ICMS-ST e não classifica irregularidade comprovada.
+- Fonte: Convênio ICMS 142/2018, cláusula 7ª e anexos (https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18), snapshot local consultado em 16/12/2026. Pendente homologar a heurística com contador e revisar os núcleos genéricos (etapa C). Conflitos com outras evidências, inclusive pauta, permanecem para conferência.
+- Proteções: não duplica alerta de CEST omisso, incompatível ou divergência literal; família ambígua, embalagem contraditória, código igual, catálogo incompleto ou emissão fora da cobertura não geram este indício.
+- 16/16 casos novos verdes; suíte focal 70 passed; `pytest -v`: 3223 passed, 1 skipped (Playwright opcional indisponível em Linux). Golden inalterado; `python main.py --real --xml exemplo.xml`: revisada. Sem dependências novas.
+- Lote real não disponibilizado neste ambiente: os 434 casos do diagnóstico anterior são candidatos, não quantidade medida de novos alertas. O impacto em comprovados/presumidos/sem conclusão fica pendente. Não habilitar correção automática de CEST nem promover hipóteses com base no alerta.
+- Próxima etapa: C (casamentos duvidosos por núcleo genérico, por exemplo chocolate com 40% de cacau × barra de cereais contendo cacau).
