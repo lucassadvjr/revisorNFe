@@ -1016,3 +1016,23 @@ Candidatos para revisão humana (não importados):
 - **Anexo XIX:** 6 linhas ad rem confirmadas; combustível fora do foco atual.
 - **Crédito outorgado:** 226 códigos de ajuste da EFD-GO (tabela 5.1.1 v74). Não há campo na NF-e, então não dá para conferir pela nota.
 - **PROTEGE:** não há indicador na NF-e, o que confirma que a regra deve ficar só como aviso.
+
+## Casamento interno do CEST (18/12/2026)
+
+Diagnóstico no lote 1 (não repetir):
+- O consenso por GTIN entre fornecedores diferentes resolve só 3 itens: cada produto vem de um fornecedor.
+- Propagar a prova entre ocorrências do mesmo produto não muda nada: o grau já é sempre o mesmo por produto.
+- Entre os itens "CEST declarado entre N linhas; descrição não conferida": em 359 as palavras isolam justamente o CEST declarado;
+  em 434 apontam outra linha; em 733 nenhuma linha casa; os demais caem em família.
+
+Feito:
+1. RED/GREEN em `tests/test_confirmacoes.py` e `revisor_fiscal/cest.py`.
+   Quando o NCM restringe, as palavras isolam uma linha e ela é o CEST declarado, a prova passa a comprovado_norma.
+   A semântica deixou de ser exigida e virou veto: se apontar outra linha, a prova continua presumida.
+2. Lote 1: 358 provas de CEST promovidas. Itens comprovados: 41,2% → 44,9% (+209); presumidos: 37,4% → 33,7%; sem conclusão: 21,4%, sem mudança.
+3. pytest: 3182 passed; golden inalterado; README: revisada.
+
+Pendente:
+- Cerca de 2 das 56 linhas casadas são duvidosas por palavra genérica (ex.: "CHOCOLATE ... CACAU" → barra de cereais contendo cacau).
+- Abreviações que resolveriam famílias: LN = long neck = vidro descartável; LT = lata; PET; cápsula.
+- Os 434 casos em que as palavras apontam outra linha seguem sem alerta.

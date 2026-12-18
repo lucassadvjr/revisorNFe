@@ -354,18 +354,24 @@ def avaliar_enquadramento_cest(
         grau, base = (("comprovado_norma", "CEST declarado é a única linha vigente do NCM no anexo")
                       if len(linhas_do_ncm) == 1 else
                       ("presumido", f"CEST declarado entre as {len(linhas_do_ncm)} linhas do NCM; descrição não conferida"))
-        if grau == "presumido" and semantica is not None and fonte_adequada:
-            # Cruzamento de sinais: NCM, palavras da descrição e similaridade semântica apontam a mesma linha que o
-            # fornecedor declarou. Palavra ou semântica isoladas continuam presumidas (a semântica erra ~1 em 4).
+        if grau == "presumido" and fonte_adequada:
+            # Casamento interno de sinais independentes: o NCM restringe as linhas, as palavras da descrição isolam
+            # uma única linha e ela é a que o fornecedor declarou. A similaridade semântica, quando há, só veta
+            # (aponta outra linha); sozinha nunca conclui (erra ~1 em 4 no lote calibrado).
+            # Fonte: critério interno de revisão (18/12/2026), sobre os anexos do Convênio ICMS 142/2018.
+            # Pendente: revisar casamentos duvidosos por palavra genérica ("barra", "cacau") na fila de produtos.
             linhas = [r for r, vigente in registros
                       if vigente is True and not r.anexo_derivado and r.anexo != ANEXO_NAO_IDENTIFICADO]
-            palavras = casar_descricao(item.descricao, linhas)
-            proxima = semantica.escolher(item.descricao, [r.descricao for r in linhas])
-            if (palavras == ("unico", [item.cest]) and proxima is not None
-                    and {r.cest for r in linhas if r.descricao == proxima[0]} == {item.cest}):
-                grau, base = "comprovado_norma", (
-                    f"NCM, palavras da descrição e similaridade semântica ({proxima[1]:.2f}) concordam no CEST "
-                    f"declarado {item.cest}")
+            if casar_descricao(item.descricao, linhas) == ("unico", [item.cest]):
+                proxima = semantica.escolher(item.descricao, [r.descricao for r in linhas]) if semantica else None
+                linha_semantica = {r.cest for r in linhas if r.descricao == proxima[0]} if proxima else None
+                if linha_semantica is None:
+                    grau, base = "comprovado_norma", (
+                        f"NCM, palavras da descrição e CEST declarado pelo fornecedor concordam na linha {item.cest}")
+                elif linha_semantica == {item.cest}:
+                    grau, base = "comprovado_norma", (
+                        f"NCM, palavras da descrição e similaridade semântica ({proxima[1]:.2f}) concordam no CEST "
+                        f"declarado {item.cest}")
     return {
         "prova": prova(grau, base),
         "estado": estado, "resumo": resumo, "declarado": item.cest, "esperado": esperado,
