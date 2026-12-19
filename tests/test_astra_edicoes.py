@@ -37,3 +37,10 @@ def test_gabaritos_obrigacao_e_tabela():
     assert dados["H-01"]["esperado"] == "GO-DECRETO-10226-2023-art1-2"
     assert dados["GO-03"]["esperado"] == "GO-IN-1518-2022-art2"
     assert "produz efeitos" in dados["GO-03"]["pergunta"]
+
+
+def test_art288_redacao_2026_so_vale_desde_julho():
+    """A02: redação do art. 288 dada pelo Decreto 70.498/2026, efeitos a partir de 01/07/2026."""
+    itens = {t.codigo: t for t in ler_corpus(Path(__file__).resolve().parents[1] / "corpus" / "ricms-sp")}
+    art = itens["RICMS-SP-art288"]
+    assert art.inicio == "2026-07-01" and "banca de jornal" in art.texto

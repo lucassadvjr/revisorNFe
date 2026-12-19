@@ -1,17 +1,23 @@
 {
- "prefixo": "RICMS-SP",
- "titulo": "RICMS/SP, Livro II (ST, suspensão, diferimento e pagamento antecipado)",
- "url": "https://www.legisweb.com.br/legislacao/?id=166958",
- "inicio": "2000-12-01",
- "fim": null,
- "uf_destinatario": "SP",
- "regra": null,
- "recortes": {
-  "391": {
-   "inicio": "2026-06-03",
-   "consultado_em": "2026-12-19",
-   "url": "https://legislacao.fazenda.sp.gov.br/Paginas/art391.aspx",
-   "cortar_antes": "(Revogado pelo Decreto Nº 63886"
+  "prefixo": "RICMS-SP",
+  "titulo": "RICMS/SP, Livro II (ST, suspensão, diferimento e pagamento antecipado)",
+  "url": "https://www.legisweb.com.br/legislacao/?id=166958",
+  "inicio": "2000-12-01",
+  "fim": null,
+  "uf_destinatario": "SP",
+  "regra": null,
+  "recortes": {
+    "391": {
+      "inicio": "2026-06-03",
+      "consultado_em": "2026-12-19",
+      "url": "https://legislacao.fazenda.sp.gov.br/Paginas/art391.aspx",
+      "cortar_antes": "(Revogado pelo Decreto Nº 63886"
+    },
+    "288": {
+      "inicio": "2026-07-01",
+      "consultado_em": "2026-12-19",
+      "_fonte": "Redação do artigo dada pelo Decreto 70.498/2026, efeitos a partir de 01/07/2026 (nota no próprio texto do corpus).",
+      "_pendente": "Redação anterior a 01/07/2026 não incluída: SEFAZ-SP inacessível na consulta de 19/12/2026."
+    }
   }
- }
 }

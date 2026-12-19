@@ -1562,3 +1562,8 @@ Feito (RED/GREEN):
 - pesquisa_ia: mantida a versão da main (A03 com citação por dispositivo, excerto e vigência ≤ emissão, mais forte que o filtro A34 da astra). Portado o A33: contexto da operação sem presumir SP e trava de UF alheia. Índice duplicado continua erro (ValueError).
 - cbenef_go: mantido `_obrigatoriedade` da main (mesma função do Decreto 10.226/2023 da astra).
 - base-legal-cbenef-sp.json registrado no manifesto (tools/fontes.py).
+
+## A02 — art. 288 RICMS/SP por data (19/12/2026)
+- Recorte do art. 288 (Livro II) com início em 01/07/2026: a redação do corpus foi dada pelo Decreto 70.498/2026 com efeitos a partir dessa data. Antes, o trecho valia desde 2000 por herança do arquivo.
+- RED 1, GREEN; suíte 3961 passaram, 18 ignorados; CLI exemplo revisada. Lote não medido (só corpus do RAG, fora do motor).
+- Pendente: redação anterior do art. 288 (SEFAZ-SP fora do ar na consulta); outros artigos com redação de 2025–2026 (Livro I 79, 124, 212-O; Livro II 278, 350, 395-R; Anexos I, II e III); reindexação só com autorização.
