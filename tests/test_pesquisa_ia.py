@@ -27,31 +27,42 @@ def _resultado() -> dict:
 
 @pytest.fixture(scope="module")
 def resultado() -> dict:
-    return _resultado()
+    return dict(_resultado(), emissao="2026-11-27")  # o painel acrescenta a emissão; o JSON do main.py não traz
+
+
+# Página fictícia de legislação paulista: os dois itens do exemplo têm NCM 1601 (A03 exige o vínculo com o item).
+PAGINA = "https://legislacao.fazenda.sp.gov.br/Paginas/conv-142-18-anexo-xvii.aspx"
+CITACAO = {"url": PAGINA, "dispositivo": "Convênio ICMS 142/2018, Anexo XVII, item 2.0",
+           "excerto": "Item 2.0 - Embutidos, salsichas e produtos semelhantes, de carne, da posição 1601 da NCM.",
+           "vigencia": "2019-01-01"}
 
 
 class IA:
     provedor, modelo = "ollama", "falso"
 
-    def __init__(self, decisao="divergente", evidencias=("xml", "motor"), justificativa="Conflito entre CFOP e CST.") -> None:
-        self.args = (decisao, list(evidencias), justificativa)
+    def __init__(self, decisao="divergente", evidencias=("xml", "motor"), justificativa="Conflito entre CFOP e CST.",
+                 citacoes=(CITACAO,)) -> None:
+        self.args = (decisao, list(evidencias), justificativa, list(citacoes))
         self.chamadas = 0
 
     def completar(self, sistema: str, usuario: str, esquema: dict) -> str:
         self.chamadas += 1
-        decisao, evidencias, justificativa = self.args
+        decisao, evidencias, justificativa, citacoes = self.args
         n = len(json.loads(usuario)["alertas"])
         return json.dumps({"decisoes": [{"indice": i, "decisao": decisao, "justificativa": justificativa,
-                                         "evidencias": evidencias, "dado_faltante": "Nota fiscal de compra"} for i in range(n)]})
+                                         "evidencias": evidencias, "citacoes": citacoes,
+                                         "dado_faltante": "Nota fiscal de compra"} for i in range(n)]})
 
 
 class IAComBusca(IA):
+    """Provedor com busca: devolve a página citada, a página inicial do site e um blog fora do .gov.br."""
+
+    def __init__(self, decisao="correto", evidencias=("web", "xml"), justificativa="Tabela oficial confirma.", **kw) -> None:
+        super().__init__(decisao, evidencias, justificativa, **kw)
+
     def pesquisar_estruturado(self, sistema, usuario, esquema):
-        self.chamadas += 1
-        n = len(json.loads(usuario)["alertas"])
-        corpo = json.dumps({"decisoes": [{"indice": i, "decisao": "correto", "justificativa": "Tabela oficial confirma.",
-                                          "evidencias": ["web"], "dado_faltante": ""} for i in range(n)]})
-        return corpo, [{"url": "https://legislacao.fazenda.sp.gov.br"}, {"url": "https://blog-qualquer.com.br"}]
+        corpo = self.completar(sistema, usuario, esquema)
+        return corpo, [{"url": PAGINA}, {"url": "https://legislacao.fazenda.sp.gov.br"}, {"url": "https://blog-qualquer.com.br"}]
 
 
 def _pendentes(resultado: dict) -> list[str]:
@@ -71,29 +82,33 @@ def test_so_alertas_de_enquadramento_vao_para_a_ia(resultado) -> None:
 def test_sem_busca_a_ia_nao_declara_correto(resultado) -> None:
     saida = pesquisa_ia.pesquisar(IA("correto", ["fonte", "xml"]), resultado, _pendentes(resultado))
     assert not saida["decididas"] and saida["inconclusivas"]
-    assert all("página oficial" in i["dado_faltante"] for i in saida["inconclusivas"])
+    assert all("busca oficial" in i["dado_faltante"] for i in saida["inconclusivas"])
 
 
 def test_divergente_exige_evidencia_valida(resultado) -> None:
-    ok = pesquisa_ia.pesquisar(IA("divergente", ["xml", "motor"]), resultado, _pendentes(resultado))
+    ok = pesquisa_ia.pesquisar(IAComBusca("divergente", ["xml", "motor"]), resultado, _pendentes(resultado))
     assert ok["decididas"] and all(d["resposta"].startswith("Pesquisa da IA:") for d in ok["decididas"])
-    inventada = pesquisa_ia.pesquisar(IA("divergente", ["site-x"]), resultado, _pendentes(resultado))
-    assert not inventada["decididas"] and all("evidência válida" in i["dado_faltante"] for i in inventada["inconclusivas"])
+    # Sem busca não há página oficial para citar; sem o id "xml" a divergência não se apoia na nota.
+    sem_busca = pesquisa_ia.pesquisar(IA("divergente", ["xml", "motor"]), resultado, _pendentes(resultado))
+    assert not sem_busca["decididas"] and all("citação válida" in i["dado_faltante"] for i in sem_busca["inconclusivas"])
+    sem_xml = pesquisa_ia.pesquisar(IAComBusca("divergente", ["motor", "site-x"]), resultado, _pendentes(resultado))
+    assert not sem_xml["decididas"] and all("XML" in i["dado_faltante"] for i in sem_xml["inconclusivas"])
 
 
 def test_com_busca_so_dominio_gov_br_vale_e_erro_do_motor_vira_conflito(resultado) -> None:
     saida = pesquisa_ia.pesquisar(IAComBusca(), resultado, _pendentes(resultado))
     assert saida["usou_busca_web"]
     severidade = {a["mensagem"]: a["severidade"] for a in resultado["achados"]}
+    assert saida["decididas"]
     for d in saida["decididas"]:
         assert severidade[d["alerta"]] != "erro"
-        assert d["fontes"] == ["https://legislacao.fazenda.sp.gov.br"]  # o blog .com.br ficou de fora
+        assert d["fontes"] == [PAGINA]  # só a página citada e validada; a página inicial e o blog ficam de fora
     erros = [i for i in saida["inconclusivas"] if severidade[i["alerta"]] == "erro"]
     assert all(i.get("conflito") and "Conflito" in i["dado_faltante"] for i in erros)
 
 
 def test_gemini_valida_url_final_e_nao_confia_no_titulo(resultado, monkeypatch) -> None:
-    alerta = next(a for a in resultado["alertas"] if pesquisa_ia.pesquisavel(a))
+    alerta = next(a for a in resultado["alertas"] if "CEST não informado" in a)
     intermediario = "https://vertexaisearch.cloud.google.com/grounding-api-redirect/teste"
     oficial = "https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18"
 
@@ -111,7 +126,8 @@ def test_gemini_valida_url_final_e_nao_confia_no_titulo(resultado, monkeypatch) 
 
         def read(self, limite):
             bruto = json.dumps({"decisoes": [{"indice": 0, "decisao": "correto",
-                                "justificativa": "Fonte encontrada.", "evidencias": ["web"]}]})
+                                "justificativa": "Fonte encontrada.", "evidencias": ["web"],
+                                "citacoes": [dict(CITACAO, url=oficial)]}]})
             return json.dumps({"candidates": [{
                 "finishReason": "STOP", "content": {"parts": [{"text": bruto}]},
                 "groundingMetadata": {"groundingChunks": [
@@ -247,7 +263,7 @@ def test_rota_grava_decisao_da_ia_sem_tocar_na_memoria_nem_em_decisao_humana(ser
     revisao = _revisar(cliente)
     identificador = revisao["id_historico"]
     assert _pesquisar(cliente, identificador)[0] == 409  # sem IA configurada
-    configuracao.analisador = IA("divergente", ["xml", "motor"])
+    configuracao.analisador = IAComBusca("divergente", ["xml", "motor"])
     # Uma decisão humana prévia precisa sobreviver.
     humano = next(a for a in revisao["alertas"] if "CFOP 5405" in a)
     historico.conferir(identificador, [humano], True, "correto", "Conferi a nota.")
@@ -318,7 +334,7 @@ def test_revisar_com_ia_ja_decide_pendencias_antes_do_parecer(servidor, monkeypa
     import painel
     _ligar_decisao_da_ia(monkeypatch, True)
     cliente, configuracao, historico = servidor
-    configuracao.analisador = IA("divergente", ["xml", "motor"])
+    configuracao.analisador = IAComBusca("divergente", ["xml", "motor"])
     vistos = {}
 
     def parecer_falso(dados, analisador, salvar, **_):
@@ -352,10 +368,15 @@ def test_falha_da_ia_na_analise_nao_impede_o_parecer(servidor, monkeypatch) -> N
 
 
 def test_correto_contra_erro_do_motor_vira_conflito_sem_gravar() -> None:
-    lote = [{"alerta": "Item 1: cBenef inválido", "severidade": "erro",
+    pagina = "https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cbenef.aspx"
+    lote = [{"alerta": "Item 1: cBenef inválido", "severidade": "erro", "codigo": "CBENEF_INVALIDO", "regra": "CBENEF",
+             "emissao": "2026-11-27", "ancoras": {"ncm": "1601", "cest": "", "cbenef": "SP020030"},
              "evidencias": [{"id": "motor", "texto": "x"}, {"id": "xml", "texto": "{}"}]}]
+    citacao = {"url": pagina, "dispositivo": "Tabela cBenef SP, item SP020030",
+               "excerto": "SP020030 - Redução de base de cálculo prevista no art. 3º do Anexo II do RICMS/SP.",
+               "vigencia": "2019-04-01"}
     bruto = json.dumps({"decisoes": [{"indice": 0, "decisao": "correto", "justificativa": "Consta na tabela.",
-                                      "evidencias": ["web"], "dado_faltante": ""}]})
-    [saida] = pesquisa_ia.validar(lote, bruto, [{"url": "https://portal.fazenda.sp.gov.br"}])
+                                      "evidencias": ["web"], "citacoes": [citacao], "dado_faltante": ""}]})
+    [saida] = pesquisa_ia.validar(lote, bruto, [{"url": pagina}])
     assert saida["decisao"] == "inconclusivo" and saida["conflito"]
     assert "Consta na tabela." in saida["dado_faltante"] and "portal.fazenda.sp.gov.br" in saida["dado_faltante"]

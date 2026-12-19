@@ -178,8 +178,12 @@ class _GeminiFalso:
         import json
         self.pedidos.append(json.loads(usuario))
         n = len(self.pedidos[-1]["alertas"])
+        citacao = {"url": self.paginas[0], "dispositivo": "MOC da NF-e, Anexo I, item N27d (NT 2016.002)",
+                   "excerto": "vICMSSTRet: valor do ICMS-ST retido = vBCSTRet × pST − vICMSSubstituto.",
+                   "vigencia": "2016-10-01"}
         return json.dumps({"decisoes": [{"indice": i, "decisao": self.decisao, "justificativa": "Norma oficial consultada.",
-                                         "evidencias": ["web", "xml"], "dado_faltante": ""} for i in range(n)]}), \
+                                         "evidencias": ["web", "xml"], "citacoes": [citacao], "dado_faltante": ""}
+                                        for i in range(n)]}), \
             [{"url": url} for url in self.paginas]
 
     def completar(self, *args):
@@ -190,7 +194,8 @@ def _dados_divergentes():
     nota = _xml("cst_60.xml", "<vICMS>18.00</vICMS></ICMS60>",
                 "<vBCSTRet>120.00</vBCSTRet><pST>20.00</pST><vICMSSubstituto>12.00</vICMSSubstituto>"
                 "<vICMSSTRet>24.00</vICMSSTRet></ICMS60>")
-    return revisar(nota, Regime.NORMAL, Regime.LUCRO_REAL, hoje=HOJE).para_saida(nota)
+    # O painel acrescenta a data de emissão aos dados antes da pesquisa (A03 confere a vigência da norma citada).
+    return dict(revisar(nota, Regime.NORMAL, Regime.LUCRO_REAL, hoje=HOJE).para_saida(nota), emissao=nota.emissao.isoformat())
 
 
 def test_gemini_recebe_o_criterio_legal_e_os_campos_da_conta():

@@ -4,21 +4,29 @@ e para confirmar o critério legal das contas de crédito do Simples e de ST ret
 Fonte e limites:
 - A IA só vê um pacote montado pelo motor: os campos do item no XML, o achado (regra, fonte oficial, vigência) e,
   se o provedor tiver busca (Gemini), páginas de domínios ``.gov.br`` devolvidas pela própria busca.
-- Cada decisão cita ids de evidência do pacote. "correto" exige página oficial achada pela busca (só Gemini); "divergente" exige evidência;
-  sem isso a resposta vira "inconclusivo" com o dado que falta. A IA não decide, por exemplo, o regime do destinatário.
+- Cada decisão "correto" ou "divergente" exige ao menos uma citação válida (A03, 19/12/2026). Cada citação é conferida
+  sozinha: URL devolvida pela própria busca, de domínio .gov.br e com caminho (a página inicial não é dispositivo);
+  norma pertinente à regra do alerta (``pesquisa_web.pertinente``); dispositivo (art., §, inciso, anexo, cláusula, item);
+  excerto de 40 caracteres ou mais, que não seja cópia do alerta; vigência em data ISO até a emissão da nota; e, fora das
+  perguntas de critério, NCM (4 primeiros dígitos), CEST ou cBenef do próprio item no excerto ou no dispositivo.
+  "divergente" exige ainda citar o id "xml". Sem isso a resposta vira "inconclusivo" com o motivo.
+  Só as URLs das citações válidas aparecem como fontes. A IA não decide, por exemplo, o regime do destinatário.
 - Erro registrado pelo motor (severidade "erro") nunca vira "correto" por pesquisa da IA: vira conflito para a pessoa.
 - Desde 05/12/2026 a pesquisa roda sozinha antes de cada parecer (painel ``_analise_ia``); o botão só repete.
 - A decisão fica marcada como da IA, pode ser reaberta e não alimenta a memória de decisões entre notas.
-- Busca na web: a ligação entre a página e a afirmação é por lote, não por frase. Isso é uma limitação conhecida.
-Trabalho pendente: validar a busca do Gemini com chave real (os testes usam respostas simuladas).
+Limitações (trabalho pendente): o excerto não é conferido contra o texto da página (não há download dela); a vigência
+declarada pela IA não é conferida contra o histórico de redação da norma; o vínculo com o item é só por código (NCM,
+CEST, cBenef), não por descrição. Validar a busca do Gemini com chave real (os testes usam respostas simuladas).
 """
 from __future__ import annotations
 
 import json
 import re
+from datetime import date
 from urllib.parse import urlparse
 
 from .llm_analyzer import FalhaTemporaria, ParecerIndisponivel
+from .pesquisa_web import pertinente
 from .regras import categoria_de, codigo_de, separar_item
 
 CATEGORIAS_PESQUISAVEIS = frozenset({"art39", "cest", "cbenef", "st_entrada"})
@@ -92,6 +100,13 @@ def pesquisavel(alerta: str) -> bool:
     return codigo in CODIGOS_PESQUISAVEIS or categoria_de(codigo) in CATEGORIAS_PESQUISAVEIS
 
 
+def _ancoras(item: dict) -> dict:
+    """Códigos do item que uma citação precisa mencionar para valer para ele."""
+    digitos = {c: re.sub(r"\D", "", str(item.get(c) or "")) for c in ("ncm", "cest")}
+    return {"ncm": digitos["ncm"][:4] if len(digitos["ncm"]) >= 4 else "", "cest": digitos["cest"],
+            "cbenef": str(item.get("cbenef") or "").strip().upper()}
+
+
 def montar_pacote(resultado: dict, pendentes: list[str]) -> tuple[list[dict], list[str]]:
     """Devolve (alertas com evidências, alertas que continuam com a pessoa)."""
     itens = {i.get("numero"): i for i in resultado.get("itens", []) if isinstance(i, dict)}
@@ -115,7 +130,8 @@ def montar_pacote(resultado: dict, pendentes: list[str]) -> tuple[list[dict], li
             evidencias.append({"id": "xml", "tipo": "xml", "texto": json.dumps(
                 {c: item.get(c) for c in campos if item.get(c) not in (None, "", {})}, ensure_ascii=False)})
         pacote.append({"alerta": alerta, "codigo": achado["codigo"], "severidade": achado.get("severidade"),
-                       "item": numero, "pergunta": criterio[0] if criterio else (achado.get("orientacao") or {}).get("pergunta"),
+                       "regra": achado.get("regra"), "emissao": resultado.get("emissao"),
+                       "ancoras": _ancoras(item) if item else {}, "item": numero, "pergunta": criterio[0] if criterio else (achado.get("orientacao") or {}).get("pergunta"),
                        "evidencias": evidencias})
     return pacote, fora
 
@@ -124,11 +140,16 @@ ESQUEMA = {
     "type": "object", "additionalProperties": False, "required": ["decisoes"],
     "properties": {"decisoes": {"type": "array", "items": {
         "type": "object", "additionalProperties": False,
-        "required": ["indice", "decisao", "justificativa", "evidencias", "dado_faltante"],
+        "required": ["indice", "decisao", "justificativa", "evidencias", "citacoes", "dado_faltante"],
         "properties": {"indice": {"type": "integer"},
                        "decisao": {"type": "string", "enum": ["correto", "divergente", "inconclusivo"]},
                        "justificativa": {"type": "string"},
                        "evidencias": {"type": "array", "items": {"type": "string"}},
+                       "citacoes": {"type": "array", "items": {
+                           "type": "object", "additionalProperties": False,
+                           "required": ["url", "dispositivo", "excerto", "vigencia"],
+                           "properties": {"url": {"type": "string"}, "dispositivo": {"type": "string"},
+                                          "excerto": {"type": "string"}, "vigencia": {"type": "string"}}}},
                        "dado_faltante": {"type": "string"}}}}},
 }
 INSTRUCOES = (
@@ -137,9 +158,13 @@ INSTRUCOES = (
     "Para cada alerta (campo indice) decida: correto (o tratamento declarado no XML se sustenta), divergente (o XML "
     "contraria a regra) ou inconclusivo. Use SOMENTE as evidências do alerta e, se houver, páginas oficiais .gov.br "
     "encontradas na busca (id 'web'). Não use memória própria para afirmar lei, alíquota, CEST ou código de benefício. "
-    "Decisão correto exige citar o id 'web' (páginas oficiais da busca); divergente exige citar ao menos uma "
-    "evidência. Para concluir CEST como correto ou divergente, cite a fonte oficial da busca. Cite em 'evidencias' os ids usados. Sem base suficiente, responda inconclusivo e diga em dado_faltante "
-    "qual documento ou dado decidiria. Escreva em português do Brasil, justificativa de até duas frases."
+    "Decisão correto ou divergente exige, em 'citacoes', ao menos uma página oficial devolvida pela busca, com: url "
+    "exata da página (não a página inicial do site), dispositivo (artigo, parágrafo, inciso, anexo, cláusula ou item), "
+    "excerto copiado da página (40 caracteres ou mais) que mencione o NCM, o CEST ou o cBenef deste item, e vigencia "
+    "(data AAAA-MM-DD desde quando o dispositivo vale). Uma página só vale para o item que ela menciona. Divergente "
+    "exige também citar o id 'xml' em 'evidencias'. Cite em 'evidencias' os ids usados. Sem base suficiente, responda "
+    "inconclusivo e diga em dado_faltante qual documento ou dado decidiria. Escreva em português do Brasil, "
+    "justificativa de até duas frases."
 )
 
 
@@ -162,39 +187,91 @@ def _ler(bruto: str) -> list[dict]:
     return [d for d in lista if isinstance(d, dict)]
 
 
+DISPOSITIVO = re.compile(r"\bart(?:igo)?\b\.?|§|\binciso\b|\banexo\b|\bcl[aá]usula\b|\bitem\b|\bal[ií]nea\b", re.I)
+EXCERTO_MINIMO = 40
+
+
+def _data(texto) -> date | None:
+    try:
+        return date.fromisoformat(str(texto or "").strip()[:10])
+    except ValueError:
+        return None
+
+
+def _menciona_item(texto: str, ancoras: dict) -> bool:
+    """O texto cita o NCM (4 primeiros dígitos), o CEST ou o cBenef do item? Pontos de formatação são ignorados."""
+    numeros = {re.sub(r"\D", "", n) for n in re.findall(r"\d[\d.]*\d", texto)}
+    ncm, cest, cbenef = ancoras.get("ncm"), ancoras.get("cest"), ancoras.get("cbenef")
+    return bool(ncm and any(len(n) >= 4 and n.startswith(ncm) for n in numeros)
+                or cest and cest in numeros
+                or cbenef and cbenef in texto.upper())
+
+
+def _motivo_citacao(citacao, alerta: dict, paginas: set[str]) -> str:
+    """Devolve vazio se a citação sustenta a decisão do alerta; senão, o motivo da recusa."""
+    if not isinstance(citacao, dict):
+        return "citação em formato inválido"
+    url, dispositivo, excerto = (str(citacao.get(c) or "").strip() for c in ("url", "dispositivo", "excerto"))
+    if url not in paginas:
+        return "página citada não veio da busca oficial"
+    if urlparse(url).path.strip("/") == "":
+        return "página inicial do site não é dispositivo"
+    if alerta.get("regra") and not pertinente(url, alerta["regra"]):
+        return "norma citada não trata desta regra"
+    if not DISPOSITIVO.search(dispositivo):
+        return "citação sem dispositivo (artigo, inciso, anexo, cláusula ou item)"
+    if len(excerto) < EXCERTO_MINIMO:
+        return "citação sem excerto da norma"
+    if excerto.casefold() in alerta["alerta"].casefold() or alerta["alerta"].casefold() in excerto.casefold():
+        return "excerto copiado do alerta, não da norma"
+    emissao, vigencia = _data(alerta.get("emissao")), _data(citacao.get("vigencia"))
+    if emissao is None:
+        return "sem data de emissão da nota para conferir a vigência"
+    if vigencia is None or vigencia > emissao:
+        return "vigência da norma não comprovada na data de emissão"
+    if alerta["codigo"] not in PERGUNTAS_CRITERIO and not _menciona_item(f"{dispositivo} {excerto}", alerta.get("ancoras") or {}):
+        return "citação não menciona o NCM, o CEST ou o cBenef deste item"
+    return ""
+
+
 def validar(lote: list[dict], bruto: str, web: list[dict]) -> list[dict]:
     """Aplica as travas e devolve uma decisão por alerta do lote, nunca mais forte do que a evidência permite."""
-    paginas = {w["url"] for w in web if dominio_oficial(w.get("url", ""))}
-    por_indice = {d.get("indice"): d for d in _ler(bruto)}
+    paginas = {w["url"] for w in web if isinstance(w, dict) and dominio_oficial(w.get("url", ""))}
+    por_indice = {d.get("indice"): d for d in _ler(bruto) if type(d.get("indice")) is int}
     saida = []
     for indice, alerta in enumerate(lote):
         bruta = por_indice.get(indice, {})
-        ids = {e["id"] for e in alerta["evidencias"]} | ({"web"} if paginas else set())
+        ids = {e["id"] for e in alerta["evidencias"]} | {"web"}
         citadas = [c for c in bruta.get("evidencias", []) if isinstance(c, str) and c in ids] if isinstance(bruta.get("evidencias"), list) else []
         decisao = bruta.get("decisao") if bruta.get("decisao") in {"correto", "divergente"} else "inconclusivo"
-        justificativa = str(bruta.get("justificativa") or "").strip()[:300]
+        justificativa = bruta.get("justificativa") if isinstance(bruta.get("justificativa"), str) else ""
+        justificativa = justificativa.strip()[:300]
         faltante = str(bruta.get("dado_faltante") or "").strip()[:200]
+        citacoes = bruta.get("citacoes") if isinstance(bruta.get("citacoes"), list) else []
+        motivos = [_motivo_citacao(c, alerta, paginas) for c in citacoes]
+        fontes = list(dict.fromkeys(c["url"].strip() for c, m in zip(citacoes, motivos) if not m))
         motivo = ""
-        if decisao != "inconclusivo" and (not justificativa or not citadas):
-            decisao, motivo = "inconclusivo", "A IA não citou evidência válida."
-        elif "web" not in citadas and (decisao == "correto" or categoria_de(alerta["codigo"]) == "cest"):
-            # O link do motor não prova que a IA leu a norma: "correto" exige página oficial achada pela busca.
-            decisao, motivo = "inconclusivo", "Sem página oficial consultada na busca para sustentar o tratamento."
+        if decisao != "inconclusivo" and not justificativa:
+            decisao, motivo = "inconclusivo", "A IA não justificou a decisão."
+        elif decisao != "inconclusivo" and not fontes:
+            detalhe = "; ".join(dict.fromkeys(m for m in motivos if m)) or "nenhuma citação de página oficial"
+            decisao, motivo = "inconclusivo", f"Sem citação válida de norma ({detalhe})."
+        elif decisao == "divergente" and "xml" not in citadas:
+            decisao, motivo = "inconclusivo", "A divergência não cita o dado do XML."
         elif decisao == "correto" and alerta["severidade"] == "erro":
-            fontes_ia = "; ".join(sorted(paginas)) or "sem página"
             saida.append({"alerta": alerta["alerta"], "decisao": "inconclusivo", "conflito": True,
-                          "dado_faltante": f"Conflito: a IA considera correto ({justificativa} Fontes: {fontes_ia}), "
+                          "dado_faltante": f"Conflito: a IA considera correto ({justificativa} Fontes: {'; '.join(fontes)}), "
                                            "mas o motor apontou erro. Decida você."})
             continue
         if decisao == "inconclusivo":
             saida.append({"alerta": alerta["alerta"], "decisao": "inconclusivo",
                           "dado_faltante": " ".join(p for p in (motivo, faltante) if p) or "Dado ou documento que sustente o enquadramento."})
             continue
-        fontes = [e["url"] for e in alerta["evidencias"] if e["id"] in citadas and e.get("url")]
-        fontes += sorted(paginas) if "web" in citadas else []
-        sufixo = f" Fontes: {'; '.join(dict.fromkeys(fontes))}." if fontes else ""
+        validas = [c for c, m in zip(citacoes, motivos) if not m]
+        dispositivos = "; ".join(dict.fromkeys(str(c["dispositivo"]).strip() for c in validas))
         saida.append({"alerta": alerta["alerta"], "decisao": decisao, "fontes": fontes,
-                      "resposta": f"Pesquisa da IA: {justificativa}{sufixo} Evidências: {', '.join(citadas)}."})
+                      "resposta": f"Pesquisa da IA: {justificativa} Dispositivos: {dispositivos}. "
+                                  f"Fontes: {'; '.join(fontes)}. Evidências: {', '.join(citadas) or 'citações'}."})
     return saida
 
 

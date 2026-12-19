@@ -1236,3 +1236,23 @@ Feito (RED/GREEN):
 - `Iniciar-Revisor-Rede.cmd`: aceita `REVISOR_IP_REDE` (ex.: IP da rede do escritório); sem senha ou sem IP do Radmin, abre o painel só na máquina local (`Iniciar-Revisor.cmd`).
 - README: tabela de contingência por situação.
 - Pendentes: juntar os históricos de revisão gravados em modo local; decisões gravadas antes de configurar o Turso não entram na fila.
+
+## Auditoria A03 — evidência da pesquisa da IA validada por citação (19/12/2026)
+- Problema reproduzido com respostas simuladas: qualquer página `.gov.br` da busca (até a do INSS ou a página inicial
+  do site) resolvia todos os alertas do lote, porque o id `web` valia para o lote inteiro; `pertinente()` nunca era
+  chamado (LC 123 servia para cBenef); "divergente" passava só com o id `motor`.
+- Correção (`revisor_fiscal/pesquisa_ia.py`): o esquema pede `citacoes` com url, dispositivo, excerto e vigência. Cada
+  citação vale sozinha se: a URL veio da busca, é `.gov.br` com caminho; a norma é pertinente à regra do alerta;
+  há dispositivo (art., §, inciso, anexo, cláusula, item, alínea); excerto ≥ 40 caracteres que não copia o alerta;
+  vigência ISO ≤ emissão da nota; e, fora das perguntas de critério, o excerto ou o dispositivo cita NCM (4 dígitos),
+  CEST ou cBenef do item. "correto"/"divergente" exigem uma citação válida; "divergente" exige também o id `xml`.
+  Fontes exibidas = só as URLs validadas. Erro do motor contra "correto" continua virando conflito.
+- Testes: `tests/test_pesquisa_ia_evidencias.py` (12; 8 falham no código anterior). Ajustados os testes antigos que
+  aceitavam página inicial e "divergente" sem página (agora mandam citação e a emissão, como o painel faz).
+  Suíte: 3694 passed, 18 skipped. Exemplo do README: `revisada`.
+- Lote 1 (motor, sem IA): sem conclusão 18,0% → 18,0% (a mudança só afeta a pesquisa da IA).
+- Impacto esperado: menos falsos "resolvidos pela IA" (FP); mais pendências ficam com a pessoa quando a busca não traz
+  o dispositivo. Provedores sem busca (Ollama, FreeLLM) não decidem mais nenhuma pendência, nem "divergente".
+- Limitações: o excerto não é conferido contra o texto da página (não baixamos a página); a vigência informada pela
+  IA não é conferida contra o histórico da norma; o vínculo com o item é por código, não por descrição. Fonte da
+  pertinência: `pesquisa_web.NORMAS_POR_URL` (recorte de normas conhecidas).
