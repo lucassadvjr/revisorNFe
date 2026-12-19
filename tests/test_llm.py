@@ -470,8 +470,11 @@ def test_parecer_aceita_conclusao_que_preserva_a_pendencia(conclusao):
 
 
 def test_parecer_aceita_compativel_em_regra_verificada():
-    assert llm_analyzer._ler_parecer(
-        _resposta_conclusao("Compatível nas verificações executadas."), _dados_com_valores())[0]
+    # A04: o alerta citado precisa estar decidido como correto; alerta bloqueante pendente impede "compatível".
+    dados = dict(_dados_com_valores(), decisoes_alertas={"Item 1: Diferença de R$ 0,03 a conferir.": "correto"})
+    assert llm_analyzer._ler_parecer(_resposta_conclusao("Compatível nas verificações executadas."), dados)[0]
+    with pytest.raises(llm_analyzer.ParecerInconsistente, match="sem decisão"):
+        llm_analyzer._ler_parecer(_resposta_conclusao("Compatível nas verificações executadas."), _dados_com_valores())
 
 
 def test_decisao_correto_do_revisor_resolve_regra_inconclusiva_no_parecer():
@@ -504,7 +507,7 @@ def test_contexto_inclui_decisao_de_nota_anterior_como_historico():
 def test_parecer_tecnico_tem_interpretacao_certeza_e_o_que_falta():
     import json
     from revisor_fiscal.llm_analyzer import _ler_parecer, _formato
-    dados = {"itens": [{"numero": 1, "ncm": "19059090",
+    dados = {"itens": [{"numero": 1, "ncm": "19059090", "aliquota": "18",  # A04: o 18% citado existe no item
                         "cobertura": {"ICMS em reais": "verificado", "CEST": "referências candidatas"}}],
              "fontes_legais": [{"codigo": "A", "itens": [1], "ncm": "19059090", "regra": "NCM_CEST"}]}
     obrigatorios = _formato(dados)["properties"]["fundamentos"]["items"]["required"]
@@ -522,7 +525,9 @@ def test_parecer_tecnico_tem_interpretacao_certeza_e_o_que_falta():
     assert "Para concluir: Ficha técnica do produto." in texto
     assert "Certeza: Comprovado pela nota" in texto  # a conta conferida mantém comprovado
     # Sem fonte e sem dizer o que falta: certeza mínima e texto padrão do que falta.
-    resposta["fundamentos"][0].update(fontes=[], para_concluir="", certeza="fundamentado")
+    # A04: sem fonte vinculada, o critério também não pode citar convênio ou artigo.
+    resposta["fundamentos"][0].update(fontes=[], para_concluir="", certeza="fundamentado",
+                                      criterio="Segmento de alimentos do anexo de CEST.")
     resposta["fontes_citadas"] = []
     texto, _ = _ler_parecer(json.dumps(resposta), dados)
     assert "Certeza: Falta dado para concluir" in texto and "Para concluir: Documento ou fonte oficial" in texto

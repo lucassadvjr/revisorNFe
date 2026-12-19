@@ -11,7 +11,8 @@ from urllib.parse import urlsplit
 
 from .json_ia import JsonIAInvalido, ler_json_ia
 from .pesquisa_web import INSTRUCOES_PESQUISA, fonte_especifica, url_final
-from .regras import REGRAS, classificar
+from .conclusao import ESTADOS_RELEVANTES
+from .regras import REGRAS, bloqueante, classificar
 from .tolerancias import premissa_tolerancias
 
 
@@ -465,7 +466,54 @@ LACUNAS_FISCAIS_MG = {
 }
 
 
-ESTADOS_SEM_CONFORMIDADE = frozenset({"divergente", "diverge", "inconclusivo", "predbc_invertido"})
+# A04 (19/12/2026): inclui os estados que a conclusão da nota trata como pendência relevante (conclusao.py), para que
+# o parecer não diga "compatível" onde a decisão exibida diz "pendente".
+ESTADOS_SEM_CONFORMIDADE = frozenset({"divergente", "diverge", "inconclusivo", "predbc_invertido", "pendente",
+                                      "referências candidatas", *ESTADOS_RELEVANTES})
+# Conclusões que aprovam o item sem a palavra "compatível".
+_CONCLUSAO_POSITIVA = re.compile(
+    r"\b(item|nota)\s+(est[aá]\s+)?(apto|regular|correto|correta)\b|\bsem\s+diverg[eê]ncias?\b|\b(item|nota)\s+aprovad[oa]\b"
+    r"|\b(item|nota|tributa[cç][aã]o|enquadramento)\s+(est[aá]\s+)?(regular|adequad[oa]|corret[oa])\b"
+    r"|\bem\s+conformidade\b|\bsem\s+pend[eê]ncias?\b|\bpode\s+escriturar\b")
+# Citação de dispositivo legal: sem fonte vinculada ao fundamento, o texto não pode afirmar base legal.
+_CITACAO_LEGAL = re.compile(
+    r"\bart(?:igo)?s?\.?\s*\d|\bconv[eê]nio\b|\bdecreto\b|\blei\b|\bsolu[cç][aã]o\s+de\s+consulta\b"
+    r"|\bportaria\b|\bprotocolo\s+icms\b|\bajuste\s+sinief\b|\bresolu[cç][aã]o\b|\binstru[cç][aã]o\s+normativa\b", re.I)
+_PERCENTUAL = re.compile(r"(\d+(?:[.,]\d+)?)\s*%")
+
+
+def _positiva(conclusao: str) -> bool:
+    """A conclusão aprova o item (sem negação nas 24 letras anteriores)?"""
+    achado = _CONCLUSAO_POSITIVA.search(conclusao)
+    return bool(achado) and not re.search(r"\b(n[aã]o|inconclusiv[oa]|pendente)\b",
+                                          conclusao[max(0, achado.start() - 24):achado.start()])
+
+
+_CODIGO_PONTUADO = re.compile(r"\b\d{2}\.\d{3}\.\d{2}\b|\b\d{4}\.\d{2}\.\d{2}\b")
+
+
+def _valores_citados(texto: str) -> set[Decimal]:
+    """Decimais (1.234,56 e 1234.56) e percentuais, inclusive inteiros (18%).
+
+    CEST (17.046.00) e NCM (1905.90.90) pontuados são códigos, não valores: cenários podem citar candidatos."""
+    texto = _CODIGO_PONTUADO.sub(" ", texto)
+    valores = _numeros(texto)
+    for token in _PERCENTUAL.findall(texto):
+        try:
+            valores.add(Decimal(token.replace(",", ".")))
+        except InvalidOperation:
+            continue
+    return valores
+
+
+def _valores_do_item(dados: dict, numero: int) -> set[Decimal]:
+    """Valores que o modelo pode citar: decimais e inteiros do item e de seus apontamentos."""
+    item = next(i for i in dados["itens"] if i["numero"] == numero)
+    textos = [json.dumps(item, ensure_ascii=False)] + [t for n, t in _apontamentos(dados).values() if n == numero]
+    inteiros = set()
+    for token in re.findall(r"\d+", " ".join(textos)):
+        inteiros.add(Decimal(token))
+    return _numeros_permitidos(dados, numero) | inteiros
 
 
 def _conclusao_compativel(conclusao: str) -> bool:
@@ -526,6 +574,16 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                 conclusao_normalizada[max(0, conclusao_positiva.start() - 24):conclusao_positiva.start()],
             )
             estado_regra = str(cobertura.get(regra, "")).casefold()
+            aprova = _conclusao_compativel(conclusao_normalizada) or _positiva(conclusao_normalizada)
+            declarados = f.get("apontamentos") if isinstance(f.get("apontamentos"), list) else []
+            if aprova and any(isinstance(k, str) and k.startswith("erros-") for k in declarados):
+                raise ParecerInconsistente(
+                    f"Item {f['item']}: parecer aprova o item apesar do erro do motor que o próprio fundamento cita.")
+            if not refs:
+                for campo in ("criterio", "interpretacao"):
+                    if isinstance(f.get(campo), str) and _CITACAO_LEGAL.search(f[campo]):
+                        raise ParecerInconsistente(
+                            f"Item {f['item']}: o fundamento cita dispositivo legal sem fonte vinculada ({campo}).")
             # Todos os apontamentos do fundamento já foram confirmados como "correto" pelo revisor?
             lacuna = LACUNAS_FISCAIS_MG.get(regra)
             ids_declarados = f.get("apontamentos")
@@ -538,23 +596,32 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                         for k in ids_declarados))
             # A confirmação do revisor resolve a pendência "inconclusivo", mas não apaga uma divergência do motor.
             bloqueados = ESTADOS_SEM_CONFORMIDADE - ({"inconclusivo"} if confirmado_pelo_revisor and not lacuna else set())
-            if estado_regra in bloqueados and _conclusao_compativel(conclusao_normalizada):
+            if estado_regra in bloqueados and aprova:
                 raise ParecerInconsistente(
                     f"Item {f['item']}: parecer declara compatibilidade em regra que o motor marcou como "
                     f"{estado_regra} ({regra})."
                 )
+            if _conclusao_compativel(conclusao_normalizada) and any(
+                    isinstance(k, str) and k.startswith("alertas-") and k in achados
+                    and bloqueante(f"Item {achados[k][0]}: {achados[k][1]}")
+                    and dados.get("decisoes_alertas", {}).get(f"Item {achados[k][0]}: {achados[k][1]}") != "correto"
+                    for k in declarados):
+                raise ParecerInconsistente(
+                    f"Item {f['item']}: parecer declara compatibilidade com alerta ainda sem decisão do revisor.")
             if erros_item and conclusao_positiva and not negacao_proxima:
                 raise ParecerInconsistente(
                     f"Item {f['item']}: parecer declara conformidade apesar de erro registrado pelo motor."
                 )
-            evidencia = f.get("evidencia")
-            if isinstance(evidencia, str):
-                # Números com parte decimal citados na evidência precisam existir nos dados do item.
-                inventados = _numeros(evidencia) - _numeros_permitidos(dados, f["item"])
-                if inventados:
-                    raise ParecerInconsistente(
-                        f"Item {f['item']}: a evidência cita valores ausentes dos dados do item: "
-                        + ", ".join(str(v) for v in sorted(inventados)) + ".")
+            # A04: valores decimais e percentuais citados em qualquer campo de texto precisam existir no item.
+            textos_modelo = [f.get(c) for c in ("evidencia", "criterio", "interpretacao", "conclusao", "para_concluir")]
+            if isinstance(f.get("cenarios"), list):
+                textos_modelo += [v for c in f["cenarios"] if isinstance(c, dict) for v in c.values()]
+            citados = _valores_citados(" ".join(t for t in textos_modelo if isinstance(t, str)))
+            inventados = citados - _valores_do_item(dados, f["item"]) if citados else set()
+            if inventados:
+                raise ParecerInconsistente(
+                    f"Item {f['item']}: o parecer cita valores ausentes dos dados do item: "
+                    + ", ".join(str(v) for v in sorted(inventados)) + ".")
             ids = f.get("apontamentos", [])
             if not isinstance(ids, list) or any(not isinstance(k, str) or k not in achados or achados[k][0] != f["item"] for k in ids):
                 raise ParecerInconsistente("Apontamento incompatível com o item.")
@@ -673,6 +740,9 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
         if usadas != set(citacoes):
             raise ParecerInconsistente("As fontes citadas não coincidem com os fundamentos por item.")
         texto = "\n".join(bloco for blocos in blocos_por_item.values() for bloco in blocos)
+    elif dados.get("erros") and _positiva(texto.casefold()):
+        # Caminho sem fundamentos por item: o texto do modelo vai inteiro ao revisor (A04).
+        raise ParecerInconsistente("O parecer aprova a nota apesar de erro registrado pelo motor.")
     return texto.strip(), list(dict.fromkeys(citacoes))
 
 

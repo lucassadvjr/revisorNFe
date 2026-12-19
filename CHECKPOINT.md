@@ -1274,3 +1274,26 @@ Feito (RED/GREEN):
 - Limitações/pendente: os esquemas enviados ao modelo não são conferidos campo a campo no leitor (cada módulo confere
   o que usa); o `json.loads` dos envelopes HTTP dos provedores (llm_analyzer, leitura de até 1 MB) não passou pelo
   leitor estrito; `fila_ia.processar` continua capturando só `ParecerIndisponivel`.
+
+## Auditoria A04 — parecer da IA sem contradição com o motor (19/12/2026)
+- Problema reproduzido com JSON simulado: o parecer aceitava "Compatível" em estados que a conclusão trata como
+  pendência (cobertura_insuficiente, ambiguo, condicional, a_verificar, depende_da_regra, pendente, referências
+  candidatas); aceitava "Item regular"/"Tributação adequada"/"Item em conformidade" em regra inconclusiva; aprovava o
+  erro do motor citado pelo próprio fundamento e alerta bloqueante sem decisão; valores inventados (R$ 99,99, 60,00%,
+  18%) passavam fora da evidência; "Art. 313-Z-99"/"Convênio 999/2030" passavam sem fonte; o caminho sem fundamentos
+  aceitava "Nota aprovada" com erro do motor.
+- Correção (`revisor_fiscal/llm_analyzer.py`, `_ler_parecer`): `ESTADOS_SEM_CONFORMIDADE` inclui
+  `conclusao.ESTADOS_RELEVANTES`, "pendente" e "referências candidatas"; conclusão positiva (regex ampliada, com
+  negação próxima) é tratada como "compatível"; fundamento que cita `erros-*` não aprova; "compatível" com `alertas-*`
+  bloqueante exige decisão "correto"; decimais e percentuais (inclusive inteiros) de todos os campos e cenários
+  precisam existir no item ou nos apontamentos (CEST/NCM pontuados são códigos, não valores); sem fonte vinculada,
+  critério e interpretação não citam artigo, lei, convênio, decreto, portaria, resolução, protocolo, ajuste,
+  instrução normativa ou solução de consulta; no caminho sem fundamentos, texto que aprova a nota com erro é recusado.
+  Recusa leva ao fluxo existente de parecer inconsistente (reserva e parecer mecânico).
+- Testes: `tests/test_parecer_contradicoes.py` (25; 23 falhavam). Ajustados em `tests/test_llm.py`: compatível com
+  alerta citado agora exige decisão "correto"; item fictício ganhou a alíquota 18 citada; critério sem fonte não cita
+  convênio. Suíte: 3771 passed, 18 skipped. Exemplo: `revisada`. Lote 1 (motor): sem conclusão 18,0% → 18,0%.
+- Impacto: menos pareceres com conclusão positiva onde o motor deixou pendência (FP); pode aumentar recusas de parecer
+  da IA (mais quedas para o parecer mecânico) — medir em uso real.
+- Limitações/pendente: `MemoriaParecer.gerar_com_origem` devolve texto guardado sem revalidar; a regex de aprovação
+  não cobre todas as paráfrases; números inteiros sem "%" não são conferidos.
