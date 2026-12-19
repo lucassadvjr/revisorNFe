@@ -94,3 +94,11 @@ def test_faixa_com_numero_por_extenso_descarta_linha_de_garrafao():
     from revisor_fiscal.cest import _cabe, _faixas, _quantidade
     faixa = _faixas("Água mineral em embalagens retornáveis com capacidade igual ou superior a 20 (vinte) litros")
     assert faixa and not _cabe(_quantidade("AGUA CRYSTAL 1,5L S/ GAS CX 6"), faixa)
+
+
+def test_faixa_com_unidade_compartilhada_le_os_dois_limites():
+    from revisor_fiscal.cest import _cabe, _faixas, _quantidade
+    faixa = _faixas("Água mineral em embalagens retornáveis com capacidade igual ou superior a 10 (dez) e "
+                    "inferior a 20 (vinte) litros")
+    assert (">=", "volume", 10000.0) in faixa and ("<", "volume", 20000.0) in faixa
+    assert not _cabe(_quantidade("AGUA CRYSTAL 500ML C/ GAS CX 12"), faixa)
