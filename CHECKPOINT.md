@@ -1507,3 +1507,17 @@ Feito (RED/GREEN):
   consumidor final (Anexo I, art. 168) e hortifrutigranjeiros isentos (Anexo I, art. 36) sem tabela estruturada;
   crédito/glosa da destinatária quando o fornecedor tributa a mais (decide se é oportunidade ou risco); gravidade;
   `ART39_PRESUMIDO_SEM_CBENEF` (perfil atacadista) continua bloqueante e só pelo NCM — mudar altera o comportamento atual.
+
+## Autocrítica independente do Sprint 3 (19/12/2026)
+- Revisão independente (agente revisor) de bfca3c1^..83820cb, com o lote 1 rodado em leitura; nada alto/crítico.
+  Corrigidos:
+  1. cClassTrib ausente da cópia local virava inconsistência bloqueante; a tabela oficial recebe códigos novos
+     (LC 227/2026), então agora é **pendência** "não localizado na cópia local ... confirme na tabela vigente".
+     Código encerrado continua inconsistência. `test_ibscbs_pauta.py` ajustado de novo (mesmo caso 200099).
+  2. A07 `_produto_nomeado`: uma palavra qualquer bastava ("FORMULA ENERGETICA" → fórmulas infantis) e o plural
+     "Feijões" virava FEIJOE (feijão nunca casava). Agora exige o substantivo principal da descrição legal, com
+     singular aproximado (OES/AES→AO, -S) e mais palavras genéricas.
+  3. `conferir_aliquota_ibscbs` não olhava o regime: Simples Nacional em 2026 fica fora (LC 214, art. 348, III, c).
+  4. Texto "Valores informativos em 2026" só aparece em 2026. 5. pDif acima de 100% diverge.
+  6. Documentado por que o CST 410 tem conferência própria em `_grupos_exigidos`.
+- Suíte: 3898 passed, 18 skipped. README "revisada". Lote 1: sem conclusão 18,1 → 18,1.

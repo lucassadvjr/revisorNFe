@@ -26,18 +26,28 @@ PREFIXO = "Benefício potencialmente aplicável não declarado — confirmar con
 _CFOP_VENDA = {"101", "102", "103", "104", "105", "106", "401", "402", "403", "405"}
 _CRT_SIMPLES = {"1", "2", "4"}
 _CARGA_ART3, _CARGA_ART39 = Decimal("7"), Decimal("12")
-_PALAVRAS_GENERICAS = {"TIPO", "PARA", "COMUMENTE", "DENOMINADO", "PRODUTOS", "OUTROS", "OUTRAS"}
+_PALAVRAS_GENERICAS = {"TIPO", "PARA", "COMUMENTE", "DENOMINADO", "PRODUTO", "OUTRO", "OUTRA", "EXCETO", "BAIXO",
+                       "TEOR", "PESSOA", "FORMULA", "PREPARACAO", "MISTURA"}
 
 
-def _palavras(texto: str) -> set[str]:
+def _raiz(palavra: str) -> str:
+    """Singular aproximado: FEIJOES→FEIJAO, PAES→PAO, QUEIJOS→QUEIJO."""
+    if palavra.endswith(("OES", "AES")):
+        return palavra[:-3] + "AO"
+    return palavra[:-1] if len(palavra) > 4 and palavra.endswith("S") else palavra
+
+
+def _palavras(texto: str) -> list[str]:
     limpo = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().upper()
-    return {p.rstrip("S") if len(p) > 4 else p for p in re.findall(r"[A-Z]{4,}", limpo)} - _PALAVRAS_GENERICAS
+    return [r for r in (_raiz(p) for p in re.findall(r"[A-Z]{4,}", limpo)) if r not in _PALAVRAS_GENERICAS]
 
 
 def _produto_nomeado(descricao_anexo: str, descricao_item: str) -> bool:
-    """O item nomeia o produto do anexo? Usa o trecho inicial da descrição legal, antes de NCM e qualificações."""
+    """O item nomeia o produto do anexo? Exige o substantivo principal (primeira palavra distintiva do trecho
+    inicial da descrição legal, antes de NCM e qualificações)."""
     cabeca = re.split(r",| das? | dos? | classificad| em conformidade", descricao_anexo, maxsplit=1)[0]
-    return bool(_palavras(cabeca) & _palavras(descricao_item))
+    principais = _palavras(cabeca)
+    return bool(principais) and principais[0] in set(_palavras(descricao_item))
 
 
 def _icms(nota: Nota, item: Item, excluir_art39: bool) -> list[str]:

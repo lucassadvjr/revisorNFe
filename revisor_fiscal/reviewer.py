@@ -706,7 +706,7 @@ def _conferir_tributos_do_item(nota: Nota, item: Item, t: _Trabalho) -> None:
         t.dados["enquadramento_ibscbs"] = enquadramento
         t.dados["cobertura"]["IBS/CBS (classificação e redução)"] = enquadramento["estado"]
         t.alertas.extend(alertas_enquadramento_ibscbs(enquadramento))
-    t.alertas.extend(conferir_aliquota_ibscbs(item, nota.emissao) + alertas_condicao_uso_ibscbs(item, nota))
+    t.alertas.extend(conferir_aliquota_ibscbs(item, nota.emissao, crt=nota.crt) + alertas_condicao_uso_ibscbs(item, nota))
 
 
 def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Contexto) -> None:

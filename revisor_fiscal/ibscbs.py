@@ -205,7 +205,9 @@ def conferir_ibscbs(item: Item) -> dict[str, object] | None:
         # A13: diferimento — vDif = vBC × alíquota × pDif e o valor destacado é o calculado menos o diferido
         # (LC 214/2025, art. 7º-A; calculadora oficial RTC). Fonte de campo: NT 2025.002, grupo gDif.
         p_dif, v_dif = _dec(campos.get(f"pDif{sufixo}")), _dec(campos.get(f"vDif{sufixo}"))
-        if p_dif is not None and v_dif is not None:
+        if p_dif is not None and p_dif > 100:
+            divergentes.append(f"{nome} pDif {p_dif}% fora da faixa de 0 a 100%.")
+        elif p_dif is not None and v_dif is not None:
             esperado_dif = (cheio * p_dif / 100).quantize(CENTAVO, rounding=ROUND_HALF_UP)
             if abs(v_dif - esperado_dif) > CENTAVO:
                 divergentes.append(f"{nome} vDif R$ {v_dif} × calculado R$ {esperado_dif} ({p_dif}% diferido)")
@@ -259,7 +261,8 @@ def _registro_vigente(classe: str, cst: str, emissao: date | None) -> tuple[dict
     """Registro da tabela oficial vigente na emissão, ou o motivo de não haver (inexistente / fora de vigência)."""
     registros = _classes().get((classe, cst), [])
     if not registros:
-        return None, f"cClassTrib {classe} inexistente na tabela oficial para o CST {cst}."
+        return None, (f"cClassTrib {classe} não localizado na cópia local da tabela oficial para o CST {cst} "
+                      "(calculadora RTC, commit fixo); pode ser código posterior à cópia — confirme na tabela vigente.")
     if emissao is None:
         return None, ""
     vigente = next((r for r in registros if _vigente(r, emissao)), None)
@@ -279,6 +282,7 @@ def _grupos_exigidos(campos: dict, cst: str, classe: str, registro: dict) -> lis
     modelos, grupos = registro.get("modelos"), registro.get("grupos") or {}
     if modelos is not None and 55 not in modelos:
         evidencias.append(f"cClassTrib {classe} não é admitido em NF-e (modelo 55) pela tabela oficial.")
+    # CST 410 tem conferência própria em conferir_enquadramento_ibscbs (mensagem "CST 410 (sem incidência)").
     if grupos and not grupos.get("gIBSCBS") and not grupos.get("gIBSCBSMono") and cst != "410":
         positivos = [tag for tag in ("vBC", "vIBS", "vCBS") if (_dec(campos.get(tag)) or 0) > 0]
         if positivos:
@@ -317,7 +321,8 @@ def conferir_enquadramento_ibscbs(item: Item, emissao: date | None) -> dict[str,
     registro, problema = _registro_vigente(classe, cst, emissao) if campos and not evidencias and not pendencias \
         else (None, "")
     if problema:
-        evidencias.append(problema)
+        # Ausente da cópia local: pendência (a tabela oficial recebe códigos novos); encerrado: inconsistência.
+        (pendencias if "não localizado na cópia local" in problema else evidencias).append(problema)
     grupos = (registro or {}).get("grupos") or {}
     if registro:
         evidencias.extend(_grupos_exigidos(campos, cst, classe, registro))
@@ -457,7 +462,8 @@ def _aliquotas_legais() -> tuple[dict, ...]:
     return tuple(json.loads(TABELA_ALIQUOTAS.read_text(encoding="utf-8"))["aliquotas"])
 
 
-def conferir_aliquota_ibscbs(item: Item, emissao: date | None, tabela: tuple[dict, ...] | None = None) -> list[str]:
+def conferir_aliquota_ibscbs(item: Item, emissao: date | None, tabela: tuple[dict, ...] | None = None,
+                             crt: str | None = None) -> list[str]:
     """Compara a alíquota declarada (pCBS, pIBSUF, pIBSMun) com a nominal da LC 214/2025 na emissão.
 
     A nominal vem antes de redução e diferimento; monofásico (CST 620) e regimes específicos ficam fora.
@@ -467,6 +473,8 @@ def conferir_aliquota_ibscbs(item: Item, emissao: date | None, tabela: tuple[dic
     campos = item.ibscbs
     if not campos or emissao is None or str(campos.get("CST", "")).startswith("62"):
         return []
+    if crt in {"1", "2", "4"} and emissao.year == 2026:
+        return []  # LC 214/2025, art. 348, III, c: as alíquotas de 2026 não se aplicam ao Simples Nacional
     linhas = tabela if tabela is not None else _aliquotas_legais()
     mensagens = []
     for nome, campo in _CAMPOS_ALIQUOTA:
@@ -483,6 +491,7 @@ def conferir_aliquota_ibscbs(item: Item, emissao: date | None, tabela: tuple[dic
         nominal = Decimal(linha["aliquota"])
         if declarada != nominal:
             mensagens.append(f"IBS/CBS: alíquota declarada de {nome} {declarada}% difere da nominal {nominal:.2f}% "
-                             f"em {emissao:%d/%m/%Y} ({linha['dispositivo']}). Valores informativos em 2026; "
-                             "confira com o fornecedor.")
+                             f"em {emissao:%d/%m/%Y} ({linha['dispositivo']}). "
+                             + ("Valores informativos em 2026; " if emissao.year == 2026 else "")
+                             + "confira com o fornecedor.")
     return mensagens
