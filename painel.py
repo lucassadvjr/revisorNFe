@@ -81,6 +81,7 @@ ARQUIVOS = {
     "/js/movimento.js": ("js/movimento.js", "text/javascript; charset=utf-8"),
     "/js/circuito.js": ("js/circuito.js", "text/javascript; charset=utf-8"),
     "/js/arena.js": ("js/arena.js", "text/javascript; charset=utf-8"),
+    "/arena.css": ("arena.css", "text/css; charset=utf-8"),
     "/estilo.css": ("estilo.css", "text/css; charset=utf-8"),
     "/js/base.js": ("js/base.js", "text/javascript; charset=utf-8"),
     "/js/formulario.js": ("js/formulario.js", "text/javascript; charset=utf-8"),

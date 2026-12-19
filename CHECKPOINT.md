@@ -1540,5 +1540,5 @@ Feito (RED/GREEN):
 - Medição (escuro): CLS 320 px 0,148 → 0,003 (390 px); 1440 px 0,036 → 0,010; sem requisições externas.
 - Testes: `tests/ui_parecer.cjs` passa a cobrir etapas, HUD e abas. Suíte Python 3898 passed, 18 skipped.
   `test_navegador.py` com Chromium: `test_busca_429_*` (2) já falhava antes do redesign.
-- Pendente: Arena 55 reescrita (em andamento, fora deste commit); carregamento sob demanda do jogo; botão "KOF"
+- Arena 55 reescrita (seleção, especial, energia, vitória/derrota; `web/arena.css` carregada sob demanda). Pendente: carregar `arena.js` sob demanda; botão "KOF"
   aponta para ROM não oficial e aguarda decisão do responsável.

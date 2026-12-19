@@ -521,23 +521,41 @@
     <footer class="rodape-painel"><small>© 2026 Lucas Andrade. Todos os direitos reservados.</small><span>Processamento local <span aria-hidden="true">·</span> Cobertura fiscal parcial</span></footer>
   </main>
   <article id="espelho"></article>
-  <dialog id="arena" aria-labelledby="arena-titulo" aria-describedby="arena-regra">
-    <div class="circuito-topo"><h2 id="arena-titulo">Arena 55</h2><form method="dialog"><button aria-label="Fechar Arena 55">×</button></form></div>
-    <p id="arena-regra">Avance para golpear e defenda a investida. Use ← → para mover, Z para golpear e X para defender.</p>
-    <div class="arena-vida">
-      <label>Lume <progress id="arena-vida-jogador" value="100" max="100"></progress></label>
-      <label>Basalto <progress id="arena-vida-rival" value="100" max="100"></progress></label>
+  <dialog id="arena" class="a55" aria-labelledby="arena-titulo" aria-describedby="arena-regra" data-fase="selecao">
+    <div class="a55-topo">
+      <h2 id="arena-titulo">Arena 55</h2>
+      <form method="dialog"><button class="a55-fechar" aria-label="Fechar Arena 55">×</button></form>
     </div>
-    <canvas id="arena-tela" width="480" height="220" aria-hidden="true"></canvas>
-    <p id="arena-estado" role="status">Pronto para lutar.</p>
-    <div class="arena-comandos" id="arena-comandos" aria-label="Comandos da luta">
-      <button type="button" data-arena="esquerda">← Esquerda</button>
-      <button type="button" data-arena="direita">Direita →</button>
-      <button type="button" data-arena="golpe">Golpear</button>
-      <button type="button" data-arena="defesa">Defender</button>
+    <p id="arena-regra" class="a55-regra">Escolha com <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> e <kbd>Enter</kbd>. Na luta, <kbd>←</kbd> <kbd>→</kbd> movem, <kbd>Z</kbd> golpeia, <kbd>X</kbd> defende e <kbd>C</kbd> solta o especial quando a barra de energia enche.</p>
+    <div class="a55-hud" id="arena-hud">
+      <div class="a55-lado a55-lado-jogador">
+        <label for="arena-vida-jogador" class="a55-nome"><span id="arena-nome-jogador">Lume</span> <span class="a55-tag">você</span></label>
+        <progress id="arena-vida-jogador" class="a55-vida" value="100" max="100"></progress>
+        <progress id="arena-super-jogador" class="a55-super" value="0" max="100" aria-label="Energia do especial (você)"></progress>
+      </div>
+      <div class="a55-relogio" id="arena-tempo" aria-hidden="true">60</div>
+      <div class="a55-lado a55-lado-rival">
+        <label for="arena-vida-rival" class="a55-nome"><span id="arena-nome-rival">Basalto</span> <span class="a55-tag">CPU</span></label>
+        <progress id="arena-vida-rival" class="a55-vida" value="100" max="100"></progress>
+        <progress id="arena-super-rival" class="a55-super" value="0" max="100" aria-label="Energia do especial (CPU)"></progress>
+      </div>
     </div>
-    <div class="arena-comandos">
-      <button type="button" id="arena-iniciar" autofocus>Iniciar luta</button>
+    <div class="a55-monitor"><canvas id="arena-tela" width="320" height="180" aria-hidden="true"></canvas></div>
+    <p id="arena-estado" class="a55-estado" role="status">Escolha seu lutador. Lume está selecionada.</p>
+    <div class="a55-selecao" id="arena-selecao-bloco">
+      <div class="a55-grade" id="arena-selecao" role="radiogroup" aria-label="Escolha seu lutador"></div>
+      <div class="a55-ficha" id="arena-ficha"></div>
+    </div>
+    <div class="a55-comandos" id="arena-comandos" role="group" aria-label="Comandos da luta" hidden>
+      <button type="button" data-arena="esquerda" aria-label="Mover para a esquerda">←</button>
+      <button type="button" data-arena="direita" aria-label="Mover para a direita">→</button>
+      <button type="button" data-arena="golpe">Golpe <kbd>Z</kbd></button>
+      <button type="button" data-arena="defesa">Defesa <kbd>X</kbd></button>
+      <button type="button" data-arena="especial">Especial <kbd>C</kbd></button>
+    </div>
+    <div class="a55-acoes">
+      <button type="button" id="arena-iniciar" class="a55-primario" autofocus>Iniciar luta</button>
+      <button type="button" id="arena-trocar" hidden>Trocar lutador</button>
       <button type="button" id="abrir-circuito">Circuito 55</button>
     </div>
   </dialog>

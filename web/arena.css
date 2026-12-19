@@ -1,0 +1,232 @@
+/* Arena 55 — paleta "Arcade 55". Carregada sob demanda por web/js/arena.js na primeira abertura. */
+#arena {
+  --a55-fundo: #0B101B;
+  --a55-sup: #151D2B;
+  --a55-sup2: #202E40;
+  --a55-ciano: #73E8DC;
+  --a55-ouro: #FFCE69;
+  --a55-perigo: #FF91A3;
+  --a55-ok: #8CE4B2;
+  --a55-info: #BDB3FF;
+  --a55-texto: #EDF3FC;
+  --a55-texto2: #A8B7CA;
+  --a55-linha: #3A4C66;
+  --a55-mono: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  box-sizing: border-box;
+  width: min(46rem, calc(100vw - 16px));
+  max-width: none;
+  max-height: calc(100dvh - 16px);
+  margin: auto;
+  padding: clamp(10px, 2.5vw, 20px);
+  overflow: auto;
+  color: var(--a55-texto);
+  background: var(--a55-fundo);
+  border: 2px solid var(--a55-ciano);
+  border-radius: 0;
+  box-shadow: 6px 6px 0 var(--a55-sup2), 6px 6px 0 2px var(--a55-ciano);
+  font: 14px/1.45 var(--a55-mono);
+}
+#arena *, #arena *::before, #arena *::after { box-sizing: border-box; }
+#arena[open] { display: flex; flex-direction: column; gap: 10px; }
+#arena [hidden] { display: none !important; }
+#arena::backdrop { background: rgb(5 8 15 / 86%); backdrop-filter: none; }
+
+#arena .a55-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#arena h2 {
+  margin: 0;
+  color: var(--a55-ouro);
+  font: 800 clamp(1.25rem, 5vw, 1.75rem)/1.1 var(--a55-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  text-shadow: 3px 3px 0 #3A2B10;
+}
+#arena .a55-regra { margin: 0; color: var(--a55-texto2); font-size: .8rem; }
+#arena kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 .3em;
+  color: var(--a55-texto);
+  background: var(--a55-sup2);
+  border: 1px solid var(--a55-linha);
+  border-bottom-width: 2px;
+  font: inherit;
+  font-size: .9em;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Botões geométricos com sombra dura */
+#arena button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 12px;
+  color: var(--a55-texto);
+  background: var(--a55-sup2);
+  border: 2px solid var(--a55-texto2);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 #05080F;
+  font: 700 .9rem/1.2 var(--a55-mono);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#arena button:hover { border-color: var(--a55-ciano); }
+#arena button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #05080F; }
+#arena button:focus-visible { outline: 3px solid var(--a55-ouro); outline-offset: 2px; }
+#arena button:disabled { color: var(--a55-texto2); border-color: var(--a55-linha); cursor: not-allowed; box-shadow: none; }
+#arena button kbd { margin-inline-start: .25em; font-size: .75rem; }
+#arena .a55-fechar { width: 44px; padding: 0; font-size: 1.4rem; line-height: 1; }
+#arena .a55-primario { color: #0B101B; background: var(--a55-ouro); border-color: var(--a55-ouro); }
+#arena .a55-primario:hover { border-color: var(--a55-texto); }
+
+/* HUD: vida e energia */
+#arena .a55-hud { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 8px; }
+#arena .a55-lado { display: grid; gap: 4px; min-width: 0; }
+#arena .a55-lado-rival { text-align: end; }
+#arena .a55-nome { display: flex; gap: 6px; align-items: baseline; font-weight: 700; color: var(--a55-ciano); overflow: hidden; white-space: nowrap; }
+#arena .a55-lado-rival .a55-nome { justify-content: flex-end; color: var(--a55-perigo); }
+#arena .a55-tag { padding: 0 4px; color: #0B101B; background: var(--a55-texto2); font-size: .7rem; text-transform: uppercase; }
+#arena progress {
+  display: block;
+  width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 2px solid var(--a55-texto2);
+  border-radius: 0;
+  background: var(--a55-sup);
+  color: var(--a55-ok);
+}
+#arena .a55-vida { height: 14px; }
+#arena .a55-super { height: 8px; border-width: 1px; }
+#arena progress::-webkit-progress-bar { background: var(--a55-sup); }
+#arena .a55-vida::-webkit-progress-value { background: var(--a55-ok); }
+#arena .a55-vida::-moz-progress-bar { background: var(--a55-ok); }
+#arena .a55-super::-webkit-progress-value { background: var(--a55-info); }
+#arena .a55-super::-moz-progress-bar { background: var(--a55-info); }
+#arena .a55-super.a55-cheio::-webkit-progress-value { background: var(--a55-ouro); }
+#arena .a55-super.a55-cheio::-moz-progress-bar { background: var(--a55-ouro); }
+#arena .a55-lado-rival progress { direction: rtl; }
+#arena .a55-relogio {
+  min-width: 3ch;
+  padding: 2px 6px;
+  color: var(--a55-ouro);
+  background: var(--a55-sup);
+  border: 2px solid var(--a55-ouro);
+  font: 800 1.25rem/1.2 var(--a55-mono);
+  text-align: center;
+}
+
+/* Monitor com scanlines CRT discretas */
+#arena .a55-monitor {
+  position: relative;
+  border: 2px solid var(--a55-linha);
+  box-shadow: 4px 4px 0 #05080F;
+  background: #05080F;
+  line-height: 0;
+}
+#arena .a55-monitor::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0%) 0 2px, rgb(0 0 0 / 18%) 2px 3px);
+}
+#arena-tela {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+#arena .a55-estado {
+  margin: 0;
+  min-height: 2.9em;
+  padding: 6px 10px;
+  color: var(--a55-texto);
+  background: var(--a55-sup);
+  border-inline-start: 4px solid var(--a55-ciano);
+  font-size: .85rem;
+}
+
+/* Seleção 2×2 */
+#arena .a55-selecao { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 12px; }
+#arena .a55-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#arena .a55-carta {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  padding: 6px;
+  text-align: start;
+  background: var(--a55-sup);
+  border-color: var(--a55-linha);
+}
+#arena .a55-carta canvas {
+  grid-row: 1 / 3;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  border: 1px solid var(--a55-linha);
+}
+#arena .a55-carta-nome { font-size: .9rem; color: var(--a55-texto); }
+#arena .a55-carta-titulo { font-size: .68rem; font-weight: 400; color: var(--a55-texto2); line-height: 1.2; }
+#arena .a55-carta[aria-checked="true"] {
+  background: var(--a55-sup2);
+  border-color: var(--a55-ciano);
+  box-shadow: 3px 3px 0 var(--a55-ciano);
+}
+#arena .a55-carta[aria-checked="true"] .a55-carta-nome { color: var(--a55-ciano); }
+#arena .a55-carta[aria-checked="true"] .a55-carta-nome::before { content: "▶ "; }
+#arena .a55-ficha {
+  padding: 10px 12px;
+  background: var(--a55-sup);
+  border: 2px solid var(--a55-linha);
+  font-size: .8rem;
+}
+#arena .a55-ficha h3 { margin: 0 0 4px; color: var(--a55-ouro); font: 700 .95rem/1.3 var(--a55-mono); }
+#arena .a55-ficha p { margin: 0 0 6px; color: var(--a55-texto); }
+#arena .a55-ficha .a55-especial { color: var(--a55-info); }
+#arena .a55-ficha dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; align-items: center; }
+#arena .a55-ficha dt { color: var(--a55-texto2); }
+#arena .a55-ficha dd { display: flex; gap: 8px; align-items: center; margin: 0; }
+#arena .a55-blocos { display: inline-flex; gap: 2px; }
+#arena .a55-blocos span { width: 10px; height: 10px; background: var(--a55-sup2); border: 1px solid var(--a55-linha); }
+#arena .a55-blocos .a55-on { background: var(--a55-ciano); border-color: var(--a55-ciano); }
+#arena .a55-valor { color: var(--a55-texto2); font-size: .75rem; }
+
+/* Controles de toque e ações */
+#arena .a55-comandos { display: grid; grid-template-columns: repeat(2, minmax(44px, .7fr)) repeat(3, minmax(0, 1fr)); gap: 6px; }
+#arena .a55-comandos button { padding-inline: 4px; }
+#arena [data-arena="esquerda"], #arena [data-arena="direita"] { font-size: 1.2rem; color: var(--a55-ciano); }
+#arena [data-arena="golpe"] { border-color: var(--a55-ouro); }
+#arena [data-arena="defesa"] { border-color: var(--a55-ok); }
+#arena [data-arena="especial"] { border-color: var(--a55-info); }
+#arena .a55-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+#arena .a55-acoes button { flex: 1 1 9rem; }
+
+@media (max-width: 560px) {
+  #arena { font-size: 13px; gap: 8px; }
+  #arena .a55-selecao { grid-template-columns: 1fr; }
+  #arena .a55-regra { font-size: .75rem; }
+  #arena .a55-comandos { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #arena .a55-comandos [data-arena="esquerda"], #arena .a55-comandos [data-arena="direita"] { grid-column: span 3; }
+  #arena .a55-comandos button:not([data-arena="esquerda"]):not([data-arena="direita"]) { grid-column: span 2; }
+  #arena .a55-comandos kbd { display: none; }
+}
+@media (max-width: 380px) {
+  #arena .a55-carta { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+  #arena .a55-carta canvas { grid-row: auto; }
+  #arena .a55-tag { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #arena .a55-monitor::after { display: none; }
+  #arena button:active { transform: none; }
+}
+@media (forced-colors: active) {
+  #arena button, #arena progress, #arena .a55-monitor { border-color: CanvasText; }
+  #arena .a55-carta[aria-checked="true"] { outline: 3px solid Highlight; }
+}
