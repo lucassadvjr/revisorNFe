@@ -18,6 +18,7 @@ Pendente: validar com o contador a base usada pelos fornecedores e a alíquota e
 (que exige a receita bruta do fornecedor, fora do XML).
 URLs registradas em 13/12/2026 sem abertura nesta sessão (rede sem acesso aos portais); conferir.
 """
+import re
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from .models import Item
@@ -50,6 +51,12 @@ def _bases(item: Item) -> dict[str, Decimal]:
     return bases
 
 
+def campos_credito_invalidos(valor: str | None, percentual: str | None) -> list[str]:
+    """Identifica campos ausentes ou fora da representação decimal não negativa."""
+    return [nome for nome, dado in (("vCredICMSSN", valor), ("pCredSN", percentual))
+            if dado is None or not re.fullmatch(r"[0-9]+(?:[.][0-9]+)?", str(dado))]
+
+
 def conferir_credito_simples(item: Item) -> dict[str, object] | None:
     """Estado da conferência do crédito do Simples; None quando o item não informa crédito."""
     valor_texto, percentual_texto = item.credito_simples, item.percentual_credito
@@ -66,6 +73,12 @@ def conferir_credito_simples(item: Item) -> dict[str, object] | None:
     if item.csosn not in CSOSN_COM_CREDITO:
         motivos.append(f"CSOSN {item.csosn} não admite crédito do Simples, mas o XML traz pCredSN ou vCredICMSSN.")
         resultado["estado"] = "divergente"
+        return resultado
+    invalidos = campos_credito_invalidos(valor_texto, percentual_texto)
+    if invalidos:
+        motivo = f"CSOSN {item.csosn} declara crédito do Simples, mas há campo ausente ou inválido: {', '.join(invalidos)}."
+        motivos.append(motivo)
+        resultado.update(estado="incompleto", motivo=motivo)
         return resultado
     valor, percentual = _dec(valor_texto), _dec(percentual_texto)
     if valor is None or percentual is None:
