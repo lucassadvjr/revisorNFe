@@ -28,3 +28,11 @@ Tema Sistema/Claro/Escuro implementado. Chromium: selecao gravada apos recarga, 
 
 Nota sintética de 40 itens importada no Chromium em 1440, 1024, 768 e 390 px nos temas claro e escuro. As oito combinações ficaram sem rolagem horizontal da página. Capturas em ui-capturas/depois. Pendente comparar com o estado inicial da nota longa e completar o roteiro por teclado.
 A fila do parecer ganhou recuperação por ausência de progresso fora do roteiro visual. A suíte passou com 229 testes.
+
+## Redesenho editorial (19/12/2026)
+
+- Maquete aprovada: `.claude/previews/painel-revisao.html`.
+- `web/estilo.css`: paleta editorial (papel quente, tinta, vermelhão só para divergência), serifa nos títulos, mono em rótulos e números; camada final "Redesenho editorial" repete os tokens (blocos anteriores redefiniam a paleta em `@media screen`) e redesenha topo, abertura, área do XML, conclusão (selo + frase), números grandes, listas de achados, tabelas e diálogos. Sem fontes externas (CSP 'self').
+- `web/index.html`: marca "Revisor Fiscal · NF-E 55", navegação numerada (`<sup aria-hidden>`), título em três linhas com `aria-label`, Goiás na cobertura. IDs e classes usados pelo JS mantidos (`.atalhos [data-rota]`, `.intro`, `#tema-painel`).
+- Verificado com Playwright no painel real (exemplo): desktop claro e escuro, celular 390 px, Histórico e Configurações; sem erros de JS.
+- Pendentes: telas internas (Guia de entrada, Fila de produtos, DANFE, ajuda do Bluesoft) só herdaram os tokens; fontes próprias (ex.: Fraunces/Inter em web/fonts) se quiser acabamento além das fontes do sistema.
