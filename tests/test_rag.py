@@ -239,7 +239,7 @@ def test_recuperador_filtra_por_uf_vigencia_e_modelo_e_agrupa_por_trecho():
 
 def test_consulta_leva_so_dados_do_produto():
     consulta = consulta_do_item(_item(1))
-    assert consulta == "AGUA MINERAL 500ML | NCM 22011000 | CEST 0300400 | CFOP 5405"
+    assert consulta == "AGUA MINERAL 500ML | NCM 22011000 | CEST 0300400 | CFOP 5405 | CST 60"
     assert "11222333000181" not in consulta
 
 
