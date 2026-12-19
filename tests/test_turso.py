@@ -80,3 +80,29 @@ def test_erro_da_api_vira_excecao():
         return json.dumps({"results": [{"type": "error", "error": {"message": "no such table"}}]}).encode()
     with pytest.raises(RuntimeError, match="no such table"):
         ClienteTurso("libsql://x.turso.io", "t", transporte=responde_erro).executar("SELECT * FROM nada")
+
+
+def test_decisao_gravada_sem_rede_e_reenviada_quando_volta(tmp_path):
+    caminho = tmp_path / "loja.sqlite3"
+    fora = FalsoTurso(falhar=True)
+    Historico(caminho, remoto=ClienteTurso("libsql://x.turso.io", "t", transporte=fora)).decidir_produto(
+        "gtin:7891000100103", "cest", "confirmado", por="ana")
+    nuvem = FalsoTurso()
+    de_volta = Historico(caminho, remoto=ClienteTurso("libsql://x.turso.io", "t", transporte=nuvem))
+    assert de_volta.sincronizar_remoto() == {"enviadas": 1, "pendentes": 0}
+    assert ("gtin:7891000100103", "cest") in nuvem.linhas
+    assert de_volta.sincronizar_remoto() == {"enviadas": 0, "pendentes": 0}
+
+
+def test_baixar_nao_sobrescreve_decisao_local_ainda_nao_enviada(tmp_path):
+    nuvem = FalsoTurso()
+    nuvem.linhas[("cprod:1:A", "cest")] = ("cprod:1:A", "cest", "rejeitado", "bia", "2026-12-01", "")
+    caminho = tmp_path / "loja.sqlite3"
+    Historico(caminho, remoto=ClienteTurso("libsql://x.turso.io", "t", transporte=FalsoTurso(falhar=True))
+              ).decidir_produto("cprod:1:A", "cest", "confirmado", por="ana")
+    nuvem_falha_no_envio = FalsoTurso(falhar=True)
+    offline = Historico(caminho, remoto=ClienteTurso("libsql://x.turso.io", "t", transporte=nuvem_falha_no_envio))
+    assert offline.confirmacoes_produto()["cprod:1:A"]["cest"]["decisao"] == "confirmado"
+    online = Historico(caminho, remoto=ClienteTurso("libsql://x.turso.io", "t", transporte=nuvem))
+    assert online.confirmacoes_produto()["cprod:1:A"]["cest"]["decisao"] == "confirmado"
+    assert nuvem.linhas[("cprod:1:A", "cest")][2] == "confirmado"
