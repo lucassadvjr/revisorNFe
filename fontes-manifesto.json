@@ -61,7 +61,7 @@
    "arquivo": "base-legal-cbenef-sp.json",
    "url": "https://www.legisweb.com.br/legislacao/?id=166962",
    "consultado_em": null,
-   "sha256": "16d0dadd5b7d9e55024ebad4d541e81f5b2d776180c06663b82068c8bead54d9",
+   "sha256": "93ce8973d1eebbd625b78808e83a17c6e9857d0fe8a3a00bcec71ee9753060a6",
    "versao": null,
    "vigencia": {
     "inicio": "2026-04-06",
@@ -70,7 +70,8 @@
    "validade_dias": 120,
    "oficial": false,
    "atualizador": "revisor_fiscal/rag/vincular_cbenef.py",
-   "_nota": "inicio 2026-04-06 é data de importação, não data legal (auditoria A28); URLs majoritariamente do LegisWeb."
+   "_nota": "inicio 2026-04-06 é data de importação, não data legal (auditoria A28); URLs majoritariamente do LegisWeb.",
+   "sha256_anterior": "16d0dadd5b7d9e55024ebad4d541e81f5b2d776180c06663b82068c8bead54d9"
   },
   {
    "arquivo": "cbenef-go-20261217.json",

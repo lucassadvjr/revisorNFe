@@ -1,0 +1,39 @@
+from pathlib import Path
+
+import pytest
+
+from revisor_fiscal.rag.ingestao import dividir_por_artigo, ler_corpus
+
+
+def test_edicoes_paulistas():
+    itens = {t.codigo: t for t in ler_corpus(Path(__file__).resolve().parents[1] / "corpus" / "ricms-sp")}
+    novo = itens["RICMS-SP-art391"]
+    assert novo.inicio == "2026-06-03"
+    assert "Parágrafo único" not in novo.texto and "RECICLÁVEL" not in novo.texto
+    assert "IV -" in novo.texto and "1020-1/02" in novo.texto
+    antigo = itens["RICMS-SP-art391-2018"]
+    assert (antigo.inicio, antigo.fim) == ("2018-12-01", "2026-06-02")
+    assert "operações internas" in antigo.texto
+    for sufixo in ("p1", "p2"):
+        trecho = itens["RICMS-SP-AnexoII-art39-" + sufixo]
+        assert (trecho.inicio, trecho.fim) == ("2025-01-01", "2026-12-31")
+        assert "31 de dezembro de 2012" not in trecho.texto and "Nota Legisweb" not in trecho.texto
+    assert "§ 6º" in trecho.texto
+
+
+def test_marcador_desatualizado_interrompe_ingestao():
+    meta = dict(prefixo="X", titulo="Teste", url="https://www.gov.br", inicio="2000-01-01",
+                recortes={"1": {"cortar_antes": "ausente"}})
+    with pytest.raises(ValueError, match="marcador"):
+        dividir_por_artigo("Art. 1. Texto válido", meta)
+
+
+def test_gabaritos_obrigacao_e_tabela():
+    import json
+
+    docs = Path(__file__).resolve().parents[1] / "docs"
+    dados = {q["id"]: q for arquivo in docs.glob("rag-perguntas-go*.json")
+             for q in json.loads(arquivo.read_text(encoding="utf8"))}
+    assert dados["H-01"]["esperado"] == "GO-DECRETO-10226-2023-art1-2"
+    assert dados["GO-03"]["esperado"] == "GO-IN-1518-2022-art2"
+    assert "produz efeitos" in dados["GO-03"]["pergunta"]

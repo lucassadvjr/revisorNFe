@@ -47,10 +47,10 @@ def test_percentual_acima_do_teto_do_simples():
     assert [codigo_de(a) for a in alertas_credito_simples(conferencia)] == ["CREDITO_SIMPLES_PERCENTUAL"]
 
 
-def test_credito_sem_valor_nao_bloqueia_e_sem_campos_nao_se_aplica():
+def test_credito_sem_valor_avisa_e_sem_campos_nao_se_aplica():
     parcial = conferir_credito_simples(_item(csosn="201", percentual_credito="2.00"))
-    assert parcial["estado"] == "sem dados" and "vCredICMSSN" in parcial["motivo"]
-    assert alertas_credito_simples(parcial) == []
+    assert parcial["estado"] == "incompleto" and "vCredICMSSN" in parcial["motivo"]
+    assert [codigo_de(a) for a in alertas_credito_simples(parcial)] == ["CREDITO_SIMPLES_INCOMPLETO"]
     assert conferir_credito_simples(_item(csosn="102")) is None
     assert conferir_credito_simples(_item(cst="00", percentual_credito="2.00")) is None
 

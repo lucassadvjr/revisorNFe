@@ -133,18 +133,29 @@ def dividir_por_artigo(texto: str, meta: dict) -> list[Trecho]:
         fim = marcas[indice + 1].start() if indice + 1 < len(marcas) else len(texto)
         corpo = re.sub(r"[ \t]+", " ", texto[marca.start():fim]).strip()
         numero = marca.group(1)
+        recorte = meta.get("recortes", {}).get(numero, {})
+        dados = {**meta, **recorte}
+        for inicio, final in recorte.get("remover_intervalos", []):
+            if corpo.count(inicio) != 1 or corpo.count(final) != 1 or corpo.index(inicio) >= corpo.index(final):
+                raise ValueError(f"Art. {numero}: marcador de intervalo inválido")
+            corpo = corpo[:corpo.index(inicio)] + corpo[corpo.index(final):]
+        corte = recorte.get("cortar_antes")
+        if corte is not None:
+            if corpo.count(corte) != 1:
+                raise ValueError(f"Art. {numero}: marcador de corte inválido")
+            corpo = corpo.split(corte)[0].rstrip()
         partes = _partes(corpo)
         for parte_n, parte in enumerate(partes, 1):
             sufixo = f"-p{parte_n}" if len(partes) > 1 else ""
             if parte_n > 1:
-                parte = f"[{meta['titulo']}, art. {numero}, continuação]\n{parte}"
+                parte = f"[{dados['titulo']}, art. {numero}, continuação]\n{parte}"
             trechos.append(Trecho(
-                codigo=f"{meta['prefixo']}-art{numero}{sufixo}",
-                dispositivo=f"{meta['titulo']}, art. {numero}" + (f" (parte {parte_n})" if sufixo else ""),
-                url=meta["url"], texto=parte, inicio=meta["inicio"], fim=meta.get("fim"),
-                uf_destinatario=meta.get("uf_destinatario", "SP"), regra=meta.get("regra"),
-                uf_emitente=meta.get("uf_emitente", "*"), consultado_em=meta.get("consultado_em"),
-                contexto_busca=meta.get("contexto_busca", ""),
+                codigo=f"{dados['prefixo']}-art{numero}{sufixo}",
+                dispositivo=f"{dados['titulo']}, art. {numero}" + (f" (parte {parte_n})" if sufixo else ""),
+                url=dados["url"], texto=parte, inicio=dados["inicio"], fim=dados.get("fim"),
+                uf_destinatario=dados.get("uf_destinatario", "SP"), regra=dados.get("regra"),
+                uf_emitente=dados.get("uf_emitente", "*"), consultado_em=dados.get("consultado_em"),
+                contexto_busca=dados.get("contexto_busca", ""),
             ))
     return trechos
 

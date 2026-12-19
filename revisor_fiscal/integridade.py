@@ -136,6 +136,10 @@ def conferir_totais(nota: Nota, tolerancias: Tolerancias = PADRAO) -> list[str]:
     for campo, valores in soma_itens.items():
         total = _dec(nota.totais.get(campo))
         if total is None:
+            if campo in nota.totais:
+                alertas.append(f"ICMSTot/{campo} inconclusivo: total declarado inválido.")
+            elif campo == "vICMS" and "vNF" in nota.totais and any(_dec(v) for v in valores):
+                alertas.append("ICMSTot/vICMS inconclusivo: há ICMS nos itens, mas falta o total.")
             continue
         if campo == "vProd":
             if any(i.ind_tot not in {"0", "1"} for i in nota.itens):
@@ -179,23 +183,32 @@ def conferir_vnf(nota: Nota, tolerancias: Tolerancias = PADRAO) -> list[str]:
     aceitos = {base, base - valores["vICMSDeson"]}
     if any(i.ind_deduz_deson in ("0", "1") for i in nota.itens):
         # Com indDeduzDeson nos itens (NT 2023.004), só deduz a desoneração marcada com 1.
-        deduzido = sum((_dec(i.v_icms_deson) or Decimal(0) for i in nota.itens if i.ind_deduz_deson == "1"), Decimal(0))
+        deduzido = Decimal(0)
+        for item in nota.itens:
+            if item.ind_deduz_deson != "1":
+                continue
+            parcela = _dec(item.v_icms_deson)
+            if parcela is None:
+                return ["ICMSTot/vNF inconclusivo: vICMSDeson ausente ou inválido em item com indDeduzDeson=1."]
+            deduzido += parcela
         aceitos = {base - deduzido}
-    if min(abs(total - valor) for valor in aceitos) <= tolerancias.totais_reais:
+    referencia = min(aceitos, key=lambda valor: (abs(total - valor), -valor))
+    if abs(total - referencia) <= tolerancias.totais_reais:
         return []
-    return [f"ICMSTot/vNF R$ {total:.2f} difere da recomposição dos totais R$ {base:.2f} "
-            f"(diferença R$ {total - base:.2f}). Confira o valor a pagar antes de lançar a entrada (MOC W16)."]
+    return [f"ICMSTot/vNF R$ {total:.2f} difere da recomposição dos totais R$ {referencia:.2f} "
+            f"(diferença R$ {total - referencia:.2f}). Confira o valor a pagar antes de lançar a entrada (MOC W16)."]
 
 
 def conferir_produto(item: Item, tolerancias: Tolerancias = PADRAO) -> list[str]:
     """Confere qCom × vUnCom e qTrib × vUnTrib contra vProd, com a tolerância de arredondamento configurada (padrão R$ 0,01)."""
     q, unitario, produto = _dec(item.q_com), _dec(item.v_un_com), _dec(item.v_prod)
-    if None in (q, unitario, produto):
+    if produto is None:
         return []
     alertas = []
-    esperado = q * unitario
-    if abs(esperado - produto) > tolerancias.produto_reais:
-        alertas.append(f"vProd R$ {produto:.2f} difere de qCom × vUnCom R$ {esperado:.2f}.")
+    if q is not None and unitario is not None:
+        esperado = q * unitario
+        if abs(esperado - produto) > tolerancias.produto_reais:
+            alertas.append(f"vProd R$ {produto:.2f} difere de qCom × vUnCom R$ {esperado:.2f}.")
     # Unidade tributável (I13 a I14a): base das contas por unidade, como pauta e PMPF.
     q_trib, unitario_trib = _dec(item.q_trib), _dec(item.v_un_trib)
     if q_trib is not None and unitario_trib is not None:

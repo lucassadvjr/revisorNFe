@@ -1542,3 +1542,23 @@ Feito (RED/GREEN):
   `test_navegador.py` com Chromium: `test_busca_429_*` (2) já falhava antes do redesign.
 - Arena 55 reescrita (seleção, especial, energia, vitória/derrota; `web/arena.css` carregada sob demanda). Pendente: carregar `arena.js` sob demanda; botão "KOF"
   aponta para ROM não oficial e aguarda decisão do responsável.
+## A15 — tag de total vazia (19/12/2026)
+- Parser preserva `<vX></vX>` em ICMSTot como texto vazio; `conferir_totais` o trata como total declarado inválido (TOTAL_INCONCLUSIVO), em vez de somá-lo como zero. Fonte: MOC Anexo I, grupo W02.
+- RED 2 falhas (vICMS, vIPI), GREEN 3. Suíte 3742 passaram, 18 ignorados. CLI exemplo revisada. Lote 18,0% sem conclusão (base 18,1).
+- Pendente: obrigatoriedade campo a campo por leiaute; A03/A34 prova independente; homologação H-01 (sem credenciais locais).
+
+## A34 — divergência ancorada no item (19/12/2026)
+- `validar` (pesquisa_ia) só aceita "divergente" se a justificativa citar campo ou valor do XML daquele item; texto genérico vira inconclusivo. Filtro mínimo, não comprova mérito jurídico.
+- RED 1, GREEN 75 dirigidos; suíte 3743 passaram, 18 ignorados; CLI exemplo revisada. Lote não medido: regra só atua na pesquisa por IA, fora do motor.
+- Pendente A03/A34: prova por dispositivo/trecho com vigência (depende do RAG homologado) e validação com provedor real.
+
+## A33 — aplicabilidade por UF (19/12/2026)
+- `validar` recebe o contexto da operação; "divergente" que cita sigla de UF diferente do emitente e do destinatário vira inconclusivo. Sem contexto, nada muda.
+- Suíte 3744 passaram, 18 ignorados; CLI exemplo revisada. Lote não medido (só pesquisa por IA).
+- Pendente: conferir data de emissão contra a vigência do dispositivo citado (depende de prova por trecho/RAG) e UF por extenso ("Paraná").
+
+## Merge astra-fixes → main (19/12/2026)
+- Visual Arcade 55 da main preservado (web/ e painel.py idênticos à main).
+- pesquisa_ia: mantida a versão da main (A03 com citação por dispositivo, excerto e vigência ≤ emissão, mais forte que o filtro A34 da astra). Portado o A33: contexto da operação sem presumir SP e trava de UF alheia. Índice duplicado continua erro (ValueError).
+- cbenef_go: mantido `_obrigatoriedade` da main (mesma função do Decreto 10.226/2023 da astra).
+- base-legal-cbenef-sp.json registrado no manifesto (tools/fontes.py).

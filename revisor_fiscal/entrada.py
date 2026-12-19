@@ -270,6 +270,13 @@ def _credito_simples(item: dict, finalidade: str) -> str:
     if not valor:
         return (f"Fornecedor do Simples (CSOSN {csosn}) sem vCredICMSSN no item: o crédito é só o "
                 "valor informado nesse campo (LC 123/2006, art. 23); sem ele, não há crédito." + retencao)
+    from .credito_simples import campos_credito_invalidos
+
+    invalidos = campos_credito_invalidos(valor, item.get("percentual_credito"))
+    conferencia = item.get("conferencia_credito_simples") or {}
+    if invalidos or conferencia.get("estado") in {"sem dados", "incompleto"}:
+        detalhe = ", ".join(invalidos) or "base de cálculo"
+        return f"Crédito do Simples a confirmar: confira {detalhe} antes de apropriar.{retencao}"
     informado = _moeda(valor) + (f" ({_percentual(item['percentual_credito'])})" if item.get("percentual_credito") else "")
     if not finalidade:
         return (f"Informe a finalidade da compra: o XML informa crédito do Simples de {informado} (CSOSN {csosn}), que só "
@@ -281,7 +288,6 @@ def _credito_simples(item: dict, finalidade: str) -> str:
         return (f"O XML informa crédito do Simples de {informado} (vCredICMSSN, CSOSN {csosn}) e ICMS-ST retido. São "
                 "questões separadas: a permissão no XML não basta, porque na revenda de mercadoria com ST a saída "
                 "seguinte não tem débito próprio. Confirme com o contador antes de apropriar o crédito.")
-    conferencia = item.get("conferencia_credito_simples") or {}
     if conferencia.get("estado") == "divergente":
         return (f"Crédito do Simples a confirmar: o XML informa {informado}, mas a conta não fecha "
                 f"({' '.join(conferencia.get('motivos') or [])}). Aproprie no máximo o valor informado e só depois "

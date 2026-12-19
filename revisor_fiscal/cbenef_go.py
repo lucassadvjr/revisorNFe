@@ -13,6 +13,10 @@ from pathlib import Path
 
 from .models import Item
 
+# Decreto 9.952/2021, art. 2º, redação do Decreto 10.226/2023, arts. 1º e 2º.
+# https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_10226.htm
+INICIO_OBRIGATORIEDADE_CBENEF = date(2023, 7, 1)
+
 ARQUIVO = Path(__file__).resolve().parents[1] / "cbenef-go-20261217.json"
 ARQUIVO_ANEXO_IX = Path(__file__).resolve().parents[1] / "anexo-ix-go-20261217.json"
 
