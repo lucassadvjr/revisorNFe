@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
+from .vigencia import classificar_vigencia
 from ..models import Nota
 from .ingestao import COLECAO_ALIAS, normalizar_cbenef_literal
 from .qdrant import QdrantIndisponivel
@@ -193,6 +194,10 @@ class RecuperadorLegislacao:
                 codigo = p.get("codigo")
                 if not isinstance(codigo, str) or codigo in ja_presentes:
                     continue
+                # A02: o filtro do Qdrant confere a norma; aqui se confere a redação do trecho na emissão.
+                estado_vigencia, motivo_vigencia = classificar_vigencia(p, nota.emissao)
+                if estado_vigencia == "fora":
+                    continue
                 fonte = fontes.get(codigo)
                 if fonte is None:
                     fonte = fontes[codigo] = {
@@ -207,6 +212,9 @@ class RecuperadorLegislacao:
                 if ponto.get("criterio_busca") == "cbenef_literal":
                     fonte["resumo"] = ("Trecho recuperado por menção literal do cBenef (não comprova aplicabilidade): "
                                        + str(p.get("texto", ""))[:LIMITE_RESUMO])
+                if estado_vigencia == "nao_comprovada" and "aviso_vigencia" not in fonte:
+                    fonte["aviso_vigencia"] = motivo_vigencia
+                    fonte["resumo"] = f"{motivo_vigencia} {fonte['resumo']}"
                 if item.numero not in fonte["itens"]:
                     fonte["itens"].append(item.numero)
                 fonte["similaridade"] = max(fonte["similaridade"], round(float(ponto.get("score", 0)), 3))

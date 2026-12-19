@@ -387,7 +387,7 @@ def _resumir_fontes(contexto: dict) -> bool:
     fontes = contexto.get("fontes_legais")
     if not fontes:
         return False
-    contexto["fontes_legais"] = [{k: f[k] for k in ("titulo", "url", "dispositivo", "itens") if k in f} for f in fontes]
+    contexto["fontes_legais"] = [{k: f[k] for k in ("titulo", "url", "dispositivo", "itens", "aviso_vigencia") if k in f} for f in fontes]
     return True
 
 

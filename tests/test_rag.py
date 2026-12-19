@@ -225,7 +225,9 @@ def test_recuperador_filtra_por_uf_vigencia_e_modelo_e_agrupa_por_trecho():
     assert [f["codigo"] for f in fontes] == ["A", "B"]
     a = fontes[0]
     assert a["itens"] == [1, 2] and a["similaridade"] == 0.9 and a["origem"] == "rag"
-    assert len(a["resumo"]) < 1300 and a["resumo"].startswith("Trecho recuperado")
+    # A02: fim aberto sem consulta posterior à emissão leva o aviso de vigência não comprovada à frente do resumo.
+    assert len(a["resumo"]) < 1500 and "Trecho recuperado" in a["resumo"]
+    assert a["aviso_vigencia"].startswith("Vigência não comprovada")
     colecao, consultas = cliente.consultas
     assert colecao == "legislacao" and len(consultas) == 2
     filtro = consultas[0]["filter"]["must"]

@@ -1337,3 +1337,22 @@ Feito (RED/GREEN):
      A sobreposição de palavras foi descartada: recusava excertos legítimos de fórmula do MOC.
 - Testes: `tests/test_sprint1_revisao.py` (25; 21 falhavam). Suíte: 3815 passed, 18 skipped. Exemplo: `revisada`.
   Lote 1: sem conclusão 18,0% → 18,0%.
+
+## Auditoria A02 — vigência por redação no RAG (19/12/2026)
+- Problema reproduzido (corpus local, recuperador falso, sem Qdrant): o filtro do Qdrant confere só a vigência da
+  norma inteira (`inicio`/`fim` do `.meta.json`; todo o RICMS com 2000-12-01 e fim aberto). Para emissão em
+  01/05/2026, o art. 391 era entregue na redação do Decreto 70.667 de 03/06/2026; o art. 39 do Anexo II era entregue
+  para emissão de 2027, embora `vigencias.json` encerre o benefício em 31/12/2026; fim nulo era lido como vigente.
+- Correção sem reindexar (coleção ativa intocada): `revisor_fiscal/rag/vigencia.py` (puro) classifica cada trecho
+  pelas anotações datadas do próprio texto ("Redação/Acrescentado/Revogado ... DE dd/mm/aaaa"):
+  `fora` (norma fora do intervalo, alteração posterior à emissão, art. 39 do Anexo II fora da janela) é excluído em
+  `RecuperadorLegislacao.buscar`; `nao_comprovada` (sem início, ou fim aberto sem consulta posterior à emissão)
+  segue com `aviso_vigencia` à frente do resumo e o aviso sobrevive ao corte de contexto (`_resumir_fontes`).
+  `ingestao.validar` passa a levantar ValueError sem início.
+- Corpus atual (3.497 trechos): emissão 01/06/2025 → 199 fora, 3.243 não comprovadas, 55 vigentes; 01/05/2026 →
+  79/3.357/61; 01/12/2026 → 8/3.421/68. "Não comprovada" reflete a falta de data de consulta por trecho no corpus.
+- Testes: `tests/test_rag_vigencia.py` (13; 12 falhavam). Ajustado `tests/test_rag.py` (resumo agora traz o aviso).
+  Suíte: 3828 passed, 18 skipped. Exemplo: `revisada`. Lote 1: sem conclusão 18,0% → 18,0% (motor intocado).
+- Pendente com autorização: guardar redações anteriores por dispositivo (`redacao_id`, `tipo`) em coleção nova do
+  Qdrant para recuperar o texto vigente na emissão; registrar `consultado_em` por trecho; a base legal SQLite
+  (`base_legal.py`) ainda lê fim nulo como vigente. Limitação: a revogação de um parágrafo não exclui o artigo.

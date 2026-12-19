@@ -90,6 +90,8 @@ def validar(trecho: Trecho) -> Trecho:
     url = urlsplit(trecho.url)
     if url.scheme != "https" or not url.hostname:
         raise ValueError(f"{trecho.codigo}: a URL precisa usar HTTPS")
+    if not isinstance(trecho.inicio, str):
+        raise ValueError(f"{trecho.codigo}: início da vigência obrigatório (data ISO)")
     inicio = date.fromisoformat(trecho.inicio)
     if trecho.fim is not None and date.fromisoformat(trecho.fim) < inicio:
         raise ValueError(f"{trecho.codigo}: vigência invertida")
