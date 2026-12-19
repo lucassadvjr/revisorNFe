@@ -1222,3 +1222,10 @@ Feito (RED/GREEN):
 - `Historico(caminho, remoto=...)`: `decidir_produto` grava local e envia ao Turso; `confirmacoes_produto` baixa do Turso para a cópia local e cai para a cópia local sem rede. O painel liga o remoto pelo ambiente.
 - Não testado contra o Turso real: o host *.turso.io não está liberado na rede desta sessão; os testes usam um transporte falso.
 - Pendentes: reenviar as decisões gravadas sem rede; resolver conflitos por data e hora; compartilhar o painel na rede do Radmin (hoje o painel local aceita só 127.0.0.1; precisa de um modo de rede com senha).
+
+## Painel na rede do Radmin VPN (19/12/2026)
+
+- `painel.py --rede IP`: reaproveita o modo Render (tela de senha, sessão assinada, limite de tentativas, checagem de Host e Origin) com `esquema_render="http"` e cookie sem Secure; escuta só no IP informado.
+- `configurar_rede(ip, porta, senha)`: exige IPv4 específico (recusa 0.0.0.0 e nomes) e REVISOR_SENHA_REDE com 10 ou mais caracteres.
+- `Iniciar-Revisor-Rede.cmd`: detecta o IP 26.x.x.x do Radmin e inicia o painel; o README explica a senha (setx) e a regra de firewall restrita a 26.0.0.0/8.
+- Não testado no Windows nem com o Radmin real (só testes HTTP locais). Pendente: identidade individual por pessoa (contas por e-mail).

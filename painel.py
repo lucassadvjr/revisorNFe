@@ -6,6 +6,7 @@ import hashlib
 from hmac import compare_digest, digest
 from functools import partial
 import json
+import ipaddress
 import os
 import tempfile
 import re
@@ -370,6 +371,25 @@ def estado_jogo(pasta: Path | None = None) -> dict:
     return resposta
 
 
+SENHA_REDE_MINIMA = 10
+
+
+def configurar_rede(ip: str, porta: int, senha: str) -> tuple[str, str]:
+    """Valida o modo de rede e devolve (endereço de escuta, Host esperado).
+
+    Escuta só no IP informado (a interface da VPN, ex.: Radmin 26.x.x.x), nunca em todas as interfaces, e exige
+    senha em REVISOR_SENHA_REDE. Simplificação local: uma senha compartilhada, sem identidade individual."""
+    try:
+        endereco = ipaddress.ip_address(ip.strip())
+    except ValueError:
+        raise ValueError(f"--rede exige o IP da máquina na VPN (ex.: 26.1.2.3), não {ip!r}.") from None
+    if endereco.is_unspecified or endereco.version != 4:
+        raise ValueError("--rede exige um IP IPv4 específico da VPN; 0.0.0.0 exporia o painel em todas as redes.")
+    if len(senha) < SENHA_REDE_MINIMA:
+        raise ValueError(f"Defina REVISOR_SENHA_REDE com pelo menos {SENHA_REDE_MINIMA} caracteres antes de usar --rede.")
+    return str(endereco), f"{endereco}:{porta}"
+
+
 class PainelHTTP(BaseHTTPRequestHandler):
     tentativas_render = _TentativasRender()
     timeout = 60  # segundos sem tráfego: uma conexão parada não prende a thread do servidor
@@ -404,8 +424,13 @@ class PainelHTTP(BaseHTTPRequestHandler):
         tolerancias: Tolerancias | None = None,
         host_render: str | None = None,
         senha_render: str = "",
+        esquema_render: str = "https",
     ) -> None:
         self.host_render = host_render
+        # Render: HTTPS no domínio da plataforma. Rede privada (Radmin VPN, configurar_rede): HTTP no IP:porta,
+        # com o tráfego cifrado pela própria VPN; o cookie de sessão perde só o atributo Secure.
+        self.origem_render = f"{esquema_render}://{host_render}"
+        self.cookie_seguro = esquema_render == "https"
         self.autorizacao_render = (
             "Basic " + b64encode(f"revisor:{senha_render}".encode()).decode("ascii") if senha_render else ""
         )
@@ -442,13 +467,13 @@ class PainelHTTP(BaseHTTPRequestHandler):
     def _autorizar_render(self) -> bool:
         host = self.headers.get_all("Host")
         origem = self.headers.get_all("Origin")
-        if host != [self.host_render] or origem not in (None, [f"https://{self.host_render}"]):
+        if host != [self.host_render] or origem not in (None, [self.origem_render]):
             self.close_connection = True
             self._json(HTTPStatus.FORBIDDEN, {"mensagem": "Use a URL HTTPS configurada para o painel."})
             return False
         if not self.autorizacao_render:
             self.close_connection = True
-            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Configure REVISOR_RENDER_PASSWORD no Render."})
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"mensagem": "Configure a senha do painel (REVISOR_RENDER_PASSWORD no Render, REVISOR_SENHA_REDE na rede)."})
             return False
         rota = self.path.partition("?")[0]
         if self.command == "GET" and rota in {"/login.css", "/favicon.svg"}:
@@ -517,7 +542,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
 
     def _login_render(self) -> None:
         self.close_connection = True
-        if self.headers.get_all("Origin") != [f"https://{self.host_render}"]:
+        if self.headers.get_all("Origin") != [self.origem_render]:
             self._json(HTTPStatus.FORBIDDEN, {"mensagem": "Envie o formulário pela página de entrada do painel."})
             return
         try:
@@ -543,7 +568,7 @@ class PainelHTTP(BaseHTTPRequestHandler):
         assinatura = digest(self.chave_sessao_render, token.encode(), "sha256").hex()
         self.send_response(HTTPStatus.SEE_OTHER)
         self.send_header("Location", destino if destino in PAGINAS_RENDER else "/")
-        self.send_header("Set-Cookie", f"{COOKIE_RENDER}={token}.{assinatura}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age={DURACAO_SESSAO_RENDER}")
+        self.send_header("Set-Cookie", f"{COOKIE_RENDER}={token}.{assinatura}; Path=/;{' Secure;' if self.cookie_seguro else ''} HttpOnly; SameSite=Lax; Max-Age={DURACAO_SESSAO_RENDER}")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", "0")
         self.end_headers()
@@ -1783,6 +1808,8 @@ def main() -> None:
     porta_padrao = os.environ.get("PORT", "10000") if host_render else 8771
     cli.add_argument("--porta", type=int, default=porta_padrao)
     cli.add_argument("--banco", type=Path, default=RAIZ / "historico.sqlite3")
+    cli.add_argument("--rede", metavar="IP", help="Compartilha o painel na rede privada (ex.: IP do Radmin VPN). "
+                     "Exige a senha em REVISOR_SENHA_REDE; as outras máquinas abrem http://IP:porta.")
     provedores = cli.add_mutually_exclusive_group()
     provedores.add_argument("--modelo-ollama", help="Modelo de texto instalado no Ollama local.")
     provedores.add_argument("--modelo-gemini", help="Sobrescreve o modelo padrão da API Gemini.")
@@ -1849,11 +1876,20 @@ def main() -> None:
         base_legal=base_legal, configuracao=configuracao, vetorizador=vetorizador,
         catalogo_cest=catalogo_cest, tolerancias=tolerancias,
     )
-    if host_render:
+    if args.rede:
+        try:
+            endereco, host_rede = configurar_rede(args.rede, args.porta, os.environ.get("REVISOR_SENHA_REDE", ""))
+        except ValueError as erro:
+            raise SystemExit(str(erro)) from None
+        handler = partial(handler, host_render=host_rede, senha_render=os.environ["REVISOR_SENHA_REDE"],
+                          esquema_render="http")
+    elif host_render:
         handler = partial(handler, host_render=host_render, senha_render=os.environ.get("REVISOR_RENDER_PASSWORD", ""))
-    endereco = "0.0.0.0" if host_render else "127.0.0.1"
+    if not args.rede:
+        endereco = "0.0.0.0" if host_render else "127.0.0.1"
     with ThreadingHTTPServer((endereco, args.porta), handler) as servidor:
-        url = f"https://{host_render}" if host_render else f"http://127.0.0.1:{servidor.server_port}"
+        url = (f"http://{host_rede}" if args.rede else f"https://{host_render}" if host_render
+               else f"http://127.0.0.1:{servidor.server_port}")
         print(f"Painel disponível em {url}", flush=True)
         if analisador:
             print(f"Parecer: {analisador.provedor} ({analisador.modelo})", flush=True)

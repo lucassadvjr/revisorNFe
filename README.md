@@ -493,6 +493,24 @@ decisões das outras máquinas antes de revisar. Sem rede, ele usa só a cópia 
 acesso usa a API HTTP do Turso pela biblioteca padrão (revisor_fiscal/turso.py). Pendente: reenviar as decisões
 gravadas sem rede.
 
+## Painel na rede (Radmin VPN)
+
+Uma máquina roda o painel e as outras usam pelo navegador, dentro da rede do Radmin VPN. O banco fica só na
+máquina que roda o painel: não compartilhe o arquivo SQLite por pasta de rede (o modo WAL não é seguro em disco
+de rede e pode corromper o banco).
+
+Na máquina que roda o painel (uma vez):
+
+    setx REVISOR_SENHA_REDE "senha-com-10-ou-mais-caracteres"
+    netsh advfirewall firewall add rule name="Revisor fiscal" dir=in action=allow protocol=TCP localport=8771 remoteip=26.0.0.0/8
+
+O segundo comando (prompt de administrador) libera a porta só para endereços do Radmin. Depois, abra
+`Iniciar-Revisor-Rede.cmd`: ele encontra o IP 26.x.x.x da máquina e inicia `painel.py --rede <IP>`. Nas outras
+máquinas, abra `http://<IP>:8771/` e entre com a senha. A sessão dura oito horas.
+
+Limites: o painel escuta só no IP do Radmin, aceita apenas esse endereço no cabeçalho Host e usa HTTP; a
+criptografia vem do próprio Radmin. A senha é única e compartilhada, sem identidade individual por pessoa.
+
 ## Hospedagem no Render
 
 Em um Web Service vinculado à branch main, use o comando de início python painel.py.
