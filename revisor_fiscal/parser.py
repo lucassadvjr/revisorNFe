@@ -63,8 +63,8 @@ def _totais(inf: ET.Element) -> dict[str, str]:
             if campo.tag in vistos:
                 raise XMLInvalido(f"Mais de um elemento {campo.tag} em ICMSTot.")
             vistos.add(campo.tag)
-            if texto := (campo.text or "").strip():
-                valores[campo.tag] = texto
+            # A15: tag presente e vazia fica como "" (inválida), distinta de tag omitida.
+            valores[campo.tag] = (campo.text or "").strip()
     for chave, caminho in (
         ("vServ", "ISSQNtot/vServ"), ("IBSCBSTot.vBCIBSCBS", "IBSCBSTot/vBCIBSCBS"),
         ("IBSCBSTot.vIBS", "IBSCBSTot/gIBS/vIBS"), ("IBSCBSTot.vCBS", "IBSCBSTot/gCBS/vCBS"),

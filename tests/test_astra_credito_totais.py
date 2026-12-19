@@ -36,3 +36,18 @@ def test_icms_sem_total(nota):
     item = replace(nota.itens[0], valor_icms="12")
     mensagens = conferir_totais(replace(nota, itens=[item], totais={"vNF": "100"}))
     assert any("vICMS inconclusivo" in m for m in mensagens)
+
+
+@pytest.mark.parametrize("campo", ["vBC", "vICMS", "vIPI"])
+def test_tag_total_vazia_difere_de_omitida(tmp_path, campo):
+    """A15: <vICMS/> presente e vazio não pode ser somado como zero (MOC Anexo I, grupo W02)."""
+    xml = (Path(__file__).resolve().parent / "fixtures" / "nfe_reais_anonimizadas"
+           / "nfe_sp_batedeira_modbc0.xml").read_text(encoding="utf-8")
+    inicio = xml.index("<ICMSTot>")
+    trecho = xml[inicio:xml.index("</ICMSTot>")]
+    novo = __import__("re").sub(rf"<{campo}>[^<]*</{campo}>", f"<{campo}></{campo}>", trecho, count=1)
+    assert novo != trecho
+    arquivo = tmp_path / "n.xml"
+    arquivo.write_text(xml.replace(trecho, novo), encoding="utf-8")
+    mensagens = conferir_totais(ler_nfe(arquivo))
+    assert any(f"ICMSTot/{campo} inconclusivo" in m for m in mensagens)

@@ -1236,3 +1236,8 @@ Feito (RED/GREEN):
 - `Iniciar-Revisor-Rede.cmd`: aceita `REVISOR_IP_REDE` (ex.: IP da rede do escritório); sem senha ou sem IP do Radmin, abre o painel só na máquina local (`Iniciar-Revisor.cmd`).
 - README: tabela de contingência por situação.
 - Pendentes: juntar os históricos de revisão gravados em modo local; decisões gravadas antes de configurar o Turso não entram na fila.
+
+## A15 — tag de total vazia (19/12/2026)
+- Parser preserva `<vX></vX>` em ICMSTot como texto vazio; `conferir_totais` o trata como total declarado inválido (TOTAL_INCONCLUSIVO), em vez de somá-lo como zero. Fonte: MOC Anexo I, grupo W02.
+- RED 2 falhas (vICMS, vIPI), GREEN 3. Suíte 3742 passaram, 18 ignorados. CLI exemplo revisada. Lote 18,0% sem conclusão (base 18,1).
+- Pendente: obrigatoriedade campo a campo por leiaute; A03/A34 prova independente; homologação H-01 (sem credenciais locais).
