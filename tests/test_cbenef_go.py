@@ -135,3 +135,46 @@ def test_deson_aceita_preco_com_ipi_quando_cabivel():
 def test_anexo_ix_incorpora_o_fechamento_da_coleta():
     assert "GO811013" in ANEXO_IX["codigos"]      # art. 6º XIV: CONFIRMADO, interestadual NÃO
     assert "GO811038" not in ANEXO_IX["codigos"]  # art. 6º XXXIX: interestadual VERIFICAR
+
+
+# --- Auditoria A01: data da obrigação x início da tabela (RCTE art. 167-C § 13; Decreto 10.226/2023) ---
+def test_catalogo_separa_obrigatoriedade_do_inicio_da_tabela():
+    obrig = TABELA["obrigatoriedade"]
+    assert obrig["inicio"] == "2023-07-01"
+    assert "167-C" in obrig["fonte"] and obrig["_pendente"]
+    assert TABELA["inicio_tabela"] == "2023-01-01"
+    assert "167-C" in TABELA["dispensa"]["fonte"]
+
+
+def test_ausencia_so_e_erro_a_partir_da_obrigatoriedade():
+    sem_codigo = replace(ITEM, cbenef=None)
+    assert validar_cbenef_go(sem_codigo, date(2023, 3, 1), "3", TABELA) == []
+    assert validar_cbenef_go(sem_codigo, date(2023, 6, 30), "3", TABELA) == []
+    assert any("ausente" in e for e in validar_cbenef_go(sem_codigo, date(2023, 7, 1), "3", TABELA))
+    assert validar_cbenef_go(sem_codigo, date(2023, 7, 1), "4", TABELA) == []               # MEI dispensado
+
+
+def test_codigo_declarado_antes_da_obrigatoriedade_continua_conferido():
+    assert any("CST 00" in e for e in validar_cbenef_go(replace(ITEM, cst="00"), date(2023, 3, 1), "3", TABELA))
+    assert any("não consta" in e
+               for e in validar_cbenef_go(replace(ITEM, cbenef="GO999999"), date(2023, 3, 1), "3", TABELA))
+
+
+def test_codigo_declarado_antes_da_tabela_vira_alerta_e_nao_erro():
+    from revisor_fiscal.cbenef_go import alertas_cbenef_go
+    invalido = replace(ITEM, cbenef="GO999999")
+    assert validar_cbenef_go(invalido, date(2022, 12, 1), "3", TABELA) == []
+    alertas = alertas_cbenef_go(invalido, date(2022, 12, 1), "3", TABELA)
+    assert len(alertas) == 1 and "não consta" in alertas[0] and "01/01/2023" in alertas[0]
+    assert alertas_cbenef_go(ITEM, date(2022, 12, 1), "3", TABELA) == []
+    assert alertas_cbenef_go(replace(ITEM, cbenef=None), date(2022, 12, 1), "3", TABELA) == []
+    assert alertas_cbenef_go(invalido, EMISSAO, "3", TABELA) == []                           # vira erro, não alerta
+
+
+def test_revisao_antes_da_tabela_mostra_alerta_do_codigo_declarado():
+    nota = ler_nfe(RAIZ / "exemplo.xml")
+    item = replace(nota.itens[0], cst="20", grupo_icms="ICMS20", cbenef="GO999999")
+    nota_go = replace(nota, uf_emitente="GO", crt="3", itens=(item,), emissao=date(2022, 12, 1))
+    resultado = revisar(nota_go, Regime.NORMAL, Regime.LUCRO_REAL)
+    assert not any("GO999999" in e for e in resultado.erros)
+    assert any("GO999999" in str(a) for a in resultado.alertas)
