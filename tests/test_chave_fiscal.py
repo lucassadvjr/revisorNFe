@@ -104,3 +104,31 @@ console.log(JSON.stringify([...agrupar([m(1), m(2), m(3)], resultado)].map(g => 
     except FileNotFoundError:
         pytest.skip("node indisponível")
     assert sorted(json.loads(saida)) == [["1", "3"], ["2"]]
+
+
+# --- Autocrítica do Sprint 2 ---
+def test_grupos_nao_partem_uma_chave_quando_ha_fronteira():
+    def it(n, cest):
+        return {"numero": n, "descricao": f"P{n}", "ncm": "19059090", "cest": cest, "cst": "60", "cfop": "5405",
+                "cbenef": None, "origem": "0", "cobertura": {"CEST": "inconclusivo"}}
+    itens = [it(1, "1704600"), it(2, "1704600"), it(3, "1704600"), it(4, "1705300")]
+    dados = {"itens": itens, "erros": [], "alertas": [], "fontes_legais": []}
+    assert sorted(sorted(i["numero"] for i in g["itens"]) for g in grupos(dados, limite=3)) == [[1, 2, 3], [4]]
+
+
+def test_cbenef_citado_so_com_prefixo_de_uf():
+    from revisor_fiscal.chave_fiscal import cbenefs_citados
+    assert cbenefs_citados("Processo AB123456 e protocolo XX000001; cBenef PR123456") == {"PR123456"}
+
+
+def test_fundamento_com_cest_alheio_sem_pontos_tambem_e_recusado():
+    for grafia in ("1704600", "17 046 00", "17.046-00"):
+        resposta, dados = _dados({"criterio": f"Conv. ICMS 142/2018, Anexo XVII, segmento {grafia} (biscoitos)."})
+        with pytest.raises(ParecerInconsistente, match="outro item"):
+            _ler_parecer(resposta, dados)
+
+
+def test_fundamento_que_compara_com_o_outro_item_nomeado_e_aceito():
+    resposta, dados = _dados({"criterio": "Conv. ICMS 142/2018, Anexo XVII, CEST 17.053.00; difere do item 1 "
+                                          "(CEST 17.046.00, biscoitos)."})
+    assert _ler_parecer(resposta, dados)

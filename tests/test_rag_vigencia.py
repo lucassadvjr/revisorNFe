@@ -93,3 +93,39 @@ def test_corpus_ricms_art391_tem_redacao_de_2026():
     """Garante que o caso do art. 391 reproduz o corpus real (redação de 03/06/2026)."""
     trechos = "".join(p.read_text(encoding="utf-8") for p in (RAIZ / "corpus" / "ricms-sp").glob("*.txt"))
     assert "Decreto Nº 70667 DE 03/06/2026" in trechos
+
+
+# --- Autocrítica do Sprint 2: anotações com data fora da posição final e fronteiras ---
+@pytest.mark.parametrize("anotacao", [
+    "(Redação dada pelo Decreto 1, de 10/12/2030, DOE 11/12/2030)",
+    "(Redação dada pelo inciso II (art. 1º) do Decreto 1, de 10/12/2030)",
+    "(Redação dada pelo Decreto 1 de 10/12/2030 - efeitos)",
+])
+def test_anotacao_com_data_no_meio_tambem_conta(anotacao):
+    from revisor_fiscal.rag.vigencia import datas_de_redacao
+    assert date(2030, 12, 10) in datas_de_redacao("Art. 1º Texto. " + anotacao)
+
+
+def test_corpus_toda_anotacao_datada_gera_data():
+    import json
+    import re
+    from pathlib import Path
+    from revisor_fiscal.rag.vigencia import datas_de_redacao
+    chave = re.compile(r"\((?:[^()]{0,40}\b)?(?:reda[cç][aã]o|acrescentad|inclu[ií]d|renumerad|alterad|revogad)"
+                       r"(?:[^()]|\([^()]{0,80}\)){0,300}?\d{2}/\d{2}/\d{4}", re.IGNORECASE)
+    perdidas = []
+    for arquivo in (Path(__file__).resolve().parents[1] / "corpus").rglob("*.json"):
+        dados = json.loads(arquivo.read_text(encoding="utf-8"))
+        for trecho in dados if isinstance(dados, list) else []:
+            texto = str(trecho.get("texto") or "") if isinstance(trecho, dict) else ""
+            if chave.search(texto) and not datas_de_redacao(texto):
+                perdidas.append(trecho.get("codigo"))
+    assert perdidas == []
+
+
+def test_fronteiras_inclusivas_de_inicio_fim_e_redacao():
+    from revisor_fiscal.rag.vigencia import classificar_vigencia
+    dia = date(2026, 5, 1)
+    base = {"codigo": "X", "inicio": "2026-05-01", "fim": "2026-05-01", "consultado_em": "2026-06-01",
+            "texto": "Art. 1º Texto (Redação dada pelo Decreto 9, de 01/05/2026)."}
+    assert classificar_vigencia(base, dia)[0] == "vigente"
