@@ -1567,3 +1567,8 @@ Feito (RED/GREEN):
 - Recorte do art. 288 (Livro II) com início em 01/07/2026: a redação do corpus foi dada pelo Decreto 70.498/2026 com efeitos a partir dessa data. Antes, o trecho valia desde 2000 por herança do arquivo.
 - RED 1, GREEN; suíte 3961 passaram, 18 ignorados; CLI exemplo revisada. Lote não medido (só corpus do RAG, fora do motor).
 - Pendente: redação anterior do art. 288 (SEFAZ-SP fora do ar na consulta); outros artigos com redação de 2025–2026 (Livro I 79, 124, 212-O; Livro II 278, 350, 395-R; Anexos I, II e III); reindexação só com autorização.
+
+## A02 — artigos acrescentados com efeitos explícitos (19/12/2026)
+- Recortes de início: Anexo I art. 184 (01/01/2026, Dec. 70.125/2025), Livro II art. 361-A (01/11/2025, Dec. 70.024/2025), Anexo III art. 51 (01/08/2025, Dec. 69.668/2025) e art. 52 (01/01/2026, Dec. 70.145/2025). Fonte: notas "efeitos a partir de" no texto do corpus.
+- RED 4, GREEN; suíte 3965 passaram, 18 ignorados; CLI revisada. Lote não medido (só corpus do RAG).
+- Pendente: artigos acrescentados sem data de efeitos explícita (vigência na publicação a confirmar no decreto); redações anteriores de artigos alterados (SEFAZ-SP inacessível); reindexação só com autorização.

@@ -1,9 +1,16 @@
 {
- "prefixo": "RICMS-SP-AnexoI",
- "titulo": "RICMS/SP, Anexo I (Isenções)",
- "url": "https://www.legisweb.com.br/legislacao/?id=166962",
- "inicio": "2000-12-01",
- "fim": null,
- "uf_destinatario": "SP",
- "regra": null
+  "prefixo": "RICMS-SP-AnexoI",
+  "titulo": "RICMS/SP, Anexo I (Isenções)",
+  "url": "https://www.legisweb.com.br/legislacao/?id=166962",
+  "inicio": "2000-12-01",
+  "fim": null,
+  "uf_destinatario": "SP",
+  "regra": null,
+  "recortes": {
+    "184": {
+      "inicio": "2026-01-01",
+      "consultado_em": "2026-12-19",
+      "_fonte": "Artigo acrescentado pelo Decreto 70.125/2025, efeitos a partir de 2026-01-01 (nota no próprio texto do corpus)."
+    }
+  }
 }
