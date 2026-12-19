@@ -1,0 +1,303 @@
+{
+ "_aviso": "Procedência dos catálogos legislativos locais (A28). Atualize com 'python tools/fontes.py registrar ARQ --consultado-em AAAA-MM-DD'. Campos nulos não foram encontrados no próprio arquivo: não presumir.",
+ "fontes": [
+  {
+   "arquivo": "acordos-st-sp.json",
+   "url": "por registro",
+   "consultado_em": "2026-12-16",
+   "sha256": "1ef3a05be8db7bc205c7707876844b79be615095d05999e303965ac50a78cc19",
+   "versao": null,
+   "vigencia": {
+    "inicio": null,
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": false,
+   "atualizador": "manual"
+  },
+  {
+   "arquivo": "aliquotas-internas-sp.json",
+   "url": null,
+   "consultado_em": null,
+   "sha256": "eab926c61f8bb300319fc789fab167d0a155041b6bd56461dc893b05c98bef17",
+   "versao": null,
+   "vigencia": {
+    "inicio": null,
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": false,
+   "atualizador": "gerado de corpus/ricms-sp/livro_I.txt (ferramenta não registrada)"
+  },
+  {
+   "arquivo": "anexo-ix-go-20261217.json",
+   "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_09_Beneficio_Fiscal.htm",
+   "consultado_em": "2026-12-17",
+   "sha256": "5c0ee4994b1ec8806f0feeac3d2c4971444f06d59e04f7a0c216672e8fb25b62",
+   "versao": "20261217",
+   "vigencia": {
+    "inicio": null,
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "tools/importar_anexo_ix_go.py"
+  },
+  {
+   "arquivo": "anexo2-art3-art39.json",
+   "url": "https://legislacao.fazenda.sp.gov.br/Paginas/an2art003.aspx",
+   "consultado_em": null,
+   "sha256": "108f859b6088c71f453b62164147d7acf4f559d75b0c8df06f21755807bfcebd",
+   "versao": null,
+   "vigencia": {
+    "inicio": null,
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "manual"
+  },
+  {
+   "arquivo": "base-legal-cbenef-sp.json",
+   "url": "https://www.legisweb.com.br/legislacao/?id=166962",
+   "consultado_em": null,
+   "sha256": "16d0dadd5b7d9e55024ebad4d541e81f5b2d776180c06663b82068c8bead54d9",
+   "versao": null,
+   "vigencia": {
+    "inicio": "2026-04-06",
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": false,
+   "atualizador": "revisor_fiscal/rag/vincular_cbenef.py",
+   "_nota": "inicio 2026-04-06 é data de importação, não data legal (auditoria A28); URLs majoritariamente do LegisWeb."
+  },
+  {
+   "arquivo": "cbenef-go-20261217.json",
+   "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Secretario/IN/IN_1518_2022.htm",
+   "consultado_em": "2026-12-17",
+   "sha256": "917f2c10177b87bb4c6d8b63ec4efbd8ad8b7e61b74d0307589d6ada386350e1",
+   "versao": "20261217",
+   "vigencia": {
+    "inicio": "2023-01-01",
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "tools/importar_cbenef_go.py"
+  },
+  {
+   "arquivo": "cbenef-sp-20260901.json",
+   "url": "https://portal.fazenda.sp.gov.br/servicos/nfe/Downloads/Tabela-cBenef-SP-v20260901.xlsx",
+   "consultado_em": null,
+   "sha256": "d7628ce593c922970dab9ba999bf81ec7c2e8b88444514a9a4a78ef21ca350be",
+   "versao": "20260901",
+   "vigencia": {
+    "inicio": "2026-09-01",
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "manual"
+  },
+  {
+   "arquivo": "cclasstrib-oficial.json",
+   "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/tree/0d4b073da96db8d015e50736d1552bbc7623224e/flyway/sql",
+   "consultado_em": null,
+   "sha256": "c86592c76be8e836e70c47c0b2ff47b4d2059c28c2500cc73842c5fa75cff028",
+   "versao": null,
+   "vigencia": {
+    "inicio": null,
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "tools/importar_cclasstrib.py"
+  },
+  {
+   "arquivo": "cest-confaz.json",
+   "url": "https://www.confaz.fazenda.gov.br/legislacao/convenios/2018/CV142_18",
+   "consultado_em": "2026-12-16",
+   "sha256": "688c2d735b67a65e76465e796f29cd5e0366bf72f583401b8f0ffac093ee0f28",
+   "versao": "1",
+   "vigencia": {
+    "inicio": null,
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "revisor_fiscal/atualizar_cest.py | tools/importar_cest_pdf.py"
+  },
+  {
+   "arquivo": "exemplo-base-legal.json",
+   "url": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-70-de-2025.aspx",
+   "consultado_em": null,
+   "sha256": "b1f9178e59726675219eee79e22a0d68d963e72fb0da3c696e3514ae6e04c124",
+   "versao": null,
+   "vigencia": {
+    "inicio": "2026-04-06",
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "manual",
+   "_nota": "exemplo de teste, não é catálogo de produção"
+  },
+  {
+   "arquivo": "exemplo-cbenef.json",
+   "url": "https://portal.fazenda.sp.gov.br/servicos/nfe/Paginas/cBenef.aspx",
+   "consultado_em": null,
+   "sha256": "74981a15e082c2da43919a0d537ba4886fc17b96f1c3ec4b7e9253df916d02cb",
+   "versao": "20260901 (recorte de exemplo)",
+   "vigencia": {
+    "inicio": "2026-09-01",
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "manual",
+   "_nota": "exemplo de teste, não é catálogo de produção"
+  },
+  {
+   "arquivo": "iva-st-sp.json",
+   "url": "por registro",
+   "consultado_em": null,
+   "sha256": "8a2f7200843fabd4cbda364a65d64525d640c88485611124fce8b1f3b8f5778a",
+   "versao": null,
+   "vigencia": {
+    "inicio": null,
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "manual"
+  },
+  {
+   "arquivo": "lc214-anexos.json",
+   "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214compilado.htm",
+   "consultado_em": null,
+   "sha256": "21f0ab54bc219362af0bbfcc5d0ee7651b783896dfc53949b318a08122203d72",
+   "versao": null,
+   "vigencia": {
+    "inicio": null,
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "manual"
+  },
+  {
+   "arquivo": "mapa-art39.json",
+   "url": "https://legislacao.fazenda.sp.gov.br/Paginas/an2art039.aspx",
+   "consultado_em": "2026-11-29",
+   "sha256": "ead037f624b36579072103ac898ba99e960be6f3367fe795649349c8e3d7926c",
+   "versao": "1",
+   "vigencia": {
+    "inicio": null,
+    "fim": "2026-12-31"
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "manual"
+  },
+  {
+   "arquivo": "mapa-pis-cofins-ncm.json",
+   "url": "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm",
+   "consultado_em": "2026-12-07",
+   "sha256": "a146a25681e0dffd5c9a611563942c0d4d80f790f33f8a741e59b1163b1a1508",
+   "versao": "1",
+   "vigencia": {
+    "inicio": null,
+    "fim": "2026-12-31"
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "manual"
+  },
+  {
+   "arquivo": "mva-st-go.json",
+   "url": "por registro",
+   "consultado_em": null,
+   "sha256": "e7335e75c9d0bd5306de25cbcdbca904eab3fd4108b43f6bfee3c8035f33cc2f",
+   "versao": null,
+   "vigencia": {
+    "inicio": null,
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "manual"
+  },
+  {
+   "arquivo": "pmpf-go.json",
+   "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_08_Substituicao_Tributaria.htm",
+   "consultado_em": null,
+   "sha256": "7d71790041380bce5ffcc743a76bf1fae1bfbb809b5d8b917fc7f2ea8453b7a3",
+   "versao": null,
+   "vigencia": {
+    "inicio": null,
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "manual"
+  },
+  {
+   "arquivo": "precos-bebidas-sp.json",
+   "url": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-27-de-2026.aspx",
+   "consultado_em": null,
+   "sha256": "831658349e46d4debb6fcf7e1ba23145e5aebe311ec491b3890ad2d787419ced",
+   "versao": null,
+   "vigencia": {
+    "inicio": "2026-07-01",
+    "fim": "2026-12-31"
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "manual"
+  },
+  {
+   "arquivo": "st-exclusoes-sp.json",
+   "url": "por registro",
+   "consultado_em": null,
+   "sha256": "084de1372472673bc90c881261ed50f4a6e26f727796cf6d283fc1d8aade4f93",
+   "versao": null,
+   "vigencia": {
+    "inicio": null,
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "manual"
+  },
+  {
+   "arquivo": "vetores-oficiais-nvidia.json",
+   "url": null,
+   "consultado_em": null,
+   "sha256": "c0890db3831dcac9c0e12dbdd1a789fe2785d35c069f843c219019181c859440",
+   "versao": null,
+   "vigencia": {
+    "inicio": null,
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": false,
+   "atualizador": "tools/gerar_vetores_oficiais.py",
+   "_nota": "vetores de embeddings; não alterar sem autorização"
+  },
+  {
+   "arquivo": "vigencias.json",
+   "url": "por registro",
+   "consultado_em": null,
+   "sha256": "23e6a4b424b2297ecf9700a9b26b8b0a79ca984f8c1d4f34bfac3f5e6b9611a5",
+   "versao": null,
+   "vigencia": {
+    "inicio": null,
+    "fim": null
+   },
+   "validade_dias": 120,
+   "oficial": true,
+   "atualizador": "manual"
+  }
+ ]
+}

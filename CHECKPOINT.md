@@ -1356,3 +1356,22 @@ Feito (RED/GREEN):
 - Pendente com autorização: guardar redações anteriores por dispositivo (`redacao_id`, `tipo`) em coleção nova do
   Qdrant para recuperar o texto vigente na emissão; registrar `consultado_em` por trecho; a base legal SQLite
   (`base_legal.py`) ainda lê fim nulo como vigente. Limitação: a revogação de um parágrafo não exclui o artigo.
+
+## Auditoria A28 — procedência, versão e vigência das fontes locais (19/12/2026)
+- Problema levantado: só o snapshot CEST tinha hash, data de consulta e checagem de idade. Os outros 20 catálogos da
+  raiz tinham, no máximo, uma data; edição manual passava sem aviso; os importadores sobrescrevem sem histórico.
+- Correção: `fontes-manifesto.json` (uma entrada por catálogo: url, consultado_em, sha256, versao, vigencia,
+  validade_dias=120, oficial, atualizador; campos ausentes no próprio arquivo ficam nulos, sem presunção),
+  `revisor_fiscal/fontes.py` (pura: hash divergente, arquivo ausente, consulta ausente/vencida/no futuro, vigência
+  que não cobre a emissão, fim aberto com consulta anterior à emissão, fonte não oficial; `registrar` guarda o hash
+  anterior) e `tools/fontes.py verificar|registrar`. Um teste garante que todo catálogo da raiz está no manifesto e
+  que os hashes conferem: alterar um catálogo exige `python tools/fontes.py registrar ARQ --consultado-em ...`.
+- Situação em 19/12/2026 (`tools/fontes.py verificar`): 15 catálogos sem data de consulta; não oficiais ou não
+  identificados: base-legal-cbenef-sp (LegisWeb), acordos-st-sp (inclui normaslegais.com.br), aliquotas-internas-sp
+  e vetores-oficiais-nvidia (sem URL). Nenhum hash divergente.
+- Testes: `tests/test_fontes_manifesto.py` (13). Suíte: 3841 passed, 18 skipped. Lote 1 sem alteração (motor intocado).
+- Pendente com autorização: ligar os avisos ao `avisos_cobertura` da revisão (muda a saída de toda nota); trocar o
+  início artificial 2026-04-06 da base legal cBenef SP e as URLs do LegisWeb por fontes oficiais (mudança de regra,
+  exige medição do lote); preservar `cobertura_legal_*`/vigências em `atualizar_cest.py`; migrar constantes de código
+  (pmpf.py, aliquotas_go.py, icms_pescado.py, validators.py) para catálogos com entrada no manifesto; hash do texto
+  no payload do Qdrant (exige coleção nova).
