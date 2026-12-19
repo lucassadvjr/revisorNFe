@@ -93,3 +93,10 @@ def test_entrada_interestadual_com_st_retida_para_sp_em_cest_excluido():
     assert "entrada interestadual" in mensagem and codigo_de(f"Item 1: {mensagem}") == "ST_EXCLUIDA_SP"
     # CST 60 em interestadual é ST da origem, não retenção para SP: fora da regra.
     assert conferir_exclusao_st(nota, replace(MARGARINA, cfop="6404")) == []
+
+
+def test_exclusoes_anteriores_a_2026_conferidas_no_texto_oficial():
+    # Item 1 do Anexo III (água mineral em garrafão retornável) revogado pela Portaria CAT 57/2021 desde 01/09/2021.
+    agua = replace(MARGARINA, ncm="22011000", cest="0300100")
+    [mensagem] = conferir_exclusao_st(_nota(date(2026, 5, 1)), agua)
+    assert "Portaria CAT 57/2021" in mensagem and "01/09/2021" in mensagem

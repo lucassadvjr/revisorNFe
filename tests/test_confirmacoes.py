@@ -87,3 +87,10 @@ def test_palavras_sem_linha_unica_continuam_presumidas():
     item = replace(ler_nfe(RAIZ / "exemplo.xml").itens[0], ncm="22030000", cest="0302100", cfop="5102", cst="00",
                    descricao="CERV BLUE MOON LN 355ML CX 24", icms_st=None, icms_st_retido=None)
     assert conferir_enquadramento_cest(item, catalogo, date(2026, 11, 20))["prova"]["grau"] == "presumido"
+
+
+def test_faixa_com_numero_por_extenso_descarta_linha_de_garrafao():
+    # "capacidade igual ou superior a 20 (vinte) litros" não cabe numa garrafa de 1,5 L.
+    from revisor_fiscal.cest import _cabe, _faixas, _quantidade
+    faixa = _faixas("Água mineral em embalagens retornáveis com capacidade igual ou superior a 20 (vinte) litros")
+    assert faixa and not _cabe(_quantidade("AGUA CRYSTAL 1,5L S/ GAS CX 6"), faixa)

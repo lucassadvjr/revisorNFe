@@ -204,3 +204,10 @@ def test_alerta_do_cest_excluido_diz_que_a_loja_recolhe():
     [alerta] = _alertas_st(resultado)
     assert codigo_de(alerta) == "ST_ENTRADA_SEM_RETENCAO"
     assert "excluído" in alerta and "108/2013" in alerta and "426-A" in alerta
+
+
+def test_cest_excluido_da_st_paulista_nao_gera_alerta_de_retencao(tabela):
+    # 17.089.00 (frutas congeladas) saiu da ST em SP em 01/01/2026 (Portaria SRE 64/2025): entrada sem ST é o correto.
+    resultado = revisar(ler_nfe(BytesIO(_xml(cest="1708900", uf="MG"))), Regime.NORMAL, Regime.LUCRO_REAL)
+    assert _alertas_st(resultado) == []
+    assert "SRE 64/2025" in resultado.itens[0]["st_sp"]["ato"]
