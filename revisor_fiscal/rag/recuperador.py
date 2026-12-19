@@ -56,7 +56,18 @@ def filtro_da_rota(origem: str, destino: str, emissao: date, modelo: str) -> dic
     https://qdrant.tech/documentation/concepts/filtering/
     """
     dia = emissao.toordinal()
+    # A02: recortes consolidados legados sem data própria de versão.
+    # https://www.al.sp.gov.br/repositorio/legislacao/decreto/2026/decreto-70667-03.06.2026.html
+    # https://www.al.sp.gov.br/repositorio/legislacao/decreto/2025/decreto-69292-03.01.2025.html
+    excluir = []
+    if emissao < date(2026, 6, 3):
+        excluir.append("RICMS-SP-art391")
+    if not date(2025, 1, 1) <= emissao <= date(2026, 12, 31):
+        excluir.append("RICMS-SP-AnexoII-art39-p2")
+    # Dentro de must para também valer nas buscas por origem e código literal.
+    limites = [{"must_not": [{"key": "codigo", "match": {"any": excluir}}]}] if excluir else []
     return {"must": [
+        *limites,
         {"key": "uf_destinatario", "match": {"any": [destino, "*"]}},
         {"should": [{"key": "uf_emitente", "match": {"any": [origem, "*"]}},
                     {"is_empty": {"key": "uf_emitente"}}]},
