@@ -1375,3 +1375,23 @@ Feito (RED/GREEN):
   exige medição do lote); preservar `cobertura_legal_*`/vigências em `atualizar_cest.py`; migrar constantes de código
   (pmpf.py, aliquotas_go.py, icms_pescado.py, validators.py) para catálogos com entrada no manifesto; hash do texto
   no payload do Qdrant (exige coleção nova).
+
+## Auditoria A01 — cBenef GO: obrigação separada do início da tabela (19/12/2026)
+- Problema: `validar_cbenef_go` usava `inicio_tabela` (01/01/2023, IN 1.518/2022 art. 2º) como data da obrigação.
+  Notas de 01/01/2023 a 30/06/2023 sem cBenef eram apontadas como erro (falso positivo) e códigos voluntários
+  anteriores a 01/01/2023 nunca eram conferidos.
+- Norma: obrigação no RCTE, art. 167-C § 13 e art. 167-S-E, XIII (Decreto 9.952/2021), com efeitos a partir de
+  01/07/2023 (Decreto 10.226/2023); dispensa do Simples no art. 167-C § 14 (Decreto 10.086/2022) e no art. 1º,
+  parágrafo único, da IN 1.518/2022. **Data obtida em fonte secundária (LegisWeb id=442787)**: o portal da SEFAZ GO
+  devolveu 403 na coleta; o catálogo traz `_pendente` para conferência no texto oficial.
+- Correção: o catálogo (`cbenef-go-20261217.json`, re-registrado no manifesto A28) ganhou `obrigatoriedade`
+  {inicio 2023-07-01, fonte, historico, _pendente}; o importador grava as mesmas constantes. A falta do código só é
+  erro a partir da obrigação; código declarado depois do início da tabela é sempre conferido; antes da tabela a
+  conferência vira alerta indicativo (`alertas_cbenef_go`). A gravidade desse alerta é decisão do responsável fiscal.
+- Testes: 5 novos em `tests/test_cbenef_go.py`; o teste antigo da linha 47 continua válido (ausência antes da tabela).
+  Suíte: 3846 passed, 18 skipped. Lote 1: sem emitente GO, sem conclusão 18,0 → 18,0.
+- Pendente com autorização: gabaritos GO-03 (`docs/rag-perguntas-go.json`) e H-01 (`docs/rag-perguntas-go-controle.json`)
+  esperam GO-IN-1518-2022-art2 como resposta para "data da obrigação"; versioná-los exige antes um trecho do RCTE
+  art. 167-C/Decreto 10.226 no corpus, coletado do texto oficial. O `contexto_busca` de
+  `corpus/legislacao-go/in-1518-2022.json` (art. 2º descrito como "data inicial da obrigação") entra no texto do
+  vetor; corrigi-lo exige reindexação, por isso ficou como está.

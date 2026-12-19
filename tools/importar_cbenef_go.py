@@ -79,13 +79,31 @@ def importar(tabelas: dict) -> dict:
         nota_anterior = ""
     return {
         "ato": "IN 1.518/2022-GSE, Anexo Único (texto compilado)", "fonte": FONTE,
-        "consultado_em": tabelas.get("consultado_em"), "inicio_tabela": "2023-01-01",
-        "dispensa": {"simples_nacional": True, "crts": ["1", "2", "4"],
-                     "fonte": "IN 1.518/2022-GSE, art. 1º, parágrafo único (IN 1.523/2022)"},
+        "consultado_em": tabelas.get("consultado_em"), "inicio_tabela": INICIO_TABELA,
+        "obrigatoriedade": OBRIGATORIEDADE,
+        "dispensa": {"simples_nacional": True, "crts": ["1", "2", "4"], "fonte": FONTE_DISPENSA},
         "csts_sem_cbenef": sem_cbenef, "csts_sem_cbenef_literal": literal,
         "_pendente": "Conferir cada código no RCTE, Anexo IX (benefício, condições e vigência do dispositivo).",
         "codigos": codigos,
     }
+
+
+# Auditoria A01: a tabela vale desde 01/01/2023 (IN 1.518/2022, art. 2º), mas a obrigação de preencher o cBenef
+# vem do RCTE (art. 167-C § 13 e art. 167-S-E, XIII, acrescidos pelo Decreto 9.952/2021), com efeitos a partir de
+# 01/07/2023 pelo Decreto 10.226/2023. A dispensa do Simples Nacional é o § 14 do art. 167-C (Decreto 10.086/2022),
+# repetida no parágrafo único do art. 1º da IN 1.518/2022 (IN 1.523/2022).
+INICIO_TABELA = "2023-01-01"
+OBRIGATORIEDADE = {
+    "inicio": "2023-07-01",
+    "fonte": "RCTE (Decreto 4.852/1997), art. 167-C § 13 e art. 167-S-E, XIII (Decreto 9.952/2021); "
+             "efeitos a partir de 01/07/2023 pelo Decreto 10.226/2023",
+    "historico": [{"inicio": "2023-01-01", "fonte": "IN 1.518/2022-GSE, art. 2º (início da tabela, usado "
+                   "até a auditoria A01 como data da obrigação)"}],
+    "_pendente": "Conferir no texto oficial do Decreto 10.226/2023 (portal da SEFAZ GO bloqueado na coleta; "
+                 "data obtida em fonte secundária, LegisWeb id=442787).",
+}
+FONTE_DISPENSA = ("RCTE, art. 167-C § 14 (Decreto 10.086/2022); IN 1.518/2022-GSE, art. 1º, parágrafo único "
+                  "(IN 1.523/2022)")
 
 
 def main(argv: list[str]) -> int:

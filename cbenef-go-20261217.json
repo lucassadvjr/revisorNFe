@@ -3,6 +3,17 @@
  "fonte": "https://appasp.economia.go.gov.br/legislacao/arquivos/Secretario/IN/IN_1518_2022.htm",
  "consultado_em": "2026-12-17",
  "inicio_tabela": "2023-01-01",
+ "obrigatoriedade": {
+  "inicio": "2023-07-01",
+  "fonte": "RCTE (Decreto 4.852/1997), art. 167-C § 13 e art. 167-S-E, XIII (Decreto 9.952/2021); efeitos a partir de 01/07/2023 pelo Decreto 10.226/2023",
+  "historico": [
+   {
+    "inicio": "2023-01-01",
+    "fonte": "IN 1.518/2022-GSE, art. 2º (início da tabela, usado até a auditoria A01 como data da obrigação)"
+   }
+  ],
+  "_pendente": "Conferir no texto oficial do Decreto 10.226/2023 (portal da SEFAZ GO bloqueado na coleta; data obtida em fonte secundária, LegisWeb id=442787)."
+ },
  "dispensa": {
   "simples_nacional": true,
   "crts": [
@@ -10,7 +21,7 @@
    "2",
    "4"
   ],
-  "fonte": "IN 1.518/2022-GSE, art. 1º, parágrafo único (IN 1.523/2022)"
+  "fonte": "RCTE, art. 167-C § 14 (Decreto 10.086/2022); IN 1.518/2022-GSE, art. 1º, parágrafo único (IN 1.523/2022)"
  },
  "csts_sem_cbenef": [
   "00",

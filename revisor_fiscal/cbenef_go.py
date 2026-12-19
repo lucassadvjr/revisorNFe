@@ -39,16 +39,9 @@ def alertas_interna_go(item: Item, anexo: dict) -> list[str]:
             f"operação interestadual com CFOP {item.cfop} não está amparada pelo benefício."]
 
 
-def validar_cbenef_go(item: Item, emissao: date, crt: str | None, tabela: dict) -> list[str]:
-    """Confere o cBenef de um item emitido em GO; devolve mensagens de erro."""
-    if emissao < date.fromisoformat(tabela["inicio_tabela"]):
-        return []
+def _conferir_codigo(item: Item, emissao: date, tabela: dict) -> list[str]:
+    """Confere um cBenef declarado (literal, UF, tabela, vigência do código e CST)."""
     codigo, cst = (item.cbenef or "").strip(), item.cst
-    if not codigo:
-        if cst and cst not in tabela["csts_sem_cbenef"] and cst not in tabela["csts_sem_cbenef_literal"] \
-                and crt not in tabela["dispensa"]["crts"]:
-            return [f"cBenef GO ausente para CST {cst} (IN 1.518/2022-GSE)."]
-        return []
     if codigo.upper() == "SEM CBENEF":
         if cst in tabela["csts_sem_cbenef_literal"]:
             return []
@@ -66,6 +59,43 @@ def validar_cbenef_go(item: Item, emissao: date, crt: str | None, tabela: dict) 
     if cst and cst not in dados["csts"]:
         erros.append(f"cBenef {codigo} incompatível com CST {cst} na tabela goiana ({', '.join(dados['csts'])}).")
     return erros
+
+
+def _obrigatoriedade(tabela: dict) -> date:
+    """Data a partir da qual a falta do cBenef é erro (auditoria A01); sem o campo, o início da tabela."""
+    return date.fromisoformat((tabela.get("obrigatoriedade") or {}).get("inicio") or tabela["inicio_tabela"])
+
+
+def validar_cbenef_go(item: Item, emissao: date, crt: str | None, tabela: dict) -> list[str]:
+    """Confere o cBenef de um item emitido em GO; devolve mensagens de erro.
+
+    A tabela (IN 1.518/2022) vale desde ``inicio_tabela``; a falta do código só é erro a partir de
+    ``obrigatoriedade.inicio`` (RCTE art. 167-C § 13; Decreto 10.226/2023). Código declarado depois do
+    início da tabela é sempre conferido, mesmo antes da obrigação. Antes da tabela, ver ``alertas_cbenef_go``.
+    Pendente: confirmar a data da obrigação no texto oficial do Decreto 10.226/2023.
+    """
+    if emissao < date.fromisoformat(tabela["inicio_tabela"]):
+        return []
+    codigo, cst = (item.cbenef or "").strip(), item.cst
+    if not codigo:
+        if emissao >= _obrigatoriedade(tabela) and cst and cst not in tabela["csts_sem_cbenef"] \
+                and cst not in tabela["csts_sem_cbenef_literal"] and crt not in tabela["dispensa"]["crts"]:
+            return [f"cBenef GO ausente para CST {cst} (RCTE art. 167-C § 13; IN 1.518/2022-GSE)."]
+        return []
+    return _conferir_codigo(item, emissao, tabela)
+
+
+def alertas_cbenef_go(item: Item, emissao: date, crt: str | None, tabela: dict) -> list[str]:
+    """cBenef declarado antes do início da tabela goiana: confere como alerta, não como erro.
+
+    Antes de 01/01/2023 (IN 1.518/2022, art. 2º) não havia tabela oficial; o código voluntário é comparado
+    com a tabela posterior só para chamar a atenção. Pendente: decisão do responsável fiscal sobre a gravidade.
+    """
+    if not (item.cbenef or "").strip() or emissao >= date.fromisoformat(tabela["inicio_tabela"]):
+        return []
+    inicio = date.fromisoformat(tabela["inicio_tabela"])
+    return [f"{mensagem} Emissão anterior à tabela goiana (vigente desde {inicio:%d/%m/%Y}); conferência apenas indicativa."
+            for mensagem in _conferir_codigo(item, emissao, tabela)]
 
 
 # --- vICMSDeson (IN 1.563/2023-GSE, arts. 1º a 6º, efeitos desde 01/07/2023) ---

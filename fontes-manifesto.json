@@ -76,7 +76,7 @@
    "arquivo": "cbenef-go-20261217.json",
    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Secretario/IN/IN_1518_2022.htm",
    "consultado_em": "2026-12-17",
-   "sha256": "917f2c10177b87bb4c6d8b63ec4efbd8ad8b7e61b74d0307589d6ada386350e1",
+   "sha256": "5e978b55720659ec173371edb6174579c4da0824fd1ef33c7948e5489c25c2ff",
    "versao": "20261217",
    "vigencia": {
     "inicio": "2023-01-01",
@@ -84,7 +84,8 @@
    },
    "validade_dias": 120,
    "oficial": true,
-   "atualizador": "tools/importar_cbenef_go.py"
+   "atualizador": "tools/importar_cbenef_go.py",
+   "sha256_anterior": "917f2c10177b87bb4c6d8b63ec4efbd8ad8b7e61b74d0307589d6ada386350e1"
   },
   {
    "arquivo": "cbenef-sp-20260901.json",
