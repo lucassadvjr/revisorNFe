@@ -210,9 +210,17 @@ def _faixas(descricao: str) -> list[tuple[str, str, float]]:
     padroes = [("<=", r"inferior ou igual a"), (">=", r"igual ou superior a"), ("<", r"inferior a"),
                (">", r"superior a"), ("==", r"(?<!ou )igual a")]
     for operador, frase in padroes:
-        for marca in re.finditer(frase + r"\s+(\d+(?:[.,]\d+)*)\s*(kg|g|ml|litros?|l)\b", limpo):
+        # O número pode vir seguido do valor por extenso ("20 (vinte) litros") e a unidade pode ser compartilhada
+        # com o limite seguinte ("igual ou superior a 10 (dez) e inferior a 20 (vinte) litros").
+        for marca in re.finditer(frase + r"\s+(\d+(?:[.,]\d+)*)\s*(?:\([^)]*\)\s*)?(kg|g|ml|litros?|l)?\b", limpo):
+            unidade = marca.group(2)
+            if unidade is None:
+                seguinte = re.search(r"\b(kg|g|ml|litros?|l)\b", limpo[marca.end():marca.end() + 60])
+                if not seguinte:
+                    continue
+                unidade = seguinte.group(1)
             numero = float(marca.group(1).replace(".", "").replace(",", "."))
-            tipo, fator = _UNIDADE[marca.group(2).upper()]
+            tipo, fator = _UNIDADE[unidade.upper()]
             saida.append((operador, tipo, numero * fator))
         limpo = re.sub(frase + r"\s+\d", " ", limpo)  # evita contar "inferior a" dentro de "inferior ou igual a"
     return saida

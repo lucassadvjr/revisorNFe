@@ -34,7 +34,7 @@ from .cbenef_go import (
 from .cest import CatalogoCEST
 from .llm_analyzer import Analisador, AnalisadorSimulado
 from .cadastro import Contexto
-from .st_exclusoes import conferir_exclusao_st
+from .st_exclusoes import conferir_exclusao_st, exclusao_vigente
 from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml, prova_art3, prova_art39
 from .prova import coletar as coletar_provas, resumo_provas
 from .aliquotas_sp import conferir_aliquota_interna
@@ -551,7 +551,13 @@ def _conferir_interestadual(nota: Nota, item: Item, t: _Trabalho) -> dict | None
     if item.cst == "51" and item.cfop.startswith("6"):
         t.alertas.append("Diferimento (CST 51) em operação interestadual: o diferimento é instrumento da legislação "
                          "interna de cada UF. Confirme o CST com o fornecedor antes da entrada.")
-    if (nota.uf_emitente != "SP" and nota.uf_destinatario == "SP" and item.cest
+    exclusao = (exclusao_vigente(item.cest, nota.emissao)
+                if nota.uf_emitente != "SP" and nota.uf_destinatario == "SP" and item.cest else None)
+    if exclusao and item.cfop.startswith("6") and not indica_st(item):
+        # Produto fora da ST paulista na data: entrada sem ICMS-ST retido é o tratamento correto.
+        t.dados["st_sp"] = {"estado": "excluido", "ato": exclusao["ato"], "inicio": exclusao["inicio"],
+                            "fonte": exclusao["fonte"]}
+    elif (nota.uf_emitente != "SP" and nota.uf_destinatario == "SP" and item.cest
             and item.cfop.startswith("6") and not indica_st(item)):
         acordo = classificar_acordo_st(item.cest, nota.uf_emitente, nota.emissao)
         t.dados["acordo_st"] = acordo

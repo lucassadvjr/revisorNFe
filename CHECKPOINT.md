@@ -1051,3 +1051,21 @@ Feito (não repetir):
 
 Pendente para destino GO: alíquotas internas de GO com o adicional de 2% (CTE art. 27 § 5º), ST e MVA de GO (Anexo VIII), DIFAL de GO,
 cBenef SP aplicado à entrada em GO, outras UFs de origem e parâmetros do parecer por IA/RAG específicos de GO.
+
+## Análise de inconclusivos e correções (19/12/2026)
+
+Diagnóstico no lote 1 (651 notas, 5.636 itens):
+- "Sem conclusão" = item com alerta pendente.
+- Alertas que mais travam itens: CEST_OBRIGATORIO_AUSENTE (200), IPI_CST (185, sendo 173 de um único fornecedor), ST_ENTRADA_SEM_RETENCAO (134),
+  ART39_HIPOTESE (104), IBSCBS_ENQUADRAMENTO_PENDENTE (96), PIS_COFINS_NCM_CONDICAO (93), CESTA_* (~170), ST_RETIDO_DIVERGE (74), pescado (60).
+- Tempo: o lote inteiro roda em cerca de 5 s; o gargalo é a decisão humana, não o processamento.
+
+Feito (RED/GREEN):
+1. **ST de entrada sem retenção:** passou a consultar `st_exclusoes.exclusao_vigente`. Com o CEST fora da ST paulista na data, não há alerta;
+   o item recebe `st_sp = {estado: excluido, ato, inicio, fonte}`. ST_ENTRADA_SEM_RETENCAO: 134 → 109.
+2. **`st-exclusoes-sp.json`:** +15 exclusões anteriores a 2026 (CAT 57/2021, CAT 91/2021, SRE 18/2022, SRE 69/2022) e itens avulsos da SRE 64/2025.
+   Todas conferidas nas anotações de revogação do texto oficial da Portaria CAT 68/2019 (captura de 16/12/2026).
+   A verificação automática das 45 demais candidatas falhou (revogação do anexo inteiro); elas ficam pendentes.
+3. **`cest._faixas`:** passou a ler o número seguido do valor por extenso ("20 (vinte) litros") e a unidade compartilhada entre dois limites.
+   Água de 350 ml ou 1,5 L deixou de casar com garrafão de 10–20 L ou de 20 L.
+4. Lote 1: sem conclusão 21,4% → 21,3%; alertas 2.994 → 2.970. pytest: 3192 passed; golden regenerado (só saíram ST_ENTRADA_SEM_RETENCAO); README: revisada.

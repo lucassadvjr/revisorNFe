@@ -36,7 +36,7 @@ def test_segmento_alimenticio_inteiro_sai_em_abril_de_2027():
 @pytest.mark.parametrize("mudanca", [
     {"cst": "00", "cfop": "5102"},          # já sem ST: nada a apontar
     {"cest": None},                         # sem CEST não há como afirmar
-    {"cest": "0300100"},                    # segmento não excluído
+    {"cest": "0302100"},                    # CEST não excluído (cerveja em garrafa retornável)
 ])
 def test_casos_que_nao_alertam(mudanca):
     assert conferir_exclusao_st(_nota(date(2027, 5, 1)), replace(MARGARINA, **mudanca)) == []

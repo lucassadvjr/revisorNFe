@@ -43,6 +43,17 @@ def _formatar(cest: str) -> str:
     return f"{cest[:2]}.{cest[2:5]}.{cest[5:]}"
 
 
+def exclusao_vigente(cest: str | None, emissao: date | None) -> dict | None:
+    """Exclusão da ST paulista em vigor na emissão para o CEST (individual tem prioridade); None se não houver."""
+    digitos = "".join(c for c in (cest or "") if c.isdigit())
+    if len(digitos) != 7 or not emissao:
+        return None
+    for e in sorted(carregar(), key=lambda e: (not e.get("cest"), e["inicio"])):
+        if (digitos in e.get("cest", ()) or digitos[:2] == e.get("segmento")) and emissao >= date.fromisoformat(e["inicio"]):
+            return e
+    return None
+
+
 def conferir_exclusao_st(nota: Nota, item: Item) -> list[str]:
     """Aponta CEST excluído da ST em SP que ainda veio com ST: interna SP→SP ou retida na entrada interestadual."""
     cest = "".join(c for c in (item.cest or "") if c.isdigit())

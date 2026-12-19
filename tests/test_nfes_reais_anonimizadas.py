@@ -30,7 +30,8 @@ def test_vendas_internas_com_icms_correto_nao_geram_alerta(nome, capsys):
 def test_interestadual_sem_st_e_com_iest_aponta_a_inscricao_do_substituto(capsys):
     resultado = _revisar("nfe_mg_eletro_4pct_iest.xml", capsys)
     st = [a for a in resultado["alertas"] if "sem ICMS-ST retido" in a]
-    assert len(st) == 2 and all("O emitente informa IEST" in a for a in st)
+    # O CEST 21.040.00 saiu da ST paulista em 01/08/2026 (Portaria SRE 19/2026): só o 21.057.00 continua alertando.
+    assert len(st) == 1 and all("O emitente informa IEST" in a for a in st)
     assert resultado["erros"] == []  # 4% com origem 2 (importado) é a alíquota esperada
 
 

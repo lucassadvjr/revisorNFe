@@ -1,5 +1,5 @@
 {
-  "_aviso": "Exclusões da substituição tributária em operações internas de SP, por CEST. Recorte local conferido em 12/12/2026 no portal de legislação da SEFAZ-SP. Exclusões de 2026 (Portarias SRE 64/2025, 94/2025, 9/2026, 19/2026, 20/2026 e 34/2026) extraídas em 14/12/2026 das anotações de revogação do texto consolidado da Portaria CAT 68/2019 (PDF enviado pelo usuário): anexo inteiro lista todos os CEST do anexo; item avulso, os CEST do item. Não cobre as revogações anteriores a 2026 Itens 13, 13.1, 13.2 e 15 do Anexo III (SRE 54/2026, desde 01/04/2027): CEST 03.013.00, 03.013.01, 03.013.02 e 03.015.00, conferidos em 16/12/2026 no texto consolidado da Portaria CAT 68/2019 e no texto da SRE 54/2026 colado pelo usuário. Itens 1, 23, 44, 88, 98, 103 e 104 do Anexo XXII (SRE 52/2026, desde 01/02/2027): CEST conferido em 14/12/2026 no texto consolidado da Portaria CAT 68/2019 (PDF enviado pelo usuário); o número do item não coincide com o CEST. O CEST de cada anexo da Portaria CAT 68/2019 segue o segmento do Convênio ICMS 142/2018.",
+  "_aviso": "Exclusões da substituição tributária em operações internas de SP, por CEST. Recorte local conferido em 12/12/2026 no portal de legislação da SEFAZ-SP. Exclusões de 2026 (Portarias SRE 64/2025, 94/2025, 9/2026, 19/2026, 20/2026 e 34/2026) extraídas em 14/12/2026 das anotações de revogação do texto consolidado da Portaria CAT 68/2019 (PDF enviado pelo usuário): anexo inteiro lista todos os CEST do anexo; item avulso, os CEST do item. Não cobre as revogações anteriores a 2026 Itens 13, 13.1, 13.2 e 15 do Anexo III (SRE 54/2026, desde 01/04/2027): CEST 03.013.00, 03.013.01, 03.013.02 e 03.015.00, conferidos em 16/12/2026 no texto consolidado da Portaria CAT 68/2019 e no texto da SRE 54/2026 colado pelo usuário. Itens 1, 23, 44, 88, 98, 103 e 104 do Anexo XXII (SRE 52/2026, desde 01/02/2027): CEST conferido em 14/12/2026 no texto consolidado da Portaria CAT 68/2019 (PDF enviado pelo usuário); o número do item não coincide com o CEST. O CEST de cada anexo da Portaria CAT 68/2019 segue o segmento do Convênio ICMS 142/2018. Exclusões anteriores a 2026 (Portarias CAT 57/2021, CAT 91/2021, SRE 18/2022, SRE 69/2022) e itens avulsos da SRE 64/2025 conferidos em 19/12/2026 nas anotações de revogação do texto oficial da Portaria CAT 68/2019 (captura de 16/12/2026 do portal da SEFAZ-SP), cruzadas com a coleta de fechamento de 18/12/2026.",
   "exclusoes": [
     {
       "cest": [
@@ -644,6 +644,69 @@
       "inicio": "2026-07-01",
       "ato": "Portaria SRE 9/2026",
       "trecho": "Anexo IV da Portaria CAT 68/2019 (sorvete e preparado para fabricação de sorvete em máquina), revogado por inteiro",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
+    },
+    {
+      "cest": [
+        "0300100",
+        "0300200",
+        "0300400",
+        "0301400",
+        "0301600"
+      ],
+      "inicio": "2021-09-01",
+      "ato": "Portaria CAT 57/2021",
+      "trecho": "itens 1, 2, 4, 14, 16 do Anexo III da Portaria CAT 68/2019, revogados",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
+    },
+    {
+      "cest": [
+        "1700500",
+        "1700501"
+      ],
+      "inicio": "2022-01-01",
+      "ato": "Portaria CAT 91/2021",
+      "trecho": "itens 5, 6 do Anexo XVI da Portaria CAT 68/2019, revogados",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
+    },
+    {
+      "cest": [
+        "1001700",
+        "1001900",
+        "1003800",
+        "1005800",
+        "1007300"
+      ],
+      "inicio": "2022-04-01",
+      "ato": "Portaria SRE 18/2022",
+      "trecho": "itens 17, 19, 37, 56, 71 do Anexo XVII da Portaria CAT 68/2019, revogados",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
+    },
+    {
+      "cest": [
+        "0111000"
+      ],
+      "inicio": "2022-10-01",
+      "ato": "Portaria SRE 69/2022",
+      "trecho": "itens 112 do Anexo XIV da Portaria CAT 68/2019, revogados",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
+    },
+    {
+      "cest": [
+        "0101500"
+      ],
+      "inicio": "2026-01-01",
+      "ato": "Portaria SRE 64/2025",
+      "trecho": "itens 15 do Anexo XIV da Portaria CAT 68/2019, revogados",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
+    },
+    {
+      "cest": [
+        "1003300"
+      ],
+      "inicio": "2026-01-01",
+      "ato": "Portaria SRE 64/2025",
+      "trecho": "itens 32 do Anexo XVII da Portaria CAT 68/2019, revogados",
       "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
     }
   ]
