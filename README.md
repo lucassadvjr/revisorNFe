@@ -489,9 +489,9 @@ Para compartilhar essas decisões entre máquinas, crie um banco no Turso e defi
     TURSO_AUTH_TOKEN=<token de `turso db tokens create <banco>`>
 
 O painel cria a tabela `confirmacoes_produto` no Turso na primeira chamada, envia cada decisão nova e baixa as
-decisões das outras máquinas antes de revisar. Sem rede, ele usa só a cópia local. Não há dependência nova: o
-acesso usa a API HTTP do Turso pela biblioteca padrão (revisor_fiscal/turso.py). Pendente: reenviar as decisões
-gravadas sem rede.
+decisões das outras máquinas antes de revisar. Sem rede, ele usa a cópia local e guarda as decisões novas numa
+fila, reenviada na próxima sincronização. Não há dependência nova: o acesso usa a API HTTP do Turso pela
+biblioteca padrão (revisor_fiscal/turso.py).
 
 ## Painel na rede (Radmin VPN)
 
@@ -510,6 +510,18 @@ máquinas, abra `http://<IP>:8771/` e entre com a senha. A sessão dura oito hor
 
 Limites: o painel escuta só no IP do Radmin, aceita apenas esse endereço no cabeçalho Host e usa HTTP; a
 criptografia vem do próprio Radmin. A senha é única e compartilhada, sem identidade individual por pessoa.
+
+### Contingência: Radmin fora do ar
+
+| Situação | O que fazer | O que acontece com os dados |
+|---|---|---|
+| Radmin caiu, mas há rede no escritório | Defina `setx REVISOR_IP_REDE "<IP da máquina na rede local>"`, libere a porta para essa rede no firewall e abra `Iniciar-Revisor-Rede.cmd` | Igual ao modo Radmin: o banco continua na máquina do painel |
+| Sem Radmin e sem rede local | Abra `Iniciar-Revisor-Rede.cmd` (ou `Iniciar-Revisor.cmd`) em cada máquina: sem o IP do Radmin, ele abre o painel só nela | Cada máquina grava as revisões no próprio banco. As decisões por produto seguem pelo Turso |
+| Também sem internet | Mesmo procedimento | As decisões por produto ficam numa fila local e sobem ao Turso quando a internet volta (`Historico.sincronizar_remoto`) |
+| Máquina do painel indisponível | Outra máquina abre `Iniciar-Revisor.cmd` localmente | As revisões feitas antes ficam na máquina parada; as decisões por produto já estão no Turso |
+
+As revisões gravadas em modo local ficam no banco daquela máquina. Pendente: juntar esses históricos no banco
+principal quando a rede voltar. Até lá, guarde o arquivo `piloto.sqlite3` de cada máquina.
 
 ## Hospedagem no Render
 

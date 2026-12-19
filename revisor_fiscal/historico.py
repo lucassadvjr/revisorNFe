@@ -229,6 +229,10 @@ class Historico:
                 chave TEXT NOT NULL, tema TEXT NOT NULL, decisao TEXT NOT NULL, por TEXT NOT NULL,
                 em TEXT NOT NULL, descricao TEXT NOT NULL DEFAULT '', PRIMARY KEY (chave, tema)
             )""")
+            # Decisões ainda não enviadas ao Turso (gravadas sem rede); saem da fila no envio bem-sucedido.
+            banco.execute("""CREATE TABLE IF NOT EXISTS confirmacoes_envio_pendente (
+                chave TEXT NOT NULL, tema TEXT NOT NULL, PRIMARY KEY (chave, tema)
+            )""")
             banco.execute("""
                 CREATE TABLE IF NOT EXISTS embeddings_itens (
                     revisao_id INTEGER NOT NULL,
@@ -268,17 +272,38 @@ class Historico:
             self._remoto_pronto = True
         return True
 
+    def sincronizar_remoto(self) -> dict[str, int]:
+        """Envia ao Turso as decisões gravadas sem rede; devolve quantas foram enviadas e quantas restam."""
+        with closing(conectar(self.caminho)) as banco:
+            pendentes = banco.execute("""SELECT c.chave, c.tema, c.decisao, c.por, c.em, c.descricao
+                FROM confirmacoes_envio_pendente p JOIN confirmacoes_produto c USING (chave, tema)""").fetchall()
+        enviadas = 0
+        if pendentes and self._preparar_remoto():
+            for linha in pendentes:
+                try:
+                    self.remoto.executar("INSERT OR REPLACE INTO confirmacoes_produto VALUES (?,?,?,?,?,?)", linha)
+                except (OSError, RuntimeError, ValueError):
+                    break  # rede caiu no meio: o resto fica para a próxima sincronização
+                with closing(conectar(self.caminho)) as banco, banco:
+                    banco.execute("DELETE FROM confirmacoes_envio_pendente WHERE chave=? AND tema=?", linha[:2])
+                enviadas += 1
+        return {"enviadas": enviadas, "pendentes": len(pendentes) - enviadas}
+
     def _baixar_remoto(self) -> None:
-        """Traz para a cópia local as decisões gravadas por outras lojas (a última gravação vale)."""
+        """Envia as pendências e traz as decisões das outras máquinas (a última gravação vale), sem sobrescrever
+        decisão local que ainda não chegou ao Turso."""
         if not self._preparar_remoto():
             return
+        self.sincronizar_remoto()
         try:
             linhas = self.remoto.executar("SELECT chave, tema, decisao, por, em, descricao FROM confirmacoes_produto")
         except (OSError, RuntimeError, ValueError):
             return
         with closing(conectar(self.caminho)) as banco, banco:
+            pendentes = set(banco.execute("SELECT chave, tema FROM confirmacoes_envio_pendente").fetchall())
             banco.executemany("INSERT OR REPLACE INTO confirmacoes_produto VALUES (?,?,?,?,?,?)",
-                              [tuple(linha) + ("",) * (6 - len(linha)) for linha in linhas])
+                              [tuple(linha) + ("",) * (6 - len(linha)) for linha in linhas
+                               if tuple(linha[:2]) not in pendentes])
 
     def confirmacoes_produto(self) -> dict[str, dict[str, dict[str, str]]]:
         """Decisões do contador por produto e tema, no formato de revisor_fiscal/confirmacoes.aplicar.
@@ -299,12 +324,10 @@ class Historico:
         with closing(conectar(self.caminho)) as banco, banco:
             banco.execute("INSERT OR REPLACE INTO confirmacoes_produto VALUES (?,?,?,?,?,?)",
                           (chave, tema, decisao, por, em, descricao))
-        if self._preparar_remoto():
-            try:
-                self.remoto.executar("INSERT OR REPLACE INTO confirmacoes_produto VALUES (?,?,?,?,?,?)",
-                                     (chave, tema, decisao, por, em, descricao))
-            except (OSError, RuntimeError, ValueError):
-                pass  # fica na cópia local; pendente: reenviar decisões não sincronizadas
+            if self.remoto is not None:
+                banco.execute("INSERT OR IGNORE INTO confirmacoes_envio_pendente VALUES (?,?)", (chave, tema))
+        if self.remoto is not None:
+            self.sincronizar_remoto()  # sem rede, a decisão fica na fila e sai na próxima sincronização
 
     def fila_produtos(self, limite: int = 200) -> dict[str, object]:
         """Presunções ainda sem decisão, agrupadas por produto e tema, a partir das revisões gravadas."""

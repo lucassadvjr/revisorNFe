@@ -1229,3 +1229,10 @@ Feito (RED/GREEN):
 - `configurar_rede(ip, porta, senha)`: exige IPv4 específico (recusa 0.0.0.0 e nomes) e REVISOR_SENHA_REDE com 10 ou mais caracteres.
 - `Iniciar-Revisor-Rede.cmd`: detecta o IP 26.x.x.x do Radmin e inicia o painel; o README explica a senha (setx) e a regra de firewall restrita a 26.0.0.0/8.
 - Não testado no Windows nem com o Radmin real (só testes HTTP locais). Pendente: identidade individual por pessoa (contas por e-mail).
+
+## Contingência sem Radmin (19/12/2026)
+
+- `Historico.sincronizar_remoto()` + tabela `confirmacoes_envio_pendente`: decisão gravada sem rede entra na fila e é reenviada ao Turso na próxima decisão ou leitura; o download não sobrescreve decisão local ainda pendente.
+- `Iniciar-Revisor-Rede.cmd`: aceita `REVISOR_IP_REDE` (ex.: IP da rede do escritório); sem senha ou sem IP do Radmin, abre o painel só na máquina local (`Iniciar-Revisor.cmd`).
+- README: tabela de contingência por situação.
+- Pendentes: juntar os históricos de revisão gravados em modo local; decisões gravadas antes de configurar o Turso não entram na fila.
