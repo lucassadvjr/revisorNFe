@@ -8,7 +8,8 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "NF-e e NFC-e Goiás: obrigatoriedade de informar cBenef, tabela de benefícios fiscais, exceção Simples Nacional"
   },
   {
     "codigo": "GO-IN-1518-2022-art2",
@@ -19,6 +20,7 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "NF-e e NFC-e Goiás: vigência e data inicial da obrigação da tabela cBenef, redação alterada pela IN 1523/2022"
   }
 ]

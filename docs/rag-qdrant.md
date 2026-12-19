@@ -186,3 +186,26 @@ antes 17/30), MRR@5 0,633. Quatro falhas: vigência IN 1518 art. 2º,
 revogação GO890002, precedência PMPF bebidas e alíquota interna geral.
 Meta de 90% ainda não atingida nesse baseline; não equivale ao teste
 NVIDIA/Qdrant. O teste da candidata não foi realizado nesta sessão.
+
+## E2e — contexto editorial dos trechos GO
+
+`contexto_busca` (opcional, até 300 caracteres em uma linha) é um rótulo
+editorial do tema ou da função do dispositivo, não uma redação legal.
+Pode ser usado no JSON de trechos ou no metadado do texto. O vetor usa
+dispositivo + contexto + texto original; a citação continua usando
+somente `texto` e `url`. Nenhuma data, redação legal ou regra fiscal foi
+alterada. Nos 40 trechos GO, o contexto foi anotado a partir dos
+dispositivos e ementas oficiais já coletados (ver rag-fontes-go.md).
+Como o texto indexado mudou, os vetores desses trechos devem ser gerados
+novamente; reuso dos demais continua condicionado à identidade integral.
+`--reutilizar-ativos` compara também o contexto; o cache em disco já
+identifica o texto efetivamente vetorizado.
+
+Medição lexical, corpus completo, mesmo ranking e sem corte de score:
+30 perguntas originais: pass@1 43,3% → 86,7%, pass@5 86,7% → 96,7%,
+MRR@5 0,633 → 0,917. Controle interno de 16 paráfrases congelado antes
+da implementação (`docs/rag-perguntas-go-controle.json`): pass@1 37,5% →
+56,2%, pass@5 68,8% → 93,8%, MRR 0,510 → 0,695. Não é validação
+independente, teste de NF-e real ou medição NVIDIA. Falhas: GO-12 (código
+GO811023) e H-01 (início da exigência cBenef). O conjunto original
+ganhou os quatro dispositivos que faltavam, mas perdeu GO-12.

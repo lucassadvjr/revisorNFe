@@ -8,7 +8,8 @@
     "fim": null,
     "uf_destinatario": "GO",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "ICMS Goiás: alíquota interna geral, taxa nominal padrão das operações e prestações internas, hipóteses de exceção e vigência"
   },
   {
     "codigo": "GO-CTE-art27-II-a",
@@ -19,6 +20,7 @@
     "fim": null,
     "uf_destinatario": "GO",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "ICMS Goiás: alíquotas internas específicas de alimentos, produtos enumerados"
   }
 ]

@@ -8,7 +8,8 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "NF-e e NFC-e: declaração de desoneração ICMS para controle de benefícios"
   },
   {
     "codigo": "GO-IN-1563-2023-art2",
@@ -19,7 +20,8 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Definições do cálculo da desoneração: composição do preço NF, alíquota efetiva, PROTEGE"
   },
   {
     "codigo": "GO-IN-1563-2023-art3",
@@ -30,7 +32,8 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Fórmula específica vICMSDeson para operação isenta, cálculo da desoneração em caso de isenção"
   },
   {
     "codigo": "GO-IN-1563-2023-art4",
@@ -41,7 +44,8 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Fórmula vICMSDeson por redução de base; percentual de redução e carga efetiva"
   },
   {
     "codigo": "GO-IN-1563-2023-art5",
@@ -52,7 +56,8 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Obrigação de código cBenef próprio nos casos de isenção e redução da base"
   },
   {
     "codigo": "GO-IN-1563-2023-art6",
@@ -63,7 +68,8 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Dispensa do valor vICMSDeson sem dispensar cBenef, hipóteses de devolução e não incidência"
   },
   {
     "codigo": "GO-IN-1563-2023-art7",
@@ -74,7 +80,8 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Alterações na tabela de benefícios fiscais da IN 1518/2022"
   },
   {
     "codigo": "GO-IN-1563-2023-art8",
@@ -85,7 +92,8 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Revogação de códigos cBenef da tabela de benefícios; lista de códigos revogados"
   },
   {
     "codigo": "GO-IN-1563-2023-art9",
@@ -96,6 +104,7 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Vigência e data de efeitos das obrigações de desoneração ICMS e alteração cBenef"
   }
 ]

@@ -8,7 +8,8 @@
     "fim": null,
     "uf_destinatario": "GO",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "ICMS ST Goiás: pauta PMPF bebidas, preço unitário, embalagem agrupada ou pack, identificação por GTIN e descrição"
   },
   {
     "codigo": "GO-IN-001-2019-art2",
@@ -19,6 +20,7 @@
     "fim": null,
     "uf_destinatario": "GO",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Vigência e produção de efeitos da instrução de pauta PMPF de bebidas"
   }
 ]

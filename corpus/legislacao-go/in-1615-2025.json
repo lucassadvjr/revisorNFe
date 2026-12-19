@@ -8,7 +8,8 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Alteração da tabela de códigos de benefícios fiscais cBenef"
   },
   {
     "codigo": "GO-IN-1615-2025-art2",
@@ -19,6 +20,7 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Vigência da instrução de alteração da tabela de códigos"
   }
 ]

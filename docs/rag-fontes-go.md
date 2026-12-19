@@ -20,3 +20,10 @@ Cada arquivo contém artigos/excertos legais, não preços nem margens. SHA-256 
 Total: 40 trechos.
 
 Pendentes: Anexo IX por inciso e vigência, DIFAL, RCTE completo, atos de ST interestadual, tabela completa de preços, versões adicionais. Não usar os recortes como transcrição integral ou prova de incidência.
+
+Em E2e, foram adicionados rótulos editoriais `contexto_busca` aos 40
+trechos acima, sem mudar a transcrição ou os metadados de vigência.
+O campo não constitui texto de lei. Confira a fonte do próprio trecho;
+a vigência da IN 1518 e a revogação da IN 1566 também foram consultadas
+no portal oficial em 18/12/2026. As datas de consulta originais dos
+trechos permanecem preservadas.

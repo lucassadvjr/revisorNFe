@@ -8,7 +8,8 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Contribuição PROTEGE Goiás como condição de benefício fiscal, base da diferença entre imposto integral e beneficiado"
   },
   {
     "codigo": "GO-RCTE-AnexoIX-art1-par3A-2024",
@@ -19,7 +20,8 @@
     "fim": "2025-06-16",
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "PROTEGE: benefício do art. 11 inciso LXXVIII, contribuição por crédito outorgado, período histórico"
   },
   {
     "codigo": "GO-RCTE-AnexoIX-art1-par3A",
@@ -30,7 +32,8 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "PROTEGE: percentuais para créditos outorgados dos incisos LXXVIII e LXXIX do art. 11, alteração em junho de 2025"
   },
   {
     "codigo": "GO-RCTE-AnexoIX-art1-par4-I",
@@ -41,6 +44,7 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "PROTEGE: responsabilidade do substituto pelo pagamento da contribuição ao fundo quando benefício de ICMS ST"
   }
 ]

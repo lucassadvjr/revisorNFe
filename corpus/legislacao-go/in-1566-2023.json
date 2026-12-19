@@ -8,7 +8,8 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Alteração da ementa: escrituração e comprovação de investimentos para crédito outorgado"
   },
   {
     "codigo": "GO-IN-1566-2023-art3",
@@ -19,7 +20,8 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Revogação de código cBenef: exclusão do código GO890002 da tabela goiana de benefícios fiscais"
   },
   {
     "codigo": "GO-IN-1566-2023-art4",
@@ -30,6 +32,7 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Vigência da instrução e data de efeitos da revogação prevista no art. 3"
   }
 ]

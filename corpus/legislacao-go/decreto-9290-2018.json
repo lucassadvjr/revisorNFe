@@ -8,7 +8,8 @@
     "fim": null,
     "uf_destinatario": "GO",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "ICMS Goiás: adicional FCP de dois pontos percentuais, campos próprios na NF-e, destaque incorporado"
   },
   {
     "codigo": "GO-DECRETO-9290-2018-art2",
@@ -19,6 +20,7 @@
     "fim": null,
     "uf_destinatario": "GO",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Vigência do decreto de dispensa dos campos do adicional FCP"
   }
 ]

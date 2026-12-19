@@ -8,7 +8,8 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Alterações na IN 1518/2022: exceção do Simples Nacional e produção de efeitos da tabela cBenef"
   },
   {
     "codigo": "GO-IN-1523-2022-art2",
@@ -19,7 +20,8 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Alterações das linhas da tabela cBenef no Anexo Único da IN 1518/2022"
   },
   {
     "codigo": "GO-IN-1523-2022-art3",
@@ -30,6 +32,7 @@
     "fim": null,
     "uf_destinatario": "*",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Vigência retroativa da instrução alteradora da IN 1518/2022"
   }
 ]

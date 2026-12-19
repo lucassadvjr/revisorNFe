@@ -8,7 +8,8 @@
     "fim": null,
     "uf_destinatario": "GO",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Substituição tributária: ordem de precedência da base por preço final público ou preço sugerido pelo fabricante"
   },
   {
     "codigo": "GO-RCTE-AnexoVIII-art39-par2",
@@ -19,7 +20,8 @@
     "fim": null,
     "uf_destinatario": "GO",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Substituição tributária: imposto integra a base, diferencial de alíquotas em aquisição para uso, consumo ou ativo"
   },
   {
     "codigo": "GO-RCTE-AnexoVIII-art40-I",
@@ -30,7 +32,8 @@
     "fim": null,
     "uf_destinatario": "GO",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Base de ICMS ST na falta de preço final: pauta atacadista, valor da operação e IVA do Apêndice I"
   },
   {
     "codigo": "GO-RCTE-AnexoVIII-art40-II",
@@ -41,7 +44,8 @@
     "fim": null,
     "uf_destinatario": "GO",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Base de ICMS ST: composição da operação com frete IPI seguro e aplicação de MVA do Apêndice II"
   },
   {
     "codigo": "GO-RCTE-AnexoVIII-art40-par1",
@@ -52,7 +56,8 @@
     "fim": null,
     "uf_destinatario": "GO",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "ICMS ST Goiás: precedência do PMPF de bebidas e cimento, média ponderada de preços ao consumidor final em substituição à MVA"
   },
   {
     "codigo": "GO-RCTE-AnexoVIII-art40-par12",
@@ -63,6 +68,7 @@
     "fim": null,
     "uf_destinatario": "GO",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-17"
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "ICMS ST: sorvetes e preparados, preço sugerido, limite percentual para adoção de MVA, envio de lista de preços"
   }
 ]

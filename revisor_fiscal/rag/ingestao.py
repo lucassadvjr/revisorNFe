@@ -42,11 +42,13 @@ class Trecho:
     regra: str | None = None
     uf_emitente: str = "*"
     consultado_em: str | None = None
+    contexto_busca: str = ""  # Editorial, separado da transcrição legal.
 
     def payload(self, modelo: str) -> dict:
         """Metadados gravados no ponto; datas também como número de dias para filtro por intervalo."""
         return {
             "codigo": self.codigo, "dispositivo": self.dispositivo, "url": self.url, "texto": self.texto,
+            **({"contexto_busca": self.contexto_busca} if self.contexto_busca else {}),
             "inicio": self.inicio, "fim": self.fim, "uf_destinatario": self.uf_destinatario,
             "uf_emitente": self.uf_emitente, "consultado_em": self.consultado_em,
             "consultado_dia": date.fromisoformat(self.consultado_em).toordinal() if self.consultado_em else None,
@@ -62,6 +64,10 @@ def validar(trecho: Trecho) -> Trecho:
     for campo in (trecho.codigo, trecho.dispositivo, trecho.texto):
         if not isinstance(campo, str) or not campo.strip():
             raise ValueError(f"{trecho.codigo or '?'}: código, dispositivo e texto são obrigatórios")
+    contexto = trecho.contexto_busca
+    if (not isinstance(contexto, str) or len(contexto) > 300
+            or (contexto and (not contexto.strip() or not contexto.isprintable()))):
+        raise ValueError(f"{trecho.codigo}: contexto_busca inválido (até 300 caracteres em uma linha)")
     url = urlsplit(trecho.url)
     if url.scheme != "https" or not url.hostname:
         raise ValueError(f"{trecho.codigo}: a URL precisa usar HTTPS")
@@ -117,6 +123,7 @@ def dividir_por_artigo(texto: str, meta: dict) -> list[Trecho]:
                 url=meta["url"], texto=parte, inicio=meta["inicio"], fim=meta.get("fim"),
                 uf_destinatario=meta.get("uf_destinatario", "SP"), regra=meta.get("regra"),
                 uf_emitente=meta.get("uf_emitente", "*"), consultado_em=meta.get("consultado_em"),
+                contexto_busca=meta.get("contexto_busca", ""),
             ))
     return trechos
 
@@ -154,8 +161,9 @@ def ler_corpus_pastas(pastas: list[Path]) -> list[Trecho]:
 
 
 def texto_para_vetor(trecho: Trecho) -> str:
-    """Texto vetorizado: dispositivo + conteúdo (o dispositivo ajuda consultas por número de artigo)."""
-    return f"{trecho.dispositivo}\n{trecho.texto}"
+    """Vetor do dispositivo, contexto editorial opcional e texto de fonte intacto."""
+    contexto = f"Contexto de busca: {trecho.contexto_busca}\n" if trecho.contexto_busca else ""
+    return f"{trecho.dispositivo}\n{contexto}{trecho.texto}"
 
 
 def _id(trecho: Trecho) -> str:
@@ -249,7 +257,8 @@ def gerar_com_reuso(trechos: list[Trecho], cliente, vetorizador) -> tuple[list[l
             vistos.add(codigo)
             t = esperados[codigo]
             if (payload.get("modelo_embeddings") != vetorizador.modelo
-                    or payload.get("dispositivo") != t.dispositivo or payload.get("texto") != t.texto):
+                    or payload.get("dispositivo") != t.dispositivo or payload.get("texto") != t.texto
+                    or payload.get("contexto_busca", "") != t.contexto_busca):
                 continue
             vetor = ponto.get("vector")
             if not isinstance(vetor, list) or len(vetor) != dimensao:

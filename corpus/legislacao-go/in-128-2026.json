@@ -8,7 +8,8 @@
     "fim": null,
     "uf_destinatario": "GO",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "PMPF bebidas: inclusões na pauta de preços do Anexo I"
   },
   {
     "codigo": "GO-IN-128-2026-art2",
@@ -19,7 +20,8 @@
     "fim": null,
     "uf_destinatario": "GO",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "PMPF bebidas: alterações na pauta de preços do Anexo II"
   },
   {
     "codigo": "GO-IN-128-2026-art3",
@@ -30,6 +32,7 @@
     "fim": null,
     "uf_destinatario": "GO",
     "uf_emitente": "GO",
-    "consultado_em": "2026-12-18"
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "PMPF bebidas: início dos efeitos e vigência da atualização da pauta de preços"
   }
 ]
