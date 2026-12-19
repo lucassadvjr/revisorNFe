@@ -437,6 +437,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("IBSCBS_CLASSIFICACAO_INCONSISTENTE", "IBSCBS_ENQUADRAMENTO", r"^IBS/CBS: inconsistência de classificação"),
     _p("IBSCBS_ENQUADRAMENTO_PENDENTE", "IBSCBS_ENQUADRAMENTO", r"^IBS/CBS: enquadramento não concluído"),
     _p("IBSCBS_TOTAL_DIVERGE", "IBSCBS", r"^IBSCBSTot/"),
+    _p("IBSCBS_CONDICAO_USO_INDICIO", "IBSCBS_ENQUADRAMENTO", r"^IBS/CBS: indício de cClassTrib incompatível"),
     _p("IBSCBS_ALIQUOTA_DIVERGE", "IBSCBS_ALIQUOTA", r"^IBS/CBS: alíquota declarada de "),
     _p("IBSCBS_ALIQUOTA_SEM_VIGENCIA", "IBSCBS_ALIQUOTA", r"^IBS/CBS: alíquota legal sem vigência carregada"),
     _p("TOTAL_VNF_INCONCLUSIVO", "TOTAIS", r"^ICMSTot/vNF inconclusivo"),
@@ -500,7 +501,8 @@ def separar_item(mensagem: str) -> tuple[int | None, str]:
 #   para o NCM (Convênio ICMS 142/2018, Anexos II a XXVI). Pendente: decidir com a ficha do produto.
 # - IPI_CST_SENTIDO: o fornecedor usou CST de entrada numa saída. Falha formal do emitente (MOC 7.0, Anexo I,
 #   grupo O); não muda crédito nem custo da destinatária comercial. Pendente: tratar estabelecimento industrial.
-NAO_BLOQUEANTES = frozenset({"CEST_DESCRICAO_INDICIO", "IPI_CST_SENTIDO", "IBSCBS_ALIQUOTA_SEM_VIGENCIA"})
+NAO_BLOQUEANTES = frozenset({"CEST_DESCRICAO_INDICIO", "IPI_CST_SENTIDO", "IBSCBS_ALIQUOTA_SEM_VIGENCIA",
+                             "IBSCBS_CONDICAO_USO_INDICIO"})
 
 
 def bloqueante(mensagem: str) -> bool:

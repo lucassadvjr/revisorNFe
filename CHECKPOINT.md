@@ -1459,3 +1459,30 @@ Feito (RED/GREEN):
 - Pendente com autorização: CBS de 2027 em diante e IBS de 2029 em diante (sem número oficial); vDevTrib como
   abatimento (exige a NT no corpus); Simples Nacional em 2026 (art. 348, III, c); somas de vDif/vDevTrib contra
   IBSCBSTot; exigir gDif no CST 510 (indicadores da tabela cClassTrib — ver A06).
+
+## Auditoria A06 e A08 — redução e grupos por CST; cClassTrib inexistente, encerrado, fora da NF-e e condição de uso (19/12/2026)
+- Problema: (A06) cClassTrib com redução (200034, 200014) sem gRed saía "verificado" quando o valor batia com a
+  alíquota cheia; pRedAliq sem pAliqEfet era ignorado no cálculo; CST 400 com valor, CST 510 sem gDif e CST 620 sem
+  gIBSCBSMono passavam. (A08) código inexistente e código encerrado viravam a mesma pendência genérica "fora do
+  recorte"; classe não admitida em NF-e (ex.: 200028) passava; 410999 em CFOP de venda passava; todo "verificado"
+  sem regra de mérito parecia validado.
+- Fonte: tabela de cClassTrib da calculadora oficial RTC (Receita Federal/Serpro, commit 0d4b073 já usado pelo
+  importador): SITUACAO_TRIBUTARIA.SITR_IND_* (grupos exigidos por CST) e TIPO_DFE_CLASSIFICACAO (modelos admitidos).
+  `cclasstrib-oficial.json` regerado com `grupos` e `modelos`; as 173 classes ficaram idênticas nos demais campos;
+  re-registrado no manifesto. LC 214/2025 arts. 4º, 5º, II, e 6º, II (texto local) para as condições de uso.
+- Correção (`revisor_fiscal/ibscbs.py`): `_registro_vigente` (inexistente / fora de vigência com mensagens próprias),
+  `_grupos_exigidos` (modelo 55; gIBSCBS proibido com valor), `_grupos_pendentes` (gDif, gIBSCBSMono), redução da
+  classe sem gRed → inconsistência; gRed sem pAliqEfet → o cálculo aplica p × (1 − pRedAliq); `alcance` informa
+  quando as condições de uso não foram conferidas; `alertas_condicao_uso_ibscbs` (410999 em venda; 410001 em
+  transferência da mesma raiz → 410002) como **indício não bloqueante** (`IBSCBS_CONDICAO_USO_INDICIO`).
+- Teste antigo ajustado: `test_ibscbs_pauta.py` usava 200099 como "classe fora do recorte"; com a tabela oficial
+  completa o código é inexistente (o teste agora exige a mensagem de inexistência). Não é mudança de gabarito.
+- Testes: `tests/test_ibscbs_classificacao.py` (12). Suíte: 3887 passed, 18 skipped. README: "revisada".
+- Lote 1: sem conclusão **18,0 → 18,1 (+0,1 p.p.)**: 6 itens CST 620006 sem gIBSCBSMono passam a pendência
+  (`IBSCBS_ENQUADRAMENTO_PENDENTE` 96 → 102) — exigência do grupo pelo CST na tabela oficial. Indícios não
+  bloqueantes no lote: 836 itens 410999 em CFOP 5102 (hortifrútis vendidos) e 13 itens 410001 em CFOP 5409 da mesma
+  raiz. Nenhum código inexistente, encerrado ou fora da NF-e no lote.
+- Pendente com autorização: gravidade dos indícios de condição de uso (tornar bloqueante somaria ~+14,8 p.p.);
+  listas oficiais de NCM por classe (NCM_APLICAVEL da calculadora) para 200004/05/07/08/11/30/31/33/38/39/43/44 —
+  importação de dado novo; 410014 com emitente CRT 3 (art. 164); estado "sem cobertura" para classes sem regra de
+  mérito (marcar todas as 410xxx somaria ~+37,6 p.p. — não aplicado; o `alcance` registra a limitação).

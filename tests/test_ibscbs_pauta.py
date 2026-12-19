@@ -136,7 +136,9 @@ def test_st_sem_retencao_vai_ao_gemini_com_pergunta_sobre_isencao():
     assert "CST 40 ou 41" in pergunta and {"cst", "cest", "descricao"} <= set(campos)
 
 
-def test_classe_fora_da_tabela_confere_coerencia_da_reducao():
+def test_classe_ausente_da_tabela_oficial_completa_e_inexistente():
+    # A08: a tabela local é a oficial completa (173 classes da calculadora RTC); código ausente não é "fora do
+    # recorte" e sim inexistente — não fica como pendência que se confunde com cobertura parcial.
     from datetime import date as _date
     from revisor_fiscal.ibscbs import conferir_enquadramento_ibscbs
     from revisor_fiscal.models import Item as _Item
@@ -144,14 +146,10 @@ def test_classe_fora_da_tabela_confere_coerencia_da_reducao():
               "pRedAliqIBSUF": "60.0000", "pAliqEfetIBSUF": "0.0400", "pRedAliqIBSMun": "60.0000",
               "pAliqEfetIBSMun": "0.0000", "pRedAliqCBS": "60.0000", "pAliqEfetCBS": "0.3600"}
     item = _Item(1, "IOGURTE", "04032000", None, "10", None, None, "6401", ibscbs=campos)
-    ok = conferir_enquadramento_ibscbs(item, _date(2026, 11, 10))
-    assert ok["estado"] == "inconclusivo" and "coerente entre as parcelas" in ok["pendencias"][0]
-    ruim = conferir_enquadramento_ibscbs(item.__class__(**{**item.__dict__, "ibscbs": {**campos, "pRedAliqCBS": "40.0000",
-                                                                                         "pAliqEfetCBS": "0.3600"}}),
-                                         _date(2026, 11, 10))
-    assert ruim["estado"] == "divergente"
-    assert any("Redução diferente" in e for e in ruim["divergencias"])
-    assert any("CBS: alíquota efetiva 0.3600%" in e for e in ruim["divergencias"])
+    resultado = conferir_enquadramento_ibscbs(item, _date(2026, 11, 10))
+    assert resultado["estado"] == "divergente"
+    assert any("inexistente na tabela oficial" in e for e in resultado["divergencias"])
+    assert not resultado["pendencias"]
 
 
 def test_alerta_de_st_avisa_cest_que_nao_corresponde_ao_ncm():

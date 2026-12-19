@@ -249,6 +249,9 @@ def _ibscbs(det: ET.Element) -> dict[str, str]:
         for subgrupo, campo in (("gDif", "pDif"), ("gDif", "vDif"), ("gDevTrib", "vDevTrib")):
             if (valor := grupo.findtext(f".//{esfera}/{subgrupo}/{campo}")) and valor.strip():
                 campos[f"{campo}{sufixo}"] = _valor_limitado(valor, 64, det, "IBSCBS", f"{esfera}/{subgrupo}/{campo}")
+    # A06: presença do grupo monofásico (o CST 620 exige gIBSCBSMono no lugar de gIBSCBS).
+    if grupo.find("gIBSCBSMono") is not None:
+        campos["gIBSCBSMono"] = "1"
     return campos
 
 

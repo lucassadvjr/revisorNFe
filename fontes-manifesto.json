@@ -105,7 +105,7 @@
    "arquivo": "cclasstrib-oficial.json",
    "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/tree/0d4b073da96db8d015e50736d1552bbc7623224e/flyway/sql",
    "consultado_em": null,
-   "sha256": "c86592c76be8e836e70c47c0b2ff47b4d2059c28c2500cc73842c5fa75cff028",
+   "sha256": "4c0b253d9898c85ff38ae04ea68dd5b656270ac8f0bb16108c2ba0eff07be3b4",
    "versao": null,
    "vigencia": {
     "inicio": null,
@@ -113,7 +113,8 @@
    },
    "validade_dias": 120,
    "oficial": true,
-   "atualizador": "tools/importar_cclasstrib.py"
+   "atualizador": "tools/importar_cclasstrib.py",
+   "sha256_anterior": "c86592c76be8e836e70c47c0b2ff47b4d2059c28c2500cc73842c5fa75cff028"
   },
   {
    "arquivo": "cest-confaz.json",

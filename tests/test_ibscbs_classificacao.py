@@ -33,11 +33,13 @@ def test_reducao_da_classe_sem_gred_e_inconsistencia_mesmo_com_calculo_coerente(
         assert any("gRed" in d for d in enquadramento["divergencias"])
 
 
-def test_pred_sem_aliquota_efetiva_e_inconsistencia():
-    cbs = "<pCBS>0.90</pCBS><gRed><pRedAliq>60.0000</pRedAliq></gRed><vCBS>0.25</vCBS>"
-    enquadramento = _enq(cst="200", classe="200034", cbs=cbs)
-    assert enquadramento["estado"] == "divergente"
-    assert any("pAliqEfet" in d for d in enquadramento["divergencias"])
+def test_pred_sem_aliquota_efetiva_aplica_a_reducao_no_calculo():
+    from revisor_fiscal.ibscbs import conferir_ibscbs
+    cheio = "<pCBS>0.90</pCBS><gRed><pRedAliq>60.0000</pRedAliq></gRed><vCBS>0.25</vCBS>"
+    conferencia = conferir_ibscbs(item_ibscbs(cst="200", classe="200034", cbs=cheio))
+    assert conferencia["estado"] == "divergente" and any("CBS" in d for d in conferencia["divergencias"])
+    reduzido = "<pCBS>0.90</pCBS><gRed><pRedAliq>60.0000</pRedAliq></gRed><vCBS>0.10</vCBS>"
+    assert conferir_ibscbs(item_ibscbs(cst="200", classe="200034", cbs=reduzido))["parcelas"]["CBS"]["calculado"] == "0.10"
 
 
 def test_cst_sem_grupo_de_tributo_com_valor_e_inconsistencia():

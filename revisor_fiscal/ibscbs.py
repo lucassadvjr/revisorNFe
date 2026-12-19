@@ -192,6 +192,9 @@ def conferir_ibscbs(item: Item) -> dict[str, object] | None:
             faltantes.extend(tag for tag, numero in ((aliquota, p), (valor, v)) if numero is None)
             continue
         efetiva = _dec(campos.get(f"pAliqEfet{sufixo}"))  # gRed: redução de alíquota da esfera
+        reducao = _dec(campos.get(f"pRedAliq{sufixo}"))
+        if efetiva is None and reducao is not None and reducao <= 100:
+            efetiva = p * (100 - reducao) / 100  # A06: gRed sem pAliqEfet — a redução declarada ainda vale no cálculo
         aplicada = efetiva if efetiva is not None else p
         cheio = base * aplicada / 100
         calculado = cheio.quantize(CENTAVO, rounding=ROUND_HALF_UP)
@@ -249,6 +252,50 @@ def _hipotese_cesta(ncm: str, emissao: date | None) -> dict[str, str] | None:
     }
 
 
+PARES_ALIQUOTA = {sufixo: aliquota for _, aliquota, _, sufixo in PARES}
+
+
+def _registro_vigente(classe: str, cst: str, emissao: date | None) -> tuple[dict | None, str]:
+    """Registro da tabela oficial vigente na emissão, ou o motivo de não haver (inexistente / fora de vigência)."""
+    registros = _classes().get((classe, cst), [])
+    if not registros:
+        return None, f"cClassTrib {classe} inexistente na tabela oficial para o CST {cst}."
+    if emissao is None:
+        return None, ""
+    vigente = next((r for r in registros if _vigente(r, emissao)), None)
+    if vigente is None:
+        janelas = "; ".join(f"{r['inicio']} a {r['fim'] or 'aberto'}" for r in registros)
+        return None, f"cClassTrib {classe} fora de vigência em {emissao:%d/%m/%Y} (vigência {janelas})."
+    return vigente, ""
+
+
+def _grupos_exigidos(campos: dict, cst: str, classe: str, registro: dict) -> list[str]:
+    """A06/A08: inconsistências de grupo e de modelo pela tabela oficial (indicadores do CST e TIPO_DFE).
+
+    Fonte: tabela de cClassTrib da calculadora oficial RTC (SITR_IND_*, TIPO_DFE_CLASSIFICACAO), espelho da
+    NT 2025.002. Pendente: conferir as regras de rejeição da NT quando o texto estiver no corpus.
+    """
+    evidencias = []
+    modelos, grupos = registro.get("modelos"), registro.get("grupos") or {}
+    if modelos is not None and 55 not in modelos:
+        evidencias.append(f"cClassTrib {classe} não é admitido em NF-e (modelo 55) pela tabela oficial.")
+    if grupos and not grupos.get("gIBSCBS") and not grupos.get("gIBSCBSMono") and cst != "410":
+        positivos = [tag for tag in ("vBC", "vIBS", "vCBS") if (_dec(campos.get(tag)) or 0) > 0]
+        if positivos:
+            evidencias.append(f"CST {cst} não admite o grupo gIBSCBS; o XML traz valor em {', '.join(positivos)}.")
+    return evidencias
+
+
+def _grupos_pendentes(campos: dict, cst: str, grupos: dict) -> list[str]:
+    """Grupos exigidos pelo CST que o XML não traz (diferimento e monofásico): pendência, não divergência."""
+    pendencias = []
+    if grupos.get("gDif") and not any(k.startswith("pDif") for k in campos):
+        pendencias.append(f"CST {cst} exige o grupo gDif (diferimento) e o XML não o traz.")
+    if grupos.get("gIBSCBSMono") and "gIBSCBSMono" not in campos:
+        pendencias.append(f"CST {cst} exige o grupo gIBSCBSMono (monofásico) e o XML não o traz.")
+    return pendencias
+
+
 def conferir_enquadramento_ibscbs(item: Item, emissao: date | None) -> dict[str, object] | None:
     """Triagem estrutural e jurídica independente do valor calculado.
 
@@ -267,13 +314,25 @@ def conferir_enquadramento_ibscbs(item: Item, emissao: date | None) -> dict[str,
             pendencias.append("CST ou cClassTrib ausente ou com formato inválido.")
         elif classe[:3] != cst:
             evidencias.append(f"CST {cst} incompatível com cClassTrib {classe}.")
+    registro, problema = _registro_vigente(classe, cst, emissao) if campos and not evidencias and not pendencias \
+        else (None, "")
+    if problema:
+        evidencias.append(problema)
+    grupos = (registro or {}).get("grupos") or {}
+    if registro:
+        evidencias.extend(_grupos_exigidos(campos, cst, classe, registro))
+        pendencias.extend(_grupos_pendentes(campos, cst, grupos))
     esperados = reducao_oficial(classe, cst, emissao) if campos else None
     esperado = esperados.get("CBS") if esperados else None
     for nome, _, _, sufixo in PARES:
         esperado = esperados.get(sufixo) if esperados else None
         campo = f"pRedAliq{sufixo}"
         if campo not in campos:
-            if esperado == 100:
+            # A06: redução da classe sem gRed é inconsistência, ainda que o valor bata com a alíquota cheia.
+            if esperado and grupos.get("gRed") and _dec(campos.get(PARES_ALIQUOTA[sufixo])) is not None:
+                evidencias.append(f"{nome}: cClassTrib {classe} tem redução de {esperado}% e o XML não traz gRed "
+                                  "(pRedAliq e pAliqEfet).")
+            elif esperado == 100:
                 pendencias.append(f"{nome}: percentual de redução não localizado no XML.")
             continue
         declarado = _dec(campos[campo])
@@ -299,7 +358,7 @@ def conferir_enquadramento_ibscbs(item: Item, emissao: date | None) -> dict[str,
             if None not in (base, efetiva, reducao) and \
                     abs(base * (100 - reducao) / 100 - efetiva) > Decimal("0.0001"):
                 evidencias.append(f"{nome}: alíquota efetiva {efetiva}% difere de {base}% × (1 − {reducao}%).")
-    if campos and not esperados and not sem_tributo:
+    if campos and not esperados and not sem_tributo and not problema:
         # Fora da tabela local: confere só a coerência interna (mesma redução nas três parcelas e alíquota efetiva
         # = alíquota × (1 − redução)); o percentual legal da classe fica para a pesquisa (Gemini).
         reducoes = {nome: _dec(campos.get(f"pRedAliq{sufixo}")) for nome, _, _, sufixo in PARES
@@ -333,7 +392,9 @@ def conferir_enquadramento_ibscbs(item: Item, emissao: date | None) -> dict[str,
         "prova": prova_anexo,
         "fonte": FONTE_NT,
         "fonte_tabela": FONTE_CLASSIFICACAO,
-        "alcance": "Compatibilidade documental de CST/cClassTrib e percentuais com a tabela oficial de cClassTrib.",
+        "alcance": "Compatibilidade documental de CST/cClassTrib, vigência, grupos e percentuais com a tabela oficial "
+                   "de cClassTrib." + ("" if prova_anexo or hipotese else
+                                       " As condições de uso da classe não foram conferidas (sem regra local)."),
     }
 
 
@@ -360,6 +421,30 @@ def conferir_totais_ibscbs(nota: Nota) -> list[str]:
             alertas.append(f"IBSCBSTot/{total} R$ {declarado:.2f} difere da soma dos itens R$ {soma:.2f}. "
                            "Valores informativos em 2026; confira com o fornecedor.")
     return alertas
+
+
+# --- A08: condições de uso verificáveis pelo próprio XML (LC 214/2025, arts. 4º, 5º, II, e 6º, II) ---
+_CFOP_VENDA = {"101", "102", "103", "104", "105", "106", "401", "402", "403", "405"}
+_CFOP_TRANSFERENCIA = {"151", "152", "155", "156", "408", "409", "552", "557"}
+
+
+def alertas_condicao_uso_ibscbs(item: Item, nota: Nota) -> list[str]:
+    """Indícios (não bloqueantes) de cClassTrib incompatível com a operação descrita no próprio XML.
+
+    410999 (operação não onerosa) em CFOP de venda contraria o art. 4º da LC 214/2025 (operação onerosa incide);
+    410001 (bonificação, art. 5º, II) em transferência entre estabelecimentos da mesma raiz de CNPJ deveria ser 410002
+    (art. 6º, II). Pendente: gravidade definida pelo responsável fiscal; demais classes 410xxx sem regra local.
+    """
+    classe, cfop = (item.ibscbs or {}).get("cClassTrib", ""), item.cfop or ""
+    if classe == "410999" and cfop[1:] in _CFOP_VENDA:
+        return [f"IBS/CBS: indício de cClassTrib incompatível com a operação: 410999 (operação não onerosa) em CFOP "
+                f"{cfop} de venda (LC 214/2025, art. 4º). Confirme a classificação com o fornecedor."]
+    raiz = lambda cnpj: (cnpj or "")[:8]
+    if classe == "410001" and cfop[1:] in _CFOP_TRANSFERENCIA and raiz(nota.cnpj_emitente) \
+            and raiz(nota.cnpj_emitente) == raiz(nota.cnpj_destinatario):
+        return [f"IBS/CBS: indício de cClassTrib incompatível com a operação: 410001 (bonificação) em CFOP {cfop} entre "
+                "estabelecimentos da mesma raiz de CNPJ; transferência usa 410002 (LC 214/2025, arts. 5º, II, e 6º, II)."]
+    return []
 
 
 # --- A05: alíquota nominal por data (LC 214/2025, arts. 343, 344, 346 e 347) ---
