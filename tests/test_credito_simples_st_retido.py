@@ -47,10 +47,10 @@ def test_percentual_acima_do_teto_do_simples():
     assert [codigo_de(a) for a in alertas_credito_simples(conferencia)] == ["CREDITO_SIMPLES_PERCENTUAL"]
 
 
-def test_credito_sem_valor_nao_bloqueia_e_sem_campos_nao_se_aplica():
+def test_credito_sem_valor_avisa_e_sem_campos_nao_se_aplica():
     parcial = conferir_credito_simples(_item(csosn="201", percentual_credito="2.00"))
-    assert parcial["estado"] == "sem dados" and "vCredICMSSN" in parcial["motivo"]
-    assert alertas_credito_simples(parcial) == []
+    assert parcial["estado"] == "incompleto" and "vCredICMSSN" in parcial["motivo"]
+    assert [codigo_de(a) for a in alertas_credito_simples(parcial)] == ["CREDITO_SIMPLES_INCOMPLETO"]
     assert conferir_credito_simples(_item(csosn="102")) is None
     assert conferir_credito_simples(_item(cst="00", percentual_credito="2.00")) is None
 
@@ -203,17 +203,21 @@ def test_gemini_recebe_o_criterio_legal_e_os_campos_da_conta():
     assert "vBCSTRet × pST − vICMSSubstituto" in enviado["pergunta"]
     xml = next(e for e in enviado["evidencias"] if e["id"] == "xml")["texto"]
     assert '"icms_substituto": "12.00"' in xml and '"base_st_retido": "120.00"' in xml
-    assert [d["decisao"] for d in saida["decididas"]] == ["divergente"]
+    assert not saida["decididas"]
+    assert saida["inconclusivas"][0]["paginas_candidatas_lote"] == [
+        "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx"]
 
 
-def test_gemini_so_confirma_com_pagina_oficial_da_busca():
+def test_gemini_pagina_oficial_do_lote_nao_confirma_item():
     from revisor_fiscal import pesquisa_ia
     dados = _dados_divergentes()
     alerta = next(a for a in dados["alertas"] if codigo_de(a) == "ST_RETIDO_DIVERGE")
     sem_oficial = pesquisa_ia.pesquisar(_GeminiFalso("correto", ["https://blog.com.br/st"]), dados, [alerta])
     assert sem_oficial["decididas"] == [] and len(sem_oficial["inconclusivas"]) == 1
     oficial = pesquisa_ia.pesquisar(_GeminiFalso("correto", ["https://www.confaz.fazenda.gov.br/moc"]), dados, [alerta])
-    assert oficial["decididas"][0]["decisao"] == "correto" and "confaz.fazenda.gov.br" in oficial["decididas"][0]["resposta"]
+    assert not oficial["decididas"]
+    assert oficial["inconclusivas"][0]["paginas_candidatas_lote"] == ["https://www.confaz.fazenda.gov.br/moc"]
+    assert "paginas_candidatas_lote" not in sem_oficial["inconclusivas"][0]
 
 
 def test_alertas_do_simples_tambem_vao_para_a_pesquisa():
