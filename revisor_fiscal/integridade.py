@@ -136,6 +136,10 @@ def conferir_totais(nota: Nota, tolerancias: Tolerancias = PADRAO) -> list[str]:
     for campo, valores in soma_itens.items():
         total = _dec(nota.totais.get(campo))
         if total is None:
+            if campo in nota.totais:
+                alertas.append(f"ICMSTot/{campo} inconclusivo: total declarado inválido.")
+            elif campo == "vICMS" and "vNF" in nota.totais and any(_dec(v) for v in valores):
+                alertas.append("ICMSTot/vICMS inconclusivo: há ICMS nos itens, mas falta o total.")
             continue
         if campo == "vProd":
             if any(i.ind_tot not in {"0", "1"} for i in nota.itens):
