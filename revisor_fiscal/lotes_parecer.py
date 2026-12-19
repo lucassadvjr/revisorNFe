@@ -59,7 +59,10 @@ def grupos(dados: dict, limite: int = 2) -> Iterator[dict]:
     chaves = [chave_fiscal(i) for i in itens]
     primeira = {c: chaves.index(c) for c in chaves}
     itens = [itens[k] for k in sorted(range(len(itens)), key=lambda k: (primeira[chaves[k]], k))]
-    meio = len(itens) // 2
+    chaves = [chaves[k] for k in sorted(range(len(chaves)), key=lambda k: (primeira[chaves[k]], k))]
+    # Corta na fronteira de chave mais próxima do meio; com uma chave só, pela posição.
+    fronteiras = [k for k in range(1, len(itens)) if chaves[k] != chaves[k - 1]]
+    meio = min(fronteiras, key=lambda k: (abs(k - len(itens) / 2), k)) if fronteiras else len(itens) // 2
     for parte in (itens[:meio], itens[meio:]):
         numeros = {i["numero"] for i in parte}
         grupo = {**dados, "itens": parte}

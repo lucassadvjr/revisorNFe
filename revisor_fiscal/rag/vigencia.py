@@ -21,16 +21,19 @@ from datetime import date
 
 from ..vigencias import vigencia_cobre
 
+# Anotação de alteração: parêntese (com até um nível interno) que começa por Redação/Acrescentado/...; toda data
+# dd/mm/aaaa dentro dela conta (ato, publicação ou efeitos), para não perder a anotação com a data no meio.
 _ANOTACAO = re.compile(
     r"\((?:[^()]{0,40}\b)?(?:reda[cç][aã]o|acrescentad[oa]|inclu[ií]d[oa]|renumerad[oa]|alterad[oa]|revogad[oa])\b"
-    r"[^()]{0,200}?\bDE\s+(\d{2})/(\d{2})/(\d{4})\)", re.IGNORECASE)
+    r"((?:[^()]|\([^()]{0,80}\)){0,300}?)\)", re.IGNORECASE)
+_DATA = re.compile(r"(?<!\d)(\d{2})/(\d{2})/(\d{4})(?!\d)")
 _ART39_ANEXO_II = re.compile(r"^RICMS-SP-AnexoII-art39(?:-p\d+)?$")
 
 
 def datas_de_redacao(texto: str) -> list[date]:
     """Datas das anotações de alteração do texto, em ordem crescente (datas inválidas são ignoradas)."""
     datas = set()
-    for dia, mes, ano in _ANOTACAO.findall(texto or ""):
+    for dia, mes, ano in (d for corpo in _ANOTACAO.findall(texto or "") for d in _DATA.findall(corpo)):
         try:
             datas.add(date(int(ano), int(mes), int(dia)))
         except ValueError:

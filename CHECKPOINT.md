@@ -1417,3 +1417,24 @@ Feito (RED/GREEN):
 - Limitações: `confirmacoes.py` continua chaveado por GTIN x tema (mudar exige migrar decisões salvas — decisão do
   responsável); `memoria_parecer`/`fundamentos_vistos` já eram seguros (avaliação do agente). Código citado de um item
   que não está no mesmo grupo não é detectado. A linha 318 deste arquivo (fonte vinculada por NCM) fica superada.
+
+## Autocrítica independente do Sprint 2 (19/12/2026)
+- Revisão independente (agente revisor) de cbba65a..4d94460; achados confirmados e corrigidos:
+  1. `rag/vigencia._ANOTACAO` só lia a data colada ao ")" final: anotações com "DOE dd/mm/aaaa", parêntese interno
+     ou "- efeitos" passavam sem data (FN silencioso). Agora toda data dentro da anotação conta (um nível de
+     parênteses tolerado); teste varre o corpus e exige data em toda anotação datada. Efeito no corpus (2.272
+     trechos JSON): 1 trecho a mais "fora" em 01/06/2025; sem mudança em 05/2026 e 12/2026.
+  2. `lotes_parecer.grupos` ordenava por chave mas cortava no meio (A,A,A,B → [A,A],[A,B]); agora corta na
+     fronteira de chave mais próxima do meio.
+  3. `_ler_parecer`: o CEST alheio sem pontos ("1704600", "17 046 00", "17.046-00") escapava; agora comparado com os
+     CESTs conhecidos dos outros itens. Comparação explícita com o item nomeado ("difere do item 1, CEST ...") é
+     aceita. A checagem roda antes da trava de valores, para a mensagem indicar a causa.
+  4. `chave_fiscal._CBENEF` aceitava qualquer `[A-Z]{2}\d{6}` (processos, protocolos); agora só siglas de UF.
+- Achado mantido, com justificativa: `fonte_especifica` exige que a fonte NCM_CEST cite o CEST do item. A base
+  distribuída (`exemplo-base-legal.json`, `base-legal-cbenef-sp.json`) não tem fonte NCM_CEST, então o lote não muda;
+  numa base local com fonte NCM_CEST sem CEST no texto, o item passa a gerar pesquisa em vez de "fonte específica" —
+  é o comportamento juridicamente correto (o NCM sozinho não comprova o segmento do CEST, Conv. ICMS 142/2018).
+- Achados registrados sem correção: um único trecho com redação posterior exclui o artigo inteiro (depende da
+  reindexação por redação, pendente de autorização); `_CEST_PONTUADO` pode casar número de lei "10.833.03" (só pesa
+  se o item declarar outro CEST); agrupamento por inciso no painel aumenta o número de decisões (intencional).
+- Suíte: 3862 passed, 18 skipped. README: "revisada". Lote 1: sem conclusão 18,0 → 18,0.

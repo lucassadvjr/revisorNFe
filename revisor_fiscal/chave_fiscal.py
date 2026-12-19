@@ -15,7 +15,10 @@ CAMPOS_NOTA = ("uf_emitente", "uf_destinatario", "ind_final", "regime_destinatar
 
 _CEST_PONTUADO = re.compile(r"(?<![\d.])(\d{2})\.(\d{3})\.(\d{2})(?![\d]|\.\d)")
 _CEST_ROTULADO = re.compile(r"\bCEST\s*(?:n[º°o.]\s*)?:?\s*(\d{7})(?!\d)", re.IGNORECASE)
-_CBENEF = re.compile(r"(?<![A-Z0-9])([A-Z]{2}\d{6})(?![A-Z0-9])")
+_UFS = "AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO"
+_CBENEF = re.compile(rf"(?<![A-Z0-9])((?:{_UFS})\d{{6}})(?![A-Z0-9])")
+# Grafias soltas de 7 dígitos (1704600, 17 046 00, 17.046-00), só para comparar com CESTs conhecidos.
+_CEST_SOLTO = re.compile(r"(?<![\d.,/-])(\d{2})[ .-]?(\d{3})[ .-]?(\d{2})(?![\d]|[.,/-]\d)")
 
 
 def _valor(origem: object, campo: str) -> str:
@@ -32,13 +35,20 @@ def chave_fiscal(item: object, nota: object | None = None) -> str:
     return hashlib.sha256(json.dumps(perfil, sort_keys=True).encode()).hexdigest()[:16]
 
 
-def cests_citados(texto: str) -> set[str]:
-    """CESTs citados no texto: grafia oficial ``17.046.00`` ou ``CEST 1704600``."""
-    return {"".join(m.groups()) for m in _CEST_PONTUADO.finditer(texto)} | set(_CEST_ROTULADO.findall(texto))
+def cests_citados(texto: str, soltos: bool = False) -> set[str]:
+    """CESTs citados no texto: grafia oficial ``17.046.00`` ou ``CEST 1704600``.
+
+    Com ``soltos``, também sequências de 7 dígitos com ou sem espaço/ponto/hífen — só serve para comparar com
+    CESTs já conhecidos (um número de 7 dígitos qualquer casaria).
+    """
+    citados = {"".join(m.groups()) for m in _CEST_PONTUADO.finditer(texto)} | set(_CEST_ROTULADO.findall(texto))
+    if soltos:
+        citados |= {"".join(m.groups()) for m in _CEST_SOLTO.finditer(texto)}
+    return citados
 
 
 def cbenefs_citados(texto: str) -> set[str]:
-    """Códigos cBenef (duas letras e seis dígitos) citados no texto."""
+    """Códigos cBenef (sigla de UF e seis dígitos) citados no texto."""
     return set(_CBENEF.findall(texto.upper()))
 
 

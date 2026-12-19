@@ -624,25 +624,30 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
             textos_modelo = [f.get(c) for c in ("evidencia", "criterio", "interpretacao", "conclusao", "para_concluir")]
             if isinstance(f.get("cenarios"), list):
                 textos_modelo += [v for c in f["cenarios"] if isinstance(c, dict) for v in c.values()]
-            citados = _valores_citados(" ".join(t for t in textos_modelo if isinstance(t, str)))
-            inventados = citados - _valores_do_item(dados, f["item"]) if citados else set()
-            if inventados:
-                raise ParecerInconsistente(
-                    f"Item {f['item']}: o parecer cita valores ausentes dos dados do item: "
-                    + ", ".join(str(v) for v in sorted(inventados)) + ".")
             # A22: CEST/cBenef de outro item do contexto, e não deste, indica fundamento copiado entre itens.
             texto_codigos = " ".join(t for t in textos_modelo if isinstance(t, str))
             proprio = itens[f["item"]]
             alheios = {(c, v) for n, outro in itens.items() if n != f["item"]
                        for c, v in (("cest", re.sub(r"\D", "", str(outro.get("cest") or ""))),
                                     ("cbenef", str(outro.get("cbenef") or "").strip().upper())) if v}
-            citados_codigos = ({("cest", c) for c in cests_citados(texto_codigos)}
+            citados_codigos = ({("cest", c) for c in cests_citados(texto_codigos, soltos=True)}
                                | {("cbenef", c) for c in cbenefs_citados(texto_codigos)})
             meus = {("cest", re.sub(r"\D", "", str(proprio.get("cest") or ""))),
                     ("cbenef", str(proprio.get("cbenef") or "").strip().upper())}
+            # Comparar com o outro item nomeado ("difere do item 1, CEST ...") é legítimo.
+            nomeados = {int(n) for n in re.findall(r"\bite(?:m|ns)\s+(?:n[º°.]?\s*)?(\d{1,4})\b", texto_codigos, re.I)}
+            alheios -= {(c, v) for n in nomeados if n in itens and n != f["item"]
+                        for c, v in (("cest", re.sub(r"\D", "", str(itens[n].get("cest") or ""))),
+                                     ("cbenef", str(itens[n].get("cbenef") or "").strip().upper()))}
             if copiados := sorted(v for c, v in (citados_codigos & alheios) - meus):
                 raise ParecerInconsistente(
                     f"Item {f['item']}: o fundamento cita código de outro item ({', '.join(copiados)}).")
+            citados = _valores_citados(" ".join(t for t in textos_modelo if isinstance(t, str)))
+            inventados = citados - _valores_do_item(dados, f["item"]) if citados else set()
+            if inventados:
+                raise ParecerInconsistente(
+                    f"Item {f['item']}: o parecer cita valores ausentes dos dados do item: "
+                    + ", ".join(str(v) for v in sorted(inventados)) + ".")
             ids = f.get("apontamentos", [])
             if not isinstance(ids, list) or any(not isinstance(k, str) or k not in achados or achados[k][0] != f["item"] for k in ids):
                 raise ParecerInconsistente("Apontamento incompatível com o item.")
