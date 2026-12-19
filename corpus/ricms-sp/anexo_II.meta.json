@@ -5,5 +5,19 @@
  "inicio": "2000-12-01",
  "fim": null,
  "uf_destinatario": "SP",
- "regra": null
+ "regra": null,
+ "recortes": {
+  "39": {
+   "inicio": "2025-01-01",
+   "fim": "2026-12-31",
+   "consultado_em": "2026-12-19",
+   "remover_intervalos": [
+    [
+     "(Revogado pelo Decreto Nº 58761",
+     "§ 4º O benefício previsto"
+    ]
+   ],
+   "cortar_antes": "Nota Legisweb: Ver o Comunicado SRE Nº 6"
+  }
+ }
 }
