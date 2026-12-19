@@ -9,6 +9,7 @@ from functools import cache
 from pathlib import Path
 from .conclusao import concluir
 from .confirmacoes import fila
+from .turso import ClienteTurso
 from .banco import conectar
 
 from .gtin import gtin_valido
@@ -142,9 +143,16 @@ def _migrar_id_estavel(caminho: Path) -> None:
             banco.execute("PRAGMA foreign_keys=ON")
 
 
+SQL_TABELA_CONFIRMACOES = """CREATE TABLE IF NOT EXISTS confirmacoes_produto (
+    chave TEXT NOT NULL, tema TEXT NOT NULL, decisao TEXT NOT NULL, por TEXT NOT NULL,
+    em TEXT NOT NULL, descricao TEXT NOT NULL DEFAULT '', PRIMARY KEY (chave, tema))"""
+
+
 class Historico:
-    def __init__(self, caminho: Path) -> None:
+    def __init__(self, caminho: Path, remoto: "ClienteTurso | None" = None) -> None:
         self.caminho = caminho
+        self.remoto = remoto  # memória de produto compartilhada (revisor_fiscal/turso.py); None = só local
+        self._remoto_pronto = False
         _migrar_id_estavel(caminho)
         with closing(conectar(caminho)) as banco, banco:
             banco.execute("BEGIN IMMEDIATE")
@@ -248,8 +256,34 @@ class Historico:
         with closing(conectar(self.caminho)) as banco, banco:
             banco.execute("DELETE FROM preferencias WHERE chave=?", (chave,))
 
+    def _preparar_remoto(self) -> bool:
+        """Cria a tabela no Turso na primeira chamada; False quando não há remoto ou ele está fora do ar."""
+        if self.remoto is None:
+            return False
+        if not self._remoto_pronto:
+            try:
+                self.remoto.executar(SQL_TABELA_CONFIRMACOES)
+            except (OSError, RuntimeError, ValueError):
+                return False
+            self._remoto_pronto = True
+        return True
+
+    def _baixar_remoto(self) -> None:
+        """Traz para a cópia local as decisões gravadas por outras lojas (a última gravação vale)."""
+        if not self._preparar_remoto():
+            return
+        try:
+            linhas = self.remoto.executar("SELECT chave, tema, decisao, por, em, descricao FROM confirmacoes_produto")
+        except (OSError, RuntimeError, ValueError):
+            return
+        with closing(conectar(self.caminho)) as banco, banco:
+            banco.executemany("INSERT OR REPLACE INTO confirmacoes_produto VALUES (?,?,?,?,?,?)",
+                              [tuple(linha) + ("",) * (6 - len(linha)) for linha in linhas])
+
     def confirmacoes_produto(self) -> dict[str, dict[str, dict[str, str]]]:
-        """Decisões do contador por produto e tema, no formato de revisor_fiscal/confirmacoes.aplicar."""
+        """Decisões do contador por produto e tema, no formato de revisor_fiscal/confirmacoes.aplicar.
+        Com o Turso configurado, sincroniza antes; sem rede, usa só a cópia local."""
+        self._baixar_remoto()
         with closing(conectar(self.caminho)) as banco:
             linhas = banco.execute("SELECT chave, tema, decisao, por, em FROM confirmacoes_produto").fetchall()
         saida: dict[str, dict[str, dict[str, str]]] = {}
@@ -265,6 +299,12 @@ class Historico:
         with closing(conectar(self.caminho)) as banco, banco:
             banco.execute("INSERT OR REPLACE INTO confirmacoes_produto VALUES (?,?,?,?,?,?)",
                           (chave, tema, decisao, por, em, descricao))
+        if self._preparar_remoto():
+            try:
+                self.remoto.executar("INSERT OR REPLACE INTO confirmacoes_produto VALUES (?,?,?,?,?,?)",
+                                     (chave, tema, decisao, por, em, descricao))
+            except (OSError, RuntimeError, ValueError):
+                pass  # fica na cópia local; pendente: reenviar decisões não sincronizadas
 
     def fila_produtos(self, limite: int = 200) -> dict[str, object]:
         """Presunções ainda sem decisão, agrupadas por produto e tema, a partir das revisões gravadas."""

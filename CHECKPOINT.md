@@ -1215,3 +1215,10 @@ Feito (RED/GREEN):
 - Pendente: o painel ainda lista os indícios junto dos alertas (sem destaque visual próprio).
 - `tools/medir_lote.py`: mede um lote (taxas, conclusões por nota, códigos bloqueantes) e, com `--base`, falha se "sem conclusão" subir mais de 0,5 p.p. Regra registrada no AGENTS.md. Linha de base do lote 1 (scratchpad, fora do repo): sem_conclusao 18,0%, 422 notas pendentes, 226 sem divergências, 3 divergentes.
 - ST_ENTRADA_SEM_RETENCAO do CEST 1708700 (PR, 103 casos): mantido; o CEST está excluído do acordo e o recolhimento na entrada cabe à loja se houver ST em SP (RICMS/SP, art. 426-A).
+
+## Memória de produto no Turso (19/12/2026)
+
+- `revisor_fiscal/turso.py`: cliente HTTP do Turso (/v2/pipeline) só com a biblioteca padrão; `do_ambiente()` lê TURSO_DATABASE_URL e TURSO_AUTH_TOKEN.
+- `Historico(caminho, remoto=...)`: `decidir_produto` grava local e envia ao Turso; `confirmacoes_produto` baixa do Turso para a cópia local e cai para a cópia local sem rede. O painel liga o remoto pelo ambiente.
+- Não testado contra o Turso real: o host *.turso.io não está liberado na rede desta sessão; os testes usam um transporte falso.
+- Pendentes: reenviar as decisões gravadas sem rede; resolver conflitos por data e hora; compartilhar o painel na rede do Radmin (hoje o painel local aceita só 127.0.0.1; precisa de um modo de rede com senha).

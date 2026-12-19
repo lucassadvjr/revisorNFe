@@ -479,6 +479,20 @@ O painel oferece um único nível de acesso. Na execução local, o painel escut
 
 A senha do Render identifica o acesso ao serviço. As decisões do painel ficam vinculadas à revisão. Reavalie esse modelo antes de compartilhar o serviço se a operação exigir identidade individual, permissões distintas ou atribuição de cada alteração a uma pessoa.
 
+## Memória de produto compartilhada (Turso)
+
+As decisões do contador por produto e tema (confirmar ou rejeitar uma presunção de CEST, art. 39, cesta e outros)
+ficam no histórico local e valem para todas as notas seguintes com o mesmo produto (GTIN ou código do fornecedor).
+Para compartilhar essas decisões entre máquinas, crie um banco no Turso e defina, antes de iniciar o painel:
+
+    TURSO_DATABASE_URL=libsql://<banco>-<organizacao>.turso.io
+    TURSO_AUTH_TOKEN=<token de `turso db tokens create <banco>`>
+
+O painel cria a tabela `confirmacoes_produto` no Turso na primeira chamada, envia cada decisão nova e baixa as
+decisões das outras máquinas antes de revisar. Sem rede, ele usa só a cópia local. Não há dependência nova: o
+acesso usa a API HTTP do Turso pela biblioteca padrão (revisor_fiscal/turso.py). Pendente: reenviar as decisões
+gravadas sem rede.
+
 ## Hospedagem no Render
 
 Em um Web Service vinculado à branch main, use o comando de início python painel.py.

@@ -31,6 +31,7 @@ from revisor_fiscal.cadastro import Contexto, consultar_cadastro
 from revisor_fiscal import credenciais
 from revisor_fiscal.models import Nota, Regime
 from revisor_fiscal.historico import Historico, RevisaoDuplicada
+from revisor_fiscal.turso import do_ambiente as turso_do_ambiente
 from revisor_fiscal.embeddings import EmbeddingsGemini, EmbeddingsIndisponiveis, EmbeddingsNvidia, EmbeddingsOllama
 from revisor_fiscal.rag.cache import CacheLocal, ClienteComReserva
 from revisor_fiscal.rag.ingestao import COLECAO_ALIAS
@@ -1831,7 +1832,7 @@ def main() -> None:
         tabela_loja.caminho = Path(args.banco).resolve().parent / "tabela-fiscal-loja.json"
         if copia := backup.antes_de_migrar(args.banco, VERSAO_ESQUEMA):
             print(f"Cópia de segurança do banco antes da atualização: {copia}")
-        historico = Historico(args.banco)
+        historico = Historico(args.banco, remoto=turso_do_ambiente())  # memória de produto compartilhada, se configurada
         base_legal = BaseLegal(args.banco)
         backup.marcar_versao(args.banco, VERSAO_ESQUEMA)
         vetorizador = EmbeddingsOllama(args.modelo_embeddings, args.porta_ollama) if args.modelo_embeddings else None
