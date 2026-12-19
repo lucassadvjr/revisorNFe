@@ -1205,3 +1205,11 @@ Feito (RED/GREEN):
 3. **`cest._faixas`:** passou a ler o número seguido do valor por extenso ("20 (vinte) litros") e a unidade compartilhada entre dois limites.
    Água de 350 ml ou 1,5 L deixou de casar com garrafão de 10–20 L ou de 20 L.
 4. Lote 1: sem conclusão 21,4% → 21,3%; alertas 2.994 → 2.970. pytest: 3192 passed; golden regenerado (só saíram ST_ENTRADA_SEM_RETENCAO); README: revisada.
+
+## Alertas não bloqueantes (19/12/2026)
+
+- `regras.NAO_BLOQUEANTES` = {CEST_DESCRICAO_INDICIO, IPI_CST_SENTIDO}; `regras.bloqueante(msg)`; `Achado.bloqueante`.
+- Novo código IPI_CST_SENTIDO (CST de entrada em nota de saída do fornecedor), separado de IPI_CST.
+- `conclusao.concluir` ignora não bloqueantes e os devolve em `indicios`; `resumo_provas` só considera achados bloqueantes.
+- Lote 1 (651 notas): sem_conclusao 27,0% → 18,3%; comprovados 44,8% → 47,3%.
+- Pendente: o painel ainda lista os indícios junto dos alertas (sem destaque visual próprio).

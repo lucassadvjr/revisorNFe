@@ -9,6 +9,8 @@ concluir o enquadramento, ou referência declarada revogada. Limite informativo:
 """
 from __future__ import annotations
 
+from .regras import bloqueante
+
 PREFIXOS = ("diagnostico_", "conferencia_", "enquadramento_")
 ESTADOS_RELEVANTES = frozenset({"inconclusivo", "cobertura_insuficiente", "divergente", "condicional",
                                 "depende_da_regra", "ambiguo", "a_verificar"})
@@ -41,16 +43,18 @@ def concluir(resultado: dict) -> dict:
     """Devolve {tipo, mensagem, motivos, lacunas, informativos}; tipo ∈ fora-escopo, divergente, pendente, sem-divergencias."""
     if resultado.get("status") and resultado["status"] != "revisada":
         return {"tipo": "fora-escopo", "mensagem": resultado.get("mensagem") or "Nota fora do escopo da revisão.",
-                "motivos": [], "lacunas": [], "informativos": []}
+                "motivos": [], "lacunas": [], "informativos": [], "indicios": []}
     erros = resultado.get("erros") or []
-    alertas = list(dict.fromkeys(resultado.get("alertas") or []))
+    todos = list(dict.fromkeys(resultado.get("alertas") or []))
+    alertas = [a for a in todos if bloqueante(a)]
+    indicios = [a for a in todos if not bloqueante(a)]
     feitos = set(resultado.get("alertas_confirmados") or [])
     decisoes = resultado.get("decisoes_alertas") or {}
     divergentes = [a for a in alertas if a in feitos and decisoes.get(a) == "divergente"]
     pendentes = [a for a in alertas if a not in feitos]
     antigas = [a for a in alertas if a in feitos and decisoes.get(a, "anterior") == "anterior"]
     relevantes, informativos = lacunas(resultado)
-    base = {"lacunas": relevantes, "informativos": informativos}
+    base = {"lacunas": relevantes, "informativos": informativos, "indicios": indicios}
     if erros or divergentes:
         motivos = [m for m in (erros and _plural(len(erros), "divergência do motor", "divergências do motor"),
                                divergentes and _plural(len(divergentes), "divergência confirmada na conferência",

@@ -414,6 +414,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("DUPLICATA_VENCIMENTO", "COBRANCA", r"^Duplicatas: vencimento anterior"),
     _p("PAGAMENTO_SOMA_DIVERGE", "COBRANCA", r"^Pagamento: soma de vPag"),
     _p("IPI_DIVERGE", "IPI", r"^IPI: vIPI "),
+    _p("IPI_CST_SENTIDO", "IPI", r"^IPI: CST do IPI \S+ é de entrada, mas a nota é de saída"),
     _p("IPI_CST", "IPI", r"^IPI: CST do IPI "),
     _p("IPI_OPERANDOS", "IPI", r"^IPI: Operandos "),
     _p("NAO_CONTRIBUINTE", "CFOP", r"^Operação interestadual tratada como venda a não contribuinte"),
@@ -457,6 +458,7 @@ class Achado:
     vigencia: str
     categoria: str = "geral"
     orientacao: dict = field(default_factory=dict)
+    bloqueante: bool = True
 
 
 def categoria_de(codigo: str) -> str:
@@ -487,6 +489,19 @@ def separar_item(mensagem: str) -> tuple[int | None, str]:
     return (int(partes[1]), partes[2]) if partes else (None, mensagem)
 
 
+# Alertas que informam sem impedir a conclusão do item nem da nota (simplificação local, 19/12/2026):
+# - CEST_DESCRICAO_INDICIO: só as palavras da descrição apontam outra linha; o CEST declarado segue válido
+#   para o NCM (Convênio ICMS 142/2018, Anexos II a XXVI). Pendente: decidir com a ficha do produto.
+# - IPI_CST_SENTIDO: o fornecedor usou CST de entrada numa saída. Falha formal do emitente (MOC 7.0, Anexo I,
+#   grupo O); não muda crédito nem custo da destinatária comercial. Pendente: tratar estabelecimento industrial.
+NAO_BLOQUEANTES = frozenset({"CEST_DESCRICAO_INDICIO", "IPI_CST_SENTIDO"})
+
+
+def bloqueante(mensagem: str) -> bool:
+    """Indica se o alerta impede a conclusão (False para indícios e falhas formais sem efeito na destinatária)."""
+    return classificar(mensagem)[0] not in NAO_BLOQUEANTES
+
+
 def classificar(mensagem: str) -> tuple[str, str]:
     """Devolve (código, regra) da mensagem, com ou sem o prefixo do item."""
     texto = separar_item(mensagem)[1]
@@ -511,7 +526,8 @@ def montar_achados(erros: list[str], alertas: list[str], cobertura: list[str] = 
             definicao = REGRAS[regra]
             achados.append(Achado(codigo, regra, separar_item(mensagem)[0], severidade, mensagem,
                                   definicao.fonte, definicao.vigencia, categoria,
-                                  orientacao_de(categoria, separar_item(mensagem)[1])))
+                                  orientacao_de(categoria, separar_item(mensagem)[1]),
+                                  codigo not in NAO_BLOQUEANTES))
     return achados
 
 

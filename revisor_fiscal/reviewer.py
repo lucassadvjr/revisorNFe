@@ -362,7 +362,8 @@ def revisar(
     resultado.consolidacao = consolidar_achados(resultado.achados, resultado.itens)
     # Duas taxas (revisor_fiscal/prova.py): comprovado × presumido, e o que ainda pede conferência.
     com_alerta = {a.get("item") for a in resultado.achados
-                  if a.get("item") is not None and a.get("severidade") in ("alerta", "cobertura", "erro")}
+                  if a.get("item") is not None and a.get("bloqueante", True)
+                  and a.get("severidade") in ("alerta", "cobertura", "erro")}
     resultado.provas_resumo = resumo_provas(resultado.itens, com_alerta)
     motor = analisador if analisador is not None else (AnalisadorSimulado() if demonstracao else None)
     if motor:

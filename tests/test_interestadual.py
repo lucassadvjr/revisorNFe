@@ -46,7 +46,7 @@ def test_parser_le_ipi_tributado_quantidade_e_nao_tributado_e_fci():
     ({"vIPI": "30.00"}, "divergente", ["IPI_DIVERGE"]),
     ({"grupo": "IPINT", "CST": "53", "vBC": None, "pIPI": None, "vIPI": None}, "verificado", []),
     ({"grupo": "IPITrib", "CST": "53"}, "divergente", ["IPI_CST"]),
-    ({"CST": "00"}, "divergente", ["IPI_CST"]),
+    ({"CST": "00"}, "divergente", ["IPI_CST_SENTIDO"]),
     ({"vBC": "x"}, "inconclusivo", ["IPI_OPERANDOS"]),
 ])
 def test_conferencia_do_ipi(campos, estado, codigos):
