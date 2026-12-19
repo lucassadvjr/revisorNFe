@@ -1213,3 +1213,5 @@ Feito (RED/GREEN):
 - `conclusao.concluir` ignora não bloqueantes e os devolve em `indicios`; `resumo_provas` só considera achados bloqueantes.
 - Lote 1 (651 notas): sem_conclusao 27,0% → 18,3%; comprovados 44,8% → 47,3%.
 - Pendente: o painel ainda lista os indícios junto dos alertas (sem destaque visual próprio).
+- `tools/medir_lote.py`: mede um lote (taxas, conclusões por nota, códigos bloqueantes) e, com `--base`, falha se "sem conclusão" subir mais de 0,5 p.p. Regra registrada no AGENTS.md. Linha de base do lote 1 (scratchpad, fora do repo): sem_conclusao 18,0%, 422 notas pendentes, 226 sem divergências, 3 divergentes.
+- ST_ENTRADA_SEM_RETENCAO do CEST 1708700 (PR, 103 casos): mantido; o CEST está excluído do acordo e o recolhimento na entrada cabe à loja se houver ST em SP (RICMS/SP, art. 426-A).
