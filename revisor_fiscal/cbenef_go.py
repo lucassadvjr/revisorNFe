@@ -13,6 +13,10 @@ from pathlib import Path
 
 from .models import Item
 
+# Decreto 9.952/2021, art. 2º, redação do Decreto 10.226/2023, arts. 1º e 2º.
+# https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_10226.htm
+INICIO_OBRIGATORIEDADE_CBENEF = date(2023, 7, 1)
+
 ARQUIVO = Path(__file__).resolve().parents[1] / "cbenef-go-20261217.json"
 ARQUIVO_ANEXO_IX = Path(__file__).resolve().parents[1] / "anexo-ix-go-20261217.json"
 
@@ -45,9 +49,11 @@ def validar_cbenef_go(item: Item, emissao: date, crt: str | None, tabela: dict) 
         return []
     codigo, cst = (item.cbenef or "").strip(), item.cst
     if not codigo:
+        if emissao < INICIO_OBRIGATORIEDADE_CBENEF:
+            return []
         if cst and cst not in tabela["csts_sem_cbenef"] and cst not in tabela["csts_sem_cbenef_literal"] \
                 and crt not in tabela["dispensa"]["crts"]:
-            return [f"cBenef GO ausente para CST {cst} (IN 1.518/2022-GSE)."]
+            return [f"cBenef GO ausente para CST {cst} (IN 1.518/2022-GSE e Decreto 10.226/2023)."]
         return []
     if codigo.upper() == "SEM CBENEF":
         if cst in tabela["csts_sem_cbenef_literal"]:
