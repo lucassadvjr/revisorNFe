@@ -1572,3 +1572,7 @@ Feito (RED/GREEN):
 - Recortes de início: Anexo I art. 184 (01/01/2026, Dec. 70.125/2025), Livro II art. 361-A (01/11/2025, Dec. 70.024/2025), Anexo III art. 51 (01/08/2025, Dec. 69.668/2025) e art. 52 (01/01/2026, Dec. 70.145/2025). Fonte: notas "efeitos a partir de" no texto do corpus.
 - RED 4, GREEN; suíte 3965 passaram, 18 ignorados; CLI revisada. Lote não medido (só corpus do RAG).
 - Pendente: artigos acrescentados sem data de efeitos explícita (vigência na publicação a confirmar no decreto); redações anteriores de artigos alterados (SEFAZ-SP inacessível); reindexação só com autorização.
+
+## Cobertura de testes: fundamentos_deterministicos e icms_pescado (19/12/2026)
+- Novo tests/test_cobertura_pescado_fundamentos.py (48 casos sintéticos, sem dados reais). fundamentos_deterministicos 78% → 100%; icms_pescado 82% → 100%. Pacote 93% (798 → 742 linhas não cobertas).
+- Só testes; nenhuma regra alterada. Suíte 4013 passaram, 18 ignorados.
