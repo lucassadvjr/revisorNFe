@@ -1576,3 +1576,8 @@ Feito (RED/GREEN):
 ## Cobertura de testes: fundamentos_deterministicos e icms_pescado (19/12/2026)
 - Novo tests/test_cobertura_pescado_fundamentos.py (48 casos sintéticos, sem dados reais). fundamentos_deterministicos 78% → 100%; icms_pescado 82% → 100%. Pacote 93% (798 → 742 linhas não cobertas).
 - Só testes; nenhuma regra alterada. Suíte 4013 passaram, 18 ignorados.
+
+## Cobertura de testes: rag/qdrant e fila_ia (19/12/2026)
+- tests/test_qdrant_cliente.py: ClienteQdrant contra servidor HTTP falso em 127.0.0.1 (sem Qdrant real nem rede externa). 59% → 100%.
+- tests/test_fila_ia_ramos.py: aviso de configuração, falha definitiva com parecer determinístico, recuperação de reserva, reserva esgotada e despacho com processo falso. 75% → 100%.
+- Só testes; código inalterado. Pacote 94% (742 → 660 linhas não cobertas). Suíte 4045 passaram, 18 ignorados.
