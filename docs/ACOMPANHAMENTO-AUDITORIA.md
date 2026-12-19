@@ -7,8 +7,8 @@ Base: main `b315d51` (o checkpoint `revisao/e2f-rag-local`/`8fad6cc` e os relat�
 
 | Item | Sprint | Descrição | Estado | Evidência |
 |---|---|---|---|---|
-| A01 | 2 | cBenef Goiás: vigência da tabela × obrigatoriedade (Decreto 10.226/2023) | Pendente |  |
-| A02 | 2 | Vigência legislativa do RAG por dispositivo e redação | Pendente |  |
+| A01 | 2 | cBenef Goiás: vigência da tabela × obrigatoriedade (Decreto 10.226/2023) | Em andamento |  |
+| A02 | 2 | Vigência legislativa do RAG por dispositivo e redação | Em andamento |  |
 | A03 | 1 | Validação de evidências da IA | Implementado | d2f1678 (RED), acc24b6 (GREEN): citação por item validada; 12 testes. Pendente: conferir excerto contra a página. |
 | A04 | 1 | Contradições nos pareceres | Implementado | e4f4b95 (RED), fa81e7b (GREEN): estados, erro/alerta citados, valores, base legal sem fonte, caminho legado; 25 testes. Pendente: revalidar texto da MemoriaParecer. |
 | A05 | 3 | Alíquotas IBS/CBS por data, regime e operação | Pendente |  |
@@ -28,12 +28,12 @@ Base: main `b315d51` (o checkpoint `revisao/e2f-rag-local`/`8fad6cc` e os relat�
 | A19 | 4 | Validação jurídica do ICMS-ST do Simples | Pendente |  |
 | A20 | 4 | SP099999: estrutural × jurídico, preservando a opção do usuário | Pendente |  |
 | A21 | 1 | Validação rigorosa do JSON da IA | Implementado | 215a8a4 (RED), 2f0c532 (GREEN): `json_ia.ler_json_ia` em 5 leitores; 52 testes. Pendente: envelopes HTTP e conferência pelo esquema. |
-| A22 | 2 | Agrupamento indevido de produtos com fundamentos distintos | Pendente |  |
+| A22 | 2 | Agrupamento indevido de produtos com fundamentos distintos | Em andamento |  |
 | A23 | 1 | Anonimização de identificadores e dados sensíveis | Implementado | 656c542 (RED), 118338a (GREEN): `anonimizacao.py` e anonimizador de XML; 19 testes. Bloqueado por autorização: texto dos embeddings. |
 | A24 | 6 | Identificação da UF na interface | Pendente |  |
 | A25 | 6 | Consultas legislativas nas fontes da UF correta | Pendente |  |
 | A26 | 6 | Indícios não bloqueantes × pendências obrigatórias | Em andamento | Backend: indício de CEST e IPI_CST_SENTIDO não bloqueiam (b79ca07, medido no lote 1: sem conclusão 27,0% → 18,0%); falta a interface |
 | A27 | 7 | Avaliação do RAG nas condições reais de produção | Pendente |  |
-| A28 | 2 | Procedência, versionamento e vigência das fontes | Pendente |  |
+| A28 | 2 | Procedência, versionamento e vigência das fontes | Em andamento |  |
 | A29 | 6 | Desempenho com notas grandes e histórico | Pendente |  |
 | A30 | 7 | Avaliação fiscal independente com gabaritos revisados | Pendente |  |
