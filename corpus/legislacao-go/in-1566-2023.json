@@ -1,0 +1,38 @@
+[
+  {
+    "codigo": "GO-IN-1566-2023-art1",
+    "dispositivo": "GO, IN 1.566/2023-GSE, art. 1",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Secretario/IN/IN_1566_2023.htm",
+    "texto": "Art. 1º A Ementa da Instrução Normativa nº 1400/18-GSF, de 28 de maio de 2018, passa a vigorar com a seguinte redação:\n\n\"Estabelece procedimento para escrituração dos créditos outorgados previstos nos incisos XXXI e XXXI-A do art. 11 do Anexo IX do RCTE e sobre a comprovação dos investimentos realizados, quando exigida.\"",
+    "inicio": "2023-07-19",
+    "fim": null,
+    "uf_destinatario": "*",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Alteração da ementa: escrituração e comprovação de investimentos para crédito outorgado"
+  },
+  {
+    "codigo": "GO-IN-1566-2023-art3",
+    "dispositivo": "GO, IN 1.566/2023-GSE, art. 3",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Secretario/IN/IN_1566_2023.htm",
+    "texto": "Art. 3º Fica revogado o código GO890002 da Tabela de Códigos de Benefícios Fiscais do Anexo Único da Instrução Normativa nº 1.518/2022-GSE, de 03 de fevereiro de 2022.",
+    "inicio": "2023-06-22",
+    "fim": null,
+    "uf_destinatario": "*",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Revogação de código cBenef: exclusão do código GO890002 da tabela goiana de benefícios fiscais"
+  },
+  {
+    "codigo": "GO-IN-1566-2023-art4",
+    "dispositivo": "GO, IN 1.566/2023-GSE, art. 4",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Secretario/IN/IN_1566_2023.htm",
+    "texto": "Art. 4º Esta Instrução entra em vigor na data da sua publicação, exceto quanto ao art. 3º que produz efeitos a partir de 22 de junho de 2023.",
+    "inicio": "2023-07-19",
+    "fim": null,
+    "uf_destinatario": "*",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Vigência da instrução e data de efeitos da revogação prevista no art. 3"
+  }
+]

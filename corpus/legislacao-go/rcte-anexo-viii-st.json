@@ -1,0 +1,74 @@
+[
+  {
+    "codigo": "GO-RCTE-AnexoVIII-art39",
+    "dispositivo": "GO, RCTE Anexo VIII, art. 39, caput e incisos I e II (recorte)",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_08_Substituicao_Tributaria.htm",
+    "texto": "Art. 39. A base de cálculo, para fim de substituição tributária, é, na seguinte ordem:\nI - o preço final a consumidor, único ou máximo, estabelecido por órgão público competente, acrescido do valor do frete, quando não incluído naquele preço;\nII - o preço final a consumidor, sugerido pelo fabricante ou importador, acrescido do valor do frete, quando não incluído naquele preço;",
+    "inicio": "1998-01-01",
+    "fim": null,
+    "uf_destinatario": "GO",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Substituição tributária: ordem de precedência da base por preço final público ou preço sugerido pelo fabricante"
+  },
+  {
+    "codigo": "GO-RCTE-AnexoVIII-art39-par2",
+    "dispositivo": "GO, RCTE Anexo VIII, art. 39, § 2º",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_08_Substituicao_Tributaria.htm",
+    "texto": "CONFERIDA NOVA REDAÇÃO AO § 2º DO ART. 39 PELO ART. 1º DO DECRETO Nº 9.667 - VIGÊNCIA: 01.01.19\n§ 2º O imposto devido por substituição tributária integra a correspondente base de cálculo, inclusive na hipótese de recolhimento do imposto correspondente ao diferencial de alíquotas devido na aquisição interestadual para uso, consumo ou ativo imobilizado (Lei nº 11.651/1991, art. 20).",
+    "inicio": "2019-01-01",
+    "fim": null,
+    "uf_destinatario": "GO",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Substituição tributária: imposto integra a base, diferencial de alíquotas em aquisição para uso, consumo ou ativo"
+  },
+  {
+    "codigo": "GO-RCTE-AnexoVIII-art40-I",
+    "dispositivo": "GO, RCTE Anexo VIII, art. 40, caput e inciso I, alíneas a e b",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_08_Substituicao_Tributaria.htm",
+    "texto": "Art. 40. Na falta do preço de que trata o artigo anterior, a base de cálculo do imposto a ser retido é:\nCONFERIDA NOVA REDAÇÃO AO INCISO I DO ART. 40 PELO ART. 2º DO DECRETO Nº 6.057/04, DE 30.12.04 - VIGÊNCIA: 31.12.04.\nI - em relação à mercadoria do Apêndice I, o maior valor entre o preço praticado no mercado atacadista goiano, informado na pauta de valores elaborada pela Secretaria da Fazenda e o valor da operação própria realizada pelo substituto tributário ou pelo substituído intermediário, ambos acrescidos das seguintes parcelas correspondentes ao:\nNOTA: Ver art. 1º do Decreto nº 6.663/07, de 29.08.07, com vigência a partir de 01.09.07.\na) montante dos valores de seguro, frete, embalagem ou acondicionamento, tributos, custo de financiamento e outros encargos cobrados ou transferíveis ao adquirente da mercadoria;\nb) valor da margem de lucro bruto, encontrado mediante a aplicação do Índice de Valor Agregado - IVA-, por espécie de mercadoria, previsto no próprio Apêndice I, aplicado sobre o somatório dos valores anteriormente mencionados;",
+    "inicio": "2004-12-31",
+    "fim": null,
+    "uf_destinatario": "GO",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Base de ICMS ST na falta de preço final: pauta atacadista, valor da operação e IVA do Apêndice I"
+  },
+  {
+    "codigo": "GO-RCTE-AnexoVIII-art40-II",
+    "dispositivo": "GO, RCTE Anexo VIII, art. 40, caput e inciso II, alíneas a a c",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_08_Substituicao_Tributaria.htm",
+    "texto": "Art. 40. Na falta do preço de que trata o artigo anterior, a base de cálculo do imposto a ser retido é:\nII - em relação à mercadoria do Apêndice II, obtida pelo somatório das seguintes parcelas correspondentes ao:\na) valor da operação própria realizada pelo substituto tributário ou pelo substituído intermediário;\nb) montante dos valores de seguro, frete, embalagem ou acondicionamento, IPI e demais tributos, custo de financiamento e outros encargos cobrados ou transferíveis ao adquirente da mercadoria;\nc) a margem de valor agregado, inclusive lucro, relativa à operação subseqüente, assim considerado, o valor encontrado mediante a aplicação do Índice de Valor Agregado-IVA-, por espécie de mercadoria, previsto no próprio Apêndice II, sobre a soma das parcelas previstas nas alíneas anteriores.",
+    "inicio": "1998-01-01",
+    "fim": null,
+    "uf_destinatario": "GO",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "Base de ICMS ST: composição da operação com frete IPI seguro e aplicação de MVA do Apêndice II"
+  },
+  {
+    "codigo": "GO-RCTE-AnexoVIII-art40-par1",
+    "dispositivo": "GO, RCTE Anexo VIII, art. 40, § 1º e incisos I e II",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_08_Substituicao_Tributaria.htm",
+    "texto": "CONFERIDA NOVA REDAÇÃO AO CAPUT DO § 1º DO ART. 40 PELO ART. 1º Do decreto nº 6.721, DE 18.02.08 - VIGÊNCIA: 01.10.08.\n§ 1º A média ponderada dos preços a consumidor final usualmente praticados no mercado varejista goiano, observado o disposto no § 11 deste artigo, prevalece como base de cálculo para efeito de retenção do ICMS, em substituição à base de cálculo definida de acordo com os incisos I ou II do caput, para as seguintes mercadorias (Lei nº 11.651/91, art. 26, § 3º):\nCONFERIDA NOVA REDAÇÃO AO INCISO I DO § 1º DO ART. 40 PELO ART. 1º DO DECRETO Nº 9.667 - VIGÊNCIA: 01.12.12\nI – bebida relacionada no inciso I do Apêndice II deste Anexo (Protocolo ICMS 11/91);\nCONFERIDA NOVA REDAÇÃO AO INCISO II DO § 1º DO ART. 40 PELO ART. 1º DO DECRETO Nº 9.667 - VIGÊNCIA: 29.05.20\nII – cimento relacionado no inciso XI do Apêndice II deste Anexo (Protocolo ICMS 11/85).",
+    "inicio": "2020-05-29",
+    "fim": null,
+    "uf_destinatario": "GO",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "ICMS ST Goiás: precedência do PMPF de bebidas e cimento, média ponderada de preços ao consumidor final em substituição à MVA"
+  },
+  {
+    "codigo": "GO-RCTE-AnexoVIII-art40-par12",
+    "dispositivo": "GO, RCTE Anexo VIII, art. 40, § 12, incisos I a III",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_08_Substituicao_Tributaria.htm",
+    "texto": "§ 12. Em se tratando de sorvetes e preparados para fabricação de sorvete em máquina, constantes do inciso XVIII do Apêndice II (Protocolo ICMS 20/05, cláusula segunda, § 3º, I):\nCONFERIDA NOVA REDAÇÃO AO INCISO I DO § 12 DO ART. 40 PELO ART. 1º DO DECRETO Nº 9.851, DE 20.04.21 - vigência: 01.01.21.\nI - o fabricante ou o importador fica responsável por enviar diretamente, ou por meio de suas entidades representativas, à Gerência de Substituição Tributária da Secretaria de Estado da Economia do Estado de Goiás, a lista de preços finais a consumidor, em formato XML, em até 30 (trinta) dias após a inclusão ou a alteração de preços, nos casos em que a base de cálculo seja o preço final a consumidor sugerido por fabricante ou importador, nos termos do inciso IV da cláusula vigésima primeira do Convênio ICMS 142/18, de 14 de dezembro de 2018, no formato constante no Apêndice XXV deste Anexo;\nII - quando o valor da operação própria do substituto for igual ou superior a 80% (oitenta por cento) do preço sugerido pelo fabricante ou importador, a base de cálculo do imposto será a prevista no inciso II do caput deste artigo.\nACRESCIDO O INCISO III AO § 12 DO ART. 40 PELO ART. 1º DO DECRETO Nº 1.003 - VIGÊNCIA: 01.09.21\nIII - a empresa detentora ou licenciada da marca que sugira o preço final a consumidor deverá enviar a lista de preços nos mesmos termos do inciso I deste parágrafo.",
+    "inicio": "2021-09-01",
+    "fim": null,
+    "uf_destinatario": "GO",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "ICMS ST: sorvetes e preparados, preço sugerido, limite percentual para adoção de MVA, envio de lista de preços"
+  }
+]

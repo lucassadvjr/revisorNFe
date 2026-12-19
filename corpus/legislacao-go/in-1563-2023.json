@@ -1,0 +1,110 @@
+[
+  {
+    "codigo": "GO-IN-1563-2023-art1",
+    "dispositivo": "GO, IN 1.563/2023-GSE, art. 1",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Secretario/IN/IN_1563_2023.htm",
+    "texto": "Art. 1º O contribuinte emissor da Nota Fiscal Eletrônica - NF-e, modelo 55, e da Nota Fiscal de Consumidor Eletrônica - NFC-e, modelo 65, deve efetuar o preenchimento das informações relativas à desoneração do ICMS, conforme estabelecido no § 13 do art. 167-C e no inciso XIII do art. 167-S-E, ambos do Decreto nº 4.852, de 29 de dezembro de 1997, Regulamento do Código Tributário do Estado de Goiás - RCTE, na forma prevista nesta Instrução, nos casos que especifica, sem prejuízo das demais determinações contidas na legislação tributária, nos manuais de orientação e notas técnicas aplicáveis.\n\nParágrafo único. O disposto no caput não se aplica ao contribuinte optante pelo Simples Nacional, nos termos da Lei Complementar nº 123, de 14 de dezembro de 2006.",
+    "inicio": "2023-07-01",
+    "fim": null,
+    "uf_destinatario": "*",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "NF-e e NFC-e: declaração de desoneração ICMS para controle de benefícios"
+  },
+  {
+    "codigo": "GO-IN-1563-2023-art2",
+    "dispositivo": "GO, IN 1.563/2023-GSE, art. 2",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Secretario/IN/IN_1563_2023.htm",
+    "texto": "Art. 2º Para efeito das hipóteses previstas nos arts. 3º e 4º, considera-se:\n\nI - \"Preço NF\": preço do produto ou serviço constante da nota fiscal, incluídas todas as parcelas que integram a base de cálculo do ICMS, inclusive IPI, quando cabível;\n\nII - \"AlíqN\": alíquota vigente para a operação ou prestação, desconsiderada a incidência de benefício fiscal, incluído, quando aplicável, o adicional relativo ao Fundo de Proteção Social do Estado de Goiás - PROTEGE GOIÁS;\n\nIII - \"AlíqEfet\": alíquota efetiva ou carga tributária efetiva vigente para a operação ou prestação considerada a incidência de benefício fiscal, incluído, quando aplicável, o adicional relativo ao Fundo PROTEGE GOIÁS;\n\nIV - \"pRedBC\": percentual de redução da base de cálculo, correspondendo à parcela do valor da operação ou prestação não tributada;\n\nV - \"vICMSDeson\": valor do ICMS desonerado, sendo o valor do imposto não pago em função da fruição de benefício fiscal.",
+    "inicio": "2023-07-01",
+    "fim": null,
+    "uf_destinatario": "*",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Definições do cálculo da desoneração: composição do preço NF, alíquota efetiva, PROTEGE"
+  },
+  {
+    "codigo": "GO-IN-1563-2023-art3",
+    "dispositivo": "GO, IN 1.563/2023-GSE, art. 3",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Secretario/IN/IN_1563_2023.htm",
+    "texto": "Art. 3º Na hipótese de operação ou prestação com isenção, o campo \"Valor do ICMS desonerado\" deve ser preenchido com o resultado da seguinte fórmula:\n\nvICMSDeson = (Preço_NF / (1 - AlíqN)) * AlíqN",
+    "inicio": "2023-07-01",
+    "fim": null,
+    "uf_destinatario": "*",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Fórmula específica vICMSDeson para operação isenta, cálculo da desoneração em caso de isenção"
+  },
+  {
+    "codigo": "GO-IN-1563-2023-art4",
+    "dispositivo": "GO, IN 1.563/2023-GSE, art. 4",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Secretario/IN/IN_1563_2023.htm",
+    "texto": "Art. 4º Na hipótese de operação ou prestação com redução de base de cálculo, o campo \"Valor do ICMS desonerado\" deve ser preenchido com o resultado da seguinte fórmula:\n\nvICMSDeson = Preço_NF * (1 - (AlíqN * (1 - pRedBC))) / (1 - AlíqN) - Preço NF\n\nParágrafo único. Quando da norma concessiva não constar, expressamente, o percentual de redução da base de cálculo, o preenchimento do campo \"Percentual da Redução de BC\" deve observar o seguinte:\n\nI - quando a norma concessiva estabelecer o percentual ou fração a que deve corresponder a base de cálculo reduzida, deve ser aplicada a seguinte fórmula:\n\npRedBC = (1 - Percentual equivalente à Base de Cálculo Reduzida)\n\nII - quando a norma concessiva expressar a redução de base de cálculo por meio de correspondência ou equivalência à alíquota ou carga tributária efetiva, deve ser aplicada a seguinte fórmula:\n\npRedBC = 1 - (AlíqEfet/ AlíqN)",
+    "inicio": "2023-07-01",
+    "fim": null,
+    "uf_destinatario": "*",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Fórmula vICMSDeson por redução de base; percentual de redução e carga efetiva"
+  },
+  {
+    "codigo": "GO-IN-1563-2023-art5",
+    "dispositivo": "GO, IN 1.563/2023-GSE, art. 5",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Secretario/IN/IN_1563_2023.htm",
+    "texto": "Art. 5º Nos casos previstos nos arts. 3º e 4º, o campo \"Código de Benefício Fiscal na UF\" deve ser preenchido com o código próprio constante no Anexo Único da Instrução Normativa nº 1.518, de 03 de fevereiro de 2022.",
+    "inicio": "2023-07-01",
+    "fim": null,
+    "uf_destinatario": "*",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Obrigação de código cBenef próprio nos casos de isenção e redução da base"
+  },
+  {
+    "codigo": "GO-IN-1563-2023-art6",
+    "dispositivo": "GO, IN 1.563/2023-GSE, art. 6",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Secretario/IN/IN_1563_2023.htm",
+    "texto": "Art. 6º Fica dispensada a obrigação do preenchimento do valor do ICMS desonerado, sem prejuízo do preenchimento do campo \"Código de Benefício Fiscal na UF\", nos termos do art. 5º, quando decorrente das hipóteses de:\n\nI - não-Incidência;\n\nII - devolução de mercadoria.",
+    "inicio": "2023-07-01",
+    "fim": null,
+    "uf_destinatario": "*",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Dispensa do valor vICMSDeson sem dispensar cBenef, hipóteses de devolução e não incidência"
+  },
+  {
+    "codigo": "GO-IN-1563-2023-art7",
+    "dispositivo": "GO, IN 1.563/2023-GSE, art. 7",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Secretario/IN/IN_1563_2023.htm",
+    "texto": "Art. 7º O Anexo Único da Instrução Normativa nº 1.518/2022-GSE passa a vigorar com as alterações constantes do Anexo Único desta Instrução.",
+    "inicio": "2023-06-22",
+    "fim": null,
+    "uf_destinatario": "*",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Alterações na tabela de benefícios fiscais da IN 1518/2022"
+  },
+  {
+    "codigo": "GO-IN-1563-2023-art8",
+    "dispositivo": "GO, IN 1.563/2023-GSE, art. 8",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Secretario/IN/IN_1563_2023.htm",
+    "texto": "Art. 8º Ficam revogados os códigos GO811023, GO811030, GO821007, GO822009 e GO822010 da Tabela de Códigos de Benefícios Fiscais, constante do Anexo Único da Instrução Normativa nº 1.518/2022-GSE.",
+    "inicio": "2023-06-22",
+    "fim": null,
+    "uf_destinatario": "*",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Revogação de códigos cBenef da tabela de benefícios; lista de códigos revogados"
+  },
+  {
+    "codigo": "GO-IN-1563-2023-art9",
+    "dispositivo": "GO, IN 1.563/2023-GSE, art. 9",
+    "url": "https://appasp.economia.go.gov.br/legislacao/arquivos/Secretario/IN/IN_1563_2023.htm",
+    "texto": "Art. 9º Esta Instrução Normativa entra em vigor a partir de sua publicação, produzindo efeitos, porém, em relação aos artigos 1º ao 6º, a partir de 1º de julho de 2023.",
+    "inicio": "2023-06-22",
+    "fim": null,
+    "uf_destinatario": "*",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Vigência e data de efeitos das obrigações de desoneração ICMS e alteração cBenef"
+  }
+]

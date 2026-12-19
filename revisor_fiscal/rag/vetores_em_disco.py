@@ -20,6 +20,7 @@ class VetorizadorComCache:
         self._caminho = Path(caminho)
         self._lote = max(1, lote)
         self.modelo = vetorizador.modelo
+        self.dimensao = getattr(vetorizador, "dimensao", None)
 
     def _chave(self, texto: str, tarefa: str) -> str:
         return hashlib.sha256(f"{self.modelo}\0{tarefa}\0{texto}".encode("utf-8")).hexdigest()

@@ -325,7 +325,7 @@ def _preparar_contexto(dados: dict[str, object]) -> str:
             "numero", "premissa_art39", "descricao", "ncm", "cest", "cst", "csosn", "cbenef", "cfop", "referencias_cest",
             "grupo_icms", "credito_simples", "percentual_credito", "icms_st", "icms_st_retido",
             "conferencia_icms", "carga_nominal_xml", "cobertura", "aliquota", "reducao", "ficha_declarada", "dispositivo_cbenef", "comparacao_art39",
-            "conferencia_aliquota_interna_mg", "conferencia_base_mva", "referencia_st_mg",
+            "conferencia_aliquota_interna_mg", "conferencia_aliquota_interna_go", "conferencia_st_mva_go", "conferencia_pmpf_go", "conferencia_base_mva", "referencia_st_mg",
             "origem", "n_fci", "conferencia_pis_cofins", "conferencia_ipi", "conferencia_aliquota_interestadual", "conferencia_mva_interestadual",
             "provas",
         ) if campo in item}

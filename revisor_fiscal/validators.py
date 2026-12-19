@@ -233,6 +233,8 @@ def alertas_cest(item: Item, registros: list, correspondencias: list[str],
     if estado == "divergente":
         return [f"CEST {item.cest} sem correspondência vigente comprovada com o NCM e a descrição. "
                 f"{diagnostico['resumo']} ({CV142})."]
+    if estado == "a_verificar" and diagnostico.get("candidato_descricao"):
+        return [f"{diagnostico['resumo']} ({CV142})."]
     if item.cest:
         if correspondencias:
             return []

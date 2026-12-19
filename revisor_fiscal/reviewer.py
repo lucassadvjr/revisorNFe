@@ -38,6 +38,10 @@ from .st_exclusoes import conferir_exclusao_st, exclusao_vigente
 from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml, prova_art3, prova_art39
 from .prova import coletar as coletar_provas, resumo_provas
 from .aliquotas_sp import conferir_aliquota_interna
+from .aliquotas_go import alertas_aliquota_interna_go, conferir_aliquota_interna_go
+from .st_go import alertas_st_mva_go, conferir_st_mva_go
+from .pmpf_go import alertas_pmpf_go, carregar_catalogo_pmpf_go, conferir_pmpf_go
+from .mva_go import carregar_catalogo_mva_go
 from .confirmacoes import aplicar as aplicar_confirmacoes, chave_produto
 from .validators import CST_COM_CBENEF, GRUPOS_CST, GRUPOS_CSOSN, conferir_campos_grupo_icms, validar_grupo_icms
 from .fichas import aplicar_ficha, validar_fichas
@@ -153,11 +157,21 @@ def revisar(
         resultado.avisos_cobertura.append(
             "GO: conferência documental parcial para operações internas e compras SP→GO. Conferidos: cBenef GO "
             "(IN 1.518/2022-GSE), vICMSDeson (IN 1.563/2023-GSE), aviso de PROTEGE (RCTE Anexo IX, art. 1º §§ 3º e "
-            "3º-A) e alíquota interestadual SP→GO (7%; 4% para importados, RSF 22/1989 e 13/2012). Sem cobertura: "
-            "alíquotas internas de GO e adicional de 2% do PROTEGE (CTE art. 27 § 5º), ST e MVA de GO (RCTE Anexo "
-            "VIII), DIFAL de GO, compatibilidade produto × benefício do Anexo IX e cBenef SP aplicado à entrada em GO. "
+            "3º-A) e alíquota interestadual SP→GO (7%; 4% para importados, RSF 22/1989 e 13/2012). "
+            "Alíquota interna e adicional de 2% do PROTEGE comparados em recorte de produtos e emissões de 2026 "
+            "até 18/12/2026 (CTE art. 27 e RCTE Anexos I e XIV). ST/MVA interna em recorte de mercadorias do catálogo, "
+            "PMPF de quatro bebidas por unidade (IN 128/2026-SIF), sem concluir incidência (RCTE Anexo VIII). Sem cobertura: demais alíquotas internas e mercadorias em ST, "
+            "DIFAL de GO, compatibilidade produto × benefício do Anexo IX e cBenef SP aplicado à entrada em GO. "
             "Fonte: https://appasp.economia.go.gov.br/legislacao/arquivos/rcte/RCTE.htm"
         )
+        if not carregar_catalogo_mva_go():
+            resultado.avisos_cobertura.append(
+                "GO: catálogo MVA-ST ausente, inválido ou ambíguo; referência e recomposição desse recorte não avaliadas."
+            )
+        if not carregar_catalogo_pmpf_go():
+            resultado.avisos_cobertura.append(
+                "GO: catálogo PMPF ausente, inválido ou ambíguo; referência unitária desse recorte não avaliada."
+            )
     elif not destino_sp:
         resultado.avisos_cobertura.append(
             "MG: conferência documental parcial para operações internas e compras SP→MG. "
@@ -292,6 +306,10 @@ def revisar(
                         "referência 12% (RICMS/MG, Anexo I, Parte 1, subitem 4.2). "
                         "Confirme o enquadramento e eventual regime especial."
                     )
+            if aliquota_go := conferir_aliquota_interna_go(nota, item):
+                dados["conferencia_aliquota_interna_go"] = aliquota_go
+                dados["cobertura"]["Alíquota interna de GO"] = aliquota_go["estado"]
+                t.alertas.extend(alertas_aliquota_interna_go(aliquota_go))
             _conferir_tributos_do_item(nota, item, t)
             _conferir_st_e_valores(nota, item, t, contexto)
             if destino_sp and (art3 := prova_art3(item)):
@@ -702,6 +720,15 @@ def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Conte
                                f"referência {iva['margem_referencia']}%. Confirme a aplicabilidade da portaria.")
             elif iva["estado"] == "inconclusivo":
                 t.alertas.append("IVA-ST de referência inconclusivo. " + iva["motivo"])
+    if mva_go := conferir_st_mva_go(nota, item):
+        t.dados["conferencia_st_mva_go"] = mva_go
+        t.dados["cobertura"]["MVA-ST de referência em GO"] = mva_go["mva_estado"]
+        t.dados["cobertura"]["Base ICMS-ST por MVA declarada em GO"] = mva_go["base_estado"]
+        t.alertas.extend(alertas_st_mva_go(mva_go))
+    if pmpf_go := conferir_pmpf_go(nota, item):
+        t.dados["conferencia_pmpf_go"] = pmpf_go
+        t.dados["cobertura"]["Base ICMS-ST por PMPF de GO"] = pmpf_go["estado"]
+        t.alertas.extend(alertas_pmpf_go(pmpf_go))
     if st_simples := conferir_st_simples(item):
         t.dados["conferencia_st_simples"] = st_simples
         t.dados["cobertura"]["ICMS-ST do Simples (limites)"] = st_simples["estado"]

@@ -1,6 +1,6 @@
 # Revisor fiscal de NF-e para SP, MG e GO
 
-Revisa NF-e modelo 55 destinada a empresa em SP. Para destinatários em MG, oferece conferência documental parcial de operações internas e compras de SP para MG; Para destinatários em GO, a conferência documental parcial cobre operações internas e compras de SP para GO (cBenef GO, vICMSDeson, aviso de PROTEGE e alíquota interestadual SP→GO de 7%). Nenhuma das duas equivale a uma revisão fiscal estadual completa. O painel e o CLI compartilham o motor. O painel acrescenta histórico, conferência manual, consultas cadastrais e parecer por IA.
+Revisa NF-e modelo 55 destinada a empresa em SP. Para destinatários em MG, oferece conferência documental parcial de operações internas e compras de SP para MG; Para destinatários em GO, a conferência documental parcial cobre operações internas e compras de SP para GO (cBenef GO, vICMSDeson, aviso de PROTEGE, alíquota interna GO e adicional de 2 p.p. em recorte de produtos, e alíquota interestadual SP→GO de 7%). Nenhuma das duas equivale a uma revisão fiscal estadual completa. O painel e o CLI compartilham o motor. O painel acrescenta histórico, conferência manual, consultas cadastrais e parecer por IA.
 
 
 ## Início rápido
@@ -44,6 +44,89 @@ Na tabela do painel, busque por descrição sem precisar digitar os acentos, ou 
 Use `python main.py --real --xml exemplo.xml` para executar o motor com os catálogos do painel. O emitente vem do CRT e o destinatário fica a confirmar quando omitido. O JSON identifica o modo de análise. O modo real do CLI funciona também sem conexão e deixa o parecer de IA para o painel. Sem `--real`, o CLI mantém a demonstração.
 
 Para um piloto com XML real, inicie o painel com `python painel.py --banco piloto.sqlite3 --base-legal-json exemplo-base-legal.json`. Se houver catálogos preparados para as datas do piloto, acrescente `--cbenef-json caminho.json`. Selecione o XML modelo 55, informe os regimes efetivos e compare as pendências com a legislação e com a tabela correspondente. Os catálogos incluídos têm cobertura parcial.
+
+### Conferência documental da alíquota interna de GO
+
+Para vendas internas GO→GO de 01/01/2026 a 18/12/2026, emitente CRT 3,
+origem 0, CST 00 (CFOP 5101/5102) ou próprio ICMS do CST 10 (CFOP 5401/5403),
+sem redução, desoneração, diferimento ou cBenef declarado, o motor compara
+NCM e descrição com um recorte de mercadorias de 12%, 19% e 25%.
+Carcaças bovinas e suínas identificadas pelos códigos de carcaça/meia-carcaça
+e espécie coerente, além dos itens de higiene/limpeza do art. 27, II, h
+(incluindo papel higiênico), têm referência nominal de 12%, sem adicional.
+Cachaça/aguardente de cana identificada no NCM 2208.40.00 tem referência de
+25% + 2 p.p. Sem dispensar o exame de benefícios próprios do fornecedor.
+Aos produtos
+identificados no Anexo XIV soma 2 pontos percentuais. Não usa a alíquota
+geral de 19% para concluir sobre mercadoria não identificada. A ausência
+do grupo de FCP próprio não é erro por si só: o Decreto 9.290/2018 autoriza
+incluir o adicional no pICMS e vICMS. Quando declarado à parte, compara
+pICMS e pFCP separadamente, com o FCP aritmeticamente coerente na mesma base.
+Não compara a alíquota da ST nem seu FCP. O alerta é indício, não uma
+irregularidade comprovada. Confirme classificação, benefícios e regimes especiais.
+
+Fontes oficiais (consulta 18/12/2026): [CTE art. 27](https://appasp.economia.go.gov.br/Legislacao/arquivos/Cte/CTE.htm),
+[RCTE art. 20](https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/RCTE.htm),
+[Anexo I](https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_01_Aliquota_de_25.htm),
+[Anexo XIV](https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_14_MERCADORIAS_SUJEITAS_AO_ADICIONAL_DE_2_POR_CENTO_OPERACOES_INTERNAS.htm),
+[Decreto 9.290/2018](https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_09290.htm)
+e [ADI 7371](https://portal.stf.jus.br/processos/listarProcessos.asp?classe=ADI&numeroProcesso=7371).
+Demais mercadorias, períodos, alíquotas e DIFAL de GO aguardam ampliação
+e validação; a contribuição por fruição de benefício do Anexo IX é outra regra.
+
+### Conferência documental por PMPF de GO
+
+`pmpf-go.json` contém quatro linhas do Anexo I da
+[IN 128/2026-SIF](https://appasp.economia.go.gov.br/Legislacao/arquivos/Superintendencia/SIF/IN/IN_128_2026.htm),
+com efeitos de 01/11/2026, consultadas em 18/12/2026. Compara apenas
+GO→GO, CRT 3, CST 10, CFOP 5401/5403, modalidade 5, unidade comercial e
+tributável UN, quantidades inteiras iguais e GTINs iguais ao código
+unitário oficial; exige descrição exata (ignorando caixa, acentos e
+espaços), NCM e CEST compatíveis. O cálculo é quantidade × PMPF unitário,
+com tolerância de R$ 0,01 e prova presumida. Não usa MVA nem pauta de SP.
+Na falta de concordância, não calcula; não demonstra incidência.
+Packs, descontos/encargos, outras modalidades e regimes especiais ficam
+fora. A [IN 001/2019-SIF, art. 1º](https://appasp.economia.go.gov.br/legislacao/arquivos/superintendencia/sif/in/IN_001_2019.htm)
+disciplina PMPF unitário, packs e a prevalência da descrição em caso de
+conflito; o recorte não tenta resolver esses conflitos.
+
+### Conferência documental da ST por MVA de GO
+
+O catálogo `mva-st-go.json` conserva cada linha legal com CEST, NCM
+(posição/subposição/item sem expansão), descrição, ato, dispositivo, fonte,
+data inicial, fim legal (nulo se não fixado), data de consulta e margens
+interna/4%/7%/12%. A seleção exige uma única linha compatível na data da
+nota, até a data da consulta; catálogo ausente, inválido ou sobreposto
+impede o uso das referências e gera aviso de cobertura.
+
+Recorte ativo GO→GO, CRT 3, CST 10, CFOP 5401/5403, revenda a contribuinte,
+modBCST 4 e emissão de 21/10/2025 até a consulta em 18/12/2026:
+
+| CEST | NCM | MVA interna de referência | Aplicação |
+|---|---|---:|---|
+| 20.064.00 | 8212.10.20 / 8212.20.10 | 30% | Aparelhos e lâminas de barbear |
+| 09.005.00 | 8539.52.00 | 63,67% | Lâmpadas LED |
+
+É necessário NCM, CEST e descrição coerentes. Compara a margem legal e,
+separadamente, recompõe a base usando a MVA declarada e vProd, frete,
+seguro, outros e IPI, ao centavo. Exclui redução, descontos, desoneração,
+outras modalidades e menção de regime especial. O grau é presumido:
+o XML não demonstra ausência de preço tabelado/sugerido, encargos
+adicionais nem aplicabilidade integral da norma. Não presume incidência
+nem calcula MVA ajustada para outras UFs; as colunas interestaduais
+são apenas transcrição da tabela legal.
+
+As duas linhas de sorvetes (23.001.00, MVA 70%) e preparados em máquina
+(23.002.00, MVA 328%) foram documentadas, mas **não são comparadas
+automaticamente**. O art. 40, § 12, II, prevê a hipótese de MVA quando
+a operação própria alcança 80% do preço sugerido; não se deduz
+essa condição a partir da declaração de modBCST.
+
+Fontes (consulta 18/12/2026):
+[Decreto 10.799/2025, Anexo Único, VIII, IX e XVIII](https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_10799.htm);
+[RCTE, Anexo VIII, arts. 39 e 40](https://appasp.economia.go.gov.br/legislacao/arquivos/Rcte/Anexos/ANEXO_08_Substituicao_Tributaria.htm).
+Pendente ampliar tabelas e modalidades, obter preço sugerido de sorvetes,
+validar pauta do Apêndice I, incidência, acordo e alíquota de ST.
 
 ### Tolerâncias aritméticas
 
@@ -235,7 +318,7 @@ Tutoriais curtos de como conferir a entrada no Bluesoft, em `http://127.0.0.1:87
 
 ## Legislação por RAG (Qdrant)
 
-Opcional. Quando o painel tem um Gemini ativo e o Qdrant está configurado (em Configurações → Base de legislação, com a chave de leitura guardada no perfil Windows, ou pelas variáveis `QDRANT_URL` e `QDRANT_CHAVE_LEITURA`, que têm prioridade), cada revisão busca no Qdrant trechos de legislação próximos de cada item. A busca filtra por UF de destino, vigência na data de emissão e modelo de embeddings. Os trechos entram em `fontes_legais` com o selo "Trecho recuperado (Qdrant)". A IA só pode citá-los como referência candidata; eles não alteram nenhuma regra. A consulta envia apenas descrição, NCM, CEST e CFOP do item. O painel mantém uma cópia local do índice, atualizada em segundo plano quando a versão publicada muda; se o Qdrant falhar, a revisão usa a cópia e avisa. Sem cópia, a revisão segue sem os trechos. Para publicar o corpus, use `python -m revisor_fiscal.rag.ingestao --pasta corpus/ --versao N`, com `QDRANT_CHAVE_ESCRITA` e `GEMINI_API_KEY` no ambiente; `--validar` só confere os arquivos. Sem dependência nova: Qdrant e Gemini são acessados por REST. Formato do corpus, arquitetura e pendências (cópia local, tela de configuração, avaliação) estão em `docs/rag-qdrant.md`.
+Opcional. Quando o painel tem um Gemini ativo e o Qdrant está configurado (em Configurações → Base de legislação, com a chave de leitura guardada no perfil Windows, ou pelas variáveis `QDRANT_URL` e `QDRANT_CHAVE_LEITURA`, que têm prioridade), cada revisão busca no Qdrant trechos de legislação próximos de cada item. A busca filtra por UF de origem e destino, vigência na data de emissão, horizonte de consulta (quando disponível) e modelo de embeddings. Os trechos entram em `fontes_legais` com o selo "Trecho recuperado (Qdrant)". A IA só pode citá-los como referência candidata; eles não alteram nenhuma regra. A consulta envia descrição, NCM, CEST, CFOP e CST/CSOSN/cBenef com formato válido, sem CNPJ, chave ou valores. Quando houver cBenef declarado, uma busca adicional com o mesmo vetor pode recuperar uma menção literal, sem comprovar que o benefício é aplicável. O limite de 20 fontes favorece itens ainda sem referência. O painel mantém uma cópia local do índice, atualizada em segundo plano quando a versão publicada muda; se o Qdrant falhar, a revisão usa a cópia e avisa. Sem cópia, a revisão segue sem os trechos. Para preparar a coleção candidata NVIDIA, use `python -m revisor_fiscal.rag.ingestao --pasta corpus/ --versao N --motor nvidia --reutilizar-ativos`, com `QDRANT_URL`, `QDRANT_CHAVE_ESCRITA` e `NVIDIA_API_KEY` no ambiente; `--validar` só confere os arquivos. Homologue a candidata antes de ativar separadamente com `--ativar`. Sem dependência nova: Qdrant e Gemini são acessados por REST. Formato do corpus, arquitetura e pendências (cópia local, tela de configuração, avaliação) estão em `docs/rag-qdrant.md`.
 
 **Embeddings da NVIDIA (recomendado sem faturamento no Google):** o índice publicado em 15/12/2026 usa `nvidia/nemotron-3.5-embed-1b` (1024 dimensões). Na máquina que consulta, defina `RAG_EMBEDDINGS=nvidia` e `NVIDIA_API_KEY` (ou ative o provedor NVIDIA no painel) e autorize um provedor externo no painel; sem isso, nenhuma consulta sai da máquina. Para regravar:
 

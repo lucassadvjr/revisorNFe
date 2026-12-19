@@ -19,10 +19,20 @@ from .qdrant import QdrantIndisponivel
 
 
 def _atende(payload: dict, condicao: dict) -> bool:
+    if "must" in condicao or "should" in condicao or "must_not" in condicao:
+        return (all(_atende(payload, c) for c in condicao.get("must", []))
+                and ("should" not in condicao or any(_atende(payload, c) for c in condicao["should"]))
+                and not any(_atende(payload, c) for c in condicao.get("must_not", [])))
+    if "is_empty" in condicao:
+        valor = payload.get(condicao["is_empty"]["key"])
+        return valor is None or valor == []
     valor = payload.get(condicao.get("key"))
     if "match" in condicao:
         alvo = condicao["match"]
-        return valor in alvo["any"] if "any" in alvo else valor == alvo.get("value")
+        # Qdrant MatchValue/MatchAny sobre array: basta um elemento igual.
+        valores = valor if isinstance(valor, list) else [valor]
+        return (any(v in alvo["any"] for v in valores) if "any" in alvo
+                else any(v == alvo.get("value") for v in valores))
     if "range" in condicao:
         if not isinstance(valor, (int, float)):
             return False
@@ -74,11 +84,11 @@ class CacheLocal:
                       for i, p, v in banco.execute("SELECT id, payload, vetor FROM pontos")]
         resultados = []
         for consulta in consultas:
-            condicoes = (consulta.get("filter") or {}).get("must", [])
+            filtro = consulta.get("filter") or {"must": []}
             minimo = consulta.get("score_threshold", -1.0)
             achados = []
             for pid, payload, vetor in pontos:
-                if all(_atende(payload, c) for c in condicoes):
+                if _atende(payload, filtro):
                     escore = cosseno_denso(consulta["query"], vetor)
                     if escore >= minimo:
                         achados.append({"id": pid, "score": escore, "payload": payload})

@@ -111,6 +111,15 @@ def passos_item(item: dict, nota: dict) -> list[dict[str, str]]:
     if mg := item.get("conferencia_aliquota_interna_mg"):
         leitura = mg.get("motivo") or f"{mg['produto']}: XML {pct(mg['pICMS'])}; referência {pct(mg['esperada'])}"
         passos.append(_passo("Alíquota interna de MG", leitura, mg["estado"], fonte=mg["fonte"]))
+    if go := item.get("conferencia_aliquota_interna_go"):
+        leitura = go.get("motivo") or (
+            f"{go['produto']}: referência {pct(go['aliquota_base'])} + "
+            f"{go['adicional_protege']} p.p. = {pct(go['esperada'])}; "
+            f"XML pICMS {pct(go['pICMS'])}, pFCP {pct(go['pFCP']) if go['pFCP'] is not None else 'não informado'}; "
+            f"forma {go['forma']}"
+        )
+        passos.append(_passo("Alíquota interna de GO", leitura, go["estado"], fonte=go["fonte"],
+                             nota="Triagem por NCM e descrição; verificar classificação e regimes especiais."))
     st = item.get("conferencia_icms_st") or {}
     if st.get("estado") in ("verificado", "divergente"):
         proprio = f" − {moeda(st['vICMS'])} (ICMS próprio)" if "vICMS" in st else ""
@@ -123,6 +132,21 @@ def passos_item(item: dict, nota: dict) -> list[dict[str, str]]:
                              f"(1 − {pct(mva['pRedBCST'])}) = {moeda(mva['calculado'])}", mva["estado"],
                              xml=mva.get("vBCST"), calculado=mva.get("calculado"), diferenca=mva.get("diferenca"),
                              tolerancia=mva.get("tolerancia"), fonte=mva.get("fonte", MOC)))
+    if go_st := item.get("conferencia_st_mva_go"):
+        passos.append(_passo("MVA-ST de referência em GO",
+                             f"XML {pct(go_st['mva_xml'])}; tabela {pct(go_st['mva_referencia'])}",
+                             go_st["mva_estado"], fonte=go_st["fonte_mva"], nota=go_st["limite"]))
+        passos.append(_passo("Base da ST pela MVA declarada em GO",
+                             f"{moeda(go_st['base_operacao'])} × (1 + {pct(go_st['mva_xml'])}) = {moeda(go_st['base_calculada'])}",
+                             go_st["base_estado"], xml=go_st["base_xml"], calculado=go_st["base_calculada"],
+                             diferenca=go_st["diferenca_base"], tolerancia=go_st["tolerancia"],
+                             fonte=go_st["fonte_base"], nota=go_st["limite"]))
+    if go_pmpf := item.get("conferencia_pmpf_go"):
+        passos.append(_passo("Base da ST pelo PMPF de GO",
+                             f"{go_pmpf['unidades']} unidades × {moeda(go_pmpf['preco'])} = {moeda(go_pmpf['base_calculada'])}",
+                             go_pmpf["estado"], xml=go_pmpf["base_xml"], calculado=go_pmpf["base_calculada"],
+                             diferenca=go_pmpf["diferenca_base"], tolerancia=go_pmpf["tolerancia"],
+                             fonte=go_pmpf["fonte"], nota=go_pmpf["limite"]))
     if leitura := item.get("conferencia_mva_interestadual"):
         passos.append(_passo("MVA em operação interestadual", f"[(1 + MVA original) × (1 − ALQ inter) ÷ (1 − ALQ intra)] − 1",
                              "informativo", nota=leitura["texto"], fonte=leitura["fonte"]))

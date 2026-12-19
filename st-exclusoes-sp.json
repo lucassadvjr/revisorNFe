@@ -1,5 +1,5 @@
 {
-  "_aviso": "Exclusões da substituição tributária em operações internas de SP, por CEST. Recorte local conferido em 12/12/2026 no portal de legislação da SEFAZ-SP. Exclusões de 2026 (Portarias SRE 64/2025, 94/2025, 9/2026, 19/2026, 20/2026 e 34/2026) extraídas em 14/12/2026 das anotações de revogação do texto consolidado da Portaria CAT 68/2019 (PDF enviado pelo usuário): anexo inteiro lista todos os CEST do anexo; item avulso, os CEST do item. Não cobre as revogações anteriores a 2026 Itens 13, 13.1, 13.2 e 15 do Anexo III (SRE 54/2026, desde 01/04/2027): CEST 03.013.00, 03.013.01, 03.013.02 e 03.015.00, conferidos em 16/12/2026 no texto consolidado da Portaria CAT 68/2019 e no texto da SRE 54/2026 colado pelo usuário. Itens 1, 23, 44, 88, 98, 103 e 104 do Anexo XXII (SRE 52/2026, desde 01/02/2027): CEST conferido em 14/12/2026 no texto consolidado da Portaria CAT 68/2019 (PDF enviado pelo usuário); o número do item não coincide com o CEST. O CEST de cada anexo da Portaria CAT 68/2019 segue o segmento do Convênio ICMS 142/2018. Exclusões anteriores a 2026 (Portarias CAT 57/2021, CAT 91/2021, SRE 18/2022, SRE 69/2022) e itens avulsos da SRE 64/2025 conferidos em 19/12/2026 nas anotações de revogação do texto oficial da Portaria CAT 68/2019 (captura de 16/12/2026 do portal da SEFAZ-SP), cruzadas com a coleta de fechamento de 18/12/2026.",
+  "_aviso": "Exclusões da substituição tributária em operações internas de SP, por CEST. Recorte local conferido em 12/12/2026 no portal de legislação da SEFAZ-SP. Exclusões de 2026 (Portarias SRE 64/2025, 94/2025, 9/2026, 19/2026, 20/2026 e 34/2026) extraídas em 14/12/2026 das anotações de revogação do texto consolidado da Portaria CAT 68/2019 (PDF enviado pelo usuário): anexo inteiro lista todos os CEST do anexo; item avulso, os CEST do item. Recorte histórico ampliado em 18/12/2026 após conferência de 60 candidatos na CAT 68/2019 consolidada e nos atos alteradores: 55 diferenças de inclusão ou data incorporadas; 5 códigos de bebidas da CAT 57/2021 não geram exclusão automática da ST (revogação acompanhada de reenquadramento). Os Anexos XI (69 CEST) e XIX (34 CEST) foram conferidos integralmente nessa rodada. Não implica dispensa legal de ST se a mercadoria estiver enquadrada em outro código. Itens 13, 13.1, 13.2 e 15 do Anexo III (SRE 54/2026, desde 01/04/2027): CEST 03.013.00, 03.013.01, 03.013.02 e 03.015.00, conferidos em 16/12/2026 no texto consolidado da Portaria CAT 68/2019 e no texto da SRE 54/2026 colado pelo usuário. Itens 1, 23, 44, 88, 98, 103 e 104 do Anexo XXII (SRE 52/2026, desde 01/02/2027): CEST conferido em 14/12/2026 no texto consolidado da Portaria CAT 68/2019 (PDF enviado pelo usuário); o número do item não coincide com o CEST. O CEST de cada anexo da Portaria CAT 68/2019 segue o segmento do Convênio ICMS 142/2018.",
   "exclusoes": [
     {
       "cest": [
@@ -165,6 +165,7 @@
         "1002500",
         "1002600",
         "1002700",
+        "1003300",
         "1003400",
         "1003500",
         "1003600",
@@ -173,16 +174,43 @@
       ],
       "inicio": "2026-01-01",
       "ato": "Portaria SRE 64/2025",
-      "trecho": "itens 24, 25, 26, 33, 34, 35, 36, 78 do Anexo XVII da Portaria CAT 68/2019",
-      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
+      "trecho": "artigo 1º, VI: itens 24 a 26, 32 a 36 e 78 do Anexo XVII da Portaria CAT 68/2019",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-64-de-2025.aspx"
     },
     {
       "cest": [
         "2000100",
         "2000200",
         "2000300",
+        "2000400",
+        "2000500",
+        "2000600",
+        "2000700",
+        "2000800",
+        "2000900",
+        "2001000",
+        "2001100",
+        "2001200",
+        "2001300",
+        "2001400",
+        "2001500",
+        "2001600",
+        "2001700",
+        "2001800",
+        "2001900",
+        "2002000",
+        "2002100",
+        "2002200",
+        "2002300",
+        "2002400",
+        "2002500",
+        "2002600",
+        "2002700",
         "2002701",
+        "2002800",
+        "2002900",
         "2002901",
+        "2003000",
         "2003100",
         "2003200",
         "2003201",
@@ -223,14 +251,31 @@
       ],
       "inicio": "2026-04-01",
       "ato": "Portaria SRE 94/2025",
-      "trecho": "Anexo XI da Portaria CAT 68/2019 (produtos de perfumaria e de higiene pessoal), revogado por inteiro",
-      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
+      "trecho": "artigos 1º e 4º: Anexo XI da Portaria CAT 68/2019 (produtos de perfumaria e de higiene pessoal), revogado por inteiro",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-94-de-2025.aspx"
     },
     {
       "cest": [
         "1900100",
         "1900200",
         "1900300",
+        "1900400",
+        "1900500",
+        "1900501",
+        "1900600",
+        "1900700",
+        "1900800",
+        "1900900",
+        "1901000",
+        "1901100",
+        "1901200",
+        "1901300",
+        "1901400",
+        "1901500",
+        "1901600",
+        "1901700",
+        "1901800",
+        "1901900",
         "1902000",
         "1902100",
         "1902200",
@@ -248,8 +293,8 @@
       ],
       "inicio": "2026-07-01",
       "ato": "Portaria SRE 9/2026",
-      "trecho": "Anexo XIX da Portaria CAT 68/2019 (produtos de papelaria e papel), revogado por inteiro",
-      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
+      "trecho": "artigo 1º, I, d, e artigo 3º: Anexo XIX da Portaria CAT 68/2019 (produtos de papelaria e papel), revogado por inteiro",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-9-de-2026.aspx"
     },
     {
       "cest": [
@@ -648,15 +693,11 @@
     },
     {
       "cest": [
-        "0300100",
-        "0300200",
-        "0300400",
-        "0301400",
-        "0301600"
+        "0202400"
       ],
-      "inicio": "2021-09-01",
-      "ato": "Portaria CAT 57/2021",
-      "trecho": "itens 1, 2, 4, 14, 16 do Anexo III da Portaria CAT 68/2019, revogados",
+      "inicio": "2020-02-01",
+      "ato": "Portaria CAT 68/2019",
+      "trecho": "artigo 2º: item 24 do Anexo X com vigência até 31/01/2020",
       "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
     },
     {
@@ -666,8 +707,8 @@
       ],
       "inicio": "2022-01-01",
       "ato": "Portaria CAT 91/2021",
-      "trecho": "itens 5, 6 do Anexo XVI da Portaria CAT 68/2019, revogados",
-      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
+      "trecho": "artigos 1º e 4º: itens 5 e 6 do Anexo XVI da Portaria CAT 68/2019",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-91-de-2021.aspx"
     },
     {
       "cest": [
@@ -679,8 +720,8 @@
       ],
       "inicio": "2022-04-01",
       "ato": "Portaria SRE 18/2022",
-      "trecho": "itens 17, 19, 37, 56, 71 do Anexo XVII da Portaria CAT 68/2019, revogados",
-      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
+      "trecho": "artigos 1º e 3º: itens 17, 19, 37, 56 e 71 do Anexo XVII da Portaria CAT 68/2019",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-18-de-2022.aspx"
     },
     {
       "cest": [
@@ -688,8 +729,8 @@
       ],
       "inicio": "2022-10-01",
       "ato": "Portaria SRE 69/2022",
-      "trecho": "itens 112 do Anexo XIV da Portaria CAT 68/2019, revogados",
-      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
+      "trecho": "artigos 2º e 4º: item 112 do Anexo XIV da Portaria CAT 68/2019",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-69-de-2022.aspx"
     },
     {
       "cest": [
@@ -697,17 +738,8 @@
       ],
       "inicio": "2026-01-01",
       "ato": "Portaria SRE 64/2025",
-      "trecho": "itens 15 do Anexo XIV da Portaria CAT 68/2019, revogados",
-      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
-    },
-    {
-      "cest": [
-        "1003300"
-      ],
-      "inicio": "2026-01-01",
-      "ato": "Portaria SRE 64/2025",
-      "trecho": "itens 32 do Anexo XVII da Portaria CAT 68/2019, revogados",
-      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-CAT-68-de-2019.aspx"
+      "trecho": "artigo 1º, III: item 15 do Anexo XIV da Portaria CAT 68/2019",
+      "fonte": "https://legislacao.fazenda.sp.gov.br/Paginas/Portaria-SRE-64-de-2025.aspx"
     }
   ]
 }

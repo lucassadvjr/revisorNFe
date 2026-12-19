@@ -1,0 +1,26 @@
+[
+  {
+    "codigo": "GO-IN-001-2019-art1",
+    "dispositivo": "GO, IN 001/2019-SIF, art. 1",
+    "url": "https://appasp.economia.go.gov.br/Legislacao/arquivos/superintendencia/SIF/IN/IN_001_2019.htm",
+    "texto": "Art. 1º Os valores a serem considerados como base de cálculo para efeito de pagamento do ICMS devido por substituição tributária pelas operações posteriores com cerveja, chope, refrigerante, bebida energética e isotônica (Anexo I) e água mineral e potável (Anexo II), enumerados no Apêndice II do Anexo VIII do RCTE, passam a ser os constantes dos Anexos I e II desta Instrução.\n§ 1º Os preços constantes da pauta fiscal correspondem ao Preço Médio Ponderado Final (PMPF) da unidade, a varejo.\n§ 2º Os códigos de barras apresentados na listagem correspondem ao código GTIN, sigla de Global Trade Item Number (Número Global de Item Comercial), identificador para itens comerciais, são os da unidade.\n§ 3º Quando ocorrer saídas de embalagens com mais de uma unidade, onde o código de barras é diferente, deverá ser considerado como base de calculo para efeito de pagamento do ICMS devido por substituição tributária pelas operações posteriores, o valor de pauta da unidade multiplicado pela quantidade de unidades existentes na embalagem.\n§ 4º Caso ocorra divergência entre a descrição do produto constante desta Instrução e o código de barras indicado, deve prevalecer, sempre para efeitos de aplicação do valor da pauta fiscal, a descrição adotada por esta Instrução.",
+    "inicio": "2019-06-19",
+    "fim": null,
+    "uf_destinatario": "GO",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "ICMS ST Goiás: pauta PMPF bebidas, preço unitário, embalagem agrupada ou pack, identificação por GTIN e descrição"
+  },
+  {
+    "codigo": "GO-IN-001-2019-art2",
+    "dispositivo": "GO, IN 001/2019-SIF, art. 2",
+    "url": "https://appasp.economia.go.gov.br/Legislacao/arquivos/superintendencia/SIF/IN/IN_001_2019.htm",
+    "texto": "Art. 2º Esta instrução entra em vigor na data de sua publicação, produzindo efeitos a partir do primeiro dia útil posterior à data de sua publicação.",
+    "inicio": "2019-06-19",
+    "fim": null,
+    "uf_destinatario": "GO",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-18",
+    "contexto_busca": "Vigência e produção de efeitos da instrução de pauta PMPF de bebidas"
+  }
+]

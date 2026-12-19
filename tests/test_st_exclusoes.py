@@ -36,7 +36,7 @@ def test_segmento_alimenticio_inteiro_sai_em_abril_de_2027():
 @pytest.mark.parametrize("mudanca", [
     {"cst": "00", "cfop": "5102"},          # já sem ST: nada a apontar
     {"cest": None},                         # sem CEST não há como afirmar
-    {"cest": "0302100"},                    # CEST não excluído (cerveja em garrafa retornável)
+    {"cest": "0300100"},                    # código revogado pela CAT 57/2021 sem excluir a mercadoria da ST
 ])
 def test_casos_que_nao_alertam(mudanca):
     assert conferir_exclusao_st(_nota(date(2027, 5, 1)), replace(MARGARINA, **mudanca)) == []
@@ -93,10 +93,3 @@ def test_entrada_interestadual_com_st_retida_para_sp_em_cest_excluido():
     assert "entrada interestadual" in mensagem and codigo_de(f"Item 1: {mensagem}") == "ST_EXCLUIDA_SP"
     # CST 60 em interestadual é ST da origem, não retenção para SP: fora da regra.
     assert conferir_exclusao_st(nota, replace(MARGARINA, cfop="6404")) == []
-
-
-def test_exclusoes_anteriores_a_2026_conferidas_no_texto_oficial():
-    # Item 1 do Anexo III (água mineral em garrafão retornável) revogado pela Portaria CAT 57/2021 desde 01/09/2021.
-    agua = replace(MARGARINA, ncm="22011000", cest="0300100")
-    [mensagem] = conferir_exclusao_st(_nota(date(2026, 5, 1)), agua)
-    assert "Portaria CAT 57/2021" in mensagem and "01/09/2021" in mensagem

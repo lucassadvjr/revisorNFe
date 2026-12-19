@@ -1,0 +1,26 @@
+[
+  {
+    "codigo": "GO-CTE-art27-I",
+    "dispositivo": "GO, CTE Lei 11.651/1991, art. 27, inciso I",
+    "url": "https://appasp.economia.go.gov.br/Legislacao/arquivos/Cte/CTE.htm",
+    "texto": "Art. 27. As alíquotas do imposto são:\nCONFERIDA NOVA REDAÇÃO AO INCISO I DO ART. 27 PELO ART. 1º DA LEI Nº 22.460, DE 12.12.23 - vigência: 01.04.24.\nI - 19% (dezenove por cento), nas operações ou nas prestações internas, excetuadas as hipóteses previstas nos incisos II, III, VII e IX;",
+    "inicio": "2024-04-01",
+    "fim": null,
+    "uf_destinatario": "GO",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "ICMS Goiás: alíquota interna geral, taxa nominal padrão das operações e prestações internas, hipóteses de exceção e vigência"
+  },
+  {
+    "codigo": "GO-CTE-art27-II-a",
+    "dispositivo": "GO, CTE Lei 11.651/1991, art. 27, inciso II, alínea a (recorte)",
+    "url": "https://appasp.economia.go.gov.br/Legislacao/arquivos/Cte/CTE.htm",
+    "texto": "II - 12% (doze por cento), nas operações internas com os seguintes produtos:\nCONFERIDA NOVA REDAÇÃO À ALÍNEA \"A\" DO INCISO II DO ART. 27 PELO ART. 1º DA LEI Nº 20.944, DE 28.12.20 - vigência: 01.01.21.\na) açúcar; arroz; café; farinhas de mandioca, de milho e de trigo; feijão; fubá; iogurte; macarrão; margarina vegetal; manteiga de leite; milho; óleo vegetal comestível, exceto de oliva; queijo, inclusive requeijão; rapadura; sal iodado e vinagre;",
+    "inicio": "2021-01-01",
+    "fim": null,
+    "uf_destinatario": "GO",
+    "uf_emitente": "GO",
+    "consultado_em": "2026-12-17",
+    "contexto_busca": "ICMS Goiás: alíquotas internas específicas de alimentos, produtos enumerados"
+  }
+]

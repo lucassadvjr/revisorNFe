@@ -59,11 +59,61 @@ class ClienteQdrant:
         finally:
             conexao.close()
 
+    def listar_colecoes(self) -> set[str]:
+        """Nomes de coleções existentes, para não sobrescrever uma versão."""
+        try:
+            nomes = self._pedir("GET", "/collections")["result"]["collections"]
+            return {c["name"] for c in nomes}
+        except (KeyError, TypeError) as exc:
+            raise QdrantIndisponivel("Lista de coleções do Qdrant inválida.") from exc
+
+    def aliases(self) -> dict[str, str]:
+        """Mapa dos aliases atuais, sem assumir que erro de rede significa ausência."""
+        try:
+            dados = self._pedir("GET", "/aliases")["result"]["aliases"]
+            return {a["alias_name"]: a["collection_name"] for a in dados}
+        except (KeyError, TypeError) as exc:
+            raise QdrantIndisponivel("Lista de aliases do Qdrant inválida.") from exc
+
+    def contar_pontos(self, nome: str) -> int:
+        """Contagem exata de pontos publicada pelo Qdrant."""
+        try:
+            contagem = self._pedir("POST", f"/collections/{nome}/points/count", {"exact": True})["result"]["count"]
+            if type(contagem) is not int or contagem < 0:
+                raise ValueError("Contagem inválida")
+            return contagem
+        except (KeyError, TypeError, ValueError) as exc:
+            raise QdrantIndisponivel("Contagem do Qdrant inválida.") from exc
+
+    def percorrer_payloads(self, nome: str, pagina: int = 128):
+        """Percorre IDs e payloads sem baixar os vetores; recusa paginação quebrada."""
+        deslocamento = None
+        offsets = set()
+        while True:
+            corpo = {"limit": pagina, "with_payload": True, "with_vector": False}
+            if deslocamento is not None:
+                corpo["offset"] = deslocamento
+            try:
+                resultado = self._pedir("POST", f"/collections/{nome}/points/scroll", corpo)["result"]
+                pontos = resultado["points"]
+                if not isinstance(pontos, list):
+                    raise ValueError("Pontos inválidos")
+                yield from pontos
+                deslocamento = resultado.get("next_page_offset")
+                if deslocamento is None:
+                    return
+                if deslocamento in offsets:
+                    raise ValueError("Offset repetido")
+                offsets.add(deslocamento)
+            except (KeyError, TypeError, ValueError) as exc:
+                raise QdrantIndisponivel("Inventário do Qdrant inválido.") from exc
+
     def criar_colecao(self, nome: str, dimensao: int) -> None:
         """Cria a coleção (cosseno) e os índices de payload usados nos filtros."""
         self._pedir("PUT", f"/collections/{nome}", {"vectors": {"size": dimensao, "distance": "Cosine"}})
         for campo, tipo in (("uf_destinatario", "keyword"), ("modelo_embeddings", "keyword"),
-                            ("regra", "keyword"), ("inicio_dia", "integer"), ("fim_dia", "integer")):
+                            ("regra", "keyword"), ("inicio_dia", "integer"), ("fim_dia", "integer"),
+                            ("uf_emitente", "keyword"), ("consultado_dia", "integer")):
             self._pedir("PUT", f"/collections/{nome}/index?wait=true",
                         {"field_name": campo, "field_schema": tipo})
 

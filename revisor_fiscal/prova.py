@@ -32,6 +32,9 @@ def coletar(dados: dict) -> list[dict[str, str]]:
         "cest": dados.get("diagnostico_cest"),
         "ibscbs_anexo": dados.get("enquadramento_ibscbs"),
         "pis_cofins_ncm": (dados.get("conferencia_pis_cofins") or {}).get("cst_ncm"),
+        "aliquota_interna_go": dados.get("conferencia_aliquota_interna_go"),
+        "st_mva_go": dados.get("conferencia_st_mva_go"),
+        "pmpf_go": dados.get("conferencia_pmpf_go"),
         "art3": {"prova": dados.get("prova_art3")} if dados.get("prova_art3") else None,
         "art39": {"prova": dados.get("prova_art39")} if dados.get("prova_art39") else None,
     }

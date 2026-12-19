@@ -18,11 +18,11 @@ import os
 import re
 import unicodedata
 from collections.abc import Callable, Sequence
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from ..embeddings import cosseno_denso
-from .ingestao import COLECAO_ALIAS, ler_corpus, texto_para_vetor
+from .ingestao import COLECAO_ALIAS, ler_corpus, texto_para_vetor, codigos_cbenef_mencionados
 from .vincular_cbenef import artigo_do_dispositivo
 
 Buscador = Callable[[list[str]], list[list[str]]]
@@ -50,6 +50,8 @@ def avaliar(perguntas: Sequence[dict], buscar: Buscador, k: int = 5) -> dict:
     if not perguntas:
         raise ValueError("Conjunto de avaliação vazio.")
     resultados = buscar([p["pergunta"] for p in perguntas])
+    if len(resultados) != len(perguntas):
+        raise ValueError("Número de resultados diferente do conjunto de avaliação.")
     no_topo = nos_k = 0
     reciproco = 0.0
     falhas = []
@@ -129,6 +131,60 @@ def buscador_qdrant(cliente, vetorizador, colecao: str = COLECAO_ALIAS, limite: 
     return buscar
 
 
+def _filtro_pergunta(pergunta: dict, modelo: str) -> dict:
+    from .recuperador import filtro_da_rota
+    return filtro_da_rota(pergunta["origem"], pergunta["destino"], date.fromisoformat(pergunta["emissao"]), modelo)
+
+
+def _cbenef_pergunta(pergunta: dict) -> str | None:
+    codigos = codigos_cbenef_mencionados(pergunta["pergunta"])
+    return codigos[0] if len(codigos) == 1 else None
+
+
+def buscar_contextual_local(perguntas: Sequence[dict], trechos, vetorizador, limite: int = 5) -> list[list[str]]:
+    """Linha de base com os mesmos filtros de rota e período da produção, sem corte de score."""
+    from .cache import _atende
+    from .recuperador import mesclar_origem, mesclar_codigo_literal
+    trechos = list(trechos)
+    vetores = vetorizador.gerar([texto_para_vetor(t) for t in trechos], "RETRIEVAL_DOCUMENT")
+    if len(vetores) != len(trechos):
+        raise ValueError("Quantidade de vetores de documentos incorreta.")
+    payloads = [t.payload(vetorizador.modelo) for t in trechos]
+    consultas = vetorizador.gerar([p["pergunta"] for p in perguntas], "RETRIEVAL_QUERY")
+    if len(consultas) != len(perguntas):
+        raise ValueError("Quantidade de vetores de perguntas incorreta.")
+    respostas = []
+    for pergunta, consulta in zip(perguntas, consultas, strict=True):
+        filtro = _filtro_pergunta(pergunta, vetorizador.modelo)
+        elegiveis = (i for i, p in enumerate(payloads) if _atende(p, filtro))
+        ordem = sorted(elegiveis, key=lambda i: -cosseno_denso(consulta, vetores[i]))
+        geral = [{"payload": payloads[i]} for i in ordem[:limite]]
+        if pergunta["origem"] == "GO":
+            escopo = [{"payload": payloads[i]} for i in ordem if trechos[i].uf_emitente == "GO"][:limite]
+            geral = mesclar_origem(geral, escopo, limite)
+        if codigo := _cbenef_pergunta(pergunta):
+            literais = [{"payload": payloads[i]} for i in ordem
+                        if codigo in payloads[i].get("codigos_cbenef", [])][:1]
+            geral = mesclar_codigo_literal(geral, literais, codigo, limite)
+        respostas.append([p["payload"]["codigo"] for p in geral])
+    return respostas
+
+
+def buscar_contextual_qdrant(perguntas: Sequence[dict], cliente, vetorizador,
+                              colecao: str = COLECAO_ALIAS, limite: int = 5) -> list[list[str]]:
+    """Avalia coleção candidata sem alterar alias, com filtro e corte reais."""
+    from .recuperador import buscar_com_reserva_origem, nota_minima
+    vetores = vetorizador.gerar([p["pergunta"] for p in perguntas], "RETRIEVAL_QUERY")
+    if len(vetores) != len(perguntas):
+        raise ValueError("Quantidade de vetores de perguntas incorreta.")
+    consultas = [{"query": v, "filter": _filtro_pergunta(p, vetorizador.modelo),
+                  "limit": limite, "score_threshold": nota_minima(vetorizador.modelo)}
+                 for p, v in zip(perguntas, vetores, strict=True)]
+    return [[(p.get("payload") or {}).get("codigo", "") for p in pontos]
+            for pontos in buscar_com_reserva_origem(cliente, colecao, consultas, [p["origem"] for p in perguntas],
+                                                     [_cbenef_pergunta(p) for p in perguntas])]
+
+
 def calibrar(certos: Sequence[float], errados: Sequence[float], recall: float = 0.95) -> dict:
     """Maior nota mínima que mantém ``recall`` dos trechos certos; informa quanto ruído ainda passa."""
     if not certos or not errados:
@@ -163,14 +219,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--via", choices=("local", "qdrant"), default="local")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--minimo", type=float, default=0.0, help="pass@k mínimo; abaixo dele o comando sai com 1")
+    parser.add_argument("--perguntas", type=Path, help="JSON de perguntas com origem, destino, emissão e esperado")
+    parser.add_argument("--colecao", default=COLECAO_ALIAS, help="alias ou coleção candidata para avaliar")
     parser.add_argument("--calibrar", type=float, metavar="RECALL",
                         help="com --via qdrant: sugere a nota mínima que mantém essa fração dos trechos certos")
     parser.add_argument("--log", type=Path, default=raiz / ".claude" / "evals" / "rag-legislacao.log")
     args = parser.parse_args(argv)
 
     trechos = ler_corpus(args.corpus)
-    codigos = json.loads(args.cbenef.read_text(encoding="utf-8-sig"))[-1]["codigos"]
-    perguntas = conjunto_cbenef(codigos, trechos)
+    if args.perguntas:
+        if args.calibrar:
+            parser.error("--calibrar não implementado para perguntas contextuais")
+        perguntas = json.loads(args.perguntas.read_text(encoding="utf-8"))
+        from .cache import _atende
+        for p in perguntas:
+            filtro = _filtro_pergunta(p, "verificacao")
+            if not any(_acertou(t.codigo, p["esperado"]) and _atende(t.payload("verificacao"), filtro) for t in trechos):
+                parser.error(f"Pergunta {p['id']} sem referência elegível no corpus")
+    else:
+        codigos = json.loads(args.cbenef.read_text(encoding="utf-8-sig"))[-1]["codigos"]
+        perguntas = conjunto_cbenef(codigos, trechos)
     if args.motor == "nvidia":
         from ..embeddings import EmbeddingsNvidia
         if not os.environ.get("NVIDIA_API_KEY"):
@@ -188,21 +256,28 @@ def main(argv: list[str] | None = None) -> int:
         if not (os.environ.get("QDRANT_URL") and os.environ.get("QDRANT_CHAVE_LEITURA")):
             parser.error("defina QDRANT_URL e QDRANT_CHAVE_LEITURA para --via qdrant")
         cliente = ClienteQdrant(os.environ["QDRANT_URL"], os.environ["QDRANT_CHAVE_LEITURA"], 30)
-        buscar = buscador_qdrant(cliente, vetorizador)
+        if args.perguntas:
+            buscar = lambda _: buscar_contextual_qdrant(perguntas, cliente, vetorizador, args.colecao, args.k)
+        else:
+            buscar = buscador_qdrant(cliente, vetorizador, args.colecao, limite=max(10, args.k))
+    elif args.perguntas:
+        buscar = lambda _: buscar_contextual_local(perguntas, trechos, vetorizador, args.k)
     else:
-        buscar = buscador_local(trechos, vetorizador)
+        buscar = buscador_local(trechos, vetorizador, limite=max(10, args.k))
 
     if args.calibrar:
         if args.via != "qdrant":
             parser.error("--calibrar exige --via qdrant")
-        sugestao = calibrar(*notas_qdrant(perguntas, cliente, vetorizador), recall=args.calibrar)
+        sugestao = calibrar(*notas_qdrant(perguntas, cliente, vetorizador, args.colecao), recall=args.calibrar)
         print(json.dumps({"modelo": vetorizador.modelo, **sugestao}, ensure_ascii=False))
         return 0
     relatorio = avaliar(perguntas, buscar, args.k)
     chave = f"pass@{args.k}"
     registro = {"data": datetime.now(timezone.utc).isoformat(timespec="seconds"), "motor": args.motor,
                 "via": args.via, "modelo": vetorizador.modelo, "corpus": str(args.corpus.name),
-                "trechos": len(trechos), **{c: v for c, v in relatorio.items() if c != "falhas"}}
+                "trechos": len(trechos), "colecao": args.colecao if args.via == "qdrant" else None,
+                "conjunto": args.perguntas.name if args.perguntas else "cbenef",
+                **{c: v for c, v in relatorio.items() if c != "falhas"}}
     args.log.parent.mkdir(parents=True, exist_ok=True)
     with args.log.open("a", encoding="utf-8") as saida:
         saida.write(json.dumps(registro, ensure_ascii=False) + "\n")

@@ -1,0 +1,70 @@
+{
+  "_fonte": "RCTE/GO, Anexo VIII, Apêndice II, redação do Decreto 10.799/2025, Anexo Único (DOE 21/10/2025)",
+  "_pendente": "Recorte de quatro linhas, não representa toda a ST de GO. As colunas de MVA interestadual são apenas dados da fonte; não demonstram acordo, incidência ou responsabilidade. Incidência, alíquota interna e adicional PROTEGE não presumidos. Sorvetes e preparados dependem da condição do art. 40, § 12, II; não habilitados para comparação automática.",
+  "itens": [
+    {
+      "cest": "2006400",
+      "ncm": ["82121020", "82122010"],
+      "descricao": "Aparelhos e lâminas de barbear",
+      "ato": "Decreto 10.799/2025",
+      "dispositivo": "RCTE, Anexo VIII, Apêndice II, VIII, item 1.0; Decreto 10.799/2025",
+      "inicio": "2025-10-21",
+      "fim": null,
+      "consultado_em": "2026-12-18",
+      "mva_interna": "30.00",
+      "mva_4": "54.07",
+      "mva_7": "49.26",
+      "mva_12": "41.23",
+      "condicao": "art39_sem_preco",
+      "fonte": "https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_10799.htm"
+    },
+    {
+      "cest": "0900500",
+      "ncm": ["85395200"],
+      "descricao": "Lâmpadas de Led (Diodos Emissores de Luz)",
+      "ato": "Decreto 10.799/2025",
+      "dispositivo": "RCTE, Anexo VIII, Apêndice II, IX, item 5.0; Decreto 10.799/2025",
+      "inicio": "2025-10-21",
+      "fim": null,
+      "consultado_em": "2026-12-18",
+      "mva_interna": "63.67",
+      "mva_4": "93.98",
+      "mva_7": "87.92",
+      "mva_12": "77.81",
+      "condicao": "art39_sem_preco",
+      "fonte": "https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_10799.htm"
+    },
+    {
+      "cest": "2300100",
+      "ncm": ["210500"],
+      "descricao": "Sorvetes",
+      "ato": "Decreto 10.799/2025",
+      "dispositivo": "RCTE, Anexo VIII, Apêndice II, XVIII, item 1.0; art. 40, § 12; Decreto 10.799/2025",
+      "inicio": "2025-10-21",
+      "fim": null,
+      "consultado_em": "2026-12-18",
+      "mva_interna": "70.00",
+      "mva_4": "106.58",
+      "mva_7": "100.13",
+      "mva_12": "89.37",
+      "condicao": "art40_par12_preco_sugerido",
+      "fonte": "https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_10799.htm"
+    },
+    {
+      "cest": "2300200",
+      "ncm": ["1806", "1901", "2106", "0404"],
+      "descricao": "Preparados para fabricação de sorvete em máquina",
+      "ato": "Decreto 10.799/2025",
+      "dispositivo": "RCTE, Anexo VIII, Apêndice II, XVIII, item 2.0; art. 40, § 12; Decreto 10.799/2025",
+      "inicio": "2025-10-21",
+      "fim": null,
+      "consultado_em": "2026-12-18",
+      "mva_interna": "328.00",
+      "mva_4": "407.26",
+      "mva_7": "391.41",
+      "mva_12": "364.99",
+      "condicao": "art40_par12_preco_sugerido",
+      "fonte": "https://appasp.economia.go.gov.br/legislacao/arquivos/Decretos/D_10799.htm"
+    }
+  ]
+}
