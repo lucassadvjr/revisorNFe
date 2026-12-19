@@ -49,3 +49,19 @@ def test_contexto_da_pesquisa(monkeypatch):
     for uf, dia in [("GO", "2023-01-01"), ("SP", "2026-12-01")]:
         contexto = dict(uf_emitente="SP", uf_destinatario=uf, emissao=dia)
         ia.pesquisar(Provedor(), dict(contexto, cnpj="privado"), ["teste"])
+
+
+def _divergente(justificativa):
+    xml = json.dumps({"cfop": "5102", "cst": "00"})
+    alerta = dict(alerta="teste", evidencias=[{"id": "motor", "texto": "m"}, {"id": "xml", "texto": xml}],
+                  codigo="CREDITO_SIMPLES_DIVERGE", severidade="alerta")
+    bruto = json.dumps({"decisoes": [dict(indice=0, decisao="divergente", justificativa=justificativa,
+                                         evidencias=["xml", "motor"], dado_faltante="")]})
+    return validar([alerta], bruto, [])[0]["decisao"]
+
+
+def test_divergente_precisa_ancorar_no_item():
+    """A34: justificativa genérica, sem campo ou valor do XML do item, não sustenta divergência."""
+    assert _divergente("A nota está errada conforme a legislação vigente.") == "inconclusivo"
+    assert _divergente("CFOP 5102 incompatível com a operação de entrada.") == "divergente"
+    assert _divergente("O valor 5102 não corresponde à operação descrita.") == "divergente"

@@ -1241,3 +1241,8 @@ Feito (RED/GREEN):
 - Parser preserva `<vX></vX>` em ICMSTot como texto vazio; `conferir_totais` o trata como total declarado inválido (TOTAL_INCONCLUSIVO), em vez de somá-lo como zero. Fonte: MOC Anexo I, grupo W02.
 - RED 2 falhas (vICMS, vIPI), GREEN 3. Suíte 3742 passaram, 18 ignorados. CLI exemplo revisada. Lote 18,0% sem conclusão (base 18,1).
 - Pendente: obrigatoriedade campo a campo por leiaute; A03/A34 prova independente; homologação H-01 (sem credenciais locais).
+
+## A34 — divergência ancorada no item (19/12/2026)
+- `validar` (pesquisa_ia) só aceita "divergente" se a justificativa citar campo ou valor do XML daquele item; texto genérico vira inconclusivo. Filtro mínimo, não comprova mérito jurídico.
+- RED 1, GREEN 75 dirigidos; suíte 3743 passaram, 18 ignorados; CLI exemplo revisada. Lote não medido: regra só atua na pesquisa por IA, fora do motor.
+- Pendente A03/A34: prova por dispositivo/trecho com vigência (depende do RAG homologado) e validação com provedor real.

@@ -162,6 +162,21 @@ def _ler(bruto: str) -> list[dict]:
     return [d for d in lista if isinstance(d, dict)]
 
 
+def _ancorada(justificativa: str, evidencias: list[dict]) -> bool:
+    """Diz se a justificativa menciona um campo ou valor do XML do item (filtro mínimo, sem garantir mérito)."""
+    texto = next((e.get("texto") for e in evidencias if e.get("id") == "xml"), None)
+    try:
+        campos = json.loads(texto) if texto else {}
+    except ValueError:
+        return False
+    if not isinstance(campos, dict):
+        return False
+    palavras = {p.lower() for p in re.findall(r"\w+", justificativa)}
+    termos = {str(c).lower() for c in campos if c != "numero"}
+    termos |= {str(v).lower() for c, v in campos.items() if c != "numero" and len(str(v)) >= 2}
+    return bool(palavras & termos)
+
+
 def validar(lote: list[dict], bruto: str, web: list[dict]) -> list[dict]:
     """Aplica as travas e devolve uma decisão por alerta do lote, nunca mais forte do que a evidência permite."""
     paginas = {w["url"] for w in web if dominio_oficial(w.get("url", ""))}
@@ -210,6 +225,9 @@ def validar(lote: list[dict], bruto: str, web: list[dict]) -> list[dict]:
                 not {"xml", "motor"}.issubset(citadas) or len(re.findall(r"\w+", justificativa)) < 3
         ):
             decisao, motivo = "inconclusivo", "Descreva a divergência entre o XML e a regra do motor."
+        elif decisao == "divergente" and not _ancorada(justificativa, alerta["evidencias"]):
+            # A34: a justificativa precisa citar campo ou valor do XML deste item; texto genérico não prova o mérito.
+            decisao, motivo = "inconclusivo", "Cite o campo ou o valor do XML deste item que diverge da regra."
         if decisao == "inconclusivo":
             saida.append({"alerta": alerta["alerta"], "decisao": "inconclusivo",
                           **({"paginas_candidatas_lote": sorted(paginas)} if "web" in citadas else {}),
