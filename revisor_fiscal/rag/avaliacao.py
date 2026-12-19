@@ -22,7 +22,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 from ..embeddings import cosseno_denso
-from .ingestao import COLECAO_ALIAS, ler_corpus, texto_para_vetor
+from .ingestao import COLECAO_ALIAS, ler_corpus, texto_para_vetor, codigos_cbenef_mencionados
 from .vincular_cbenef import artigo_do_dispositivo
 
 Buscador = Callable[[list[str]], list[list[str]]]
@@ -136,10 +136,15 @@ def _filtro_pergunta(pergunta: dict, modelo: str) -> dict:
     return filtro_da_rota(pergunta["origem"], pergunta["destino"], date.fromisoformat(pergunta["emissao"]), modelo)
 
 
+def _cbenef_pergunta(pergunta: dict) -> str | None:
+    codigos = codigos_cbenef_mencionados(pergunta["pergunta"])
+    return codigos[0] if len(codigos) == 1 else None
+
+
 def buscar_contextual_local(perguntas: Sequence[dict], trechos, vetorizador, limite: int = 5) -> list[list[str]]:
     """Linha de base com os mesmos filtros de rota e período da produção, sem corte de score."""
     from .cache import _atende
-    from .recuperador import mesclar_origem
+    from .recuperador import mesclar_origem, mesclar_codigo_literal
     trechos = list(trechos)
     vetores = vetorizador.gerar([texto_para_vetor(t) for t in trechos], "RETRIEVAL_DOCUMENT")
     if len(vetores) != len(trechos):
@@ -153,12 +158,15 @@ def buscar_contextual_local(perguntas: Sequence[dict], trechos, vetorizador, lim
         filtro = _filtro_pergunta(pergunta, vetorizador.modelo)
         elegiveis = (i for i, p in enumerate(payloads) if _atende(p, filtro))
         ordem = sorted(elegiveis, key=lambda i: -cosseno_denso(consulta, vetores[i]))
+        geral = [{"payload": payloads[i]} for i in ordem[:limite]]
         if pergunta["origem"] == "GO":
-            geral = [{"payload": {"codigo": trechos[i].codigo}} for i in ordem[:limite]]
-            escopo = [{"payload": {"codigo": trechos[i].codigo}} for i in ordem if trechos[i].uf_emitente == "GO"][:limite]
-            respostas.append([p["payload"]["codigo"] for p in mesclar_origem(geral, escopo, limite)])
-        else:
-            respostas.append([trechos[i].codigo for i in ordem[:limite]])
+            escopo = [{"payload": payloads[i]} for i in ordem if trechos[i].uf_emitente == "GO"][:limite]
+            geral = mesclar_origem(geral, escopo, limite)
+        if codigo := _cbenef_pergunta(pergunta):
+            literais = [{"payload": payloads[i]} for i in ordem
+                        if codigo in payloads[i].get("codigos_cbenef", [])][:1]
+            geral = mesclar_codigo_literal(geral, literais, codigo, limite)
+        respostas.append([p["payload"]["codigo"] for p in geral])
     return respostas
 
 
@@ -173,7 +181,8 @@ def buscar_contextual_qdrant(perguntas: Sequence[dict], cliente, vetorizador,
                   "limit": limite, "score_threshold": nota_minima(vetorizador.modelo)}
                  for p, v in zip(perguntas, vetores, strict=True)]
     return [[(p.get("payload") or {}).get("codigo", "") for p in pontos]
-            for pontos in buscar_com_reserva_origem(cliente, colecao, consultas, [p["origem"] for p in perguntas])]
+            for pontos in buscar_com_reserva_origem(cliente, colecao, consultas, [p["origem"] for p in perguntas],
+                                                     [_cbenef_pergunta(p) for p in perguntas])]
 
 
 def calibrar(certos: Sequence[float], errados: Sequence[float], recall: float = 0.95) -> dict:

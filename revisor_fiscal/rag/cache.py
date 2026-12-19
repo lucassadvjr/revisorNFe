@@ -29,7 +29,10 @@ def _atende(payload: dict, condicao: dict) -> bool:
     valor = payload.get(condicao.get("key"))
     if "match" in condicao:
         alvo = condicao["match"]
-        return valor in alvo["any"] if "any" in alvo else valor == alvo.get("value")
+        # Qdrant MatchValue/MatchAny sobre array: basta um elemento igual.
+        valores = valor if isinstance(valor, list) else [valor]
+        return (any(v in alvo["any"] for v in valores) if "any" in alvo
+                else any(v == alvo.get("value") for v in valores))
     if "range" in condicao:
         if not isinstance(valor, (int, float)):
             return False

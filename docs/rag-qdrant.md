@@ -209,3 +209,43 @@ da implementação (`docs/rag-perguntas-go-controle.json`): pass@1 37,5% →
 independente, teste de NF-e real ou medição NVIDIA. Falhas: GO-12 (código
 GO811023) e H-01 (início da exigência cBenef). O conjunto original
 ganhou os quatro dispositivos que faltavam, mas perdeu GO-12.
+
+### Referência por cBenef literal e cobertura por item
+
+Os pontos passam a receber `codigos_cbenef` quando o texto legal contém
+uma ou mais ocorrências do padrão UF + seis dígitos. Não extrai códigos
+do contexto editorial nem transforma menção em enquadramento. Por
+exemplo, uma revogação é uma referência pertinente e **não** uma
+autorização de uso do código. Para o cBenef do campo próprio da nota
+(válido no formato), a consulta usa uma busca adicional com o mesmo
+vetor, mesmos filtros de vigência/rota/modelo e MatchValue no array de
+códigos. A melhor ocorrência literal pode aparecer mesmo abaixo do corte
+semântico; essa fonte tem resumo próprio de referência candidata.
+Sem ocorrência, mantém o ranking semântico. No avaliador contextual,
+uma pergunta com exatamente um código usa a mesma busca literal;
+perguntas com múltiplos códigos permanecem semânticas. A reserva SQLite
+imita MatchValue/MatchAny em array (ver https://qdrant.tech/documentation/filtering/).
+Pontos legados sem o campo não oferecem a via literal, mas continuam utilizáveis.
+
+A consulta de NF-e inclui CST/CSOSN e cBenef válidos no formato, sem
+inferir redução, retenção ou legalidade. Não envia valores, identificadores
+do contribuinte ou chave de acesso. Consultas com campos tributários
+diferentes podem deixar de ser deduplicadas; a busca adicional por código
+não gera outro vetor. Pode aumentar a carga de busca, a medir no cluster.
+Na seleção final, o orçamento de 20 fontes continua: escolhe
+prioritariamente a maior cobertura marginal de itens, desempata por
+similaridade e código, e preenche o restante por score. Não garante
+todos os itens quando há mais fontes necessárias que vagas nem exige
+uma fonte de cada assunto por item. Uma fonte literal ainda pode ficar
+fora do orçamento final. Não muda grau de prova nem regras fiscais.
+
+O corpus completo deve ser preparado em uma coleção candidata para
+incluir os novos campos. Como o array de códigos é derivado do texto,
+a sua adição não altera o vetor; somente os 40 contextos editoriais
+novos exigem vetorização diferente se os pontos anteriores existirem.
+Antes da ativação, rodar também:
+```bash
+python -m revisor_fiscal.rag.avaliacao --corpus corpus --perguntas docs/rag-perguntas-go-controle.json --motor nvidia --via qdrant --colecao legislacao_vN --k 5 --minimo 0.90
+```
+A reserva por código não substitui o índice semântico. Não ativar sem
+homologar os três conjuntos (cBenef SP, GO original e GO controle).

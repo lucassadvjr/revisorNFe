@@ -25,6 +25,23 @@ from urllib.parse import urlsplit
 COLECAO_ALIAS = "legislacao"
 LIMITE_TEXTO = 4000
 FIM_ABERTO = 99_999_999
+_UF_CBENEF = "AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO"
+_CBENEF = re.compile(r"(?<![A-Z0-9_])(?:" + _UF_CBENEF + r")[0-9]{6}(?![A-Z0-9_])")
+
+
+def codigos_cbenef_mencionados(texto: str) -> list[str]:
+    """Códigos UF+6 dígitos literalmente mencionados, não benefícios aplicáveis."""
+    return sorted(set(_CBENEF.findall(texto.upper())))
+
+
+def normalizar_cbenef_literal(valor: str | None) -> str | None:
+    """Aceita somente o formato de código, sem extrair de campos livres."""
+    if not isinstance(valor, str):
+        return None
+    codigo = valor.strip().upper()
+    return codigo if _CBENEF.fullmatch(codigo) else None
+
+
 _ARTIGO = re.compile(r"^\s*(?:Artigo|Art\.)\s+(\d+(?:-[A-Z]{1,2}\d{0,3})?)[º°o.]?", re.MULTILINE)
 
 
@@ -46,7 +63,9 @@ class Trecho:
 
     def payload(self, modelo: str) -> dict:
         """Metadados gravados no ponto; datas também como número de dias para filtro por intervalo."""
+        codigos = codigos_cbenef_mencionados(self.texto)
         return {
+            **({"codigos_cbenef": codigos} if codigos else {}),
             "codigo": self.codigo, "dispositivo": self.dispositivo, "url": self.url, "texto": self.texto,
             **({"contexto_busca": self.contexto_busca} if self.contexto_busca else {}),
             "inicio": self.inicio, "fim": self.fim, "uf_destinatario": self.uf_destinatario,
