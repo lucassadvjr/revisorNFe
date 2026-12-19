@@ -197,7 +197,8 @@ def _apontamentos(dados: dict) -> dict[str, tuple[int, str]]:
     return achados
 
 
-_NUMERO_DECIMAL = re.compile(r"\d+(?:\.\d{3})*,\d+|\d+\.\d+")
+# Quantificadores limitados e início de sequência fixo: sem isso a busca é quadrática em sequências longas de dígitos.
+_NUMERO_DECIMAL = re.compile(r"(?<!\d)\d{1,15}(?:\.\d{3})*,\d{1,15}|(?<!\d)\d{1,15}\.\d{1,15}")
 
 
 def _numeros(texto: str) -> set[Decimal]:
@@ -467,12 +468,20 @@ ESTADOS_SEM_CONFORMIDADE = frozenset({"divergente", "diverge", "inconclusivo", "
 _CONCLUSAO_POSITIVA = re.compile(
     r"\b(item|nota)\s+(est[aá]\s+)?(apto|regular|correto|correta)\b|\bsem\s+diverg[eê]ncias?\b|\b(item|nota)\s+aprovad[oa]\b"
     r"|\b(item|nota|tributa[cç][aã]o|enquadramento)\s+(est[aá]\s+)?(regular|adequad[oa]|corret[oa])\b"
-    r"|\bem\s+conformidade\b|\bsem\s+pend[eê]ncias?\b|\bpode\s+escriturar\b")
+    r"|\bem\s+conformidade\b|\bsem\s+pend[eê]ncias?\b|\bpode\s+escriturar\b"
+    r"|\bsem\s+inconsist[eê]ncias?\b|\bn[aã]o\s+h[aá]\s+diverg[eê]ncias?\b|\best[aá]\s+conforme\b|\btudo\s+certo\b"
+    r"|\b(item|nota)\s+ok\b")
 # Citação de dispositivo legal: sem fonte vinculada ao fundamento, o texto não pode afirmar base legal.
 _CITACAO_LEGAL = re.compile(
     r"\bart(?:igo)?s?\.?\s*\d|\bconv[eê]nio\b|\bdecreto\b|\blei\b|\bsolu[cç][aã]o\s+de\s+consulta\b"
     r"|\bportaria\b|\bprotocolo\s+icms\b|\bajuste\s+sinief\b|\bresolu[cç][aã]o\b|\binstru[cç][aã]o\s+normativa\b", re.I)
-_PERCENTUAL = re.compile(r"(\d+(?:[.,]\d+)?)\s*%")
+_PERCENTUAL = re.compile(r"(?<![\d.,])(\d{1,15}(?:[.,]\d{1,15})?)\s*%")
+_SEQUENCIA_LONGA = re.compile(r"\d{19,}")
+# Remissões numeradas (art. 3.1, anexo 1.2, cláusula 2.1) são endereços na norma, não valores.
+_REMISSAO = re.compile(r"\b(?:art(?:igo)?s?\.?|§+|anexo|cl[aá]usula|item|inciso|al[ií]nea)\s*\d{1,6}(?:\.\d{1,6}){0,4}", re.I)
+# Campos de código do item: seus dígitos não autorizam valores nem percentuais citados.
+_CAMPOS_CODIGO = frozenset({"numero", "ncm", "cest", "cfop", "cst", "csosn", "cbenef", "gtin", "cprod", "codigo",
+                            "origem", "c_ean", "c_prod", "ex_tipi", "cclasstrib"})
 
 
 def _positiva(conclusao: str) -> bool:
@@ -489,7 +498,9 @@ def _valores_citados(texto: str) -> set[Decimal]:
     """Decimais (1.234,56 e 1234.56) e percentuais, inclusive inteiros (18%).
 
     CEST (17.046.00) e NCM (1905.90.90) pontuados são códigos, não valores: cenários podem citar candidatos."""
-    texto = _CODIGO_PONTUADO.sub(" ", texto)
+    if _SEQUENCIA_LONGA.search(texto):
+        return {Decimal(-1)}  # sequência de 19 dígitos ou mais não é valor do item: recusa sem varrer o texto
+    texto = _REMISSAO.sub(" ", _CODIGO_PONTUADO.sub(" ", texto))
     valores = _numeros(texto)
     for token in _PERCENTUAL.findall(texto):
         try:
@@ -502,9 +513,12 @@ def _valores_citados(texto: str) -> set[Decimal]:
 def _valores_do_item(dados: dict, numero: int) -> set[Decimal]:
     """Valores que o modelo pode citar: decimais e inteiros do item e de seus apontamentos."""
     item = next(i for i in dados["itens"] if i["numero"] == numero)
-    textos = [json.dumps(item, ensure_ascii=False)] + [t for n, t in _apontamentos(dados).values() if n == numero]
     inteiros = set()
-    for token in re.findall(r"\d+", " ".join(textos)):
+    for chave, valor in item.items():
+        if chave not in _CAMPOS_CODIGO and isinstance(valor, (str, int, float)) and not isinstance(valor, bool):
+            if re.fullmatch(r"-?\d{1,15}(?:[.,]\d{1,15})?", str(valor).strip()):
+                inteiros.add(Decimal(str(valor).strip().replace(",", ".")))
+    for token in re.findall(r"(?<!\d)\d{1,15}(?!\d)", " ".join(t for n, t in _apontamentos(dados).values() if n == numero)):
         inteiros.add(Decimal(token))
     return _numeros_permitidos(dados, numero) | inteiros
 

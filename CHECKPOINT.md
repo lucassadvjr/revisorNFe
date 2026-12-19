@@ -1315,3 +1315,25 @@ Feito (RED/GREEN):
   `semantica.preparar`) seguem sem supressão — mudar a entrada dos embeddings exige aprovação (regra do Qdrant).
 - Limitações: nomes e endereços em texto livre (xProd, infCpl) não são reconhecíveis por regex; GTIN-14 com dígito que
   coincida com o de um CNPJ também é suprimido (≈1%); o Ollama local não passa pela supressão (não sai da máquina).
+
+## Autocrítica do Sprint 1 — revisão independente e correções (19/12/2026)
+- Revisão independente (agente revisor, somente leitura) reproduziu 9 achados; corrigidos 8 e mitigado 1:
+  1. `pesquisa_ia.validar`: `decisao` lista/objeto gerava TypeError fora das capturas do painel → só texto é aceito.
+  2. Âncora forjada: o NCM escrito só no `dispositivo` (texto livre da IA) resolvia a pendência; número que apenas
+     começava como o NCM (processo, lei) ancorava → âncora só no excerto, como prefixo de 4+ dígitos do NCM do item,
+     excerto com 6+ palavras distintas.
+  3. ReDoS no parecer: regex de decimais e percentuais quadráticas (20 mil dígitos = 14,5 s) → quantificadores
+     limitados, início de sequência fixo e recusa imediata de sequência com 19+ dígitos.
+  4. ReDoS no e-mail da anonimização (256 kB = 67 s) → partes do e-mail limitadas e lookbehind ampliado (0,14 s).
+  5. Rótulos apagavam valores, datas e NCM ("conta 1.234,56", "ag. 2026-12-19", "IE 2106.90.10") → padrão próprio
+     por rótulo (IE/IM com 8 a 14 dígitos e sem forma de NCM; agência 3–5 dígitos; c/c ou conta corrente; placa no
+     formato de placa); "conta" sozinha não é rótulo.
+  6. Remissões numeradas ("anexo 1.2", "cláusula 2.1") recusavam o parecer → removidas antes de extrair valores;
+     inteiros de campos de código do item (NCM, cProd, CFOP etc.) não autorizam mais percentuais.
+  7. Aprovação parafraseada (mitigado): incluídas "sem inconsistências", "não há divergências", "está conforme",
+     "tudo certo", "item/nota ok". Limitação: lista de palavras; o ideal é um campo estruturado de status no esquema.
+  8. Vigência "2019-08-01 e depois 2099" passava → só AAAA-MM-DD exato.
+  9. Cópia do alerta com pontuação trocada passava → comparação por palavras normalizadas (contém/está contido).
+     A sobreposição de palavras foi descartada: recusava excertos legítimos de fórmula do MOC.
+- Testes: `tests/test_sprint1_revisao.py` (25; 21 falhavam). Suíte: 3815 passed, 18 skipped. Exemplo: `revisada`.
+  Lote 1: sem conclusão 18,0% → 18,0%.

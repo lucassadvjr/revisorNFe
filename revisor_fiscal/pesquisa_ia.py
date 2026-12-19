@@ -8,7 +8,7 @@ Fonte e limites:
   sozinha: URL devolvida pela própria busca, de domínio .gov.br e com caminho (a página inicial não é dispositivo);
   norma pertinente à regra do alerta (``pesquisa_web.pertinente``); dispositivo (art., §, inciso, anexo, cláusula, item);
   excerto de 40 caracteres ou mais, que não seja cópia do alerta; vigência em data ISO até a emissão da nota; e, fora das
-  perguntas de critério, NCM (4 primeiros dígitos), CEST ou cBenef do próprio item no excerto ou no dispositivo.
+  perguntas de critério, NCM (prefixo de 4 dígitos ou mais do NCM do item), CEST ou cBenef do próprio item no excerto (6 palavras ou mais).
   "divergente" exige ainda citar o id "xml". Sem isso a resposta vira "inconclusivo" com o motivo.
   Só as URLs das citações válidas aparecem como fontes. A IA não decide, por exemplo, o regime do destinatário.
 - Erro registrado pelo motor (severidade "erro") nunca vira "correto" por pesquisa da IA: vira conflito para a pessoa.
@@ -104,7 +104,7 @@ def pesquisavel(alerta: str) -> bool:
 def _ancoras(item: dict) -> dict:
     """Códigos do item que uma citação precisa mencionar para valer para ele."""
     digitos = {c: re.sub(r"\D", "", str(item.get(c) or "")) for c in ("ncm", "cest")}
-    return {"ncm": digitos["ncm"][:4] if len(digitos["ncm"]) >= 4 else "", "cest": digitos["cest"],
+    return {"ncm": digitos["ncm"] if len(digitos["ncm"]) >= 4 else "", "cest": digitos["cest"],
             "cbenef": str(item.get("cbenef") or "").strip().upper()}
 
 
@@ -191,20 +191,40 @@ def _ler(bruto: str) -> list[dict]:
 
 DISPOSITIVO = re.compile(r"\bart(?:igo)?\b\.?|§|\binciso\b|\banexo\b|\bcl[aá]usula\b|\bitem\b|\bal[ií]nea\b", re.I)
 EXCERTO_MINIMO = 40
+PALAVRAS_MINIMAS = 6
 
 
 def _data(texto) -> date | None:
+    """Data ISO AAAA-MM-DD e nada mais (texto depois da data não é vigência)."""
+    texto = str(texto or "").strip()
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", texto):
+        return None
     try:
-        return date.fromisoformat(str(texto or "").strip()[:10])
+        return date.fromisoformat(texto)
     except ValueError:
         return None
 
 
+def _palavras(texto: str) -> list[str]:
+    return re.findall(r"[^\W\d_]{2,}|\d+", texto.casefold())
+
+
+def _copia_do_alerta(excerto: str, alerta: str) -> bool:
+    """O excerto repete o alerta (ou o alerta contém o excerto) ignorando pontuação, caixa e espaços?
+
+    Sobreposição de palavras não serve: a fórmula da norma e o alerta do motor usam os mesmos nomes de campo."""
+    do_excerto, do_alerta = " ".join(_palavras(excerto)), " ".join(_palavras(alerta))
+    sem_item = re.sub(r"^item \d+ ", "", do_alerta)
+    return bool(do_excerto) and (do_excerto in do_alerta or bool(sem_item) and sem_item in do_excerto)
+
+
 def _menciona_item(texto: str, ancoras: dict) -> bool:
-    """O texto cita o NCM (4 primeiros dígitos), o CEST ou o cBenef do item? Pontos de formatação são ignorados."""
-    numeros = {re.sub(r"\D", "", n) for n in re.findall(r"\d[\d.]*\d", texto)}
+    """O texto cita o NCM (posição de 4 dígitos ou mais, como prefixo do NCM do item), o CEST ou o cBenef do item?
+
+    Pontos de formatação são ignorados; um número que só começa como o NCM (processo, lei) não ancora."""
+    numeros = {re.sub(r"\D", "", n) for n in re.findall(r"\d{1,10}(?:\.\d{1,10}){0,4}", texto)}
     ncm, cest, cbenef = ancoras.get("ncm"), ancoras.get("cest"), ancoras.get("cbenef")
-    return bool(ncm and any(len(n) >= 4 and n.startswith(ncm) for n in numeros)
+    return bool(ncm and any(len(n) >= 4 and ncm.startswith(n) for n in numeros)
                 or cest and cest in numeros
                 or cbenef and cbenef in texto.upper())
 
@@ -222,16 +242,17 @@ def _motivo_citacao(citacao, alerta: dict, paginas: set[str]) -> str:
         return "norma citada não trata desta regra"
     if not DISPOSITIVO.search(dispositivo):
         return "citação sem dispositivo (artigo, inciso, anexo, cláusula ou item)"
-    if len(excerto) < EXCERTO_MINIMO:
+    if len(excerto) < EXCERTO_MINIMO or len(set(re.findall(r"[^\W\d_]{2,}", excerto.casefold()))) < PALAVRAS_MINIMAS:
         return "citação sem excerto da norma"
-    if excerto.casefold() in alerta["alerta"].casefold() or alerta["alerta"].casefold() in excerto.casefold():
+    if _copia_do_alerta(excerto, alerta["alerta"]):
         return "excerto copiado do alerta, não da norma"
     emissao, vigencia = _data(alerta.get("emissao")), _data(citacao.get("vigencia"))
     if emissao is None:
         return "sem data de emissão da nota para conferir a vigência"
     if vigencia is None or vigencia > emissao:
         return "vigência da norma não comprovada na data de emissão"
-    if alerta["codigo"] not in PERGUNTAS_CRITERIO and not _menciona_item(f"{dispositivo} {excerto}", alerta.get("ancoras") or {}):
+    # A âncora vale só no excerto: o dispositivo é texto livre da IA e não pode carregar o vínculo com o item.
+    if alerta["codigo"] not in PERGUNTAS_CRITERIO and not _menciona_item(excerto, alerta.get("ancoras") or {}):
         return "citação não menciona o NCM, o CEST ou o cBenef deste item"
     return ""
 
@@ -245,7 +266,8 @@ def validar(lote: list[dict], bruto: str, web: list[dict]) -> list[dict]:
         bruta = por_indice.get(indice, {})
         ids = {e["id"] for e in alerta["evidencias"]} | {"web"}
         citadas = [c for c in bruta.get("evidencias", []) if isinstance(c, str) and c in ids] if isinstance(bruta.get("evidencias"), list) else []
-        decisao = bruta.get("decisao") if bruta.get("decisao") in {"correto", "divergente"} else "inconclusivo"
+        decisao = bruta.get("decisao") if isinstance(bruta.get("decisao"), str) else ""
+        decisao = decisao if decisao in {"correto", "divergente"} else "inconclusivo"
         justificativa = bruta.get("justificativa") if isinstance(bruta.get("justificativa"), str) else ""
         justificativa = justificativa.strip()[:300]
         faltante = str(bruta.get("dado_faltante") or "").strip()[:200]
