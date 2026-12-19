@@ -9,6 +9,7 @@ import re
 from typing import NotRequired, Protocol, TypedDict
 from urllib.parse import urlsplit
 
+from .chave_fiscal import cbenefs_citados, cests_citados
 from .anonimizacao import anonimizar
 from .json_ia import JsonIAInvalido, ler_json_ia
 from .pesquisa_web import INSTRUCOES_PESQUISA, fonte_especifica, url_final
@@ -629,6 +630,19 @@ def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, lis
                 raise ParecerInconsistente(
                     f"Item {f['item']}: o parecer cita valores ausentes dos dados do item: "
                     + ", ".join(str(v) for v in sorted(inventados)) + ".")
+            # A22: CEST/cBenef de outro item do contexto, e não deste, indica fundamento copiado entre itens.
+            texto_codigos = " ".join(t for t in textos_modelo if isinstance(t, str))
+            proprio = itens[f["item"]]
+            alheios = {(c, v) for n, outro in itens.items() if n != f["item"]
+                       for c, v in (("cest", re.sub(r"\D", "", str(outro.get("cest") or ""))),
+                                    ("cbenef", str(outro.get("cbenef") or "").strip().upper())) if v}
+            citados_codigos = ({("cest", c) for c in cests_citados(texto_codigos)}
+                               | {("cbenef", c) for c in cbenefs_citados(texto_codigos)})
+            meus = {("cest", re.sub(r"\D", "", str(proprio.get("cest") or ""))),
+                    ("cbenef", str(proprio.get("cbenef") or "").strip().upper())}
+            if copiados := sorted(v for c, v in (citados_codigos & alheios) - meus):
+                raise ParecerInconsistente(
+                    f"Item {f['item']}: o fundamento cita código de outro item ({', '.join(copiados)}).")
             ids = f.get("apontamentos", [])
             if not isinstance(ids, list) or any(not isinstance(k, str) or k not in achados or achados[k][0] != f["item"] for k in ids):
                 raise ParecerInconsistente("Apontamento incompatível com o item.")

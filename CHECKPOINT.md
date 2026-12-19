@@ -1395,3 +1395,25 @@ Feito (RED/GREEN):
   art. 167-C/Decreto 10.226 no corpus, coletado do texto oficial. O `contexto_busca` de
   `corpus/legislacao-go/in-1518-2022.json` (art. 2º descrito como "data inicial da obrigação") entra no texto do
   vetor; corrigi-lo exige reindexação, por isso ficou como está.
+
+## Auditoria A22 — chave fiscal por item (19/12/2026)
+- Problema (reproduções no scratchpad da sessão): fontes, âncoras e fundamentos eram ligados ao item só pelo NCM.
+  (1) fonte NCM_CEST cadastrada para 17.046.00 contava como "fonte específica" para outro CEST do mesmo NCM, que
+  deixava de gerar pesquisa; (2) o excerto oficial sobre 17.046.00 ancorava a decisão de CEST de um salgadinho
+  17.053.00 (`pesquisa_ia._menciona_item`); (3) o parecer podia repetir no item 2 o fundamento do item 1, com o CEST do
+  item 1; (4) `lotes_parecer.grupos` dividia por posição e misturava perfis; (5) o painel juntava incisos distintos do
+  art. 39 numa única decisão.
+- Norma: o CEST distingue segmentos dentro do mesmo NCM (Conv. ICMS 142/2018, art. 3º e Anexos); cada inciso do
+  art. 39 do Anexo II do RICMS/SP descreve um produto e exige descrição própria.
+- Correção: `revisor_fiscal/chave_fiscal.py` (`chave_fiscal` = SHA-256 de NCM, CEST, cBenef, inciso, CST/CSOSN, CFOP,
+  origem e, com a nota, UFs, indFinal e regime; `cests_citados`, `cbenefs_citados`, `cita_outro_codigo`). Aplicada em
+  `_menciona_item` (texto de outro CEST/cBenef não ancora), `fonte_especifica` (NCM_CEST exige citar o CEST do item),
+  `_ler_parecer` (recusa código que pertence a outro item do contexto e não a este), `grupos` (mesma chave no mesmo
+  grupo) e `web/js/alertas.js` (inciso entra na chave do grupo; o detalhe "inciso X" continua por ocorrência).
+- Testes: `tests/test_chave_fiscal.py` (7). Suíte: 3853 passed, 18 skipped; `tests/ui_parecer.cjs` aprovado.
+  Lote 1: sem conclusão 18,0 → 18,0 (o medidor é determinístico; os caminhos de IA alterados não entram na medição).
+  Efeito esperado: mais perguntas de pesquisa para itens cujo CEST não aparece na fonte local (menos FN) e recusa
+  de pareceres copiados (o parecer cai no modo de reserva/repetição já existente).
+- Limitações: `confirmacoes.py` continua chaveado por GTIN x tema (mudar exige migrar decisões salvas — decisão do
+  responsável); `memoria_parecer`/`fundamentos_vistos` já eram seguros (avaliação do agente). Código citado de um item
+  que não está no mesmo grupo não é detectado. A linha 318 deste arquivo (fonte vinculada por NCM) fica superada.

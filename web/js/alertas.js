@@ -87,12 +87,9 @@ function agruparMensagens(valores, resultado = estadoPainel.resultado, severidad
     const numero = item == null ? undefined : String(item);
     let texto = numero ? valor.replace(/^Item \d+: /, "") : valor;
     let detalhe;
-    // A mesma hipótese do art. 39 muda só o inciso entre itens: uma decisão, um grupo.
-    const inciso = /^(Hipótese SP020390, art\. 39, )inciso ([IVXL]+)/.exec(texto);
-    if (numero && inciso) {
-      detalhe = "inciso " + inciso[2];
-      texto = texto.replace(inciso[0], inciso[1] + "inciso indicado por item");
-    }
+    // A22: cada inciso do art. 39 descreve outro produto; incisos distintos não dividem a mesma decisão.
+    const inciso = /^Hipótese SP020390, art\. 39, inciso ([IVXL]+)/.exec(texto);
+    if (numero && inciso) detalhe = "inciso " + inciso[1];
     const chave = JSON.stringify([Boolean(numero), achado?.codigo, texto]);
     if (!grupos.has(chave)) grupos.set(chave, {texto, ocorrencias: []});
     grupos.get(chave).ocorrencias.push({valor, numero, detalhe, achado});

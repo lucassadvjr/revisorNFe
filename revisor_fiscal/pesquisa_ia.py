@@ -25,6 +25,7 @@ import re
 from datetime import date
 from urllib.parse import urlparse
 
+from .chave_fiscal import cita_outro_codigo
 from .json_ia import ler_json_ia
 from .llm_analyzer import FalhaTemporaria, ParecerIndisponivel
 from .pesquisa_web import pertinente
@@ -221,9 +222,14 @@ def _copia_do_alerta(excerto: str, alerta: str) -> bool:
 def _menciona_item(texto: str, ancoras: dict) -> bool:
     """O texto cita o NCM (posição de 4 dígitos ou mais, como prefixo do NCM do item), o CEST ou o cBenef do item?
 
+    Texto que cita outro CEST ou cBenef, e não o do item, não ancora (auditoria A22).
+
     Pontos de formatação são ignorados; um número que só começa como o NCM (processo, lei) não ancora."""
     numeros = {re.sub(r"\D", "", n) for n in re.findall(r"\d{1,10}(?:\.\d{1,10}){0,4}", texto)}
     ncm, cest, cbenef = ancoras.get("ncm"), ancoras.get("cest"), ancoras.get("cbenef")
+    # A22: o excerto que trata de outro CEST/cBenef do mesmo NCM não vale para este item.
+    if cita_outro_codigo(texto, cest, cbenef):
+        return False
     return bool(ncm and any(len(n) >= 4 and ncm.startswith(n) for n in numeros)
                 or cest and cest in numeros
                 or cbenef and cbenef in texto.upper())

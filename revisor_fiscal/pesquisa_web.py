@@ -18,6 +18,7 @@ from time import monotonic, perf_counter
 from urllib.parse import urljoin, urlsplit
 
 from . import parametros
+from .chave_fiscal import cests_citados
 from .regras import REGRAS
 
 INSTRUCOES_PESQUISA = (Path(__file__).resolve().parent.parent / "PESQUISA_FISCAL.md").read_text(
@@ -51,6 +52,12 @@ def fonte_especifica(fonte: dict, regra: str, item: dict) -> bool:
     ncm, beneficio = fonte.get("ncm"), fonte.get("cbenef")
     if not (ncm or beneficio) or (ncm and ncm != item.get("ncm")) or (beneficio and beneficio != item.get("cbenef")):
         return False
+    # A22: fonte de CEST vinculada só pelo NCM vale para o item com CEST apenas se citar esse CEST.
+    cest = re.sub(r"\D", "", str(item.get("cest") or ""))
+    if regra == "NCM_CEST" and cest:
+        texto = " ".join(str(fonte.get(c) or "") for c in ("codigo", "dispositivo", "resumo"))
+        if cest not in cests_citados(texto) and cest not in re.sub(r"\D", " ", texto).split():
+            return False
     # Cadastros anteriores já permitem reconhecer o vínculo exato pelo cBenef.
     return fonte.get("regra") == regra or (regra == "CBENEF" and bool(beneficio))
 

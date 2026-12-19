@@ -11,6 +11,7 @@ from .llm_analyzer import (
     INSTRUCOES, PARAMETROS_PARECER, AnalisadorContextual, ParecerInconsistente, ParecerIndisponivel,
     _preparar_contexto, gerar_com_origem,
 )
+from .chave_fiscal import chave_fiscal
 from .fundamentos_deterministicos import contexto_interpretativo, gerar_fundamentos
 from .memoria_parecer import MemoriaParecer
 from .tolerancias import premissa_tolerancias, tolerancias_da_revisao
@@ -54,6 +55,10 @@ def grupos(dados: dict, limite: int = 2) -> Iterator[dict]:
         else:
             yield dados
             return
+    # A22: itens de mesma chave fiscal ficam no mesmo grupo (a divisão por posição misturava perfis).
+    chaves = [chave_fiscal(i) for i in itens]
+    primeira = {c: chaves.index(c) for c in chaves}
+    itens = [itens[k] for k in sorted(range(len(itens)), key=lambda k: (primeira[chaves[k]], k))]
     meio = len(itens) // 2
     for parte in (itens[:meio], itens[meio:]):
         numeros = {i["numero"] for i in parte}
