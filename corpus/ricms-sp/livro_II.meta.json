@@ -5,5 +5,13 @@
  "inicio": "2000-12-01",
  "fim": null,
  "uf_destinatario": "SP",
- "regra": null
+ "regra": null,
+ "recortes": {
+  "391": {
+   "inicio": "2026-06-03",
+   "consultado_em": "2026-12-19",
+   "url": "https://legislacao.fazenda.sp.gov.br/Paginas/art391.aspx",
+   "cortar_antes": "(Revogado pelo Decreto Nº 63886"
+  }
+ }
 }
