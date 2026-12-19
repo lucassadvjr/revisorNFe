@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisor Fiscal — maquete da Revisão</title>
+<style>
+/* Maquete do redesenho. Sem recursos externos (CSP do painel: só 'self').
+   Direção: editorial, papel quente e tinta, um acento vermelhão para divergência, números em mono. */
+:root {
+  --papel: #f2efe8; --papel-2: #e9e5db; --cartao: #faf8f3;
+  --tinta: #12110f; --tinta-2: #4a463f; --tinta-3: #8a857b;
+  --fio: #d6d0c3; --fio-forte: #12110f;
+  --acento: #ff4a1c; --acento-fundo: #ffe3d9;
+  --aviso: #b26a00; --aviso-fundo: #f6e7c8;
+  --ok: #2f6b4f; --ok-fundo: #dbe9df;
+  --indicio: #6b6f8a; --indicio-fundo: #e3e3ec;
+  --serif: "Iowan Old Style", "Charter", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --raio: 18px;
+  --ease: cubic-bezier(.2, .7, .1, 1);
+}
+[data-theme="dark"] {
+  --papel: #0f0e0c; --papel-2: #181714; --cartao: #1c1b18;
+  --tinta: #f2efe8; --tinta-2: #bdb7aa; --tinta-3: #7d786e;
+  --fio: #2d2b26; --fio-forte: #f2efe8;
+  --acento: #ff6a42; --acento-fundo: #3a1c12;
+  --aviso: #f0b35a; --aviso-fundo: #33270f;
+  --ok: #8fd1ad; --ok-fundo: #15291f;
+  --indicio: #a9adc9; --indicio-fundo: #22232e;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--papel); }
+body {
+  margin: 0; color: var(--tinta); background: var(--papel);
+  font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased;
+  transition: background .5s var(--ease), color .5s var(--ease);
+}
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: .05;
+  background-image: radial-gradient(var(--tinta) .6px, transparent .6px); background-size: 3px 3px;
+}
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.wrap { width: min(1320px, 100% - 48px); margin-inline: auto; }
+.mono { font-family: var(--mono); font-feature-settings: "tnum" 1, "zero" 1; }
+.rotulo { font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--tinta-3); }
+
+.topo { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(14px) saturate(1.2);
+  background: color-mix(in srgb, var(--papel) 78%, transparent); border-bottom: 1px solid var(--fio); }
+.topo .wrap { display: flex; align-items: center; gap: 32px; height: 68px; }
+.marca { display: flex; align-items: baseline; gap: 10px; text-decoration: none; }
+.marca b { font: 600 22px/1 var(--serif); letter-spacing: -.02em; }
+.marca b i { font-style: italic; font-weight: 400; }
+.marca span { font: 500 10px/1 var(--mono); color: var(--tinta-3); letter-spacing: .12em; }
+.nav { display: flex; gap: 4px; margin-left: 12px; }
+.nav a { position: relative; text-decoration: none; padding: 8px 14px; border-radius: 999px; font-size: 14px; color: var(--tinta-2);
+  transition: color .3s var(--ease), background .3s var(--ease); }
+.nav a sup { font: 500 9px var(--mono); color: var(--tinta-3); margin-right: 4px; vertical-align: 4px; }
+.nav a:hover { color: var(--tinta); background: var(--papel-2); }
+.nav a[aria-current] { color: var(--papel); background: var(--tinta); }
+.nav a[aria-current] sup { color: color-mix(in srgb, var(--papel) 60%, transparent); }
+.status { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.pilula { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--fio);
+  border-radius: 999px; font: 500 11px/1 var(--mono); color: var(--tinta-2); }
+.pilula .ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px var(--ok-fundo); }
+.tema { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--fio); background: transparent; display: grid; place-items: center; }
+.tema:hover { border-color: var(--tinta); }
+
+.hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 56px; padding: 72px 0 56px; align-items: end; }
+.hero h1 { margin: 18px 0 0; font: 400 clamp(52px, 7.4vw, 112px)/.92 var(--serif); letter-spacing: -.045em; }
+.hero h1 em { font-style: italic; color: var(--acento); }
+.hero h1 .linha { display: block; overflow: hidden; }
+.hero h1 .linha > span { display: inline-block; animation: sobe 1.1s var(--ease) both; }
+.hero h1 .linha:nth-child(2) > span { animation-delay: .08s; }
+.hero h1 .linha:nth-child(3) > span { animation-delay: .16s; }
+@keyframes sobe { from { transform: translateY(105%); } to { transform: none; } }
+.hero-sub { display: flex; gap: 40px; margin-top: 36px; color: var(--tinta-2); max-width: 620px; }
+.hero-sub p { margin: 0; font-size: 16px; }
+.cobertura { display: grid; gap: 10px; min-width: 210px; }
+.cobertura div { display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid var(--fio); padding-top: 8px; font-size: 13px; }
+.cobertura b { font-weight: 600; }
+.cobertura span { color: var(--tinta-3); font-family: var(--mono); font-size: 11px; }
+
+.envio { background: var(--cartao); border: 1px solid var(--fio); border-radius: var(--raio); padding: 10px; box-shadow: 0 30px 60px -40px #0004; }
+.solte { position: relative; display: grid; place-items: center; text-align: center; gap: 6px; min-height: 210px; border-radius: 12px;
+  border: 1.5px dashed var(--tinta-3); cursor: pointer; transition: background .4s var(--ease), border-color .4s var(--ease); overflow: hidden; }
+.solte:hover { background: var(--papel-2); border-color: var(--tinta); }
+.solte .seta { width: 54px; height: 54px; border-radius: 50%; background: var(--tinta); color: var(--papel); display: grid; place-items: center; font-size: 22px;
+  transition: transform .5s var(--ease); }
+.solte:hover .seta { transform: translateY(-4px) rotate(-8deg); }
+.solte strong { font: 400 26px/1.1 var(--serif); letter-spacing: -.02em; margin-top: 10px; }
+.solte small { color: var(--tinta-3); font-family: var(--mono); font-size: 11px; }
+.campos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+.campo { border: 1px solid var(--fio); border-radius: 12px; padding: 10px 12px 8px; background: var(--papel); }
+.campo label { display: block; }
+.campo select { all: unset; display: block; width: 100%; margin-top: 6px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.campo .detectado { color: var(--ok); font: 500 10px var(--mono); margin-left: 6px; letter-spacing: .08em; }
+.acoes-envio { display: flex; gap: 6px; margin-top: 10px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; border-radius: 999px; padding: 14px 22px; border: 1px solid var(--fio); background: transparent;
+  font-weight: 500; font-size: 14px; transition: all .35s var(--ease); }
+.btn:hover { border-color: var(--tinta); }
+.btn-tinta { flex: 1; background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+.btn-tinta:hover { background: var(--acento); border-color: var(--acento); color: #fff; }
+.btn-tinta .seta-btn { transition: transform .35s var(--ease); }
+.btn-tinta:hover .seta-btn { transform: translateX(4px); }
+
+.veredito { border-top: 1px solid var(--fio-forte); padding: 40px 0 0; margin-top: 24px; }
+.veredito-topo { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.selo { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; font: 600 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase;
+  background: var(--aviso-fundo); color: var(--aviso); }
+.selo::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulsa 2s infinite; }
+@keyframes pulsa { 50% { opacity: .3; } }
+.doc { font-family: var(--mono); font-size: 12px; color: var(--tinta-2); display: flex; gap: 18px; flex-wrap: wrap; }
+.doc span b { color: var(--tinta); font-weight: 500; }
+.veredito h2 { font: 400 clamp(34px, 4.2vw, 60px)/1.02 var(--serif); letter-spacing: -.035em; margin: 22px 0 0; max-width: 980px; }
+.veredito h2 em { font-style: italic; color: var(--tinta-3); }
+
+.numeros { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 44px; border-top: 1px solid var(--fio); }
+.numero { padding: 22px 24px 26px 0; border-right: 1px solid var(--fio); position: relative; }
+.numero + .numero { padding-left: 24px; }
+.numero:last-child { border-right: 0; }
+.numero b { display: block; font: 300 clamp(56px, 6vw, 92px)/.9 var(--serif); letter-spacing: -.05em; margin-top: 14px; font-feature-settings: "lnum" 1, "tnum" 1; }
+.numero small { display: block; margin-top: 10px; color: var(--tinta-3); font-size: 13px; }
+.numero[data-tom="erro"] b { color: var(--acento); }
+.numero[data-tom="aviso"] b { color: var(--aviso); }
+.numero[data-tom="ok"] b { color: var(--ok); }
+
+.prova { margin-top: 8px; padding: 22px 0 6px; border-top: 1px solid var(--fio); display: grid; grid-template-columns: 220px 1fr; gap: 32px; align-items: center; }
+.barra { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--papel-2); }
+.barra i { display: block; height: 100%; transform-origin: left; animation: cresce 1.4s var(--ease) both; }
+.barra i:nth-child(1) { background: var(--ok); }
+.barra i:nth-child(2) { background: color-mix(in srgb, var(--ok) 45%, var(--papel-2)); animation-delay: .1s; }
+.barra i:nth-child(3) { background: var(--aviso); animation-delay: .2s; }
+@keyframes cresce { from { transform: scaleX(0); } }
+.legenda { display: flex; gap: 22px; margin-top: 10px; font-size: 12px; color: var(--tinta-2); flex-wrap: wrap; }
+.legenda span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 7px; background: var(--c); }
+
+.corpo { display: grid; grid-template-columns: 1fr 380px; gap: 40px; margin-top: 64px; align-items: start; }
+.secao-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--fio-forte); }
+.secao-titulo h3 { margin: 0; font: 400 30px/1 var(--serif); letter-spacing: -.025em; }
+.secao-titulo h3 sup { font: 500 12px var(--mono); color: var(--tinta-3); margin-left: 6px; vertical-align: 14px; }
+.filtros { display: flex; gap: 4px; }
+.filtros button { border: 1px solid var(--fio); background: transparent; border-radius: 999px; padding: 6px 12px; font-size: 12px; }
+.filtros button[aria-pressed="true"] { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+
+.achado { display: grid; grid-template-columns: 52px 1fr auto; gap: 20px; padding: 24px 0; border-bottom: 1px solid var(--fio); transition: background .35s var(--ease); }
+.achado:hover { background: linear-gradient(90deg, transparent, var(--papel-2) 20%, var(--papel-2) 80%, transparent); }
+.achado .idx { font: 500 12px var(--mono); color: var(--tinta-3); padding-top: 4px; }
+.achado h4 { margin: 0; font: 500 17px/1.35 var(--sans); letter-spacing: -.01em; }
+.achado p { margin: 6px 0 0; color: var(--tinta-2); font-size: 14px; max-width: 640px; }
+.tags { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+.tag { font: 500 10.5px/1 var(--mono); letter-spacing: .06em; padding: 6px 8px; border-radius: 6px; background: var(--papel-2); color: var(--tinta-2); }
+.tag.erro { background: var(--acento-fundo); color: var(--acento); }
+.tag.aviso { background: var(--aviso-fundo); color: var(--aviso); }
+.tag.indicio { background: var(--indicio-fundo); color: var(--indicio); }
+.decidir { display: flex; flex-direction: column; gap: 6px; align-self: center; }
+.decidir button { border: 1px solid var(--fio); background: var(--cartao); border-radius: 999px; padding: 8px 14px; font-size: 12.5px; white-space: nowrap; transition: all .3s var(--ease); }
+.decidir button:hover { border-color: var(--ok); color: var(--ok); }
+.decidir button.neg:hover { border-color: var(--acento); color: var(--acento); }
+.achado.erro .idx { color: var(--acento); }
+
+details.indicios { margin-top: 28px; border: 1px dashed var(--fio); border-radius: var(--raio); padding: 4px 20px; }
+details.indicios summary { list-style: none; cursor: pointer; padding: 14px 0; display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--tinta-2); }
+details.indicios summary::-webkit-details-marker { display: none; }
+details.indicios summary::after { content: "+"; font: 300 22px var(--serif); transition: transform .4s var(--ease); }
+details.indicios[open] summary::after { transform: rotate(45deg); }
+details.indicios .achado { grid-template-columns: 52px 1fr; padding: 16px 0; }
+
+.lateral { position: sticky; top: 92px; display: grid; gap: 14px; }
+.painel-escuro { background: var(--tinta); color: var(--papel); border-radius: var(--raio); padding: 26px; position: relative; overflow: hidden; }
+.painel-escuro::after { content: "1.403"; position: absolute; right: -6px; top: -22px; font: italic 400 120px/1 var(--serif); letter-spacing: -.05em; opacity: .07; }
+.painel-escuro .rotulo { color: color-mix(in srgb, var(--papel) 55%, transparent); }
+.painel-escuro h4 { margin: 12px 0 18px; font: 400 26px/1.1 var(--serif); letter-spacing: -.02em; }
+.linha-dado { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid color-mix(in srgb, var(--papel) 14%, transparent); font-size: 13.5px; }
+.linha-dado span { color: color-mix(in srgb, var(--papel) 60%, transparent); }
+.linha-dado b { font-family: var(--mono); font-weight: 500; }
+.painel-escuro .btn { margin-top: 18px; width: 100%; border-color: color-mix(in srgb, var(--papel) 25%, transparent); color: var(--papel); }
+.painel-escuro .btn:hover { background: var(--papel); color: var(--tinta); }
+.cartao { background: var(--cartao); border: 1px solid var(--fio); border-radius: var(--raio); padding: 22px; }
+.cartao h5 { margin: 10px 0 6px; font: 500 15px var(--sans); }
+.cartao p { margin: 0; color: var(--tinta-2); font-size: 13.5px; }
+.sync { display: flex; align-items: center; gap: 10px; margin-top: 14px; font: 500 11px var(--mono); color: var(--tinta-3); }
+.sync i { flex: 1; height: 1px; background: var(--fio); }
+
+.itens { margin-top: 72px; }
+table { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 14px; }
+th { text-align: left; padding: 14px 12px; font: 500 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--tinta-3); border-bottom: 1px solid var(--fio); }
+td { padding: 16px 12px; border-bottom: 1px solid var(--fio); vertical-align: middle; }
+td.num, th.num { text-align: right; font-family: var(--mono); font-feature-settings: "tnum" 1; }
+td .cod { font-family: var(--mono); font-size: 12.5px; color: var(--tinta-2); }
+tbody tr { transition: background .3s var(--ease); }
+tbody tr:hover { background: var(--papel-2); }
+.estado { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.estado::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--ok)); }
+.estado.erro { --c: var(--acento); color: var(--acento); }
+.estado.aviso { --c: var(--aviso); }
+.estado.ok { --c: var(--ok); }
+
+.faixa { margin-top: 96px; border-block: 1px solid var(--fio-forte); overflow: hidden; white-space: nowrap; padding: 18px 0; }
+.faixa div { display: inline-block; animation: corre 40s linear infinite; font: italic 400 28px/1 var(--serif); letter-spacing: -.02em; }
+.faixa div span { margin: 0 28px; }
+.faixa div span.ponto { color: var(--acento); font-style: normal; }
+@keyframes corre { to { transform: translateX(-50%); } }
+.rodape { display: flex; justify-content: space-between; gap: 16px; padding: 22px 0 40px; font: 500 11px var(--mono); color: var(--tinta-3); letter-spacing: .06em; }
+
+@media (max-width: 1080px) {
+  .hero, .corpo { grid-template-columns: 1fr; }
+  .lateral { position: static; }
+  .nav { display: none; }
+}
+@media (max-width: 680px) {
+  .wrap { width: calc(100% - 28px); }
+  .hero { padding-top: 40px; gap: 32px; }
+  .hero-sub { flex-direction: column; gap: 20px; }
+  .campos { grid-template-columns: 1fr; }
+  .numeros { grid-template-columns: 1fr 1fr; }
+  .numero:nth-child(2) { border-right: 0; }
+  .numero:nth-child(3) { padding-left: 0; border-top: 1px solid var(--fio); }
+  .numero:nth-child(4) { border-top: 1px solid var(--fio); }
+  .prova { grid-template-columns: 1fr; gap: 12px; }
+  .achado { grid-template-columns: 1fr; gap: 8px; }
+  .decidir { flex-direction: row; }
+  .acoes-envio { flex-wrap: wrap; }
+  .btn-tinta { flex-basis: 100%; }
+  .acoes-envio .btn:not(.btn-tinta) { flex: 1; }
+  .secao-titulo { flex-wrap: wrap; }
+  .filtros button { white-space: nowrap; }
+  .status .pilula:first-child { display: none; }
+  th:nth-child(3), td:nth-child(3), th:nth-child(4), td:nth-child(4) { display: none; }
+  .rodape { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; border-radius: 6px; }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="wrap">
+    <a class="marca" href="#"><b>Revisor <i>Fiscal</i></b><span>NF-E · 55</span></a>
+    <nav class="nav" aria-label="Navegação principal">
+      <a href="#" aria-current="page"><sup>01</sup>Revisão</a>
+      <a href="#"><sup>02</sup>Histórico</a>
+      <a href="#"><sup>03</sup>Guia de entrada</a>
+      <a href="#"><sup>04</sup>Fila de produtos</a>
+      <a href="#"><sup>05</sup>Configurações</a>
+    </nav>
+    <div class="status">
+      <span class="pilula"><span class="ponto"></span>Rede 26.14.8.2</span>
+      <span class="pilula">Turso · sincronizado</span>
+      <button class="tema" type="button" id="tema" aria-label="Alternar tema claro e escuro">◐</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <span class="rotulo">Revisão de NF-e · destinatária SP</span>
+      <h1>
+        <span class="linha"><span>Cada nota,</span></span>
+        <span class="linha"><span><em>conferida</em></span></span>
+        <span class="linha"><span>item a item.</span></span>
+      </h1>
+      <div class="hero-sub">
+        <p>Importe o XML. O motor confere ICMS, ST, CEST, cBenef e PIS/COFINS, separa o que está provado do que ainda pede decisão e orienta a entrada no Bluesoft.</p>
+        <div class="cobertura">
+          <div><b>São Paulo</b><span>revisão fiscal</span></div>
+          <div><b>Minas Gerais</b><span>conferência</span></div>
+          <div><b>Goiás</b><span>conferência</span></div>
+        </div>
+      </div>
+    </div>
+
+    <form class="envio" aria-label="Documento fiscal" onsubmit="return false">
+      <label class="solte" for="arquivo">
+        <span class="seta" aria-hidden="true">↓</span>
+        <strong>Solte o XML aqui</strong>
+        <small>ou clique para escolher · até 5 MiB · ou cole o conteúdo</small>
+        <input id="arquivo" type="file" accept=".xml" hidden>
+      </label>
+      <div class="campos">
+        <div class="campo"><label class="rotulo" for="em">Emitente <span class="detectado">XML</span></label>
+          <select id="em"><option>Regime normal</option><option>Simples Nacional</option></select></div>
+        <div class="campo"><label class="rotulo" for="de">Destinatário</label>
+          <select id="de"><option>Lucro Real</option><option>Lucro Presumido</option><option>Simples Nacional</option></select></div>
+        <div class="campo"><label class="rotulo" for="fi">Finalidade</label>
+          <select id="fi"><option>Revenda</option><option>Uso e consumo</option><option>Industrialização</option></select></div>
+      </div>
+      <div class="acoes-envio">
+        <button class="btn btn-tinta" type="submit">Revisar NF-e <span class="seta-btn" aria-hidden="true">→</span></button>
+        <button class="btn" type="button">DANFE</button>
+        <button class="btn" type="button">Exemplo</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="veredito" aria-labelledby="titulo-veredito">
+    <div class="veredito-topo">
+      <span class="selo">Pendente</span>
+      <div class="doc">
+        <span>NF-e <b>000.184.223</b></span><span>série <b>1</b></span>
+        <span><b>Distribuidora Aurora de Bebidas Ltda</b></span>
+        <span>PR → SP</span><span>emitida <b>17/12/2026</b></span><span>total <b>R$ 18.430,72</b></span>
+      </div>
+    </div>
+    <h2 id="titulo-veredito">Uma divergência de ST a corrigir. <em>Três pontos aguardam a sua decisão</em> antes da entrada.</h2>
+
+    <div class="numeros">
+      <div class="numero"><span class="rotulo">Itens</span><b>12</b><small>na nota</small></div>
+      <div class="numero" data-tom="erro"><span class="rotulo">Divergências</span><b>01</b><small>apontada pelo motor</small></div>
+      <div class="numero" data-tom="aviso"><span class="rotulo">Pendências</span><b>03</b><small>aguardam decisão</small></div>
+      <div class="numero" data-tom="ok"><span class="rotulo">Conferidos</span><b>08</b><small>sem pendência</small></div>
+    </div>
+    <div class="prova">
+      <span class="rotulo">Grau de prova dos itens</span>
+      <div>
+        <div class="barra" role="img" aria-label="58% comprovados, 25% presumidos, 17% sem conclusão">
+          <i style="width:58%"></i><i style="width:25%"></i><i style="width:17%"></i>
+        </div>
+        <div class="legenda">
+          <span style="--c: var(--ok)">Comprovados · 7</span>
+          <span style="--c: color-mix(in srgb, var(--ok) 45%, var(--papel-2))">Presumidos · 3</span>
+          <span style="--c: var(--aviso)">Sem conclusão · 2</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="corpo">
+    <section aria-labelledby="titulo-pendencias">
+      <div class="secao-titulo">
+        <h3 id="titulo-pendencias">Pendências<sup>04</sup></h3>
+        <div class="filtros" role="group" aria-label="Filtrar">
+          <button type="button" aria-pressed="true">Todas</button>
+          <button type="button" aria-pressed="false">ICMS-ST</button>
+          <button type="button" aria-pressed="false">CEST</button>
+        </div>
+      </div>
+
+      <article class="achado erro">
+        <span class="idx">D·01</span>
+        <div>
+          <h4>ICMS-ST retido diverge do recalculado no item 4</h4>
+          <p>Retido R$ 212,40; recalculado com MVA 70% e alíquota 18%: R$ 198,15. Diferença de R$ 14,25 acima da tolerância.</p>
+          <div class="tags"><span class="tag erro">ST_RETIDO_DIVERGE</span><span class="tag">Item 4</span><span class="tag">RICMS/SP art. 41</span></div>
+        </div>
+        <div class="decidir"><button type="button">Ver memória</button></div>
+      </article>
+
+      <article class="achado">
+        <span class="idx">P·02</span>
+        <div>
+          <h4>CEST 17.087.00 recebido do PR sem ICMS-ST retido</h4>
+          <p>O CEST está excluído do protocolo com o PR: a retenção não cabia ao fornecedor. Se houver ST em SP, o recolhimento cabe à loja na entrada.</p>
+          <div class="tags"><span class="tag aviso">ST_ENTRADA_SEM_RETENCAO</span><span class="tag">Itens 2, 3</span><span class="tag">RICMS/SP art. 426-A</span></div>
+        </div>
+        <div class="decidir"><button type="button">Está correto</button><button type="button" class="neg">Há divergência</button></div>
+      </article>
+
+      <article class="achado">
+        <span class="idx">P·03</span>
+        <div>
+          <h4>CEST obrigatório ausente no item 9</h4>
+          <p>A descrição “Água mineral natural 500 ml” corresponde à linha 03.024.00 do anexo. O CEST é exigido mesmo sem ST.</p>
+          <div class="tags"><span class="tag aviso">CEST_OBRIGATORIO_AUSENTE</span><span class="tag">Item 9</span><span class="tag">Conv. ICMS 142/18</span></div>
+        </div>
+        <div class="decidir"><button type="button">Está correto</button><button type="button" class="neg">Há divergência</button></div>
+      </article>
+
+      <article class="achado">
+        <span class="idx">P·04</span>
+        <div>
+          <h4>Art. 39: confirmar se a loja era optante do Simples na emissão</h4>
+          <p>O benefício depende da condição do destinatário na data da nota. A decisão vale para todos os produtos deste fornecedor.</p>
+          <div class="tags"><span class="tag aviso">ART39_HIPOTESE</span><span class="tag">Itens 6, 7</span><span class="tag">Anexo II art. 39</span></div>
+        </div>
+        <div class="decidir"><button type="button">Está correto</button><button type="button" class="neg">Há divergência</button></div>
+      </article>
+
+      <details class="indicios">
+        <summary><span>Indícios que não bloqueiam a conclusão · 2</span></summary>
+        <article class="achado">
+          <span class="idx">I·01</span>
+          <div>
+            <h4>Pela descrição, o item 11 poderia ser CEST 03.008.00</h4>
+            <div class="tags"><span class="tag indicio">CEST_DESCRICAO_INDICIO</span><span class="tag">Item 11</span></div>
+          </div>
+        </article>
+        <article class="achado">
+          <span class="idx">I·02</span>
+          <div>
+            <h4>CST do IPI 01 é de entrada, mas a nota é de saída do fornecedor</h4>
+            <div class="tags"><span class="tag indicio">IPI_CST_SENTIDO</span><span class="tag">Itens 1–12</span></div>
+          </div>
+        </article>
+      </details>
+    </section>
+
+    <aside class="lateral" aria-label="Entrada no Bluesoft">
+      <div class="painel-escuro">
+        <span class="rotulo">Entrada no Bluesoft</span>
+        <h4>Revenda com ST já retida</h4>
+        <div class="linha-dado"><span>CFOP de entrada</span><b>1.403</b></div>
+        <div class="linha-dado"><span>Crédito de ICMS</span><b>Não</b></div>
+        <div class="linha-dado"><span>ST a recolher na entrada</span><b>2 itens</b></div>
+        <div class="linha-dado"><span>Figura fiscal</span><b>ST-SP-18</b></div>
+        <button class="btn" type="button">Baixar planilha da entrada</button>
+      </div>
+      <div class="cartao">
+        <span class="rotulo">Memória de produto</span>
+        <h5>5 de 12 itens já decididos</h5>
+        <p>Decisões anteriores do contador aplicadas por GTIN. As novas decisões valem para as próximas notas.</p>
+        <div class="sync">Turso<i></i>há 2 min</div>
+      </div>
+      <div class="cartao">
+        <span class="rotulo">Parecer</span>
+        <h5>Gerar parecer com as conferências</h5>
+        <p>Disponível depois que as pendências forem decididas.</p>
+      </div>
+    </aside>
+  </div>
+
+  <section class="itens" aria-labelledby="titulo-itens">
+    <div class="secao-titulo"><h3 id="titulo-itens">Itens<sup>12</sup></h3><span class="rotulo">Valores em R$</span></div>
+    <table>
+      <thead><tr><th>#</th><th>Descrição</th><th>NCM · CEST</th><th>CFOP</th><th class="num">Valor</th><th>Situação</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">01</td><td>Cerveja pilsen lata 350 ml cx 12</td><td><span class="cod">2203.00.00 · 03.021.00</span></td><td class="mono">6403</td><td class="num">2.184,00</td><td><span class="estado ok">Comprovado</span></td></tr>
+        <tr><td class="mono">02</td><td>Refrigerante cola PET 2 L</td><td><span class="cod">2202.10.00 · 17.087.00</span></td><td class="mono">6102</td><td class="num">1.392,60</td><td><span class="estado aviso">Pendente</span></td></tr>
+        <tr><td class="mono">03</td><td>Refrigerante guaraná PET 2 L</td><td><span class="cod">2202.10.00 · 17.087.00</span></td><td class="mono">6102</td><td class="num">1.288,20</td><td><span class="estado aviso">Pendente</span></td></tr>
+        <tr><td class="mono">04</td><td>Energético lata 473 ml</td><td><span class="cod">2202.99.00 · 03.007.00</span></td><td class="mono">6403</td><td class="num">3.016,80</td><td><span class="estado erro">Divergente</span></td></tr>
+        <tr><td class="mono">05</td><td>Suco de uva integral 1 L</td><td><span class="cod">2009.69.00 · —</span></td><td class="mono">6102</td><td class="num">874,50</td><td><span class="estado ok">Comprovado</span></td></tr>
+        <tr><td class="mono">09</td><td>Água mineral natural 500 ml</td><td><span class="cod">2201.10.00 · —</span></td><td class="mono">6102</td><td class="num">612,00</td><td><span class="estado aviso">Pendente</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="faixa" aria-hidden="true"><div>
+    <span>RICMS/SP art. 426-A</span><span class="ponto">✦</span><span>Convênio ICMS 142/2018</span><span class="ponto">✦</span><span>Portaria SRE 19/2026</span><span class="ponto">✦</span><span>LC 214/2025</span><span class="ponto">✦</span><span>MOC 7.0 · Anexo I</span><span class="ponto">✦</span>
+    <span>RICMS/SP art. 426-A</span><span class="ponto">✦</span><span>Convênio ICMS 142/2018</span><span class="ponto">✦</span><span>Portaria SRE 19/2026</span><span class="ponto">✦</span><span>LC 214/2025</span><span class="ponto">✦</span><span>MOC 7.0 · Anexo I</span><span class="ponto">✦</span>
+  </div></div>
+  <footer class="rodape"><span>REVISOR FISCAL · 2026</span><span>O revisor orienta a conferência; não lança a entrada.</span></footer>
+</main>
+
+<script>
+  document.getElementById("tema").addEventListener("click", () => {
+    const raiz = document.documentElement;
+    raiz.dataset.theme = raiz.dataset.theme === "dark" ? "light" : "dark";
+  });
+  document.querySelectorAll(".filtros button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(".filtros button").forEach(o => o.setAttribute("aria-pressed", o === b));
+  }));
+</script>
+</body>
+</html>
