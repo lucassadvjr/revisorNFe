@@ -21,6 +21,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Callable
 from urllib.parse import urlsplit
 
+from .json_ia import JsonIAInvalido, ler_json_ia
 from .pmpf import _embalagem, _volume_ml
 
 SITE_OFICIAL = "legislacao.fazenda.sp.gov.br"
@@ -53,10 +54,9 @@ def _oficial(url: object) -> bool:
 def _json(texto: str) -> dict | None:
     achado = re.search(r"```json\s*(\{.*?\})\s*```", texto, flags=re.S) or re.search(r"(\{.*\})", texto, flags=re.S)
     try:
-        dados = json.loads(achado[1]) if achado else None
-    except ValueError:
+        return ler_json_ia(achado[1]) if achado else None
+    except JsonIAInvalido:
         return None
-    return dados if isinstance(dados, dict) else None
 
 
 def _data(texto: object) -> date | None:
@@ -88,17 +88,24 @@ def _validar(linha: dict | None, fontes: list[str], item: dict, emissao: date) -
     if str(linha.get("embalagem", "")).upper() != _embalagem(item.get("descricao") or ""):
         return "A embalagem da linha não corresponde à do item."
     volume = _volume_ml(item.get("descricao") or "")
-    try:
-        if volume is None or not int(linha["volume_min_ml"]) <= volume <= int(linha["volume_max_ml"]):
-            return "O volume do item fica fora da faixa da linha."
-    except (KeyError, TypeError, ValueError):
-        return "A linha não informa a faixa de volume."
+    minimo, maximo = linha.get("volume_min_ml"), linha.get("volume_max_ml")
+    if type(minimo) is not int or type(maximo) is not int:  # A21: bool, fração e texto não são faixa em ml
+        return "A linha não informa a faixa de volume em mililitros inteiros."
+    if volume is None or not minimo <= volume <= maximo:
+        return "O volume do item fica fora da faixa da linha."
     inicio, fim = _data(linha.get("vigencia_inicio")), _data(linha.get("vigencia_fim"))
     if not inicio or not fim or not inicio <= emissao <= fim:
         return "A vigência da linha não cobre a data de emissão."
     if str(linha.get("unidade", "unidade")) != "unidade" or "PACK" in str(linha.get("descricao", "")).upper():
         return "Só linhas com preço por unidade são aceitas por esta rota."
-    for alteracao in linha.get("alteracoes") or []:
+    alteracoes = linha.get("alteracoes")
+    if alteracoes is not None and not isinstance(alteracoes, list):
+        return "A lista de alterações da linha veio em formato inválido."
+    if not isinstance(linha.get("linha"), (str, int)) or isinstance(linha.get("linha"), bool):
+        return "A linha não informa o número em formato legível."
+    if not isinstance(linha.get("preco"), str) or not re.fullmatch(r"\d{1,6}(?:\.\d{1,4})?", linha["preco"]):
+        return "O preço da linha não está no formato decimal esperado (ex.: 4.50)."
+    for alteracao in alteracoes or []:
         desde = _data(alteracao.get("desde")) if isinstance(alteracao, dict) else None
         if desde and desde <= emissao and _oficial(alteracao.get("url")):
             return (f"A {alteracao.get('ato')} {'revoga' if alteracao.get('efeito') == 'revoga' else 'altera'} "

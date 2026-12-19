@@ -1256,3 +1256,21 @@ Feito (RED/GREEN):
 - Limitações: o excerto não é conferido contra o texto da página (não baixamos a página); a vigência informada pela
   IA não é conferida contra o histórico da norma; o vínculo com o item é por código, não por descrição. Fonte da
   pertinência: `pesquisa_web.NORMAS_POR_URL` (recorte de normas conhecidas).
+
+## Auditoria A21 — leitor estrito do JSON da IA (19/12/2026)
+- Problema reproduzido (fuzz com respostas simuladas): raiz `[1]`/`null`/`{}` gerava TypeError/KeyError no parecer;
+  aninhamento profundo gerava RecursionError, que escapava das capturas dos transportes; `indice` lista ou objeto
+  quebrava a pesquisa da IA e `indice` duplicado deixava a última decisão vencer; `alerta` lista quebrava os cenários;
+  na pauta PMPF, `NaN`, `Infinity`, `1E+999999`, `alteracoes=5` derrubavam a fila, e `volume=false`/`360.9`/
+  `linha={"x":[1]}` passavam; cenários do parecer com objeto ou número viravam texto; U+202E, NUL e ESC passavam.
+- Correção: `revisor_fiscal/json_ia.py` (só biblioteca padrão; nenhuma dependência nova) com `ler_json_ia`: limite de
+  256 kB, recusa de chave repetida, de NaN/Infinity e de número infinito, captura de RecursionError, recusa de
+  caracteres Cc (exceto \n \t \r) e Cf, raiz obrigatoriamente objeto. Usado em `_ler_parecer`, `pesquisa_ia._ler`,
+  `cenarios.ler_cenarios`, `blueajuda._ler_json` e `pmpf_pesquisa._json`. Tipos conferidos: campos dos cenários do
+  parecer só texto; `alerta` dos cenários só texto; `indice` só inteiro e sem repetição; na PMPF, faixa de volume em
+  inteiros, `alteracoes` lista, `linha` texto ou inteiro, `preco` decimal em texto (até 4 casas).
+- Testes: `tests/test_json_ia.py` (52; 40 falhavam antes). Suíte: 3746 passed, 18 skipped. Exemplo: `revisada`.
+- Lote 1 (motor): sem conclusão 18,0% → 18,0% (a mudança só afeta respostas de IA).
+- Limitações/pendente: os esquemas enviados ao modelo não são conferidos campo a campo no leitor (cada módulo confere
+  o que usa); o `json.loads` dos envelopes HTTP dos provedores (llm_analyzer, leitura de até 1 MB) não passou pelo
+  leitor estrito; `fila_ia.processar` continua capturando só `ParecerIndisponivel`.

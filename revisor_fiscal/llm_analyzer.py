@@ -9,6 +9,7 @@ import re
 from typing import NotRequired, Protocol, TypedDict
 from urllib.parse import urlsplit
 
+from .json_ia import JsonIAInvalido, ler_json_ia
 from .pesquisa_web import INSTRUCOES_PESQUISA, fonte_especifica, url_final
 from .regras import REGRAS, classificar
 from .tolerancias import premissa_tolerancias
@@ -440,8 +441,10 @@ def _linhas_cenarios(cenarios: object, numero: int) -> list[str]:
         raise ParecerInconsistente(f"Item {numero}: o parecer trouxe mais de {MAX_CENARIOS_PARECER} cenários.")
     linhas = []
     for indice, cenario in enumerate(cenarios, 1):
-        campos = {c: " ".join(str(cenario.get(c, "")).split()) if isinstance(cenario, dict) else ""
-                  for c in ("premissa", "conclusao", "entrada", "confirmar")}
+        brutos = {c: cenario.get(c) for c in ("premissa", "conclusao", "entrada", "confirmar")} if isinstance(cenario, dict) else {}
+        if any(v is not None and not isinstance(v, str) for v in brutos.values()):
+            raise ParecerInconsistente(f"Item {numero}: cenário com campo que não é texto.")
+        campos = {c: " ".join((brutos.get(c) or "").split()) for c in ("premissa", "conclusao", "entrada", "confirmar")}
         if not campos["premissa"] or not campos["conclusao"]:
             raise ParecerInconsistente(f"Item {numero}: cenário sem premissa ou conclusão.")
         linha = f"Cenário {indice}: Se {campos['premissa'].rstrip('.')}: {campos['conclusao']}"
@@ -476,8 +479,11 @@ def _conclusao_compativel(conclusao: str) -> bool:
 
 def _ler_parecer(resposta_json: str, dados: dict[str, object]) -> tuple[str, list[str]]:
     codigos = {fonte["codigo"] for fonte in dados.get("fontes_legais", [])}
-    parecer = json.loads(resposta_json)
-    texto, citacoes = parecer["parecer"], parecer["fontes_citadas"]
+    try:
+        parecer = ler_json_ia(resposta_json)
+    except JsonIAInvalido as exc:
+        raise ParecerInconsistente(str(exc)) from None
+    texto, citacoes = parecer.get("parecer"), parecer.get("fontes_citadas")
     if not isinstance(texto, str) or not texto.strip() or not isinstance(citacoes, list):
         raise ParecerInconsistente("Formato de parecer inválido.")
     if any(not isinstance(codigo, str) or codigo not in codigos for codigo in citacoes):

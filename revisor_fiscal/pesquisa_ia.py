@@ -25,6 +25,7 @@ import re
 from datetime import date
 from urllib.parse import urlparse
 
+from .json_ia import ler_json_ia
 from .llm_analyzer import FalhaTemporaria, ParecerIndisponivel
 from .pesquisa_web import pertinente
 from .regras import categoria_de, codigo_de, separar_item
@@ -177,14 +178,15 @@ def _busca(analisador):
 
 
 def _ler(bruto: str) -> list[dict]:
-    try:
-        dados = json.loads(bruto)
-    except ValueError:
-        raise ValueError("A IA não devolveu JSON válido.") from None
-    lista = dados.get("decisoes") if isinstance(dados, dict) else None
+    dados = ler_json_ia(bruto)  # JsonIAInvalido é ValueError: o painel já trata
+    lista = dados.get("decisoes")
     if not isinstance(lista, list):
         raise ValueError("A IA devolveu um formato inesperado.")
-    return [d for d in lista if isinstance(d, dict)]
+    decisoes = [d for d in lista if isinstance(d, dict)]
+    indices = [d.get("indice") for d in decisoes if type(d.get("indice")) is int]
+    if len(indices) != len(set(indices)):
+        raise ValueError("A IA devolveu mais de uma decisão para o mesmo alerta.")
+    return decisoes
 
 
 DISPOSITIVO = re.compile(r"\bart(?:igo)?\b\.?|§|\binciso\b|\banexo\b|\bcl[aá]usula\b|\bitem\b|\bal[ií]nea\b", re.I)

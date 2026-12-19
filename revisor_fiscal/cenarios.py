@@ -14,6 +14,7 @@ import json
 import re
 from typing import Callable
 
+from .json_ia import ler_json_ia
 from .llm_analyzer import PARAMETROS_PARECER, ParecerInconsistente, ParecerIndisponivel, _numeros
 
 MAX_CENARIOS = 3
@@ -102,7 +103,7 @@ def formato(contexto: dict) -> dict:
 def ler_cenarios(resposta_json: str, contexto: dict) -> dict[str, dict]:
     """Valida a resposta: alertas conhecidos, 1 a 3 cenários distintos, fundamento entre as opções."""
     try:
-        respostas = json.loads(resposta_json)["respostas"]
+        respostas = ler_json_ia(resposta_json)["respostas"]
     except (ValueError, KeyError, TypeError) as exc:
         raise ParecerInconsistente("A IA não devolveu cenários no formato esperado.") from exc
     if not isinstance(respostas, list):
@@ -111,7 +112,8 @@ def ler_cenarios(resposta_json: str, contexto: dict) -> dict[str, dict]:
     permitidos = _numeros(json.dumps(contexto, ensure_ascii=False))
     resultado: dict[str, dict] = {}
     for resposta in respostas:
-        if not isinstance(resposta, dict) or resposta.get("alerta") not in alertas or resposta["alerta"] in resultado:
+        if (not isinstance(resposta, dict) or not isinstance(resposta.get("alerta"), str)
+                or resposta["alerta"] not in alertas or resposta["alerta"] in resultado):
             raise ParecerInconsistente("A IA respondeu a um alerta desconhecido ou repetido.")
         alerta = alertas[resposta["alerta"]]
         cenarios = resposta.get("cenarios")

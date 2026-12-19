@@ -20,6 +20,8 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+from .json_ia import JsonIAInvalido, ler_json_ia
+
 ARQUIVO = Path(__file__).with_name("blueajuda_conteudo.json")
 LIMITE_PERGUNTA = 500
 # Do mais fraco ao mais forte: o texto gerado herda o grau do passo menos confiável que cita.
@@ -126,12 +128,9 @@ def _material(tema: dict) -> str:
 
 def _ler_json(bruto: str) -> dict:
     try:
-        dados = json.loads(bruto)
-    except ValueError as exc:
-        raise BlueAjudaInvalida("A IA não devolveu JSON válido.") from exc
-    if not isinstance(dados, dict):
-        raise BlueAjudaInvalida("A IA devolveu um formato inesperado.")
-    return dados
+        return ler_json_ia(bruto)
+    except JsonIAInvalido as exc:
+        raise BlueAjudaInvalida(str(exc)) from None
 
 
 def _trechos_validos(tema: dict, trechos: object) -> list[str]:
