@@ -132,7 +132,9 @@ def test_gemini_valida_url_final_e_nao_confia_no_titulo(resultado, monkeypatch) 
     monkeypatch.setattr(llm_analyzer, "url_final", resolver)
     saida = pesquisa_ia.pesquisar(gemini, resultado, [alerta])
     assert saida["usou_busca_web"]
-    assert [d["fontes"] for d in saida["decididas"]] == [[oficial]]
+    assert not saida["decididas"]
+    assert saida["inconclusivas"][0]["alerta"] == alerta
+    assert "lote" in saida["inconclusivas"][0]["dado_faltante"]
 
     monkeypatch.setattr(llm_analyzer, "url_final", lambda url: "https://exemplo.com/documento")
     saida = pesquisa_ia.pesquisar(gemini, resultado, [alerta])
