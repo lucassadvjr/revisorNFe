@@ -1297,3 +1297,21 @@ Feito (RED/GREEN):
   da IA (mais quedas para o parecer mecânico) — medir em uso real.
 - Limitações/pendente: `MemoriaParecer.gerar_com_origem` devolve texto guardado sem revalidar; a regex de aprovação
   não cobre todas as paráfrases; números inteiros sem "%" não são conferidos.
+
+## Auditoria A23 — anonimização do que sai para a nuvem (19/12/2026)
+- Problema reproduzido: a supressão só pegava CNPJ/CPF com máscara, e-mail e chave de 44 dígitos colados. Passavam
+  CNPJ/CPF sem máscara (inclusive o CNPJ da mensagem de integridade da chave), `CNPJ nº`, chave em grupos ou com
+  prefixo `NFe`, IE, telefone, CEP, placa, chave PIX e dados bancários. `tools/anonimizar_xml.py` quebrava com
+  emitente/destinatário CPF ou idEstrangeiro e mantinha infAdProd, infAdFisco, placa, refNFe, nFat, cAut, IM e cNF.
+- Correção: `revisor_fiscal/anonimizacao.py` (pura, só biblioteca padrão) — CNPJ/CPF sem máscara suprimidos só com
+  dígito verificador válido (módulo 11, Receita Federal), preservando GTIN, NCM, CEST, CFOP, cBenef e valores; chave
+  inteira, com prefixo ou agrupada; IE/IM/placa/agência/conta rotuladas; telefone e CEP com hífen; UUID; e-mail.
+  `llm_analyzer._redigir_identificadores` passa a usá-la (todos os transportes de nuvem já chamavam essa função).
+  `tools/anonimizar_xml.py`: aceita CPF e idEstrangeiro, gera CPF fictício válido, remove os campos de texto livre e
+  identificação acima e troca refNFe (com DV), nFat e cNF.
+- Testes: `tests/test_anonimizacao.py` (19; 15 falhavam). Suíte: 3790 passed, 18 skipped. Exemplo: `revisada`.
+  Lote 1 (motor): sem alteração (a mudança só atua no texto enviado à IA).
+- Pendente com autorização: os textos enviados para gerar embeddings (NVIDIA/Gemini; `rag/recuperador.py`,
+  `semantica.preparar`) seguem sem supressão — mudar a entrada dos embeddings exige aprovação (regra do Qdrant).
+- Limitações: nomes e endereços em texto livre (xProd, infCpl) não são reconhecíveis por regex; GTIN-14 com dígito que
+  coincida com o de um CNPJ também é suprimido (≈1%); o Ollama local não passa pela supressão (não sai da máquina).

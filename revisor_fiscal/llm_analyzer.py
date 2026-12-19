@@ -9,6 +9,7 @@ import re
 from typing import NotRequired, Protocol, TypedDict
 from urllib.parse import urlsplit
 
+from .anonimizacao import anonimizar
 from .json_ia import JsonIAInvalido, ler_json_ia
 from .pesquisa_web import INSTRUCOES_PESQUISA, fonte_especifica, url_final
 from .conclusao import ESTADOS_RELEVANTES
@@ -16,17 +17,9 @@ from .regras import REGRAS, bloqueante, classificar
 from .tolerancias import premissa_tolerancias
 
 
-_IDENTIFICADORES_EXTERNOS = re.compile(
-    r"(?<!\w)(?:[A-Z0-9]{2}\.[A-Z0-9]{3}\.[A-Z0-9]{3}/[A-Z0-9]{4}-\d{2}"
-    r"|\d{3}\.\d{3}\.\d{3}-\d{2}|[\w.+%-]+@[\w.-]+\.[A-Z]{2,}"
-    r"|\d{44}|(?:CPF|CNPJ)[ \t]*[:=]?[ \t]*(?:[A-Z0-9]{12}\d{2}|\d{11}))(?!\w)",
-    re.IGNORECASE,
-)
-
-
 def _redigir_identificadores(texto: str) -> str:
-    """Reduz a exposição de identificadores reconhecíveis no texto enviado à nuvem."""
-    return _IDENTIFICADORES_EXTERNOS.sub("[dado suprimido]", texto)
+    """Reduz a exposição de identificadores reconhecíveis no texto enviado à nuvem (regras em ``anonimizacao``)."""
+    return anonimizar(texto)
 
 
 class Analisador(Protocol):
