@@ -11,15 +11,15 @@ Base: main `b315d51` (o checkpoint `revisao/e2f-rag-local`/`8fad6cc` e os relat�
 | A02 | 2 | Vigência legislativa do RAG por dispositivo e redação | Implementado | 6780622 / a4371dd + autocrítica — reindexação com redação por data pendente de autorização |
 | A03 | 1 | Validação de evidências da IA | Implementado | d2f1678 (RED), acc24b6 (GREEN): citação por item validada; 12 testes. Pendente: conferir excerto contra a página. |
 | A04 | 1 | Contradições nos pareceres | Implementado | e4f4b95 (RED), fa81e7b (GREEN): estados, erro/alerta citados, valores, base legal sem fonte, caminho legado; 25 testes. Pendente: revalidar texto da MemoriaParecer. |
-| A05 | 3 | Alíquotas IBS/CBS por data, regime e operação | Pendente |  |
-| A06 | 3 | Reduções IBS/CBS e campos por CST/cClassTrib | Pendente |  |
-| A07 | 3 | Benefícios fiscais não declarados | Pendente |  |
-| A08 | 3 | cClassTrib: existência, vigência e compatibilidade | Pendente |  |
+| A05 | 3 | Alíquotas IBS/CBS por data, regime e operação | Implementado | bfca3c1 / 6d90cbe — CBS 2027+ e IBS 2029+ sem número oficial; Simples 2026 pendente |
+| A06 | 3 | Reduções IBS/CBS e campos por CST/cClassTrib | Implementado | 782b27d / 840d477 — lote +0,1 p.p. (620 sem gIBSCBSMono) |
+| A07 | 3 | Benefícios fiscais não declarados | Implementado | 845003d / 83820cb — indício não bloqueante; termos por inciso do art. 39 pendentes |
+| A08 | 3 | cClassTrib: existência, vigência e compatibilidade | Implementado | 782b27d / 840d477 — indícios de condição de uso não bloqueantes (gravidade a decidir); listas de NCM por classe pendentes |
 | A09 | 4 | CEST e PMPF: coincidência matemática não valida enquadramento | Pendente |  |
 | A10 | 4 | ICMS-ST e Simples Nacional na entrada | Pendente |  |
 | A11 | 4 | Crédito do Simples Nacional | Pendente |  |
 | A12 | 4 | Crédito PIS/COFINS: CST, condições e vigência | Pendente |  |
-| A13 | 3 | Diferimento e devolução nos cálculos IBS/CBS | Pendente |  |
+| A13 | 3 | Diferimento e devolução nos cálculos IBS/CBS | Implementado | bfca3c1 / 6d90cbe — vDevTrib fica inconclusivo até a NT 2025.002 estar no corpus |
 | A14 | 5 | Validações estruturais de PIS, COFINS e IPI | Pendente |  |
 | A15 | 5 | Totais obrigatórios de ICMS ausentes ou inválidos | Pendente |  |
 | A16 | 5 | Quantidade comercial e tributável | Pendente |  |
