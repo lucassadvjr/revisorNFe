@@ -11,10 +11,12 @@ MUN = "<pIBSMun>0.00</pIBSMun><vIBSMun>0.00</vIBSMun>"
 CBS = "<pCBS>0.90</pCBS><vCBS>0.25</vCBS>"
 
 
-def nota_ibscbs(cst="000", classe="000001", uf=UF, mun=MUN, vibs="0.03", cbs=CBS, emissao=None):
+def nota_ibscbs(cst="000", classe="000001", uf=UF, mun=MUN, vibs="0.03", cbs=CBS, emissao=None, interno=None):
     """Nota da fixture com o grupo IBSCBS do primeiro item substituído (vBC 27,41)."""
-    bloco = (f"<IBSCBS><CST>{cst}</CST><cClassTrib>{classe}</cClassTrib><gIBSCBS><vBC>27.41</vBC>"
-             f"<gIBSUF>{uf}</gIBSUF><gIBSMun>{mun}</gIBSMun><vIBS>{vibs}</vIBS><gCBS>{cbs}</gCBS></gIBSCBS></IBSCBS>")
+    grupo = interno if interno is not None else (
+        f"<gIBSCBS><vBC>27.41</vBC><gIBSUF>{uf}</gIBSUF><gIBSMun>{mun}</gIBSMun><vIBS>{vibs}</vIBS>"
+        f"<gCBS>{cbs}</gCBS></gIBSCBS>")
+    bloco = f"<IBSCBS><CST>{cst}</CST><cClassTrib>{classe}</cClassTrib>{grupo}</IBSCBS>"
     ini, fim = BASE.index("<IBSCBS>"), BASE.index("</IBSCBS>") + len("</IBSCBS>")
     texto = BASE[:ini] + bloco + BASE[fim:]
     if emissao:
