@@ -67,3 +67,11 @@ def test_revisao_mostra_o_indicio_sem_bloquear_a_conclusao():
     resultado = revisar(_nota(ARROZ), Regime.NORMAL, Regime.LUCRO_REAL, demonstracao=False, hoje=date(2026, 12, 19))
     indicios = [a for a in resultado.alertas if codigo_de(a) == "BENEF_NAO_DECLARADO_POTENCIAL"]
     assert len(indicios) == 1 and not bloqueante(indicios[0])
+
+
+# --- Autocrítica do Sprint 3: o produto do anexo é o substantivo principal, com plural normalizado ---
+def test_lc214_exige_o_substantivo_principal_e_normaliza_plural():
+    energetico = replace(ARROZ, descricao="FORMULA ENERGETICA ATLETA", ncm="21069090", ibscbs=CLASSE_CHEIA)
+    assert not any("LC 214" in a for a in _alertas(energetico))
+    feijao = replace(ARROZ, descricao="FEIJAO CARIOCA 1KG", ncm="07133399", ibscbs=CLASSE_CHEIA)
+    assert any("LC 214" in a for a in _alertas(feijao))

@@ -43,3 +43,10 @@ def test_devolucao_de_tributo_nao_vira_divergencia_mas_fica_sem_comprovacao():
 def test_devolucao_que_nao_explica_o_valor_continua_divergente():
     item = item_ibscbs(cbs="<pCBS>0.90</pCBS><gDevTrib><vDevTrib>0.05</vDevTrib></gDevTrib><vCBS>0.90</vCBS>")
     assert conferir_ibscbs(item)["estado"] == "divergente"
+
+
+def test_percentual_diferido_fora_de_0_a_100_diverge():
+    item = item_ibscbs(cst="510", classe="510001",
+                       cbs="<pCBS>0.90</pCBS><gDif><pDif>150.0000</pDif><vDif>0.37</vDif></gDif><vCBS>0.00</vCBS>")
+    conferencia = conferir_ibscbs(item)
+    assert conferencia["estado"] == "divergente" and any("pDif" in d for d in conferencia["divergencias"])

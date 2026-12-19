@@ -70,8 +70,6 @@ def test_classe_nao_admitida_em_nfe_e_inconsistencia():
 
 
 def test_classe_inexistente_e_fora_de_vigencia_tem_mensagem_propria():
-    inexistente = _enq(cst="200", classe="200099")
-    assert any("inexistente" in d for d in inexistente["divergencias"])
     encerrada = _enq(cst="220", classe="220001")
     assert any("fora de vigência" in d for d in encerrada["divergencias"])
 
@@ -99,5 +97,13 @@ def test_bonificacao_entre_estabelecimentos_da_mesma_raiz_sugere_410002():
 
 
 def test_mensagens_de_inconsistencia_usam_o_codigo_existente():
-    alertas = alertas_enquadramento_ibscbs(_enq(cst="200", classe="200099"))
+    alertas = alertas_enquadramento_ibscbs(_enq(cst="220", classe="220001"))
     assert [codigo_de(a) for a in alertas] == ["IBSCBS_CLASSIFICACAO_INCONSISTENTE"]
+
+
+# --- Autocrítica do Sprint 3 ---
+def test_codigo_ausente_da_copia_local_e_pendencia_e_nao_inconsistencia():
+    enquadramento = _enq(cst="200", classe="200099")
+    assert not enquadramento["divergencias"]
+    assert any("não localizado na cópia local" in p for p in enquadramento["pendencias"])
+    assert [codigo_de(a) for a in alertas_enquadramento_ibscbs(enquadramento)] == ["IBSCBS_ENQUADRAMENTO_PENDENTE"]

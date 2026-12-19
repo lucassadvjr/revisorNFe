@@ -136,9 +136,9 @@ def test_st_sem_retencao_vai_ao_gemini_com_pergunta_sobre_isencao():
     assert "CST 40 ou 41" in pergunta and {"cst", "cest", "descricao"} <= set(campos)
 
 
-def test_classe_ausente_da_tabela_oficial_completa_e_inexistente():
-    # A08: a tabela local é a oficial completa (173 classes da calculadora RTC); código ausente não é "fora do
-    # recorte" e sim inexistente — não fica como pendência que se confunde com cobertura parcial.
+def test_classe_ausente_da_copia_local_da_tabela_oficial_fica_pendente():
+    # A08 + autocrítica: a cópia local é a tabela oficial completa num commit fixo; código ausente pode ser posterior
+    # à cópia, então vira pendência explícita "não localizado na cópia local", e não "fora do recorte".
     from datetime import date as _date
     from revisor_fiscal.ibscbs import conferir_enquadramento_ibscbs
     from revisor_fiscal.models import Item as _Item
@@ -147,9 +147,8 @@ def test_classe_ausente_da_tabela_oficial_completa_e_inexistente():
               "pAliqEfetIBSMun": "0.0000", "pRedAliqCBS": "60.0000", "pAliqEfetCBS": "0.3600"}
     item = _Item(1, "IOGURTE", "04032000", None, "10", None, None, "6401", ibscbs=campos)
     resultado = conferir_enquadramento_ibscbs(item, _date(2026, 11, 10))
-    assert resultado["estado"] == "divergente"
-    assert any("inexistente na tabela oficial" in e for e in resultado["divergencias"])
-    assert not resultado["pendencias"]
+    assert resultado["estado"] == "inconclusivo" and not resultado["divergencias"]
+    assert any("não localizado na cópia local" in p for p in resultado["pendencias"])
 
 
 def test_alerta_de_st_avisa_cest_que_nao_corresponde_ao_ncm():

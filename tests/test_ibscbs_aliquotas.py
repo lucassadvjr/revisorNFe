@@ -58,3 +58,15 @@ def test_revisao_mostra_o_alerta_de_aliquota():
     nota = nota_ibscbs(cbs="<pCBS>9.00</pCBS><vCBS>2.47</vCBS>")
     resultado = revisar(nota, Regime.NORMAL, Regime.LUCRO_REAL, demonstracao=False, hoje=date(2026, 11, 30))
     assert "IBSCBS_ALIQUOTA_DIVERGE" in _codigos(resultado.alertas)
+
+
+# --- Autocrítica do Sprint 3 ---
+def test_simples_nacional_em_2026_fica_fora_da_conferencia_de_aliquota():
+    item = item_ibscbs(cbs="<pCBS>0.00</pCBS><vCBS>0.00</vCBS>")
+    assert conferir_aliquota_ibscbs(item, D2026, crt="1") == []
+    assert conferir_aliquota_ibscbs(item, D2026, crt="3")
+
+
+def test_texto_do_alerta_acompanha_o_ano():
+    alertas = conferir_aliquota_ibscbs(item_ibscbs(), D2027)
+    assert all("2026" not in a for a in alertas if codigo_de(a) == "IBSCBS_ALIQUOTA_DIVERGE")
