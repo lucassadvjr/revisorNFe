@@ -299,6 +299,20 @@
    "validade_dias": 120,
    "oficial": true,
    "atualizador": "manual"
+  },
+  {
+   "arquivo": "aliquotas-ibscbs.json",
+   "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
+   "consultado_em": "2026-12-18",
+   "versao": null,
+   "vigencia": {
+    "inicio": null,
+    "fim": null
+   },
+   "validade_dias": null,
+   "oficial": false,
+   "atualizador": "manual",
+   "sha256": "5c9da74125fb260db01c5cbe1dd39356cd493d625e63854d80ee47748bff392e"
   }
  ]
 }

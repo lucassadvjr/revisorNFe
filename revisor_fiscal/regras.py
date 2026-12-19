@@ -125,6 +125,10 @@ REGRAS: dict[str, Regra] = {r.id: r for r in (
           "https://www.nfe.fazenda.gov.br/portal/principal.aspx", "NT 2025.002",
           "Só aritmética do leiaute; base, cClassTrib, diferimento e crédito presumido fora. Informativo em 2026.",
           "Validar a composição da base com a LC 214/2025 e com o contador."),
+    Regra("IBSCBS_ALIQUOTA", "Alíquota nominal do IBS e da CBS por data de emissão",
+          "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm", "LC 214/2025, arts. 343, 344, 346 e 347",
+          "Só 2026 (CBS 0,9%, IBS UF 0,1%) e IBS 2027-2028 (0,05% + 0,05%); monofásico e regimes específicos fora.",
+          "Carregar a CBS de 2027 em diante quando a alíquota de referência for fixada e tratar o Simples (art. 348, III, c)."),
     Regra("IBSCBS_ENQUADRAMENTO", "Coerência de classificação e redução declarada no IBS/CBS",
           "https://dfe-portal.svrs.rs.gov.br/Cff/ClassificacaoTributaria",
           "NT 2025.002, UB14-20, UB27-10, UB46-10 e UB65-10. LC 214/2025, art. 125 e Anexo I",
@@ -433,6 +437,8 @@ PADROES: tuple[_Padrao, ...] = (
     _p("IBSCBS_CLASSIFICACAO_INCONSISTENTE", "IBSCBS_ENQUADRAMENTO", r"^IBS/CBS: inconsistência de classificação"),
     _p("IBSCBS_ENQUADRAMENTO_PENDENTE", "IBSCBS_ENQUADRAMENTO", r"^IBS/CBS: enquadramento não concluído"),
     _p("IBSCBS_TOTAL_DIVERGE", "IBSCBS", r"^IBSCBSTot/"),
+    _p("IBSCBS_ALIQUOTA_DIVERGE", "IBSCBS_ALIQUOTA", r"^IBS/CBS: alíquota declarada de "),
+    _p("IBSCBS_ALIQUOTA_SEM_VIGENCIA", "IBSCBS_ALIQUOTA", r"^IBS/CBS: alíquota legal sem vigência carregada"),
     _p("TOTAL_VNF_INCONCLUSIVO", "TOTAIS", r"^ICMSTot/vNF inconclusivo"),
     _p("TOTAL_AUSENTE", "TOTAIS", r"^ICMSTot ausente"),
     _p("TOTAL_VNF_AUSENTE", "TOTAIS", r"^ICMSTot/vNF ausente"),
@@ -494,7 +500,7 @@ def separar_item(mensagem: str) -> tuple[int | None, str]:
 #   para o NCM (Convênio ICMS 142/2018, Anexos II a XXVI). Pendente: decidir com a ficha do produto.
 # - IPI_CST_SENTIDO: o fornecedor usou CST de entrada numa saída. Falha formal do emitente (MOC 7.0, Anexo I,
 #   grupo O); não muda crédito nem custo da destinatária comercial. Pendente: tratar estabelecimento industrial.
-NAO_BLOQUEANTES = frozenset({"CEST_DESCRICAO_INDICIO", "IPI_CST_SENTIDO"})
+NAO_BLOQUEANTES = frozenset({"CEST_DESCRICAO_INDICIO", "IPI_CST_SENTIDO", "IBSCBS_ALIQUOTA_SEM_VIGENCIA"})
 
 
 def bloqueante(mensagem: str) -> bool:

@@ -184,7 +184,7 @@ def conferir_ibscbs(item: Item) -> dict[str, object] | None:
     base = _dec(campos.get("vBC"))
     if base is None:
         return {"estado": "inconclusivo", "motivo": "vBC do IBS/CBS ausente ou inválido."}
-    parcelas, divergentes, faltantes = {}, [], []
+    parcelas, divergentes, faltantes, devolucoes = {}, [], [], []
     for nome, aliquota, valor, sufixo in PARES:
         p, v = _dec(campos.get(aliquota)), _dec(campos.get(valor))
         if p is None or v is None:
@@ -193,12 +193,27 @@ def conferir_ibscbs(item: Item) -> dict[str, object] | None:
             continue
         efetiva = _dec(campos.get(f"pAliqEfet{sufixo}"))  # gRed: redução de alíquota da esfera
         aplicada = efetiva if efetiva is not None else p
-        calculado = (base * aplicada / 100).quantize(CENTAVO, rounding=ROUND_HALF_UP)
+        cheio = base * aplicada / 100
+        calculado = cheio.quantize(CENTAVO, rounding=ROUND_HALF_UP)
         parcelas[nome] = {"aliquota": str(aplicada), "xml": str(v), "calculado": str(calculado)}
         if efetiva is not None:
             parcelas[nome]["aliquota_cheia"] = str(p)
             parcelas[nome]["reducao"] = campos.get(f"pRedAliq{sufixo}", "")
-        if abs(v - calculado) > CENTAVO:
+        # A13: diferimento — vDif = vBC × alíquota × pDif e o valor destacado é o calculado menos o diferido
+        # (LC 214/2025, art. 7º-A; calculadora oficial RTC). Fonte de campo: NT 2025.002, grupo gDif.
+        p_dif, v_dif = _dec(campos.get(f"pDif{sufixo}")), _dec(campos.get(f"vDif{sufixo}"))
+        if p_dif is not None and v_dif is not None:
+            esperado_dif = (cheio * p_dif / 100).quantize(CENTAVO, rounding=ROUND_HALF_UP)
+            if abs(v_dif - esperado_dif) > CENTAVO:
+                divergentes.append(f"{nome} vDif R$ {v_dif} × calculado R$ {esperado_dif} ({p_dif}% diferido)")
+            calculado -= v_dif
+            parcelas[nome].update(calculado=str(calculado), diferido=str(v_dif), percentual_diferido=str(p_dif))
+        # gDevTrib: a NT não está no corpus; aceita o valor com ou sem a devolução e deixa sem comprovação.
+        v_dev = _dec(campos.get(f"vDevTrib{sufixo}"))
+        if v_dev is not None and min(abs(v - calculado), abs(v - (calculado - v_dev))) <= CENTAVO:
+            devolucoes.append(nome)
+            parcelas[nome]["devolucao"] = str(v_dev)
+        elif abs(v - calculado) > CENTAVO:
             divergentes.append(f"{nome} XML R$ {v} × calculado R$ {calculado}")
     uf, municipio, total = (_dec(campos.get(c)) for c in ("vIBSUF", "vIBSMun", "vIBS"))
     if total is not None and uf is not None and abs(total - uf - (municipio or 0)) > CENTAVO:
@@ -209,6 +224,10 @@ def conferir_ibscbs(item: Item) -> dict[str, object] | None:
         return {"estado": "inconclusivo", "base": str(base), "parcelas": parcelas, "faltantes": faltantes,
                 "motivo": f"Esferas conferidas: {', '.join(parcelas)}. Faltam {', '.join(faltantes)}; "
                           "o grupo não fica comprovado por uma esfera só.", "fonte": FONTE}
+    if devolucoes and not divergentes:
+        return {"estado": "inconclusivo", "base": str(base), "parcelas": parcelas, "divergencias": [],
+                "motivo": f"Devolução de tributo (vDevTrib) em {', '.join(devolucoes)}: a regra de cálculo da "
+                          "NT 2025.002 não está no corpus local; valor não comprovado.", "fonte": FONTE_NT}
     return {"estado": "divergente" if divergentes else "verificado", "base": str(base),
             "parcelas": parcelas, "divergencias": divergentes, "fonte": FONTE}
 
@@ -276,7 +295,8 @@ def conferir_enquadramento_ibscbs(item: Item, emissao: date | None) -> dict[str,
         # Classe da tabela oficial: além do percentual, confere alíquota efetiva = alíquota × (1 − redução).
         for nome, aliquota, _, sufixo in PARES:
             base, efetiva, reducao = _dec(campos.get(aliquota)), _dec(campos.get(f"pAliqEfet{sufixo}")), esperados.get(sufixo)
-            if None not in (base, efetiva, reducao) and f"pRedAliq{sufixo}" in campos and \
+            # A05: sem pRedAliq a redução declarada é zero; a efetiva ainda precisa bater com a da tabela oficial.
+            if None not in (base, efetiva, reducao) and \
                     abs(base * (100 - reducao) / 100 - efetiva) > Decimal("0.0001"):
                 evidencias.append(f"{nome}: alíquota efetiva {efetiva}% difere de {base}% × (1 − {reducao}%).")
     if campos and not esperados and not sem_tributo:
@@ -340,3 +360,44 @@ def conferir_totais_ibscbs(nota: Nota) -> list[str]:
             alertas.append(f"IBSCBSTot/{total} R$ {declarado:.2f} difere da soma dos itens R$ {soma:.2f}. "
                            "Valores informativos em 2026; confira com o fornecedor.")
     return alertas
+
+
+# --- A05: alíquota nominal por data (LC 214/2025, arts. 343, 344, 346 e 347) ---
+TABELA_ALIQUOTAS = Path(__file__).resolve().parents[1] / "aliquotas-ibscbs.json"
+_CAMPOS_ALIQUOTA = (("CBS", "pCBS"), ("IBS UF", "pIBSUF"), ("IBS município", "pIBSMun"))
+
+
+@lru_cache(maxsize=1)
+def _aliquotas_legais() -> tuple[dict, ...]:
+    return tuple(json.loads(TABELA_ALIQUOTAS.read_text(encoding="utf-8"))["aliquotas"])
+
+
+def conferir_aliquota_ibscbs(item: Item, emissao: date | None, tabela: tuple[dict, ...] | None = None) -> list[str]:
+    """Compara a alíquota declarada (pCBS, pIBSUF, pIBSMun) com a nominal da LC 214/2025 na emissão.
+
+    A nominal vem antes de redução e diferimento; monofásico (CST 620) e regimes específicos ficam fora.
+    Sem alíquota legal publicada para a data (CBS de 2027 em diante, art. 347), devolve aviso não bloqueante.
+    Pendente: Simples Nacional em 2026 (art. 348, III, c) e alíquotas de referência ainda não fixadas.
+    """
+    campos = item.ibscbs
+    if not campos or emissao is None or str(campos.get("CST", "")).startswith("62"):
+        return []
+    linhas = tabela if tabela is not None else _aliquotas_legais()
+    mensagens = []
+    for nome, campo in _CAMPOS_ALIQUOTA:
+        declarada = _dec(campos.get(campo))
+        if declarada is None:
+            continue
+        linha = next((l for l in linhas if l["campo"] == campo
+                      and date.fromisoformat(l["inicio"]) <= emissao <= date.fromisoformat(l["fim"])), None)
+        if linha is None or linha.get("aliquota") is None:
+            dispositivo = f" ({linha['dispositivo']})" if linha else ""
+            mensagens.append(f"IBS/CBS: alíquota legal sem vigência carregada para {nome} em {emissao:%d/%m/%Y}"
+                             f"{dispositivo}; alíquota declarada {declarada}% não conferida.")
+            continue
+        nominal = Decimal(linha["aliquota"])
+        if declarada != nominal:
+            mensagens.append(f"IBS/CBS: alíquota declarada de {nome} {declarada}% difere da nominal {nominal:.2f}% "
+                             f"em {emissao:%d/%m/%Y} ({linha['dispositivo']}). Valores informativos em 2026; "
+                             "confira com o fornecedor.")
+    return mensagens

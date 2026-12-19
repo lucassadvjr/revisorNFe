@@ -1438,3 +1438,24 @@ Feito (RED/GREEN):
   reindexação por redação, pendente de autorização); `_CEST_PONTUADO` pode casar número de lei "10.833.03" (só pesa
   se o item declarar outro CEST); agrupamento por inciso no painel aumenta o número de decisões (intencional).
 - Suíte: 3862 passed, 18 skipped. README: "revisada". Lote 1: sem conclusão 18,0 → 18,0.
+
+## Auditoria A05 e A13 — alíquota IBS/CBS por data; diferimento e devolução no cálculo (19/12/2026)
+- Problema: (A05) nenhuma conferência da alíquota declarada contra a legal — pCBS 9% ou pIBSMun 0,05% em 2026 saíam
+  "verificado" quando o valor batia com a alíquota errada; alíquota efetiva sem pRedAliq não era conferida contra a
+  redução da tabela. (A13) gDif e gDevTrib não eram lidos: CST 510 com 100% diferido saía "divergente" (FP), vDif
+  incoerente com pDif passava (FN) e vDevTrib abatido virava divergência (FP).
+- Norma (texto local em `corpus/legislacao-complementar/lc-214-2025.json`): art. 346 (CBS 0,9% em 2026), art. 343
+  (IBS estadual 0,1% em 2026, sem municipal), art. 344 (IBS 0,05% + 0,05% em 2027-2028), art. 347 (CBS 2027-2028 =
+  referência − 0,1 p.p., sem número publicado), art. 7º-A (diferimento). Fórmula do diferimento conforme a
+  calculadora oficial RTC (vDif = vBC × alíquota × pDif; devido = calculado − vDif). A NT 2025.002 não está no corpus.
+- Correção: parser lê pDif/vDif/vDevTrib por esfera; `conferir_ibscbs` confere vDif e desconta o diferido;
+  com vDevTrib aceita o valor com ou sem o abatimento como **inconclusivo** (regra da NT não confirmada);
+  `aliquotas-ibscbs.json` (registrado no manifesto A28) + `conferir_aliquota_ibscbs` (alerta
+  `IBSCBS_ALIQUOTA_DIVERGE`; sem alíquota legal publicada, `IBSCBS_ALIQUOTA_SEM_VIGENCIA` não bloqueante);
+  monofásico (CST 620) fora; efetiva × (1 − redução da tabela) conferida mesmo sem pRedAliq.
+- Testes: `tests/test_ibscbs_diferimento.py` (6), `tests/test_ibscbs_aliquotas.py` (7), montador fictício
+  `tests/ibscbs_xml.py`. Suíte: 3875 passed, 18 skipped. Lote 1: 5.379 itens com IBSCBS, todos de 2026 com
+  0,9/0,1/0; nenhum gDif/gDevTrib; sem conclusão 18,0 → 18,0.
+- Pendente com autorização: CBS de 2027 em diante e IBS de 2029 em diante (sem número oficial); vDevTrib como
+  abatimento (exige a NT no corpus); Simples Nacional em 2026 (art. 348, III, c); somas de vDif/vDevTrib contra
+  IBSCBSTot; exigir gDif no CST 510 (indicadores da tabela cClassTrib — ver A06).

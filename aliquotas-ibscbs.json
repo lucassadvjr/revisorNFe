@@ -1,0 +1,15 @@
+{
+ "ato": "LC 214/2025, arts. 343, 344, 346 e 347 (texto do corpus/legislacao-complementar/lc-214-2025.json)",
+ "fonte": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
+ "consultado_em": "2026-12-18",
+ "_nota": "Alíquota nominal por esfera (pIBSUF, pIBSMun, pCBS), antes de redução (gRed) e diferimento (gDif). Regimes específicos e monofásico (CST 620) ficam fora.",
+ "_pendente": "CBS de 2027 em diante depende da alíquota de referência (art. 347 c/c art. 14) e IBS de 2029 em diante dos arts. 361 a 365: não há número oficial publicado; Simples Nacional em 2026 (art. 348, III, c) não tratado.",
+ "aliquotas": [
+  {"campo": "pCBS", "inicio": "2026-01-01", "fim": "2026-12-31", "aliquota": "0.90", "dispositivo": "LC 214/2025, art. 346"},
+  {"campo": "pIBSUF", "inicio": "2026-01-01", "fim": "2026-12-31", "aliquota": "0.10", "dispositivo": "LC 214/2025, art. 343"},
+  {"campo": "pIBSMun", "inicio": "2026-01-01", "fim": "2026-12-31", "aliquota": "0.00", "dispositivo": "LC 214/2025, art. 343 (só alíquota estadual)"},
+  {"campo": "pCBS", "inicio": "2027-01-01", "fim": "2028-12-31", "aliquota": null, "dispositivo": "LC 214/2025, art. 347 (alíquota de referência − 0,1 p.p.)"},
+  {"campo": "pIBSUF", "inicio": "2027-01-01", "fim": "2028-12-31", "aliquota": "0.05", "dispositivo": "LC 214/2025, art. 344"},
+  {"campo": "pIBSMun", "inicio": "2027-01-01", "fim": "2028-12-31", "aliquota": "0.05", "dispositivo": "LC 214/2025, art. 344"}
+ ]
+}

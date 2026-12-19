@@ -245,6 +245,10 @@ def _ibscbs(det: ET.Element) -> dict[str, str]:
         for campo in ("pRedAliq", "pAliqEfet"):
             if (valor := grupo.findtext(f".//{esfera}/gRed/{campo}")) and valor.strip():
                 campos[f"{campo}{sufixo}"] = _valor_limitado(valor, 64, det, "IBSCBS", f"{esfera}/gRed/{campo}")
+        # A13: diferimento (gDif) e devolução de tributo (gDevTrib) da esfera (NT 2025.002, grupo UB).
+        for subgrupo, campo in (("gDif", "pDif"), ("gDif", "vDif"), ("gDevTrib", "vDevTrib")):
+            if (valor := grupo.findtext(f".//{esfera}/{subgrupo}/{campo}")) and valor.strip():
+                campos[f"{campo}{sufixo}"] = _valor_limitado(valor, 64, det, "IBSCBS", f"{esfera}/{subgrupo}/{campo}")
     return campos
 
 

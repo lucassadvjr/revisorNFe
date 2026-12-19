@@ -7,7 +7,7 @@ from .credito_simples import alertas_credito_simples, conferir_credito_simples
 from .cobranca import conferir_cobranca
 from .desoneracao import alertas_desoneracao, conferir_desoneracao
 from .st_retido import alertas_st_retido, conferir_st_retido
-from .ibscbs import (alertas_enquadramento_ibscbs, conferir_enquadramento_ibscbs, conferir_ibscbs,
+from .ibscbs import (alertas_enquadramento_ibscbs, conferir_aliquota_ibscbs, conferir_enquadramento_ibscbs, conferir_ibscbs,
                      conferir_totais_ibscbs)
 from .icms_pescado import alertas_icms_pescado, conferir_icms_pescado
 from .referencias_declaradas import referencias_declaradas
@@ -701,6 +701,7 @@ def _conferir_tributos_do_item(nota: Nota, item: Item, t: _Trabalho) -> None:
         t.dados["enquadramento_ibscbs"] = enquadramento
         t.dados["cobertura"]["IBS/CBS (classificação e redução)"] = enquadramento["estado"]
         t.alertas.extend(alertas_enquadramento_ibscbs(enquadramento))
+    t.alertas.extend(conferir_aliquota_ibscbs(item, nota.emissao))
 
 
 def _conferir_st_e_valores(nota: Nota, item: Item, t: _Trabalho, contexto: Contexto) -> None:
