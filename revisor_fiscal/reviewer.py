@@ -35,6 +35,7 @@ from .cest import CatalogoCEST
 from .llm_analyzer import Analisador, AnalisadorSimulado
 from .cadastro import Contexto
 from .st_exclusoes import conferir_exclusao_st, exclusao_vigente
+from .beneficio_nao_declarado import alertas_beneficio_nao_declarado
 from .cesta import MAPA_ART39, conferir_cesta, conferir_art39, carga_xml, prova_art3, prova_art39
 from .prova import coletar as coletar_provas, resumo_provas
 from .aliquotas_sp import conferir_aliquota_interna
@@ -285,6 +286,10 @@ def revisar(
             if destino_sp:
                 _triagem_beneficios(nota, item, t, regime_destinatario, contexto, resultado,
                                     avaliar_art39=not (pescado and pescado["alternativas"]))
+                # A07: benefício que o fornecedor não aplicou (indício não bloqueante; sem repetir o art. 39 já triado).
+                t.alertas.extend(alertas_beneficio_nao_declarado(
+                    nota, item, excluir_art39=any(codigo_de(a).startswith("ART39") for a in t.alertas)
+                    or "premissa_art39" in t.dados, excluir_icms=bool(pescado and pescado["alternativas"])))
             if pescado:
                 t.alertas.extend(alertas_icms_pescado(pescado))
             _consultar_cest(item, t, catalogo_cest, nota.emissao, semantica)

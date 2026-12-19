@@ -125,6 +125,11 @@ REGRAS: dict[str, Regra] = {r.id: r for r in (
           "https://www.nfe.fazenda.gov.br/portal/principal.aspx", "NT 2025.002",
           "Só aritmética do leiaute; base, cClassTrib, diferimento e crédito presumido fora. Informativo em 2026.",
           "Validar a composição da base com a LC 214/2025 e com o contador."),
+    Regra("BENEF_NAO_DECLARADO", "Benefício potencialmente aplicável que o fornecedor não declarou",
+          "https://legislacao.fazenda.sp.gov.br/Paginas/an2art003.aspx",
+          "RICMS/SP, Anexo II, arts. 3º e 39; LC 214/2025, art. 125 e Anexo I",
+          "Indício não bloqueante: venda interna SP, regime normal, sem cBenef; art. 39 só pelo capítulo do NCM.",
+          "Validar com o contador os termos de descrição por inciso, o Anexo I (arts. 36 e 168) e a gravidade."),
     Regra("IBSCBS_ALIQUOTA", "Alíquota nominal do IBS e da CBS por data de emissão",
           "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm", "LC 214/2025, arts. 343, 344, 346 e 347",
           "Só 2026 (CBS 0,9%, IBS UF 0,1%) e IBS 2027-2028 (0,05% + 0,05%); monofásico e regimes específicos fora.",
@@ -437,6 +442,7 @@ PADROES: tuple[_Padrao, ...] = (
     _p("IBSCBS_CLASSIFICACAO_INCONSISTENTE", "IBSCBS_ENQUADRAMENTO", r"^IBS/CBS: inconsistência de classificação"),
     _p("IBSCBS_ENQUADRAMENTO_PENDENTE", "IBSCBS_ENQUADRAMENTO", r"^IBS/CBS: enquadramento não concluído"),
     _p("IBSCBS_TOTAL_DIVERGE", "IBSCBS", r"^IBSCBSTot/"),
+    _p("BENEF_NAO_DECLARADO_POTENCIAL", "BENEF_NAO_DECLARADO", r"^Benefício potencialmente aplicável não declarado"),
     _p("IBSCBS_CONDICAO_USO_INDICIO", "IBSCBS_ENQUADRAMENTO", r"^IBS/CBS: indício de cClassTrib incompatível"),
     _p("IBSCBS_ALIQUOTA_DIVERGE", "IBSCBS_ALIQUOTA", r"^IBS/CBS: alíquota declarada de "),
     _p("IBSCBS_ALIQUOTA_SEM_VIGENCIA", "IBSCBS_ALIQUOTA", r"^IBS/CBS: alíquota legal sem vigência carregada"),
@@ -502,7 +508,7 @@ def separar_item(mensagem: str) -> tuple[int | None, str]:
 # - IPI_CST_SENTIDO: o fornecedor usou CST de entrada numa saída. Falha formal do emitente (MOC 7.0, Anexo I,
 #   grupo O); não muda crédito nem custo da destinatária comercial. Pendente: tratar estabelecimento industrial.
 NAO_BLOQUEANTES = frozenset({"CEST_DESCRICAO_INDICIO", "IPI_CST_SENTIDO", "IBSCBS_ALIQUOTA_SEM_VIGENCIA",
-                             "IBSCBS_CONDICAO_USO_INDICIO"})
+                             "IBSCBS_CONDICAO_USO_INDICIO", "BENEF_NAO_DECLARADO_POTENCIAL"})
 
 
 def bloqueante(mensagem: str) -> bool:

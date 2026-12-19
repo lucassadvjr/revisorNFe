@@ -1486,3 +1486,24 @@ Feito (RED/GREEN):
   listas oficiais de NCM por classe (NCM_APLICAVEL da calculadora) para 200004/05/07/08/11/30/31/33/38/39/43/44 —
   importação de dado novo; 410014 com emitente CRT 3 (art. 164); estado "sem cobertura" para classes sem regra de
   mérito (marcar todas as 410xxx somaria ~+37,6 p.p. — não aplicado; o `alcance` registra a limitação).
+
+## Auditoria A07 — benefício potencialmente aplicável e não declarado (19/12/2026)
+- Problema: o motor só conferia benefício declarado (cBenef SP020030/SP020390, cClassTrib de benefício). Item SP→SP
+  em venda, CST 00 a 18%, sem cBenef, de produto da cesta (art. 3º) ou do art. 39, ou com cClassTrib 000001 para
+  produto do Anexo I da LC 214, não gerava nenhum apontamento (FN); o art. 39 só era avaliado com atividade
+  atacadista declarada.
+- Norma: RICMS/SP, Anexo II, art. 3º (carga de 7%, `corpus/ricms-sp/anexo_II.txt`) e art. 39 (12%, saída de
+  fabricante ou atacadista); LC 214/2025, art. 125 e Anexo I (alíquota zero) — texto local.
+- Correção: `revisor_fiscal/beneficio_nao_declarado.py` (`alertas_beneficio_nao_declarado`, pura). Condições: SP→SP,
+  CFOP 5 de venda (transferência e devolução fora), regime normal (Simples fora), sem cBenef, carga acima da legal,
+  vigência carregada (`cesta_art3`/`art39`). Art. 3º por NCM + descrição (`cesta.inciso_art3`); XXVI fora com
+  indFinal=1. Art. 39 pelo capítulo, com o texto "depende de o emitente ser fabricante ou atacadista e da descrição
+  exigida pelo inciso, não conferida", sem repetir a triagem do perfil atacadista. LC 214: NCM do Anexo I sem
+  condição pendente **e** o produto nomeado na descrição (biscoito de polvilho não vira pão francês). Sempre indício
+  não bloqueante `BENEF_NAO_DECLARADO_POTENCIAL` ("confirmar condições"), nunca erro nem conformidade.
+- Testes: `tests/test_beneficio_nao_declarado.py` (6). Suíte: 3893 passed, 18 skipped. README: "revisada".
+- Lote 1: 7 indícios (4 art. 3º, 3 art. 39); sem conclusão 18,1 → 18,1 (não bloqueante).
+- Limitações e pendências com autorização: termos de descrição por inciso do art. 39 (hoje só capítulo); arroz ao
+  consumidor final (Anexo I, art. 168) e hortifrutigranjeiros isentos (Anexo I, art. 36) sem tabela estruturada;
+  crédito/glosa da destinatária quando o fornecedor tributa a mais (decide se é oportunidade ou risco); gravidade;
+  `ART39_PRESUMIDO_SEM_CBENEF` (perfil atacadista) continua bloqueante e só pelo NCM — mudar altera o comportamento atual.

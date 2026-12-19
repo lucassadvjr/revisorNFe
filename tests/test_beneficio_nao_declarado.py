@@ -45,9 +45,9 @@ def test_laticinio_aponta_art39_com_a_condicao_do_emitente():
 
 def test_lc214_anexo_i_so_com_o_produto_na_descricao():
     alertas = _alertas(replace(ARROZ, ibscbs=CLASSE_CHEIA))
-    assert any("Anexo I" in a and "item 1" in a and "200003" in a for a in alertas)
+    assert any("LC 214" in a and "item 1" in a and "200003" in a for a in alertas)
     polvilho = replace(ARROZ, descricao="BISC POLVILHO 100G", ncm="19059090", ibscbs=CLASSE_CHEIA)
-    assert not any("Anexo I" in a for a in _alertas(polvilho))
+    assert not any("LC 214" in a for a in _alertas(polvilho))
 
 
 def test_exclusoes_transferencia_cbenef_simples_carga_reduzida_e_consumidor_final():
