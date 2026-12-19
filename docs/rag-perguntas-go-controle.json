@@ -1,0 +1,130 @@
+[
+  {
+    "id": "H-01",
+    "pergunta": "Em que data começou a valer a obrigação de informar o código fiscal de benefício na nota goiana?",
+    "esperado": "GO-IN-1518-2022-art2",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "H-02",
+    "pergunta": "Contribuinte do Simples está excepcionado da exigência prevista na IN 1518?",
+    "esperado": "GO-IN-1518-2022-art1",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "H-03",
+    "pergunta": "Onde consta a retirada de GO890002 da tabela de benefícios?",
+    "esperado": "GO-IN-1566-2023-art3",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "H-04",
+    "pergunta": "Qual dispositivo traz a outra lista de códigos revogados, incluindo GO822010?",
+    "esperado": "GO-IN-1563-2023-art8",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "H-05",
+    "pergunta": "Qual é a taxa nominal padrão do ICMS dentro do estado goiano, ressalvadas as exceções?",
+    "esperado": "GO-CTE-art27-I",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "H-06",
+    "pergunta": "A média de preços praticados pelo comércio varejista de bebidas substitui a margem na retenção?",
+    "esperado": "GO-RCTE-AnexoVIII-art40-par1",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "H-07",
+    "pergunta": "Para escolher a base de retenção, qual é a precedência entre preço público e preço indicado pelo fabricante?",
+    "esperado": "GO-RCTE-AnexoVIII-art39",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "H-08",
+    "pergunta": "Venda de embalagem agrupada, como obter o preço da pauta de cada embalagem?",
+    "esperado": "GO-IN-001-2019-art1",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "H-09",
+    "pergunta": "Quais gastos entram no preço da nota para fins de apuração da desoneração?",
+    "esperado": "GO-IN-1563-2023-art2",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "H-10",
+    "pergunta": "Onde a norma estabelece cálculo da desoneração em caso de isenção?",
+    "esperado": "GO-IN-1563-2023-art3",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "H-11",
+    "pergunta": "Devolução deve informar valor de ICMS desonerado mesmo quando tem código do benefício?",
+    "esperado": "GO-IN-1563-2023-art6",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "H-12",
+    "pergunta": "Na vigência de 2024, qual dispositivo condiciona o crédito outorgado LXXVIII à contribuição de quatro por cento?",
+    "esperado": "GO-RCTE-AnexoIX-art1-par3A-2024",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2024-10-01"
+  },
+  {
+    "id": "H-13",
+    "pergunta": "Após junho de 2025, onde está o percentual do crédito outorgado LXXIX destinado ao fundo?",
+    "esperado": "GO-RCTE-AnexoIX-art1-par3A",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "H-14",
+    "pergunta": "Se substituto utiliza benefício sobre ICMS ST, quem responde pela contribuição ao fundo estadual?",
+    "esperado": "GO-RCTE-AnexoIX-art1-par4-I",
+    "origem": "GO",
+    "destino": "SP",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "H-15",
+    "pergunta": "Pode destacar adicional de dois pontos no mesmo campo de alíquota e valor do ICMS?",
+    "esperado": "GO-DECRETO-9290-2018-art1",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  },
+  {
+    "id": "H-16",
+    "pergunta": "Qual vigência das inclusões de pauta da IN 128 de 2026?",
+    "esperado": "GO-IN-128-2026-art3",
+    "origem": "GO",
+    "destino": "GO",
+    "emissao": "2026-12-17"
+  }
+]
