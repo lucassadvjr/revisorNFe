@@ -162,6 +162,9 @@ def _ler(bruto: str) -> list[dict]:
     return [d for d in lista if isinstance(d, dict)]
 
 
+UFS = set("AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split())
+
+
 def _ancorada(justificativa: str, evidencias: list[dict]) -> bool:
     """Diz se a justificativa menciona um campo ou valor do XML do item (filtro mínimo, sem garantir mérito)."""
     texto = next((e.get("texto") for e in evidencias if e.get("id") == "xml"), None)
@@ -177,8 +180,12 @@ def _ancorada(justificativa: str, evidencias: list[dict]) -> bool:
     return bool(palavras & termos)
 
 
-def validar(lote: list[dict], bruto: str, web: list[dict]) -> list[dict]:
-    """Aplica as travas e devolve uma decisão por alerta do lote, nunca mais forte do que a evidência permite."""
+def validar(lote: list[dict], bruto: str, web: list[dict], operacao: dict | None = None) -> list[dict]:
+    """Aplica as travas e devolve uma decisão por alerta do lote, nunca mais forte do que a evidência permite.
+
+    `operacao` (uf_emitente, uf_destinatario, emissao) restringe a aplicabilidade da resposta (A33).
+    """
+    ufs_operacao = {str(u).upper() for u in (operacao or {}).values() if isinstance(u, str) and len(u) == 2}
     paginas = {w["url"] for w in web if dominio_oficial(w.get("url", ""))}
     por_indice = {}
     for registro in _ler(bruto):
@@ -225,6 +232,9 @@ def validar(lote: list[dict], bruto: str, web: list[dict]) -> list[dict]:
                 not {"xml", "motor"}.issubset(citadas) or len(re.findall(r"\w+", justificativa)) < 3
         ):
             decisao, motivo = "inconclusivo", "Descreva a divergência entre o XML e a regra do motor."
+        elif decisao == "divergente" and ufs_operacao and (set(re.findall(r"\b[A-Z]{2}\b", justificativa)) & UFS) - ufs_operacao:
+            # A33: norma de UF alheia à operação não se aplica; pendente checar a data de emissão contra a vigência.
+            decisao, motivo = "inconclusivo", "A justificativa cita UF que não é a do emitente nem a do destinatário."
         elif decisao == "divergente" and not _ancorada(justificativa, alerta["evidencias"]):
             # A34: a justificativa precisa citar campo ou valor do XML deste item; texto genérico não prova o mérito.
             decisao, motivo = "inconclusivo", "Cite o campo ou o valor do XML deste item que diverge da regra."
@@ -270,7 +280,7 @@ def pesquisar(analisador, resultado: dict, pendentes: list[str]) -> dict:
                 if aviso_busca_web:
                     raise ParecerIndisponivel(f"{aviso_busca_web} A geração sem busca falhou: {exc}") from exc
                 raise
-        for decisao in validar(lote, bruto, web):
+        for decisao in validar(lote, bruto, web, operacao):
             (inconclusivas if decisao["decisao"] == "inconclusivo" else decididas).append(decisao)
     return {"decididas": decididas, "inconclusivas": inconclusivas, "com_o_revisor": fora,
             "usou_busca_web": usou_web, "aviso_busca_web": aviso_busca_web}

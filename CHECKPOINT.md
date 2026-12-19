@@ -1246,3 +1246,8 @@ Feito (RED/GREEN):
 - `validar` (pesquisa_ia) só aceita "divergente" se a justificativa citar campo ou valor do XML daquele item; texto genérico vira inconclusivo. Filtro mínimo, não comprova mérito jurídico.
 - RED 1, GREEN 75 dirigidos; suíte 3743 passaram, 18 ignorados; CLI exemplo revisada. Lote não medido: regra só atua na pesquisa por IA, fora do motor.
 - Pendente A03/A34: prova por dispositivo/trecho com vigência (depende do RAG homologado) e validação com provedor real.
+
+## A33 — aplicabilidade por UF (19/12/2026)
+- `validar` recebe o contexto da operação; "divergente" que cita sigla de UF diferente do emitente e do destinatário vira inconclusivo. Sem contexto, nada muda.
+- Suíte 3744 passaram, 18 ignorados; CLI exemplo revisada. Lote não medido (só pesquisa por IA).
+- Pendente: conferir data de emissão contra a vigência do dispositivo citado (depende de prova por trecho/RAG) e UF por extenso ("Paraná").

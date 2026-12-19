@@ -65,3 +65,18 @@ def test_divergente_precisa_ancorar_no_item():
     assert _divergente("A nota está errada conforme a legislação vigente.") == "inconclusivo"
     assert _divergente("CFOP 5102 incompatível com a operação de entrada.") == "divergente"
     assert _divergente("O valor 5102 não corresponde à operação descrita.") == "divergente"
+
+
+def test_divergente_de_outra_uf_nao_vale():
+    """A33: justificativa baseada em UF alheia à operação não se aplica à nota."""
+    xml = json.dumps({"cfop": "5102"})
+    alerta = dict(alerta="t", evidencias=[{"id": "motor", "texto": "m"}, {"id": "xml", "texto": xml}],
+                  codigo="CREDITO_SIMPLES_DIVERGE", severidade="alerta")
+    def decidir(just, operacao):
+        bruto = json.dumps({"decisoes": [dict(indice=0, decisao="divergente", justificativa=just,
+                                             evidencias=["xml", "motor"], dado_faltante="")]})
+        return validar([alerta], bruto, [], operacao)[0]["decisao"]
+    op = {"uf_emitente": "SP", "uf_destinatario": "SP", "emissao": "2026-10-01"}
+    assert decidir("Pelo RICMS do PR, o CFOP 5102 diverge.", op) == "inconclusivo"
+    assert decidir("Pelo RICMS de SP, o CFOP 5102 diverge.", op) == "divergente"
+    assert decidir("Pelo RICMS do PR, o CFOP 5102 diverge.", None) == "divergente"
