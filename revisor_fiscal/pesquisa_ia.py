@@ -165,12 +165,29 @@ def _ler(bruto: str) -> list[dict]:
 def validar(lote: list[dict], bruto: str, web: list[dict]) -> list[dict]:
     """Aplica as travas e devolve uma decisão por alerta do lote, nunca mais forte do que a evidência permite."""
     paginas = {w["url"] for w in web if dominio_oficial(w.get("url", ""))}
-    por_indice = {d.get("indice"): d for d in _ler(bruto)}
+    por_indice = {}
+    for registro in _ler(bruto):
+        chave = registro.get("indice")
+        if type(chave) is not int or not 0 <= chave < len(lote) or chave in por_indice:
+            return [{"alerta": a["alerta"], "decisao": "inconclusivo",
+                     "dado_faltante": "Índice inválido ou repetido na resposta da IA. Refaça a pesquisa."}
+                    for a in lote]
+        por_indice[chave] = registro
     saida = []
     for indice, alerta in enumerate(lote):
         bruta = por_indice.get(indice, {})
         ids = {e["id"] for e in alerta["evidencias"]} | ({"web"} if paginas else set())
-        citadas = [c for c in bruta.get("evidencias", []) if isinstance(c, str) and c in ids] if isinstance(bruta.get("evidencias"), list) else []
+        referencias = bruta.get("evidencias", [])
+        if (not isinstance(referencias, list)
+                or any(not isinstance(ref, str) or ref not in ids for ref in referencias)
+                or any(not isinstance(bruta.get(campo, ""), str)
+                       for campo in ("decisao", "justificativa", "dado_faltante"))):
+            saida.append({"alerta": alerta["alerta"], "decisao": "inconclusivo",
+                          "dado_faltante": ("Sem página oficial válida para confirmar o tratamento."
+                                            if bruta.get("decisao") == "correto" and not paginas
+                                            else "Resposta inválida ou sem evidência válida. Refaça a pesquisa.")})
+            continue
+        citadas = referencias
         decisao = bruta.get("decisao") if bruta.get("decisao") in {"correto", "divergente"} else "inconclusivo"
         justificativa = str(bruta.get("justificativa") or "").strip()[:300]
         faltante = str(bruta.get("dado_faltante") or "").strip()[:200]
