@@ -41,3 +41,11 @@
   .ajuda-grade { grid-template-columns: minmax(0, 1fr); }
   .ajuda-tema { padding: var(--e4); }
 }
+
+/* Arcade 55: títulos monoespaçados, cantos retos e seleção com sombra rígida (tokens em estilo.css/arcade.css). */
+.ajuda h1, .ajuda-tema h2, .ajuda-tema h3 { font-family: var(--pixel); text-transform: uppercase; letter-spacing: .03em; }
+.ajuda-tema h3 { text-transform: none; }
+.ajuda-temas button { border-radius: 0; text-align: left; justify-content: flex-start; }
+.ajuda-temas button[aria-current="true"] { border-color: var(--neon); background: var(--papel-3); box-shadow: inset 4px 0 0 var(--neon), var(--sombra-dura-p); }
+.ajuda-tema { border-radius: 0; }
+.confianca, .chips-xml li { border-radius: 0; font-family: var(--pixel); }

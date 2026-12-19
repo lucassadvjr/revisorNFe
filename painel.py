@@ -92,6 +92,8 @@ ARQUIVOS = {
     "/js/ferramentas.js": ("js/ferramentas.js", "text/javascript; charset=utf-8"),
     "/js/danfe.js": ("js/danfe.js", "text/javascript; charset=utf-8"),
     "/danfe.css": ("danfe.css", "text/css; charset=utf-8"),
+    "/arcade.css": ("arcade.css", "text/css; charset=utf-8"),
+    "/js/hud.js": ("js/hud.js", "text/javascript; charset=utf-8"),
     # Ajuda do Bluesoft: página própria, sem script nem estilo inline (CSP).
     "/blueajuda": ("blueajuda/blueajuda.html", "text/html; charset=utf-8"),
     "/jogo": ("jogo/jogo.html", "text/html; charset=utf-8"),

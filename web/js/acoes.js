@@ -30,6 +30,7 @@ async function revisar(exemplo) {
   const atual = ++estadoPainel.operacao;
   historicoEstado.textContent = "";
   estado.textContent = "Revisando documento…";
+  iniciarEtapasRevisao();
   el("vazio").hidden = true;
   el("relatorio").hidden = true;
   baixar.hidden = true;
@@ -48,6 +49,7 @@ async function revisar(exemplo) {
     if (atual !== estadoPainel.operacao) return;
     if (resposta.status === 409 && dados.revisao_existente) {
       estado.textContent = "Revisão já registrada";
+      interromperEtapasRevisao("Revisão já registrada no histórico.");
       const abrir = document.createElement("button");
       abrir.type = "button";
       abrir.textContent = "Abrir revisão anterior";
@@ -68,6 +70,7 @@ async function revisar(exemplo) {
       }
       erro.hidden = false;
       estado.textContent = "Não foi possível concluir a revisão";
+      interromperEtapasRevisao(erro.textContent);
       return;
     }
     exibirResultado(dados, exemplo ? "exemplo.xml" : xml.name);
@@ -81,6 +84,7 @@ async function revisar(exemplo) {
     if (atual !== estadoPainel.operacao) return;
     estado.textContent = "Não foi possível concluir a revisão";
     erro.textContent = mensagemFalhaPainel(falha);
+    interromperEtapasRevisao(erro.textContent);
     if (falha instanceof TypeError && (exemplo || xmlSelecionado() === xml)) {
       const repetir = document.createElement("button");
       repetir.type = "button";
@@ -293,12 +297,12 @@ el("imprimir").onclick = () => {
 
 const temaPainel = document.getElementById("tema-painel");
 function aplicarTema(tema) {
-  if (tema === "dark" || tema === "light") document.documentElement.dataset.theme = tema;
-  else delete document.documentElement.dataset.theme;
+  // Arcade 55: escuro por padrão; "auto" segue o sistema operacional.
+  document.documentElement.dataset.theme = tema === "light" || tema === "auto" ? tema : "dark";
 }
 try {
   const salvo = localStorage.getItem("revisor.tema");
-  if (salvo === "light" || salvo === "dark") temaPainel.value = salvo;
+  if (salvo === "light" || salvo === "dark" || salvo === "auto") temaPainel.value = salvo;
 } catch { /* O painel funciona sem armazenamento. */ }
 aplicarTema(temaPainel.value);
 temaPainel.addEventListener("change", () => {

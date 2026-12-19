@@ -1521,3 +1521,24 @@ Feito (RED/GREEN):
   4. Texto "Valores informativos em 2026" só aparece em 2026. 5. pDif acima de 100% diverge.
   6. Documentado por que o CST 410 tem conferência própria em `_grupos_exigidos`.
 - Suíte: 3898 passed, 18 skipped. README "revisada". Lote 1: sem conclusão 18,1 → 18,1.
+
+## Redesign Arcade 55 — interface (19/12/2026)
+- Escopo: somente frontend (`web/`); motor, dados, histórico e configurações de produção intactos. Sem dependência
+  nova, sem fonte ou recurso externo (CSP `'self'` mantida), sem recurso de jogos de terceiros.
+- Sistema visual próprio `web/arcade.css` (tokens da paleta Arcade 55 em `estilo.css` com `light-dark()`); escuro
+  como padrão, "Claro" e "Sistema" preservados (`aplicarTema`). Removidas as duas camadas antigas de redesenho de
+  `estilo.css` que redefiniam os tokens (−~380 linhas).
+- `web/js/hud.js` (somente leitura do resultado): etapas 1–7 confirmadas pelos campos da resposta (o servidor não
+  envia progresso parcial; durante o processamento todas ficam "em andamento", sem simular avanço); HUD com contas
+  da memória, dispositivos citados, impacto confirmado, tempo medido no navegador ("—" para revisão do histórico) e
+  progresso; painel por tributo (ICMS, ICMS-ST, FCP, PIS, COFINS, IPI, IBS, CBS, CEST, cBenef, CFOP e Documento)
+  com declarado × esperado (memória de cálculo), divergências, pendências, impacto, fundamentação, limites e
+  providências. Nenhuma conclusão do motor é recalculada.
+- Login e Ajuda Bluesoft na mesma identidade; DANFE mantém o papel branco.
+- Acessibilidade (revisão WCAG 2.2 AA independente): contraste de texto ≥ 5,9:1 nos dois temas, bordas de campo
+  ≥ 3:1, foco visível, abas WAI-ARIA com setas, estados sempre com texto, `prefers-reduced-motion` respeitado.
+- Medição (escuro): CLS 320 px 0,148 → 0,003 (390 px); 1440 px 0,036 → 0,010; sem requisições externas.
+- Testes: `tests/ui_parecer.cjs` passa a cobrir etapas, HUD e abas. Suíte Python 3898 passed, 18 skipped.
+  `test_navegador.py` com Chromium: `test_busca_429_*` (2) já falhava antes do redesign.
+- Pendente: Arena 55 reescrita (em andamento, fora deste commit); carregamento sob demanda do jogo; botão "KOF"
+  aponta para ROM não oficial e aguarda decisão do responsável.

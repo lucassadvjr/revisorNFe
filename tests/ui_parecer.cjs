@@ -15,6 +15,8 @@ async function verificar() {
     "/js/conclusao.js": ["js/conclusao.js", "text/javascript"],
     "/js/itens.js": ["js/itens.js", "text/javascript"],
     "/js/acoes.js": ["js/acoes.js", "text/javascript"],
+    "/js/hud.js": ["js/hud.js", "text/javascript"],
+    "/arcade.css": ["arcade.css", "text/css"],
     "/estilo.css": ["estilo.css", "text/css"],
   };
   try {
@@ -60,6 +62,18 @@ async function verificar() {
           }, "fixture.xml");
         });
         assert.equal(await page.locator("#parecer [data-item-parecer]").count(), 2);
+        // Arcade 55: etapas e HUD só com dados do resultado; sem medição, o tempo fica em branco.
+        assert.equal(await page.locator("#etapas-revisao > li").count(), 7);
+        assert.equal(await page.locator('#etapas-revisao [data-etapa="ia"]').getAttribute("data-estado"), "feito");
+        assert.match(await page.locator("#hud-extra").textContent(), /Tempo de processamento—não medido/);
+        // Painel por tributo: abas com estado textual e navegação por setas.
+        const abas = page.locator("#abas-tributos [role=tab]");
+        assert.ok(await abas.count() >= 11);
+        assert.equal(await abas.first().getAttribute("aria-selected"), "true");
+        await abas.first().focus();
+        await page.keyboard.press("ArrowRight");
+        assert.equal(await abas.nth(1).getAttribute("aria-selected"), "true");
+        assert.equal(await page.locator("#painel-tributo .campo-tributo h4").count(), 7);
         const produto = page.locator('#parecer [data-item-parecer="1 3"]');
         assert.equal(await produto.locator(".parecer-fundamento").count(), 2);
         assert.match(await produto.locator('[data-situacao="inconclusivo"] .parecer-conclusao').textContent(), /Conferir o CEST na ficha técnica/);

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,12 +7,14 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/estilo.css">
   <link rel="stylesheet" href="/danfe.css">
+  <link rel="stylesheet" href="/arcade.css">
   <script src="/js/base.js" defer></script>
   <script src="/js/formulario.js" defer></script>
   <script src="/js/alertas.js" defer></script>
   <script src="/js/conclusao.js" defer></script>
   <script src="/js/itens.js" defer></script>
   <script src="/js/acoes.js" defer></script>
+  <script src="/js/hud.js" defer></script>
   <script src="/js/bluesoft.js" defer></script>
   <script src="/js/ferramentas.js" defer></script>
   <script src="/js/danfe.js" defer></script>
@@ -26,9 +28,9 @@
   <a class="pular-resultado" href="#resultado">Pular para o resultado</a>
   <header class="masthead">
     <div class="wrap masthead-content">
-      <div class="brand"><button type="button" class="monogram chip-rf" id="abrir-arena" aria-label="RF: abrir Arena 55" aria-haspopup="dialog" title="Abrir Arena 55">RF</button><button type="button" class="monogram chip-rf" id="abrir-kof" data-link="https://www.retrogames.cc/arcade-games/the-king-of-fighters-2002-magic-plus-bootleg-bootleg.html" aria-label="Abrir KOF" title="Abrir KOF">KOF</button><span>Revisor Fiscal</span></div>
+      <div class="brand"><button type="button" class="monogram chip-rf" id="abrir-arena" aria-label="RF: abrir Arena 55" aria-haspopup="dialog" title="Abrir Arena 55">RF</button><button type="button" class="monogram chip-rf" id="abrir-kof" data-link="https://www.retrogames.cc/arcade-games/the-king-of-fighters-2002-magic-plus-bootleg-bootleg.html" aria-label="Abrir KOF" title="Abrir KOF">KOF</button><span class="brand-nome">Revisor Fiscal <small class="brand-edicao">Arcade 55</small></span></div>
       <nav class="atalhos" aria-label="Navegação principal"><a href="/revisao" data-rota>Revisão</a><a href="/historico" data-rota>Histórico</a><a href="/guia-entrada" data-rota>Guia de entrada</a><a href="/fila-produtos" data-rota>Fila de produtos</a><a href="/configuracoes" data-rota>Configurações</a></nav>
-      <label class="tema-controle">Tema <select id="tema-painel"><option value="auto">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
+      <label class="tema-controle">Tema <select id="tema-painel"><option value="dark" selected>Escuro</option><option value="light">Claro</option><option value="auto">Sistema</option></select></label>
     </div>
   </header>
   <main class="wrap">
@@ -129,6 +131,10 @@
           </div>
         </div>
         <p class="report-state" id="estado" role="status">Aguardando documento</p>
+        <div id="painel-etapas" class="painel-etapas" hidden>
+          <ol id="etapas-revisao" class="etapas-revisao" role="list" aria-label="Etapas da revisão"></ol>
+          <p id="etapas-progresso" class="etapas-progresso"></p>
+        </div>
         <div class="empty" id="vazio">
           <span class="ledger-mark" aria-hidden="true"><i></i><i></i><i></i></span>
           <h3>Nenhuma revisão aberta</h3>
@@ -158,12 +164,21 @@
             <div data-tom="aviso"><dt>Alertas pendentes</dt><dd id="total-alertas"></dd></div>
             <div data-tom="ok"><dt>Conferidos</dt><dd id="total-conferidos">0</dd></div>
           </dl>
+          <dl class="summary hud-extra" id="hud-extra" aria-label="Indicadores da revisão"></dl>
           <section id="diagnostico-tributario" class="diagnostico-tributario" aria-labelledby="titulo-diagnostico" hidden>
             <div class="secao-cabecalho">
               <h3 id="titulo-diagnostico">Diagnóstico tributário por produto</h3>
               <label>Item <select id="diagnostico-item"></select></label>
             </div>
             <div id="diagnostico-conteudo"></div>
+          </section>
+          <section id="paineis-tributos" class="paineis-tributos" aria-labelledby="titulo-tributos" hidden>
+            <div class="secao-cabecalho">
+              <h3 id="titulo-tributos">Painel por tributo</h3>
+              <p class="hint">Organiza os apontamentos e contas do motor por tributo. As conclusões do motor não são alteradas.</p>
+            </div>
+            <div class="abas-tributos" id="abas-tributos" role="tablist" aria-label="Tributos"></div>
+            <div id="painel-tributo" class="painel-tributo" role="tabpanel" tabindex="0"></div>
           </section>
           <section id="secao-erros" hidden><div class="secao-cabecalho"><h3>Divergências</h3><p class="hint">Apontadas pelo motor. Resolva antes de concluir a entrada.</p></div><ul id="erros"></ul></section>
           <section id="secao-alertas" hidden><div class="secao-cabecalho"><h3>Alertas pendentes</h3><p class="hint">Agrupados por apontamento. Registre a decisão para o grupo ou escolha os itens.</p></div>

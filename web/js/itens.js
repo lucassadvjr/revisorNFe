@@ -154,6 +154,7 @@ function exibirResultado(resultado, nome) {
   estado.textContent = revisada ? rotuloRevisao + " · " + nome : resultado.mensagem;
   el("imprimir").hidden = !revisada;
   el("relatorio").hidden = !revisada;
+  exibirArcade(resultado);
   if (!revisada) return;
   exibirEntrada(resultado);
   exibirConclusao(resultado);
